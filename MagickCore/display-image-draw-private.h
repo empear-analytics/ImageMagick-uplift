@@ -601,9 +601,21 @@ static void XApplyContrastStretchCommand(const XMagickCommandContext *context)
   XRefreshCommandImage(context);
 }
 
-static void XApplySigmoidalContrastToImage(Display *display,
-  XWindows *windows,char *levels,Image **image,ExceptionInfo *exception)
+static void XApplySigmoidalContrastToImage(
+  const XMagickCommandContext *context,char *levels)
 {
+  Display
+    *const display = context->display;
+
+  XWindows
+    *const windows = context->windows;
+
+  Image
+    **const image = context->image;
+
+  ExceptionInfo
+    *const exception = context->exception;
+
   GeometryInfo
     geometry_info;
 
@@ -629,12 +641,6 @@ static void XApplySigmoidalContrastCommand(const XMagickCommandContext *context)
   XWindows
     *const windows = context->windows;
 
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
   static char
     levels[MagickPathExtent] = "3x50%";
 
@@ -653,7 +659,7 @@ static void XApplySigmoidalContrastCommand(const XMagickCommandContext *context)
   /*
     Contrast stretch image.
   */
-  XApplySigmoidalContrastToImage(display,windows,levels,image,exception);
+  XApplySigmoidalContrastToImage(context,levels);
   XRefreshCommandImage(context);
 }
 
