@@ -26743,6 +26743,22 @@ configuration, and at depth 16 in every campaign configuration, gives identical 
 objects (where a source does not compile standalone in a configuration, its preprocessed
 unit is compared).
 
+Label-arm form (mandate, 2026-11-19; campaign A round 38): step 2's "a block with an `#else`
+that some build compiles is not taken" does not apply when the arm that builds compile holds
+nothing but case labels (`default:`, `case X:`) of the switch that holds the block: no
+statement, declaration, comment or directive. The block then moves whole, from its opening
+directive through its `#endif`, the `#else` and the compiled labels included, byte for byte,
+into the fragment: a header must hold its `#if`, `#else` and `#endif` together, because the
+preprocessor requires every file's conditionals to balance, and nothing is edited. The
+compiled labels then come from the fragment at the place they stood, so the unit has the same
+tokens in the same order, which step 5 proves with the includers compiled against each side's
+own headers (`HDRS=1`). The case is `morphology-builtin-base-private.h`'s
+`IsBaseKernelNeeded`, whose switch holds `case UndefinedKernel:` and then an `#if 0` list of
+20 `case` labels with `#else` / `default:` / `#endif`: CodeScene counts the 20 labels no build
+compiles (cc 24, *Complex Method*), and with the block in a fragment the header goes 9.34 to
+10.0 in a probe. It rests on the owner's 2026-11-20 ruling that unbuilt `#else` code may move
+verbatim into a header.
+
 **Before:** (`accelerate-histogram.c`, `ComputeEqualizeImage`)
 
 ```c
@@ -28497,3 +28513,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-28 | AMEND | LP | Step 7, *head form*: the second predicate may take the leading run `L1 ... Lk` instead of the trailing one; the first keeps `L(k+1) ... Ln` and tests `if (<Second>(x) != MagickFalse) return(MagickTrue);` before its `switch`, its tail `return(MagickFalse);` unchanged; both `static inline` in a header. *Careful* gives the argument (a value of the leading run returns `MagickTrue` at once; any other reaches the same `switch` on the unwritten parameter) and the timing duty for a per-pixel caller; checked by a script of `--split`'s checks | `colorspace-rgb-predicates-private.h`'s `IssRGBCompatibleColorspace` (campaign A, W51 round 38, lane e): nine labels, cc 10; the six RGB-model labels as `IsRGBModelColorspace` 9.68 to 10.0, no finding; the txt/sparse-color writers are reached per pixel and histogram text output once per colour (owner ruling 2026-11-28, extended the same day) | mandate (2026-11-19) |
 | 2026-11-28 | AMEND | UB | *Arm form*: the body of one arm of an `#if`/`#elif` chain whose condition no campaign build selects (all configure `--with-quantum-depth=16`) moves verbatim into a guard-less fragment named on the line after the arm's directive, the directive lines staying; one arm may be cut into two consecutive verbatim fragments at a top-level boundary when one fragment would score below 10.0; the compiled arm does not move by this form; proof adds every includer's unit and object identical at depths 8, 32 and 64 (`-DMAGICKCORE_QUANTUM_DEPTH`) in an HDRI and a non-HDRI configuration and at 16 in every campaign configuration. Flagged for the owner: upstream's daily workflow compiles these arms | `quantum-private.h` (7.78, *Code Duplication* between the Q8, Q16, Q32 and Q64 `Scale*` arms, 16 functions, and *Primitive Obsession*): a stub probe on 6cfb1ab47 moving the Q8 (in two fragments), Q32 and Q64 arm bodies gives 9.68 (duplication gone) and every fragment 10.0; one Q8 fragment scores 9.38 (campaign A, W51 round 38, lane c) | mandate (2026-11-19) |
 | 2026-11-28 | AMEND | OH | *Upstream shared mid-file form, in a header with an include block and inside a compiled arm*: the form also applies to an upstream shared header with an include block when the run stands after kept items its items follow (naming it in the include block would reorder the tokens), and a run may stand inside one arm of an `#if`/`#elif` chain a campaign build compiles, named where it stood inside the arm, the new header adding no conditional; such a carve also takes the file-level *Primitive Obsession* and *Code Duplication* when a stub probe of the chain leaves the carved header and every new header at 10.0; proof unchanged | `quantum-private.h` (9.68 after the UB arm form, *Primitive Obsession* from the per-pixel half-float and `Pop*`/`Push*Pixel` inlines that 424 sources include; Recipes IP and BP would rewrite calls in campaign B files and coders): stub probe on 6cfb1ab47, the Q16 arm's run `ScaleCharToQuantum` to `ScaleQuantumToLongLong` in one header, the half-float helpers in two, `PopCharPixel` to `PopShortPixel` in one: the file 10.0 and every new header 10.0; without a Q16 carve the file stays at 9.38 (*Code Duplication*, 2 functions) (campaign A, W51 round 38, lane c) | mandate (2026-11-19) |
+| 2026-11-28 | AMEND | UB | Step 2, label-arm form: a block whose compiled `#else` arm holds only case labels of the switch that holds the block moves whole (opening directive through `#endif`, the compiled labels included) into the fragment, byte for byte, since a header must keep its conditionals balanced; step 5's proof with the includers compiled against each side's headers | `morphology-builtin-base-private.h`'s `IsBaseKernelNeeded` (campaign A, W51 round 38, lane a): CodeScene counts the 20 `case` labels of its `#if 0` list (cc 24) beside the compiled `default:`; a probe 9.34 to 10.0 | mandate (2026-11-19) |

@@ -483,6 +483,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/morphology-builtin-shape-private.h \
   MagickCore/morphology-builtin-type-private.h \
   MagickCore/morphology-builtin-base-private.h \
+  MagickCore/morphology-builtin-base-labels-private.h \
   MagickCore/morphology-primitive-walk-private.h \
   MagickCore/morphology-primitive-direct-private.h \
   MagickCore/morphology-primitive-direct-row-private.h \
@@ -1087,6 +1088,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/morphology-builtin-shape-private.h \
   MagickCore/morphology-builtin-type-private.h \
   MagickCore/morphology-builtin-base-private.h \
+  MagickCore/morphology-builtin-base-labels-private.h \
   MagickCore/morphology-primitive-walk-private.h \
   MagickCore/morphology-primitive-direct-private.h \
   MagickCore/morphology-primitive-direct-row-private.h \
