@@ -1194,6 +1194,22 @@ static void XROITrackPointer(const ROIContext *context,
   } while (((*state) & ExitState) == 0);
 }
 
+static void XROISizeRelease(const ROIContext *context,
+  const ROITargets *targets)
+{
+  XEvent
+    *const event = targets->event;
+
+  ROIApplyInput
+    apply_input;
+
+  apply_input.display=context->display;
+  apply_input.windows=context->windows;
+  apply_input.event=(event);
+  apply_input.ApplyMenu=ApplyMenu;
+  XROIButtonRelease(&apply_input,targets);
+}
+
 static void XROISizeEvent(const ROIContext *context,
   const ROITargets *targets)
 {
@@ -1213,14 +1229,7 @@ static void XROISizeEvent(const ROIContext *context,
     }
     case ButtonRelease:
     {
-      ROIApplyInput
-        apply_input;
-
-      apply_input.display=context->display;
-      apply_input.windows=context->windows;
-      apply_input.event=(event);
-      apply_input.ApplyMenu=ApplyMenu;
-      XROIButtonRelease(&apply_input,targets);
+      XROISizeRelease(context,targets);
       break;
     }
     case MotionNotify:
