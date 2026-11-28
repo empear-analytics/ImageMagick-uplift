@@ -740,6 +740,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/xwindow-image-msb-rgba-rows-private.h \
   MagickCore/xwindow-image-private.h \
   MagickCore/xwindow-image-resource-class-private.h \
+  MagickCore/xwindow-image-window-ximage-private.h \
   MagickCore/xwindow-pixel.c \
   MagickCore/xwindow-text.c \
   MagickCore/xwindow-visual.c \
@@ -1186,6 +1187,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/xwindow-image-msb-rgba-rows-private.h \
   MagickCore/xwindow-image-private.h \
   MagickCore/xwindow-image-resource-class-private.h \
+  MagickCore/xwindow-image-window-ximage-private.h \
   MagickCore/xwindow-import-private.h \
   MagickCore/xwindow-import-image-window-private.h \
   MagickCore/xwindow-private.h
