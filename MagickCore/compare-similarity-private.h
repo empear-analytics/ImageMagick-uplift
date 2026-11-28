@@ -337,8 +337,7 @@ static void MergeSSIMSimilarity(const Image *image,
     PixelTrait traits = GetPixelChannelTraits(image,channel);
     PixelTrait reconstruct_traits = GetPixelChannelTraits(reconstruct_image,
       channel);
-    if (((traits & UpdatePixelTrait) == 0) ||
-        ((reconstruct_traits & UpdatePixelTrait) == 0))
+    if (IsChannelSkipped(traits,reconstruct_traits) != MagickFalse)
       continue;
     similarity[j]+=channel_similarity[j];
   }
