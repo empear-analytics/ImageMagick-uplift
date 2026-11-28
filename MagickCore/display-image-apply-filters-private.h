@@ -146,21 +146,22 @@ static RectangleInfo XReplyPageGeometry(const XMagickCommandContext *context,
   return(page_geometry);
 }
 
+static char
+  reduce_noise_radius[MagickPathExtent] = "0";
+
+static const XDialogCommand
+  reduce_noise_command = { { "Reduce Noise",
+    "Enter the noise radius:", reduce_noise_radius },
+    XReduceNoiseImage, MagickFalse, MagickTrue, MagickFalse };
+
 static void XApplyReduceNoiseCommand(const XMagickCommandContext *context,
   MagickStatusType *flags)
 {
-  static char
-    radius[MagickPathExtent] = "0";
-
-  const XDialogCommand
-    command = { { "Reduce Noise", "Enter the noise radius:", radius },
-      XReduceNoiseImage, MagickFalse, MagickTrue, MagickFalse };
-
   /*
     Query user for noise radius.
     Reduce noise in the image.
   */
-  XRunDialogCommand(context,&command,flags);
+  XRunDialogCommand(context,&reduce_noise_command,flags);
 }
 
 static Image *XSharpenImage(const XMagickCommandContext *context,
@@ -174,22 +175,22 @@ static Image *XSharpenImage(const XMagickCommandContext *context,
     context->exception));
 }
 
+static char
+  sharpen_radius[MagickPathExtent] = "0.0x1.0";
+
+static const XDialogCommand
+  sharpen_command = { { "Sharpen",
+    "Enter the sharpen radius and standard deviation:", sharpen_radius },
+    XSharpenImage, MagickFalse, MagickTrue, MagickFalse };
+
 static void XApplySharpenCommand(const XMagickCommandContext *context,
   MagickStatusType *flags)
 {
-  static char
-    radius[MagickPathExtent] = "0.0x1.0";
-
-  const XDialogCommand
-    command = { { "Sharpen",
-      "Enter the sharpen radius and standard deviation:", radius },
-      XSharpenImage, MagickFalse, MagickTrue, MagickFalse };
-
   /*
     Query user for sharpen radius.
     Sharpen image scanlines.
   */
-  XRunDialogCommand(context,&command,flags);
+  XRunDialogCommand(context,&sharpen_command,flags);
 }
 
 static Image *XBlurImage(const XMagickCommandContext *context,
@@ -203,22 +204,22 @@ static Image *XBlurImage(const XMagickCommandContext *context,
     context->exception));
 }
 
+static char
+  blur_radius[MagickPathExtent] = "0.0x1.0";
+
+static const XDialogCommand
+  blur_command = { { "Blur",
+    "Enter the blur radius and standard deviation:", blur_radius },
+    XBlurImage, MagickFalse, MagickTrue, MagickFalse };
+
 static void XApplyBlurCommand(const XMagickCommandContext *context,
   MagickStatusType *flags)
 {
-  static char
-    radius[MagickPathExtent] = "0.0x1.0";
-
-  const XDialogCommand
-    command = { { "Blur",
-      "Enter the blur radius and standard deviation:", radius },
-      XBlurImage, MagickFalse, MagickTrue, MagickFalse };
-
   /*
     Query user for blur radius.
     Blur an image.
   */
-  XRunDialogCommand(context,&command,flags);
+  XRunDialogCommand(context,&blur_command,flags);
 }
 
 static Image *XThresholdImage(const XMagickCommandContext *context,
@@ -232,20 +233,21 @@ static Image *XThresholdImage(const XMagickCommandContext *context,
   return((Image *) NULL);
 }
 
+static char
+  threshold_factor[MagickPathExtent] = "128";
+
+static const XDialogCommand
+  threshold_command = { { "Threshold",
+    "Enter threshold value:", threshold_factor },
+    XThresholdImage, MagickFalse, MagickFalse, MagickFalse };
+
 static void XApplyThresholdCommand(const XMagickCommandContext *context)
 {
-  static char
-    factor[MagickPathExtent] = "128";
-
-  const XDialogCommand
-    command = { { "Threshold", "Enter threshold value:", factor },
-      XThresholdImage, MagickFalse, MagickFalse, MagickFalse };
-
   /*
     Query user for threshold value.
     Gamma correct image.
   */
-  XRunDialogCommand(context,&command,(MagickStatusType *) NULL);
+  XRunDialogCommand(context,&threshold_command,(MagickStatusType *) NULL);
 }
 
 static Image *XEdgeDetectImage(const XMagickCommandContext *context,
@@ -258,21 +260,22 @@ static Image *XEdgeDetectImage(const XMagickCommandContext *context,
   return(EdgeImage(*context->image,geometry_info.rho,context->exception));
 }
 
+static char
+  edge_detect_radius[MagickPathExtent] = "0";
+
+static const XDialogCommand
+  edge_detect_command = { { "Detect Edges",
+    "Enter the edge detect radius:", edge_detect_radius },
+    XEdgeDetectImage, MagickFalse, MagickTrue, MagickFalse };
+
 static void XApplyEdgeDetectCommand(const XMagickCommandContext *context,
   MagickStatusType *flags)
 {
-  static char
-    radius[MagickPathExtent] = "0";
-
-  const XDialogCommand
-    command = { { "Detect Edges", "Enter the edge detect radius:", radius },
-      XEdgeDetectImage, MagickFalse, MagickTrue, MagickFalse };
-
   /*
     Query user for edge factor.
     Detect edge in image.
   */
-  XRunDialogCommand(context,&command,flags);
+  XRunDialogCommand(context,&edge_detect_command,flags);
 }
 
 static Image *XSpreadImage(const XMagickCommandContext *context,
@@ -285,21 +288,22 @@ static Image *XSpreadImage(const XMagickCommandContext *context,
   return(EdgeImage(*context->image,geometry_info.rho,context->exception));
 }
 
+static char
+  spread_amount[MagickPathExtent] = "2";
+
+static const XDialogCommand
+  spread_command = { { "Spread",
+    "Enter the displacement amount:", spread_amount },
+    XSpreadImage, MagickFalse, MagickTrue, MagickFalse };
+
 static void XApplySpreadCommand(const XMagickCommandContext *context,
   MagickStatusType *flags)
 {
-  static char
-    amount[MagickPathExtent] = "2";
-
-  const XDialogCommand
-    command = { { "Spread", "Enter the displacement amount:", amount },
-      XSpreadImage, MagickFalse, MagickTrue, MagickFalse };
-
   /*
     Query user for spread amount.
     Displace image pixels by a random amount.
   */
-  XRunDialogCommand(context,&command,flags);
+  XRunDialogCommand(context,&spread_command,flags);
 }
 
 static Image *XShadeImage(const XMagickCommandContext *context,
@@ -313,21 +317,21 @@ static Image *XShadeImage(const XMagickCommandContext *context,
     geometry_info.rho,geometry_info.sigma,context->exception));
 }
 
+static char
+  shade_geometry[MagickPathExtent] = "30x30";
+
+static const XDialogCommand
+  shade_command = { { "Shade",
+    "Enter the azimuth and elevation of the light source:", shade_geometry },
+    XShadeImage, MagickFalse, MagickTrue, MagickFalse };
+
 static void XApplyShadeCommand(const XMagickCommandContext *context)
 {
-  static char
-    geometry[MagickPathExtent] = "30x30";
-
-  const XDialogCommand
-    command = { { "Shade",
-      "Enter the azimuth and elevation of the light source:", geometry },
-      XShadeImage, MagickFalse, MagickTrue, MagickFalse };
-
   /*
     Query user for the shade geometry.
     Shade image pixels.
   */
-  XRunDialogCommand(context,&command,(MagickStatusType *) NULL);
+  XRunDialogCommand(context,&shade_command,(MagickStatusType *) NULL);
 }
 
 static Image *XRaiseImage(const XMagickCommandContext *context,
@@ -341,20 +345,20 @@ static Image *XRaiseImage(const XMagickCommandContext *context,
   return((Image *) NULL);
 }
 
+static char
+  raise_bevel_width[MagickPathExtent] = "10";
+
+static const XDialogCommand
+  raise_command = { { "Raise", "Bevel width:", raise_bevel_width },
+    XRaiseImage, MagickTrue, MagickFalse, MagickFalse };
+
 static void XApplyRaiseCommand(const XMagickCommandContext *context)
 {
-  static char
-    bevel_width[MagickPathExtent] = "10";
-
-  const XDialogCommand
-    command = { { "Raise", "Bevel width:", bevel_width },
-      XRaiseImage, MagickTrue, MagickFalse, MagickFalse };
-
   /*
     Query user for bevel width.
     Raise an image.
   */
-  XRunDialogCommand(context,&command,(MagickStatusType *) NULL);
+  XRunDialogCommand(context,&raise_command,(MagickStatusType *) NULL);
 }
 
 static Image *XSegmentImage(const XMagickCommandContext *context,
@@ -369,20 +373,20 @@ static Image *XSegmentImage(const XMagickCommandContext *context,
   return((Image *) NULL);
 }
 
+static char
+  segment_threshold[MagickPathExtent] = "1.0x1.5";
+
+static const XDialogCommand
+  segment_command = { { "Segment", "Smooth threshold:", segment_threshold },
+    XSegmentImage, MagickFalse, MagickFalse, MagickFalse };
+
 static void XApplySegmentCommand(const XMagickCommandContext *context)
 {
-  static char
-    threshold[MagickPathExtent] = "1.0x1.5";
-
-  const XDialogCommand
-    command = { { "Segment", "Smooth threshold:", threshold },
-      XSegmentImage, MagickFalse, MagickFalse, MagickFalse };
-
   /*
     Query user for smoothing threshold.
     Segment an image.
   */
-  XRunDialogCommand(context,&command,(MagickStatusType *) NULL);
+  XRunDialogCommand(context,&segment_command,(MagickStatusType *) NULL);
 }
 
 static Image *XSepiaToneImage(const XMagickCommandContext *context,
@@ -395,21 +399,21 @@ static Image *XSepiaToneImage(const XMagickCommandContext *context,
   return(SepiaToneImage(*context->image,threshold,context->exception));
 }
 
+static char
+  sepia_tone_factor[MagickPathExtent] = "80%";
+
+static const XDialogCommand
+  sepia_tone_command = { { "Sepia Tone",
+    "Enter the sepia tone factor (0 - 99.9%):", sepia_tone_factor },
+    XSepiaToneImage, MagickFalse, MagickTrue, MagickFalse };
+
 static void XApplySepiaToneCommand(const XMagickCommandContext *context)
 {
-  static char
-    factor[MagickPathExtent] = "80%";
-
-  const XDialogCommand
-    command = { { "Sepia Tone",
-      "Enter the sepia tone factor (0 - 99.9%):", factor },
-      XSepiaToneImage, MagickFalse, MagickTrue, MagickFalse };
-
   /*
     Query user for sepia-tone factor.
     Sepia tone image pixels.
   */
-  XRunDialogCommand(context,&command,(MagickStatusType *) NULL);
+  XRunDialogCommand(context,&sepia_tone_command,(MagickStatusType *) NULL);
 }
 
 static Image *XSolarizeImage(const XMagickCommandContext *context,
@@ -423,21 +427,21 @@ static Image *XSolarizeImage(const XMagickCommandContext *context,
   return((Image *) NULL);
 }
 
+static char
+  solarize_factor[MagickPathExtent] = "60%";
+
+static const XDialogCommand
+  solarize_command = { { "Solarize",
+    "Enter the solarize factor (0 - 99.9%):", solarize_factor },
+    XSolarizeImage, MagickFalse, MagickFalse, MagickFalse };
+
 static void XApplySolarizeCommand(const XMagickCommandContext *context)
 {
-  static char
-    factor[MagickPathExtent] = "60%";
-
-  const XDialogCommand
-    command = { { "Solarize",
-      "Enter the solarize factor (0 - 99.9%):", factor },
-      XSolarizeImage, MagickFalse, MagickFalse, MagickFalse };
-
   /*
     Query user for solarize factor.
     Solarize image pixels.
   */
-  XRunDialogCommand(context,&command,(MagickStatusType *) NULL);
+  XRunDialogCommand(context,&solarize_command,(MagickStatusType *) NULL);
 }
 
 static Image *XSwirlImage(const XMagickCommandContext *context,
@@ -451,21 +455,21 @@ static Image *XSwirlImage(const XMagickCommandContext *context,
     (*context->image)->interpolate,context->exception));
 }
 
+static char
+  swirl_degrees[MagickPathExtent] = "60";
+
+static const XDialogCommand
+  swirl_command = { { "Swirl", "Enter the swirl angle:", swirl_degrees },
+    XSwirlImage, MagickFalse, MagickTrue, MagickFalse };
+
 static void XApplySwirlCommand(const XMagickCommandContext *context,
   MagickStatusType *flags)
 {
-  static char
-    degrees[MagickPathExtent] = "60";
-
-  const XDialogCommand
-    command = { { "Swirl", "Enter the swirl angle:", degrees },
-      XSwirlImage, MagickFalse, MagickTrue, MagickFalse };
-
   /*
     Query user for swirl angle.
     Swirl image pixels about the center.
   */
-  XRunDialogCommand(context,&command,flags);
+  XRunDialogCommand(context,&swirl_command,flags);
 }
 
 static Image *XImplodeImage(const XMagickCommandContext *context,
@@ -479,22 +483,22 @@ static Image *XImplodeImage(const XMagickCommandContext *context,
     (*context->image)->interpolate,context->exception));
 }
 
+static char
+  implode_factor[MagickPathExtent] = "0.3";
+
+static const XDialogCommand
+  implode_command = { { "Implode",
+    "Enter the implosion/explosion factor (-1.0 - 1.0):", implode_factor },
+    XImplodeImage, MagickFalse, MagickTrue, MagickFalse };
+
 static void XApplyImplodeCommand(const XMagickCommandContext *context,
   MagickStatusType *flags)
 {
-  static char
-    factor[MagickPathExtent] = "0.3";
-
-  const XDialogCommand
-    command = { { "Implode",
-      "Enter the implosion/explosion factor (-1.0 - 1.0):", factor },
-      XImplodeImage, MagickFalse, MagickTrue, MagickFalse };
-
   /*
     Query user for implode factor.
     Implode image pixels about the center.
   */
-  XRunDialogCommand(context,&command,flags);
+  XRunDialogCommand(context,&implode_command,flags);
 }
 
 static Image *XVignetteImage(const XMagickCommandContext *context,
@@ -516,21 +520,21 @@ static Image *XVignetteImage(const XMagickCommandContext *context,
     context->exception));
 }
 
+static char
+  vignette_geometry[MagickPathExtent] = "0x20";
+
+static const XDialogCommand
+  vignette_command = { { "Vignette",
+    "Enter the radius, sigma, and x and y offsets:", vignette_geometry },
+    XVignetteImage, MagickFalse, MagickTrue, MagickFalse };
+
 static void XApplyVignetteCommand(const XMagickCommandContext *context)
 {
-  static char
-    geometry[MagickPathExtent] = "0x20";
-
-  const XDialogCommand
-    command = { { "Vignette",
-      "Enter the radius, sigma, and x and y offsets:", geometry },
-      XVignetteImage, MagickFalse, MagickTrue, MagickFalse };
-
   /*
     Query user for the vignette geometry.
     Soften the edges of the image in vignette style
   */
-  XRunDialogCommand(context,&command,(MagickStatusType *) NULL);
+  XRunDialogCommand(context,&vignette_command,(MagickStatusType *) NULL);
 }
 
 static Image *XRollImage(const XMagickCommandContext *context,
@@ -543,20 +547,20 @@ static Image *XRollImage(const XMagickCommandContext *context,
     context->exception));
 }
 
+static char
+  roll_geometry[MagickPathExtent] = "+2+2";
+
+static const XDialogCommand
+  roll_command = { { "Roll", "Enter roll geometry:", roll_geometry },
+    XRollImage, MagickTrue, MagickTrue, MagickTrue };
+
 static void XApplyRollCommand(const XMagickCommandContext *context)
 {
-  static char
-    geometry[MagickPathExtent] = "+2+2";
-
-  const XDialogCommand
-    command = { { "Roll", "Enter roll geometry:", geometry },
-      XRollImage, MagickTrue, MagickTrue, MagickTrue };
-
   /*
     Query user for the roll geometry.
     Roll image.
   */
-  XRunDialogCommand(context,&command,(MagickStatusType *) NULL);
+  XRunDialogCommand(context,&roll_command,(MagickStatusType *) NULL);
 }
 
 static Image *XHueImage(const XMagickCommandContext *context,
@@ -572,21 +576,21 @@ static Image *XHueImage(const XMagickCommandContext *context,
   return((Image *) NULL);
 }
 
+static char
+  hue_percent[MagickPathExtent] = "110";
+
+static const XDialogCommand
+  hue_command = { { "Apply",
+    "Enter percent change in image hue (0-200):", hue_percent },
+    XHueImage, MagickFalse, MagickFalse, MagickFalse };
+
 static void XApplyHueCommand(const XMagickCommandContext *context)
 {
-  static char
-    hue_percent[MagickPathExtent] = "110";
-
-  const XDialogCommand
-    command = { { "Apply",
-      "Enter percent change in image hue (0-200):", hue_percent },
-      XHueImage, MagickFalse, MagickFalse, MagickFalse };
-
   /*
     Query user for percent hue change.
     Vary the image hue.
   */
-  XRunDialogCommand(context,&command,(MagickStatusType *) NULL);
+  XRunDialogCommand(context,&hue_command,(MagickStatusType *) NULL);
 }
 
 static Image *XEmbossImage(const XMagickCommandContext *context,
@@ -600,21 +604,21 @@ static Image *XEmbossImage(const XMagickCommandContext *context,
     context->exception));
 }
 
+static char
+  emboss_radius[MagickPathExtent] = "0.0x1.0";
+
+static const XDialogCommand
+  emboss_command = { { "Emboss",
+    "Enter the emboss radius and standard deviation:", emboss_radius },
+    XEmbossImage, MagickFalse, MagickTrue, MagickFalse };
+
 static void XApplyEmbossCommand(const XMagickCommandContext *context)
 {
-  static char
-    radius[MagickPathExtent] = "0.0x1.0";
-
-  const XDialogCommand
-    command = { { "Emboss",
-      "Enter the emboss radius and standard deviation:", radius },
-      XEmbossImage, MagickFalse, MagickTrue, MagickFalse };
-
   /*
     Query user for emboss radius.
     Reduce noise in the image.
   */
-  XRunDialogCommand(context,&command,(MagickStatusType *) NULL);
+  XRunDialogCommand(context,&emboss_command,(MagickStatusType *) NULL);
 }
 
 static Image *XWaveImage(const XMagickCommandContext *context,
@@ -628,21 +632,21 @@ static Image *XWaveImage(const XMagickCommandContext *context,
     (*context->image)->interpolate,context->exception));
 }
 
+static char
+  wave_geometry[MagickPathExtent] = "25x150";
+
+static const XDialogCommand
+  wave_command = { { "Wave",
+    "Enter the amplitude and length of the wave:", wave_geometry },
+    XWaveImage, MagickFalse, MagickTrue, MagickFalse };
+
 static void XApplyWaveCommand(const XMagickCommandContext *context)
 {
-  static char
-    geometry[MagickPathExtent] = "25x150";
-
-  const XDialogCommand
-    command = { { "Wave",
-      "Enter the amplitude and length of the wave:", geometry },
-      XWaveImage, MagickFalse, MagickTrue, MagickFalse };
-
   /*
     Query user for the wave geometry.
     Alter an image along a sine wave.
   */
-  XRunDialogCommand(context,&command,(MagickStatusType *) NULL);
+  XRunDialogCommand(context,&wave_command,(MagickStatusType *) NULL);
 }
 
 static Image *XOilPaintImage(const XMagickCommandContext *context,
@@ -656,21 +660,22 @@ static Image *XOilPaintImage(const XMagickCommandContext *context,
     context->exception));
 }
 
+static char
+  oil_paint_radius[MagickPathExtent] = "0";
+
+static const XDialogCommand
+  oil_paint_command = { { "Oil Paint",
+    "Enter the mask radius:", oil_paint_radius },
+    XOilPaintImage, MagickFalse, MagickTrue, MagickFalse };
+
 static void XApplyOilPaintCommand(const XMagickCommandContext *context,
   MagickStatusType *flags)
 {
-  static char
-    radius[MagickPathExtent] = "0";
-
-  const XDialogCommand
-    command = { { "Oil Paint", "Enter the mask radius:", radius },
-      XOilPaintImage, MagickFalse, MagickTrue, MagickFalse };
-
   /*
     Query user for circular neighborhood radius.
     OilPaint image scanlines.
   */
-  XRunDialogCommand(context,&command,flags);
+  XRunDialogCommand(context,&oil_paint_command,flags);
 }
 
 static Image *XCharcoalDrawImage(const XMagickCommandContext *context,
@@ -689,21 +694,21 @@ static Image *XCharcoalDrawImage(const XMagickCommandContext *context,
     context->exception));
 }
 
+static char
+  charcoal_draw_radius[MagickPathExtent] = "0x1";
+
+static const XDialogCommand
+  charcoal_draw_command = { { "Charcoal Draw",
+    "Enter the charcoal radius and sigma:", charcoal_draw_radius },
+    XCharcoalDrawImage, MagickTrue, MagickTrue, MagickFalse };
+
 static void XApplyCharcoalDrawCommand(const XMagickCommandContext *context)
 {
-  static char
-    radius[MagickPathExtent] = "0x1";
-
-  const XDialogCommand
-    command = { { "Charcoal Draw",
-      "Enter the charcoal radius and sigma:", radius },
-      XCharcoalDrawImage, MagickTrue, MagickTrue, MagickFalse };
-
   /*
     Query user for charcoal radius.
     Charcoal the image.
   */
-  XRunDialogCommand(context,&command,(MagickStatusType *) NULL);
+  XRunDialogCommand(context,&charcoal_draw_command,(MagickStatusType *) NULL);
 }
 
 #endif
