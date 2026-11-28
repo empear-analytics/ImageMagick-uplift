@@ -218,16 +218,50 @@ static MagickBooleanType RunUnsharpRowPass(const Image *image,
   return(MagickTrue);
 }
 
-static Image *ComputeUnsharpMaskImage(const Image *image,MagickCLEnv clEnv,
-  const AccelerateUnsharpRequest *request,ExceptionInfo *exception)
+static MagickBooleanType RunUnsharpColumnPass(const Image *image,
+  const cl_int channel_mask,UnsharpResources *r,ExceptionInfo *exception)
 {
   cl_int
-    channel_mask=get32BitChannelValue(image->channel_mask),
     status;
 
   size_t
     gsize[2],
     lsize[2];
+
+  {
+    const UnsharpColumnArgs args = { r->unsharpMaskBlurColumnKernel,
+      r->imageBuffer, r->tempImageBuffer, r->number_channels, channel_mask,
+      r->imageColumns, r->imageRows, r->chunkSize, r->kernelWidth,
+      r->imageKernelBuffer, r->fGain, r->fThreshold, r->filteredImageBuffer };
+
+    status=SetUnsharpColumnArgs(&args);
+  }
+  if (status != CL_SUCCESS)
+  {
+    (void) OpenCLThrowMagickException(r->device,exception,GetMagickModule(),
+      ResourceLimitWarning,"clEnv->library->clSetKernelArg failed.",".");
+    return(MagickFalse);
+  }
+
+  gsize[0]=image->columns;
+  gsize[1]=r->chunkSize*((image->rows+r->chunkSize-1)/r->chunkSize);
+  lsize[0]=1;
+  lsize[1]=r->chunkSize;
+  {
+    const OpenCLKernelLaunch enqueue = { r->queue,
+      r->unsharpMaskBlurColumnKernel, 2, (const size_t *) NULL, gsize, lsize,
+      image, r->filteredImage, MagickFalse };
+
+    r->outputReady=EnqueueOpenCLKernel(&enqueue,exception);
+  }
+  return(MagickTrue);
+}
+
+static Image *ComputeUnsharpMaskImage(const Image *image,MagickCLEnv clEnv,
+  const AccelerateUnsharpRequest *request,ExceptionInfo *exception)
+{
+  cl_int
+    channel_mask=get32BitChannelValue(image->channel_mask);
 
   UnsharpResources
     r;
@@ -264,32 +298,8 @@ static Image *ComputeUnsharpMaskImage(const Image *image,MagickCLEnv clEnv,
   r.fGain=(float) request->gain;
   r.fThreshold=(float) request->threshold;
 
-  {
-    const UnsharpColumnArgs args = { r.unsharpMaskBlurColumnKernel,
-      r.imageBuffer, r.tempImageBuffer, r.number_channels, channel_mask,
-      r.imageColumns, r.imageRows, r.chunkSize, r.kernelWidth,
-      r.imageKernelBuffer, r.fGain, r.fThreshold, r.filteredImageBuffer };
-
-    status=SetUnsharpColumnArgs(&args);
-  }
-  if (status != CL_SUCCESS)
-  {
-    (void) OpenCLThrowMagickException(r.device,exception,GetMagickModule(),
-      ResourceLimitWarning,"clEnv->library->clSetKernelArg failed.",".");
+  if (RunUnsharpColumnPass(image,channel_mask,&r,exception) == MagickFalse)
     goto cleanup;
-  }
-
-  gsize[0]=image->columns;
-  gsize[1]=r.chunkSize*((image->rows+r.chunkSize-1)/r.chunkSize);
-  lsize[0]=1;
-  lsize[1]=r.chunkSize;
-  {
-    const OpenCLKernelLaunch enqueue = { r.queue, r.unsharpMaskBlurColumnKernel,
-      2, (const size_t *) NULL, gsize, lsize, image, r.filteredImage,
-      MagickFalse };
-
-    r.outputReady=EnqueueOpenCLKernel(&enqueue,exception);
-  }
 
 cleanup:
 
