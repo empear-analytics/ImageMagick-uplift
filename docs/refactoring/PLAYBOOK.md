@@ -1203,6 +1203,40 @@ caller's own label ran: the moved labels now select it in the helper's `switch`,
 level down, through `default:`, which no remaining label of the caller's `switch`
 shadows.
 
+**Copies that differ in the values they assign** (mandate (2026-11-19), added 2026-11-28,
+please confirm). Copies that stand in two or more `static` functions of one file which
+must stay (their callers name them, as a table of function pointers does) may open with
+a run of at most two plain assignments `L1=E1;` and `L2=E2;` whose lvalues are the same
+text in every copy and whose right-hand sides differ, followed by statements that are the
+same text in every copy (D's renaming applies to them). The right-hand sides are then the
+differing values, two of them, against the rule of one. Conditions, checked by reading:
+
+- each `Ei` has no side effect: no call, assignment, increment or decrement, and no
+  `volatile` object;
+- no `Ei` reads an object that `L1` or `L2` designates (in particular `E2` does not read
+  what `L1=E1;` wrote), so each value is fixed before the run starts;
+- the helper's parameters are the copies' variables (or the input struct they are bound
+  from, under *taking an input struct* below) and one parameter per assignment, `const`
+  and of the exact declared type of its `Li`, at most four parameters in all;
+- the helper's body is a copy, `Ei` replaced by its parameter, nothing else changed, and
+  each copy becomes the call, passing its own `E1` and `E2` in order, each written as the
+  copy wrote it; a binding of the caller that only the replaced statements read goes, as
+  above, and one that an `Ei` reads stays.
+
+Why it is the same: a call evaluates its arguments before the body runs (C11 6.5.2.2p10)
+and converts each to its parameter's type as if by assignment (6.5.2.2p7), the conversion
+`Li=Ei` made; the `Ei` have no side effect and read nothing the run writes, so the values
+computed at the call are those each had at its place in the run, in whatever order the
+arguments are evaluated. The body then makes the same assignments of the same values and
+runs the same statements on the same objects. Evidence: the oracle on each copy's function
+(`casemap.py`; the wide catalogue for X11 code); a script checks that each removed copy is
+the helper's body with that copy's `E1` and `E2` substituted, and the message lists them.
+First use: `display-image-key-command-private.h`'s `XApplyHalfSizeCommand`,
+`XApplyOriginalSizeCommand` and `XApplyDoubleSizeCommand` (campaign A, W51 round 38, lane
+b), which set `windows->image.window_changes.width` and `.height` to their own sizes and
+then make the same `XConfigureImage` call, as the targets of `display-image-apply-private.h`'s
+command table; the helper `XResizeImageWindow(context,width,height)`.
+
 **Careful:**
 
 - Why identical object code is proof: `obj_identical.sh` compiles the file as
@@ -11544,6 +11578,23 @@ recipe turns control flow into data.
    lists nothing but the `0` of the loop's `i=0` as added once, nothing removed; index form `WARN` with exactly the label literals `0` to `k` each removed once and
    every value still present, nothing else. `--calls` moves nothing.
 
+7. *Cast form* (mandate (2026-11-19), added 2026-11-28, please confirm). In the membership
+   form the `switch`'s expression may be `(int) p`, a cast to `int` of a parameter `p` of an
+   integer type that nothing in the function assigns (`switch ((int) key_symbol)` over an
+   X11 `KeySym`), when every label is an integer constant expression of type `int` with a
+   value that fits in `int` (an integer literal, or an object-like macro that expands to
+   one, such as `XK_Next`, `0xff56` in `<X11/keysymdef.h>`). The table of step 3 is
+   `static const int`, its elements the labels as the `switch` wrote them, in its order;
+   step 4's loop compares `T[i] == (int) p`, the cast written as the `switch` wrote it.
+   Why the behaviour is the same: the `switch` converts `p` to `int` once and compares the
+   result with each label, already an `int` (C11 6.8.4.2p5); the loop makes the same
+   conversion of the same unassigned parameter at each test (implementation-defined for a
+   value outside `int`'s range, but one implementation, one result, and no side effect)
+   and compares it with the same constants. The result depends on `(int) p` alone, so
+   besides the oracle, the committed and the new function are compared on every `int`
+   value of the cast: a harness that compiles both against the header that defines the
+   labels and calls them with every `p` from 0 to 2^32-1 prints `EQUIVALENT`.
+
 **Before:**
 
 ```c
@@ -16006,6 +16057,21 @@ and TI, whose twins differ in a called function or an expression; Recipe D, whic
    removed; `--calls`: the shared function `+1` call per call site, the deleted predicate's callers one
    fewer each, nothing else. Where a predicate runs once per row (as Recipe RH's do) no timing is needed;
    a predicate called per pixel or per channel takes Recipe TB step 2's timing.
+
+6. *Cast form, and Code Duplication* (mandate (2026-11-19), added 2026-11-28, please
+   confirm). The recipe also applies when CodeScene reports *Code Duplication* between two
+   or more predicates of step 1's form (their loops are the same text but for the table),
+   whatever the function count; the commits and checks are those of steps 2 to 5, and the
+   step that removes the finding is the one kept under rule 2. The predicates may be
+   Recipe TB's cast form (its step 7): `static MagickBooleanType P(const K p)`, `K` an
+   integer type, each over a `static const int` table, comparing `T[i] == (int) p`. The
+   shared function is then `static MagickBooleanType IsListed<Name>(const int *list,const
+   size_t count,const K p)` (`<Name>` the noun of `K`, `IsListedKeySymbol` for a
+   `KeySym`), body `size_t i; for (i=0; i < count; i++) if (list[i] == (int) p)
+   return(MagickTrue); return(MagickFalse);`, the parameter kept in its own type and the
+   cast written as the predicates wrote it, so each call converts the same value as the
+   predicate it replaces. The step's check adds an exhaustive comparison of the old call
+   and the new one over every value of the cast, as TB step 7 does.
 
 **Before:**
 
@@ -28514,3 +28580,6 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-28 | AMEND | UB | *Arm form*: the body of one arm of an `#if`/`#elif` chain whose condition no campaign build selects (all configure `--with-quantum-depth=16`) moves verbatim into a guard-less fragment named on the line after the arm's directive, the directive lines staying; one arm may be cut into two consecutive verbatim fragments at a top-level boundary when one fragment would score below 10.0; the compiled arm does not move by this form; proof adds every includer's unit and object identical at depths 8, 32 and 64 (`-DMAGICKCORE_QUANTUM_DEPTH`) in an HDRI and a non-HDRI configuration and at 16 in every campaign configuration. Flagged for the owner: upstream's daily workflow compiles these arms | `quantum-private.h` (7.78, *Code Duplication* between the Q8, Q16, Q32 and Q64 `Scale*` arms, 16 functions, and *Primitive Obsession*): a stub probe on 6cfb1ab47 moving the Q8 (in two fragments), Q32 and Q64 arm bodies gives 9.68 (duplication gone) and every fragment 10.0; one Q8 fragment scores 9.38 (campaign A, W51 round 38, lane c) | mandate (2026-11-19) |
 | 2026-11-28 | AMEND | OH | *Upstream shared mid-file form, in a header with an include block and inside a compiled arm*: the form also applies to an upstream shared header with an include block when the run stands after kept items its items follow (naming it in the include block would reorder the tokens), and a run may stand inside one arm of an `#if`/`#elif` chain a campaign build compiles, named where it stood inside the arm, the new header adding no conditional; such a carve also takes the file-level *Primitive Obsession* and *Code Duplication* when a stub probe of the chain leaves the carved header and every new header at 10.0; proof unchanged | `quantum-private.h` (9.68 after the UB arm form, *Primitive Obsession* from the per-pixel half-float and `Pop*`/`Push*Pixel` inlines that 424 sources include; Recipes IP and BP would rewrite calls in campaign B files and coders): stub probe on 6cfb1ab47, the Q16 arm's run `ScaleCharToQuantum` to `ScaleQuantumToLongLong` in one header, the half-float helpers in two, `PopCharPixel` to `PopShortPixel` in one: the file 10.0 and every new header 10.0; without a Q16 carve the file stays at 9.38 (*Code Duplication*, 2 functions) (campaign A, W51 round 38, lane c) | mandate (2026-11-19) |
 | 2026-11-28 | AMEND | UB | Step 2, label-arm form: a block whose compiled `#else` arm holds only case labels of the switch that holds the block moves whole (opening directive through `#endif`, the compiled labels included) into the fragment, byte for byte, since a header must keep its conditionals balanced; step 5's proof with the includers compiled against each side's headers | `morphology-builtin-base-private.h`'s `IsBaseKernelNeeded` (campaign A, W51 round 38, lane a): CodeScene counts the 20 `case` labels of its `#if 0` list (cc 24) beside the compiled `default:`; a probe 9.34 to 10.0 | mandate (2026-11-19) |
+| 2026-11-28 | AMEND | D | *Copies that differ in the values they assign*: copies in two or more `static` functions that must stay may open with at most two plain assignments whose lvalues agree and whose right-hand sides differ, the rest the same text; the helper takes one `const` parameter per assignment, of its lvalue's declared type, besides the copies' variables or input struct (at most four), and each copy passes its own right-hand sides; each has no side effect and reads nothing the run writes; evidence the oracle on each copy's function | `display-image-key-command-private.h` (campaign A, W51 round 38, lane b): `XApplyHalfSizeCommand`, `XApplyOriginalSizeCommand` and `XApplyDoubleSizeCommand` set the image window's `window_changes` width and height to their own sizes, then make the same `XConfigureImage` call; they stay as targets of `display-image-apply-private.h`'s command table. A probe of the chain: the header 8.03 -> 10.0 with `XResizeImageWindow`, 9.09 without it (the trio and the unreached Next/Former pair both left) | mandate (2026-11-19) |
+| 2026-11-28 | AMEND | TB | Step 7, *cast form*: in the membership form the `switch`'s expression may be `(int) p`, a cast of an unassigned parameter of an integer type, with labels that are `int` constants (literals or macros expanding to them, the X11 `XK_` key symbols); the table is `static const int` and the loop compares `T[i] == (int) p`; evidence the oracle plus an exhaustive comparison over every value of the cast | `display-image-key-command-private.h` (campaign A, W51 round 38, lane b): `IsImageWindowTranslateKey` and `IsImageWindowHorizontalKey`, four-label `switch ((int) key_symbol)` predicates that CodeScene groups with `IsImageWindowArrowKey` as *Code Duplication*; with Recipe MP after them the header goes 9.09 -> 10.0 in a probe | mandate (2026-11-19) |
+| 2026-11-28 | AMEND | MP | Step 6, *cast form, and Code Duplication*: the recipe also applies when CodeScene reports *Code Duplication* between predicates of step 1's form, whatever the function count; the predicates may be Recipe TB's cast form (`const K p`, `static const int` tables, `T[i] == (int) p`), and the shared function `IsListed<Name>(const int *list,const size_t count,const K p)` keeps the parameter's type and the cast; an exhaustive comparison over every value of the cast is added to the checks | `display-image-key-command-private.h` (campaign A, W51 round 38, lane b): after TB, `IsImageWindowTranslateKey` and `IsImageWindowHorizontalKey` are the same loop over two tables and CodeScene pairs them (9.38); the first MP step (`IsListedKeySymbol`) leaves the header at 10.0 in a probe | mandate (2026-11-19) |

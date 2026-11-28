@@ -279,10 +279,18 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/display-private.h \
   MagickCore/display-image-annotate-private.h \
   MagickCore/display-image-annotate-chop-private.h \
+  MagickCore/display-image-annotate-event-private.h \
+  MagickCore/display-image-annotate-key-private.h \
+  MagickCore/display-image-annotate-menu-private.h \
+  MagickCore/display-image-annotate-pointer-private.h \
+  MagickCore/display-image-annotate-text-private.h \
+  MagickCore/display-image-annotate-track-private.h \
+  MagickCore/display-image-declarations-private.h \
   MagickCore/display-image-crop-private.h \
   MagickCore/display-image-composite-crop-private.h \
   MagickCore/display-image-draw-private.h \
   MagickCore/display-image-draw-undo-private.h \
+  MagickCore/display-image-key-command-private.h \
   MagickCore/display-image-apply-private.h \
   MagickCore/display-image-apply-effects-private.h \
   MagickCore/display-image-apply-filters-private.h \
@@ -984,10 +992,18 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/display-private.h \
   MagickCore/display-image-annotate-private.h \
   MagickCore/display-image-annotate-chop-private.h \
+  MagickCore/display-image-annotate-event-private.h \
+  MagickCore/display-image-annotate-key-private.h \
+  MagickCore/display-image-annotate-menu-private.h \
+  MagickCore/display-image-annotate-pointer-private.h \
+  MagickCore/display-image-annotate-text-private.h \
+  MagickCore/display-image-annotate-track-private.h \
+  MagickCore/display-image-declarations-private.h \
   MagickCore/display-image-crop-private.h \
   MagickCore/display-image-composite-crop-private.h \
   MagickCore/display-image-draw-private.h \
   MagickCore/display-image-draw-undo-private.h \
+  MagickCore/display-image-key-command-private.h \
   MagickCore/display-image-apply-private.h \
   MagickCore/display-image-apply-effects-private.h \
   MagickCore/display-image-apply-filters-private.h \
