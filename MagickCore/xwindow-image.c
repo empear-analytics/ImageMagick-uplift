@@ -1092,6 +1092,8 @@ MagickPrivate void XFreeStandardColormap(Display *display,
 }
 
 
+#include "MagickCore/xwindow-image-mask-multiplier-private.h"
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -1120,19 +1122,6 @@ MagickPrivate void XFreeStandardColormap(Display *display,
 %    o map_info: Specifies a pointer to a X11 XStandardColormap structure.
 %
 */
-static void XGetMaskMultiplier(const unsigned long visual_mask,
-  unsigned long *max,unsigned long *mult)
-{
-  (*max)=visual_mask;
-  (*mult)=(size_t) ((*max) != 0 ? 1 : 0);
-  if ((*max) != 0)
-    while (((*max) & 0x01) == 0)
-    {
-      (*max)>>=1;
-      (*mult)<<=1;
-    }
-}
-
 MagickPrivate void XGetMapInfo(const XVisualInfo *visual_info,
   const Colormap colormap,XStandardColormap *map_info)
 {
