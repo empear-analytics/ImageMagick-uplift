@@ -1283,6 +1283,11 @@ static Image *PSNRSimilarityImage(const FrequencySimilarityRequest *request)
   return(psnr_image);
 }
 
+static inline double RMSEFromMSE(const double value)
+{
+  return(sqrt(value));
+}
+
 static Image *RMSESimilarityImage(const FrequencySimilarityRequest *request)
 {
   Image
@@ -1291,7 +1296,7 @@ static Image *RMSESimilarityImage(const FrequencySimilarityRequest *request)
   rmse_image=MSESimilarityImage(request);
   if (rmse_image == (Image *) NULL)
     return(rmse_image);
-  *request->similarity_metric=sqrt(*request->similarity_metric);
+  *request->similarity_metric=RMSEFromMSE(*request->similarity_metric);
   return(rmse_image);
 }
 
