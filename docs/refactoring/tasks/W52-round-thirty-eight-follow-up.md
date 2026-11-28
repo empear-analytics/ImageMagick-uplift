@@ -34,7 +34,7 @@ Campaign A. Round 38's lanes kept working after PR #135 was merged (main `47c348
 
 Confirmed by the owner on 2026-11-28: UB arm form (`796f559f8`).
 
-Confirmation pending:
+Also confirmed by the owner on 2026-11-28 ("Yes, confirm them"):
 
 - OH: upstream shared mid-file form in a header with an include block, inside a compiled arm (`b7a23951a`).
 - UB: label-arm form (`b54359eb8`).
@@ -44,4 +44,4 @@ Confirmation pending:
 
 ## Owner questions
 
-1. Confirm the five amendments above.
+None open.
