@@ -2261,6 +2261,32 @@ merges code, not parameters.
    exact types as one an earlier step of this recipe bundled may take that `Name`
    rather than a second typedef repeating it member for member (Recipe N step 8's
    shared-typedef form).
+   *Included typedef and the caller's own struct* (mandate (2026-11-19), added
+   2026-11-28, please confirm). (a) The shared-typedef form may also take a typedef that
+   an earlier step of this recipe declared in a private header for a function bundled
+   there (`xwindow-private.h`'s `XImageColormapTarget`, members `display`,
+   `resource_info` and `windows`, of `XConfigureImageColormap`), when the group has its
+   members' names and exact types in order, and every file holding the bundled function,
+   its prototype or a changed call includes that header first (the build checks it: a
+   file that does not, fails). (b) A caller that already holds a `const` local of that
+   typedef, initialised member by member with exactly the group's argument expressions
+   at the changed call, may pass `&local` there instead of filling a second struct with
+   the same initialiser, on one of two conditions, checked by reading the caller. Either
+   the initialiser holds only plain identifiers (the caller's parameters, locals or
+   `*const` bindings) that nothing assigns from the declaration to the call. Or the local
+   is the one declaration of a block-form compound statement (above) that stands
+   directly above the call and holds, besides it, only one other call; the changed call
+   then moves into that compound statement as its last statement (the statements keep
+   their order; only the closing brace, which ends the local's scope, moves past it),
+   and each member access of the initialiser reads a member of a struct reached through
+   a pointer-to-`const` parameter of the caller (`context->display`), a struct that no
+   statement of the caller assigns and that the other call cannot reach: its address is
+   not among that call's arguments, and the object is an automatic local of a command
+   function whose address goes only to that function's helpers. The second struct would
+   hold the same values: the identifiers are unchanged since the declaration, and the
+   members are read from an object that nothing between the two reads can write, so each
+   member is the value its argument expression had at the call. The message names each
+   call that passes the caller's struct, and the condition it meets.
 6. A struct declared outside a `#pragma omp` region and read inside it is `const`, and
    none of its members point to data the region writes through the struct. A struct
    the function reaches only through its `const Name *name` parameter, a local of the
@@ -28422,3 +28448,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-28 | AMEND | F | *Dialog reply buffers and command structs*: in Recipe DC's step 5 shape the `static char` reply buffer (written by the dialog, named only in the struct's initialiser) and the `const` command struct (constants only) move to file scope directly above their function, renamed `<command>_<name>` and `<command>_command`, every copy in one commit; evidence the oracle, as for the automatic form | `display-image-apply-filters-private.h` (campaign A, W51 round 38, lane b): the last step of the chain, 8.03 -> 10.0; a probe keeping the buffers and structs local stays at 8.03 | mandate (2026-11-19) |
 | 2026-11-28 | AMEND | MT | Step 9, *input-struct form*: the copies may be the tails of two `static` functions that bind every variable the copy reads as `const` locals from members of their pointer-to-`const` struct parameter; the new function takes that pointer and `side`, binds the same members as the copies did (Recipe D's input-struct form), declares the copy's own locals and holds the copy with the differing pairs as conditionals; the callers' bindings and locals that only the copy used go; evidence the oracle on both functions | `display-image-draw-private.h` (campaign A, W51 round 38, lane b): `XApplyFlopCommand` and `XApplyFlipCommand` end in the same tail but for the crop geometry's x and y; a probe of the chain without this step ends at 9.09, with it at 10.0 | mandate (2026-11-19) |
 | 2026-11-28 | AMEND | DC | *A scratch array the callee alone uses*: in the base form a copy's automatic array, passed only to its callee, which writes it before reading it, moves into the callee with the parameter dropped from its signature and the argument from the call, in the recipe's commit; step 1 compares the copies without it | `display-image-draw-private.h` (campaign A, W51 round 38, lane b): `XApplySaturationCommand` and `XApplyBrightnessCommand` pass `modulate_factors` to their callees; with it moved, the five dialog commands of the header take one runner and the chain ends at 10.0 | mandate (2026-11-19) |
+| 2026-11-28 | AMEND | B | Step 5, *included typedef and the caller's own struct*: the shared-typedef form may take a typedef that an earlier step of this recipe declared in an included private header (`XImageColormapTarget`), when the group has its members' names and exact types; a caller already holding a `const` local of that typedef, initialised with exactly the group's argument expressions, may pass `&local`, when the initialiser holds only plain identifiers nothing assigns up to the call, or when the local is the one declaration of a block-form compound statement directly above the call holding one other call, the changed call moving into it, and its member accesses read a struct behind a pointer-to-`const` parameter that nothing in the caller assigns and the other call cannot reach | `display-image-composite-crop-private.h` (campaign A, W51 round 38, lane b): `XConfigureImage` (34 calls in 18 display headers, 4 in its own, 20 of them directly after `XConfigureImageColormap(&cmap_target,...)` with the same `display, resource_info, windows`) takes `XImageColormapTarget`; a probe filling a new five-member struct in block form at each call drops `display-image-annotate-chop-private.h` and `display-image-tile-load-private.h` to 9.6 and 9.59 (Large Method) and `display-image-annotate-private.h` to 9.38 (Lines of Code; also 9.38 with a new `XImageColormapTarget` block there); with the callers' own structs every caller header keeps its score | mandate (2026-11-19) |
