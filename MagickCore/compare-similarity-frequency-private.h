@@ -1271,16 +1271,25 @@ static inline double PSNRFromMSE(const double value)
     MagickSafePSNRRecipicol(10.0));
 }
 
-static Image *PSNRSimilarityImage(const FrequencySimilarityRequest *request)
+typedef double
+  (*MSEDerivedMethod)(const double);
+
+static inline Image *MSEDerivedSimilarityImage(
+  const FrequencySimilarityRequest *request,const MSEDerivedMethod method)
 {
   Image
-    *psnr_image = (Image *) NULL;
+    *mse_image = (Image *) NULL;
 
-  psnr_image=MSESimilarityImage(request);
-  if (psnr_image == (Image *) NULL)
-    return(psnr_image);
-  *request->similarity_metric=PSNRFromMSE(*request->similarity_metric);
-  return(psnr_image);
+  mse_image=MSESimilarityImage(request);
+  if (mse_image == (Image *) NULL)
+    return(mse_image);
+  *request->similarity_metric=method(*request->similarity_metric);
+  return(mse_image);
+}
+
+static Image *PSNRSimilarityImage(const FrequencySimilarityRequest *request)
+{
+  return(MSEDerivedSimilarityImage(request,PSNRFromMSE));
 }
 
 static inline double RMSEFromMSE(const double value)
@@ -1290,14 +1299,7 @@ static inline double RMSEFromMSE(const double value)
 
 static Image *RMSESimilarityImage(const FrequencySimilarityRequest *request)
 {
-  Image
-    *rmse_image = (Image *) NULL;
-
-  rmse_image=MSESimilarityImage(request);
-  if (rmse_image == (Image *) NULL)
-    return(rmse_image);
-  *request->similarity_metric=RMSEFromMSE(*request->similarity_metric);
-  return(rmse_image);
+  return(MSEDerivedSimilarityImage(request,RMSEFromMSE));
 }
 
 typedef Image
