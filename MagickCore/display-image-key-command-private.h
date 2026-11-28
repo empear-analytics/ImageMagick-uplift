@@ -426,18 +426,18 @@ static DisplayCommand XImageWindowArrowCommand(const ImageWindowKeyInput *input,
   return(NullCommand);
 }
 
+static const int
+  ImageWindowHorizontalKeys[] = { XK_Left, XK_KP_Left, XK_Right, XK_KP_Right };
+
 static MagickBooleanType IsImageWindowHorizontalKey(const KeySym key_symbol)
 {
-  switch ((int) key_symbol)
-  {
-    case XK_Left:
-    case XK_KP_Left:
-    case XK_Right:
-    case XK_KP_Right:
+  size_t
+    i;
+
+  for (i=0; i < (sizeof(ImageWindowHorizontalKeys)/
+       sizeof(*ImageWindowHorizontalKeys)); i++)
+    if (ImageWindowHorizontalKeys[i] == (int) key_symbol)
       return(MagickTrue);
-    default:
-      break;
-  }
   return(MagickFalse);
 }
 
