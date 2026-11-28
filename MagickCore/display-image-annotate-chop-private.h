@@ -4337,6 +4337,20 @@ static void XChopDragLine(const ChopEventInput *input,
   (void) XWithdrawWindow(display,windows->info.id,windows->info.screen);
 }
 
+static void XMapChopCommand(Display *display,XWindows *windows,
+  const char *const *ChopMenu)
+{
+  (void) CloneString(&windows->command.name,"Chop");
+  windows->command.data=1;
+  (void) XCommandWidget(display,windows,ChopMenu,(XEvent *) NULL);
+  (void) XMapRaised(display,windows->command.id);
+  {
+    const XClientReason reason = { windows->im_update_widget, CurrentTime };
+
+    XClientMessage(display,windows->image.id,windows->im_protocols,&reason);
+  }
+}
+
 static MagickBooleanType XChopImage(Display *display,
   XResourceInfo *resource_info,XWindows *windows,Image **image,
   ExceptionInfo *exception)
@@ -4392,15 +4406,7 @@ static MagickBooleanType XChopImage(Display *display,
   /*
     Map Command widget.
   */
-  (void) CloneString(&windows->command.name,"Chop");
-  windows->command.data=1;
-  (void) XCommandWidget(display,windows,ChopMenu,(XEvent *) NULL);
-  (void) XMapRaised(display,windows->command.id);
-  {
-    const XClientReason reason = { windows->im_update_widget, CurrentTime };
-
-    XClientMessage(display,windows->image.id,windows->im_protocols,&reason);
-  }
+  XMapChopCommand(display,windows,ChopMenu);
   /*
     Track pointer until button 1 is pressed.
   */
