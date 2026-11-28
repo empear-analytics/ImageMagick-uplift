@@ -393,18 +393,18 @@ static void XEnterWindowDigit(XResourceInfo *resource_info,
   resource_info->quantum=StringToLong(delta);
 }
 
+static const int
+  ImageWindowTranslateKeys[] = { XK_Next, XK_Prior, XK_Home, XK_KP_Home };
+
 static MagickBooleanType IsImageWindowTranslateKey(const KeySym key_symbol)
 {
-  switch ((int) key_symbol)
-  {
-    case XK_Next:
-    case XK_Prior:
-    case XK_Home:
-    case XK_KP_Home:
+  size_t
+    i;
+
+  for (i=0; i < (sizeof(ImageWindowTranslateKeys)/
+       sizeof(*ImageWindowTranslateKeys)); i++)
+    if (ImageWindowTranslateKeys[i] == (int) key_symbol)
       return(MagickTrue);
-    default:
-      break;
-  }
   return(MagickFalse);
 }
 
