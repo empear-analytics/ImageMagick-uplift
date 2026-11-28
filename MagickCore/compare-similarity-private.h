@@ -404,6 +404,42 @@ typedef struct _SSIMRowInputs
     *exception;
 } SSIMRowInputs;
 
+static inline void AccumulateSSIMPixel(const SSIMRowInputs *row,
+  const SSIMWindow *window,double *channel_similarity)
+{
+  const Image
+    *const image = row->image,
+    *const reconstruct_image = row->reconstruct_image;
+
+  const double
+    c1 = row->c1,
+    c2 = row->c2;
+
+  double
+    x_pixel_mu[MaxPixelChannels+1] = { 0.0 },
+    x_pixel_sigma_squared[MaxPixelChannels+1] = { 0.0 },
+    xy_sigma[MaxPixelChannels+1] = { 0.0 },
+    y_pixel_mu[MaxPixelChannels+1] = { 0.0 },
+    y_pixel_sigma_squared[MaxPixelChannels+1] = { 0.0 };
+
+  SSIMTapTargets
+    sums;
+
+  sums.x_pixel_mu=(&x_pixel_mu);
+  sums.x_pixel_sigma_squared=(&x_pixel_sigma_squared);
+  sums.y_pixel_mu=(&y_pixel_mu);
+  sums.y_pixel_sigma_squared=(&y_pixel_sigma_squared);
+  sums.xy_sigma=(&xy_sigma);
+  SumSSIMWindow(window,&sums);
+  {
+    const SSIMChannelInputs channel_inputs = { image, reconstruct_image,
+      x_pixel_mu, x_pixel_sigma_squared, xy_sigma, y_pixel_mu,
+      y_pixel_sigma_squared, c1, c2 };
+
+    AccumulateSSIMChannels(&channel_inputs,channel_similarity);
+  }
+}
+
 static magick_attribute((__always_inline__)) inline MagickBooleanType
   AccumulateSSIMRow(const SSIMRowInputs *row,double *channel_area,
   double *channel_similarity,MagickBooleanType *status)
@@ -424,10 +460,6 @@ static magick_attribute((__always_inline__)) inline MagickBooleanType
 
   const ssize_t
     y = row->y;
-
-  const double
-    c1 = row->c1,
-    c2 = row->c2;
 
   ExceptionInfo
     *const exception = row->exception;
@@ -454,16 +486,6 @@ static magick_attribute((__always_inline__)) inline MagickBooleanType
     }
   for (x=0; x < (ssize_t) columns; x++)
   {
-    double
-      x_pixel_mu[MaxPixelChannels+1] = { 0.0 },
-      x_pixel_sigma_squared[MaxPixelChannels+1] = { 0.0 },
-      xy_sigma[MaxPixelChannels+1] = { 0.0 },
-      y_pixel_mu[MaxPixelChannels+1] = { 0.0 },
-      y_pixel_sigma_squared[MaxPixelChannels+1] = { 0.0 };
-
-    SSIMTapTargets
-      sums;
-
     SSIMWindow
       window;
 
@@ -480,19 +502,7 @@ static magick_attribute((__always_inline__)) inline MagickBooleanType
     window.p=p;
     window.q=q;
     window.columns=columns;
-    sums.x_pixel_mu=(&x_pixel_mu);
-    sums.x_pixel_sigma_squared=(&x_pixel_sigma_squared);
-    sums.y_pixel_mu=(&y_pixel_mu);
-    sums.y_pixel_sigma_squared=(&y_pixel_sigma_squared);
-    sums.xy_sigma=(&xy_sigma);
-    SumSSIMWindow(&window,&sums);
-    {
-      const SSIMChannelInputs channel_inputs = { image, reconstruct_image,
-        x_pixel_mu, x_pixel_sigma_squared, xy_sigma, y_pixel_mu,
-        y_pixel_sigma_squared, c1, c2 };
-
-      AccumulateSSIMChannels(&channel_inputs,channel_similarity);
-    }
+    AccumulateSSIMPixel(row,&window,channel_similarity);
     p+=(ptrdiff_t) GetPixelChannels(image);
     q+=(ptrdiff_t) GetPixelChannels(reconstruct_image);
     (*channel_area)++;
