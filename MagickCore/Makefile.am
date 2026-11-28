@@ -719,6 +719,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/xwindow-info.c \
   MagickCore/xwindow-image-closest-color-private.h \
   MagickCore/xwindow-image-color-ramp-private.h \
+  MagickCore/xwindow-image-colormap-create-private.h \
   MagickCore/xwindow-image-dither-maps-private.h \
   MagickCore/xwindow-image-dither-private.h \
   MagickCore/xwindow-image-lsb-bitmap-private.h \
@@ -1171,6 +1172,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/xml-tree-markup-private.h \
   MagickCore/xwindow-image-closest-color-private.h \
   MagickCore/xwindow-image-color-ramp-private.h \
+  MagickCore/xwindow-image-colormap-create-private.h \
   MagickCore/xwindow-image-dither-maps-private.h \
   MagickCore/xwindow-image-dither-private.h \
   MagickCore/xwindow-image-lsb-bitmap-private.h \
