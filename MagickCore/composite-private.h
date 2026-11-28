@@ -25,54 +25,11 @@
 #include "MagickCore/image-private.h"
 #include "MagickCore/pixel-accessor.h"
 #include "MagickCore/composite-pixel-over-private.h"
+#include "MagickCore/composite-pixel-blend-private.h"
 
 #if defined(__cplusplus) || defined(c_plusplus)
 extern "C" {
 #endif
-
-static inline void CompositePixelInfoPlus(const PixelInfo *p,
-  const double alpha,const PixelInfo *q,const double beta,PixelInfo *composite)
-{
-  double
-    Da,
-    gamma,
-    Sa;
-
-  /*
-    Add two pixels with the given opacities.
-  */
-  Sa=QuantumScale*alpha;
-  Da=QuantumScale*beta;
-  gamma=RoundToUnity(Sa+Da);  /* 'Plus' blending -- not 'Over' blending */
-  composite->alpha=(double) QuantumRange*RoundToUnity(gamma);
-  gamma=MagickSafeReciprocal(gamma);
-  composite->red=gamma*(Sa*p->red+Da*q->red);
-  composite->green=gamma*(Sa*p->green+Da*q->green);
-  composite->blue=gamma*(Sa*p->blue+Da*q->blue);
-  if (q->colorspace == CMYKColorspace)
-    composite->black=gamma*(Sa*p->black+Da*q->black);
-}
-
-static inline void CompositePixelInfoAreaBlend(const PixelInfo *p,
-  const double alpha,const PixelInfo *q,const double beta,const double area,
-  PixelInfo *composite)
-{
-  /*
-    Blend pixel colors p and q by the amount given and area.
-  */
-  CompositePixelInfoPlus(p,(double) (1.0-area)*alpha,q,(double) (area*beta),
-    composite);
-}
-
-static inline void CompositePixelInfoBlend(const PixelInfo *p,
-  const double alpha,const PixelInfo *q,const double beta,PixelInfo *composite)
-{
-  /*
-    Blend pixel colors p and q by the amount given.
-  */
-  CompositePixelInfoPlus(p,(double) (alpha*p->alpha),q,(double) (beta*q->alpha),
-    composite);
-}
 
 static inline void DisableCompositeClampUnlessSpecified(Image *image)
 {
