@@ -742,6 +742,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/xwindow-image-pixmap-diversity-private.h \
   MagickCore/xwindow-image-private.h \
   MagickCore/xwindow-image-resource-class-private.h \
+  MagickCore/xwindow-image-shared-colors-private.h \
   MagickCore/xwindow-image-shared-ximage-private.h \
   MagickCore/xwindow-image-window-matte-private.h \
   MagickCore/xwindow-image-window-ximage-private.h \
@@ -1193,6 +1194,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/xwindow-image-pixmap-diversity-private.h \
   MagickCore/xwindow-image-private.h \
   MagickCore/xwindow-image-resource-class-private.h \
+  MagickCore/xwindow-image-shared-colors-private.h \
   MagickCore/xwindow-image-shared-ximage-private.h \
   MagickCore/xwindow-image-window-matte-private.h \
   MagickCore/xwindow-image-window-ximage-private.h \
