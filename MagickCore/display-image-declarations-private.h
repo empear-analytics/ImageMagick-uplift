@@ -1546,7 +1546,7 @@ static MagickBooleanType
   XAnnotateEditImage(const XImageCommandInput *),
   XBackgroundImage(const ImageWindowKeyInput *),
   XChopImage(const ImageWindowKeyInput *),
-  XCropImage(Display *,XResourceInfo *,XWindows *,Image *,const ClipboardMode,
+  XCropImage(const XImageColormapTarget *,Image *,const ClipboardMode,
     ExceptionInfo *),
   XColorEditImage(const XImageCacheContext *),
   XCompositeImage(const XImageColormapTarget *,Image *,ExceptionInfo *),

@@ -2056,9 +2056,8 @@ static MagickBooleanType XCropReconfigure(const CropContext *context,
   return(MagickTrue);
 }
 
-static MagickBooleanType XCropImage(Display *display,
-  XResourceInfo *resource_info,XWindows *windows,Image *image,
-  const ClipboardMode mode,ExceptionInfo *exception)
+static MagickBooleanType XCropImage(const XImageColormapTarget *target,
+  Image *image,const ClipboardMode mode,ExceptionInfo *exception)
 {
   const char
     *const CropModeMenu[] =
@@ -2103,24 +2102,24 @@ static MagickBooleanType XCropImage(Display *display,
   /*
     Map Command widget.
   */
-  XSetCropCommandName(windows,mode);
-  RectifyModeMenu[0]=windows->command.name;
-  XMapCropCommand(display,windows,CropModeMenu);
+  XSetCropCommandName(target->windows,mode);
+  RectifyModeMenu[0]=target->windows->command.name;
+  XMapCropCommand(target->display,target->windows,CropModeMenu);
   /*
     Track pointer until button 1 is pressed.
   */
-  XQueryPosition(display,windows->image.id,&x,&y);
-  (void) XSelectInput(display,windows->image.id,
-    windows->image.attributes.event_mask | PointerMotionMask);
-  crop_info.x=(ssize_t) windows->image.x+x;
-  crop_info.y=(ssize_t) windows->image.y+y;
+  XQueryPosition(target->display,target->windows->image.id,&x,&y);
+  (void) XSelectInput(target->display,target->windows->image.id,
+    target->windows->image.attributes.event_mask | PointerMotionMask);
+  crop_info.x=(ssize_t) target->windows->image.x+x;
+  crop_info.y=(ssize_t) target->windows->image.y+y;
   crop_info.width=0;
   crop_info.height=0;
-  cursor=XCreateFontCursor(display,XC_fleur);
+  cursor=XCreateFontCursor(target->display,XC_fleur);
   state=DefaultState;
-  context.display=display;
-  context.resource_info=resource_info;
-  context.windows=windows;
+  context.display=target->display;
+  context.resource_info=target->resource_info;
+  context.windows=target->windows;
   context.mode=mode;
   context.CropModeMenu=CropModeMenu;
   context.exception=exception;
@@ -2128,8 +2127,8 @@ static MagickBooleanType XCropImage(Display *display,
   context.RectifyModeMenu=RectifyModeMenu;
   context.cursor=cursor;
   XCropTrackPointer(&context,&targets);
-  (void) XSelectInput(display,windows->image.id,
-    windows->image.attributes.event_mask);
+  (void) XSelectInput(target->display,target->windows->image.id,
+    target->windows->image.attributes.event_mask);
   if (XCropEscaped(&context,&targets) == MagickFalse)
     return(MagickTrue);
   XCropSelectArea(&context,&targets);

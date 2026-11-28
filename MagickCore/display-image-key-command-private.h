@@ -743,8 +743,14 @@ static void XApplyCutCommand(const XMagickCommandContext *context)
   /*
     Cut image.
   */
-  (void) XCropImage(context->display,context->resource_info,context->windows,
-    *context->image,CutMode,context->exception);
+  {
+    const XImageColormapTarget
+      target = { context->display, context->resource_info,
+        context->windows };
+
+    (void) XCropImage(&target,*context->image,CutMode,
+      context->exception);
+  }
 }
 
 static void XApplyCopyCommand(const XMagickCommandContext *context)
@@ -752,8 +758,14 @@ static void XApplyCopyCommand(const XMagickCommandContext *context)
   /*
     Copy image.
   */
-  (void) XCropImage(context->display,context->resource_info,context->windows,
-    *context->image,CopyMode,context->exception);
+  {
+    const XImageColormapTarget
+      target = { context->display, context->resource_info,
+        context->windows };
+
+    (void) XCropImage(&target,*context->image,CopyMode,
+      context->exception);
+  }
 }
 
 static void
@@ -842,8 +854,14 @@ static void XApplyCropCommand(const XMagickCommandContext *context)
   /*
     Crop image.
   */
-  (void) XCropImage(context->display,context->resource_info,context->windows,
-    *context->image,CropMode,context->exception);
+  {
+    const XImageColormapTarget
+      target = { context->display, context->resource_info,
+        context->windows };
+
+    (void) XCropImage(&target,*context->image,CropMode,
+      context->exception);
+  }
 }
 
 static void XApplyChopCommand(const XMagickCommandContext *context)
