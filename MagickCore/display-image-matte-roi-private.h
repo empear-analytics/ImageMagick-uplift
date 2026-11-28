@@ -1140,6 +1140,20 @@ static void XROIPointerEvent(const ROIContext *context,
   }
 }
 
+static void XROIShowPointerText(const ROIContext *context,
+  const RectangleInfo *roi_info)
+{
+  if (context->windows->info.mapped != MagickFalse)
+    {
+      /*
+        Display pointer position.
+      */
+      (void) FormatLocaleString(context->text,MagickPathExtent," %+ld%+ld ",
+        (long) (*roi_info).x,(long) (*roi_info).y);
+      XInfoWidget(context->display,context->windows,context->text);
+    }
+}
+
 static void XROITrackPointer(const ROIContext *context,
   const ROITargets *targets)
 {
@@ -1154,15 +1168,7 @@ static void XROITrackPointer(const ROIContext *context,
 
   do
   {
-    if (context->windows->info.mapped != MagickFalse)
-      {
-        /*
-          Display pointer position.
-        */
-        (void) FormatLocaleString(context->text,MagickPathExtent," %+ld%+ld ",
-          (long) (*roi_info).x,(long) (*roi_info).y);
-        XInfoWidget(context->display,context->windows,context->text);
-      }
+    XROIShowPointerText(context,roi_info);
     /*
       Wait for next event.
     */
