@@ -10662,7 +10662,7 @@ way clones the first.
    run of the copy's constant `C` gives exactly that copy's token sequence (after the
    renaming of step 1 and with the struct's bindings removed), and by reading that every
    argument fills its parameter.
-8. Copies in one function that already shares an input struct. (a) When the variables
+8. Copies that already share an input struct. (a) When the variables
    both copies read, apart from the differing runs, are members of a struct local
    `name` that the caller fills once under Recipe N step 8 (its sibling form) at a point
    both copies follow, with nothing on a path from the fill to either copy writing a
@@ -10683,7 +10683,7 @@ way clones the first.
    and the function writes through it where the copy wrote the variable. The
    parameters stay within four. Step 7's check folds `method(` to each copy's callee
    and the role pointers to each copy's variables as well.
-9. *Input-struct form* (mandate (2026-11-19), added 2026-11-28; please confirm). The copies
+   (d) *Input-struct form* (mandate (2026-11-19), added 2026-11-28; please confirm). The copies
    may be the tails of two `static` functions that bind every variable the copy reads as a
    `const` local from a member of their pointer-to-`const` struct parameter `p` (`Display
    *const display = context->display;`), which nothing in either function writes, the
