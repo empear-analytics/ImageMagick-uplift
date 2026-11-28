@@ -52,6 +52,9 @@ static inline void XFinishMirrorCommand(const XMagickCommandContext *context,
     height,
     width;
 
+  const XImageColormapTarget
+    configure_target = { display, resource_info, windows };
+
   CatchException(exception);
   XSetCursorState(display,windows,MagickFalse);
   if (windows->image.crop_geometry != (char *) NULL)
@@ -70,7 +73,7 @@ static inline void XFinishMirrorCommand(const XMagickCommandContext *context,
     }
   if (windows->image.orphan != MagickFalse)
     return;
-  (void) XConfigureImage(display,resource_info,windows,*image,exception);
+  (void) XConfigureImage(&configure_target,*image,exception);
 }
 
 static void XApplyFlopCommand(const XMagickCommandContext *context)
@@ -241,7 +244,7 @@ static void XRefreshCommandImage(const XMagickCommandContext *context)
   if (windows->image.orphan != MagickFalse)
     return;
   XConfigureImageColormap(&cmap_target,*image,exception);
-  (void) XConfigureImage(display,resource_info,windows,*image,exception);
+  (void) XConfigureImage(&cmap_target,*image,exception);
 }
 
 typedef void
@@ -638,6 +641,9 @@ static void XApplyResizeCommand(const XMagickCommandContext *context)
     x,
     y;
 
+  const XImageColormapTarget
+    configure_target = { display, resource_info, windows };
+
   /*
     Resize image.
   */
@@ -661,7 +667,7 @@ static void XApplyResizeCommand(const XMagickCommandContext *context)
   (void) ParseMetaGeometry(geometry,&x,&y,&width,&height);
   windows->image.window_changes.width=(int) width;
   windows->image.window_changes.height=(int) height;
-  (void) XConfigureImage(display,resource_info,windows,*image,exception);
+  (void) XConfigureImage(&configure_target,*image,exception);
 }
 
 static void XQuitDisplayProgram(XResourceInfo *resource_info,Display *display,
@@ -795,7 +801,7 @@ static void XApplyMapCommand(const XMagickCommandContext *context,
   if (windows->image.orphan != MagickFalse)
     return;
   XConfigureImageColormap(&cmap_target,*image,exception);
-  (void) XConfigureImage(display,resource_info,windows,*image,exception);
+  (void) XConfigureImage(&cmap_target,*image,exception);
 }
 
 static void XApplyQuantizeCommand(const XMagickCommandContext *context,
@@ -849,7 +855,7 @@ static void XApplyQuantizeCommand(const XMagickCommandContext *context,
   if (windows->image.orphan != MagickFalse)
     return;
   XConfigureImageColormap(&cmap_target,*image,exception);
-  (void) XConfigureImage(display,resource_info,windows,*image,exception);
+  (void) XConfigureImage(&cmap_target,*image,exception);
 }
 
 #endif

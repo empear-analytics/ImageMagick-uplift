@@ -1203,7 +1203,7 @@ static void XMatteRelease(const MatteCommandInput *input,const XEvent *event,
   (*x)=(*event).xbutton.x;
   (*y)=(*event).xbutton.y;
   XConfigureImageColormap(&cmap_target,*image,exception);
-  (void) XConfigureImage(display,resource_info,windows,*image,exception);
+  (void) XConfigureImage(&cmap_target,*image,exception);
   XInfoWidget(display,windows,input->text);
   (void) XCheckDefineCursor(display,windows->image.id,cursor);
   (*state)&=(unsigned int) (~UpdateConfigurationState);

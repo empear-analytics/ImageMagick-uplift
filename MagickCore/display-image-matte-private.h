@@ -1228,7 +1228,7 @@ static MagickBooleanType XRotateUpdate(const RotateUpdateInput *update,
   /*
     Update image configuration.
   */
-  (void) XConfigureImage(display,resource_info,windows,*image,exception);
+  (void) XConfigureImage(&cmap_target,*image,exception);
   return(MagickTrue);
 }
 

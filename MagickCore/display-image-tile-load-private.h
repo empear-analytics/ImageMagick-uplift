@@ -214,7 +214,7 @@ static void XTileUpdateImage(const XTileInput *input)
   windows->image.window_changes.width=(int) image->columns;
   windows->image.window_changes.height=(int) image->rows;
   XConfigureImageColormap(&cmap_target,image,exception);
-  (void) XConfigureImage(display,resource_info,windows,image,exception);
+  (void) XConfigureImage(&cmap_target,image,exception);
 }
 
 static Image *XTileLoadImage(const XTileInput *input)

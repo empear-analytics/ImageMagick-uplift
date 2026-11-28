@@ -120,7 +120,7 @@ static void XRunDialogCommand(const XMagickCommandContext *context,
       windows->image.window_changes.height=(int) (*image)->rows;
     }
   XConfigureImageColormap(&cmap_target,*image,exception);
-  (void) XConfigureImage(display,resource_info,windows,*image,exception);
+  (void) XConfigureImage(&cmap_target,*image,exception);
 }
 
 static MagickStatusType XParseSigmaGeometry(const char *text,

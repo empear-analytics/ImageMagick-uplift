@@ -748,7 +748,7 @@ static MagickBooleanType XPasteFinish(const PasteFinishInput *input)
     Update image colormap.
   */
   XConfigureImageColormap(&cmap_target,image,exception);
-  (void) XConfigureImage(display,resource_info,windows,image,exception);
+  (void) XConfigureImage(&cmap_target,image,exception);
   return(MagickTrue);
 }
 
