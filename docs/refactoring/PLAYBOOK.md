@@ -9617,6 +9617,13 @@ whole `switch` with the tail of the function.
    this form, no pragma line moving, under the timing rule (reading 1): the region's
    inclusive Ir rises at most 0.01 % on every reaching case, base and candidate Ir in the
    commit message. A site in a `critical` callee writes what it wrote, under the same lock.
+   *Else form, trailing switch* (mandate, 2026-11-19; campaign A round 38 follow-up): when
+   the `switch` is the last statement of a `void` function's body, `B` or `D` may also hold
+   other `break;` statements of this `switch`, none inside a nested loop or `switch`; each
+   becomes `return;` (the function's end, where the `switch`'s end sent control; `return`
+   is otherwise still barred). When a later site's function stands above the predicate, the
+   predicate moves, its text unchanged, to directly above that function (step 2); step 5's
+   script checks the move with the rest.
 6. *Widening (2026-11-13).* `e` may be `*p`, the character a pointer local points to
    (a read with no side effect; the parameter is `const char`), and `B` may instead be
    statements that do not leave the function, followed by the group's one `break;`,
@@ -9760,6 +9767,10 @@ static MagickBooleanType IsGenericColorspace(const ColorspaceType colorspace)
   scope in the braced branch. The predicate's call and test, in place of the `switch`'s
   dispatch, are the only change of what runs, which is why a site that a region calls is
   measured.
+  In the trailing form a `break;` inside `B` or `D` left the `switch` and, the `switch` being
+  the function's last statement, the `void` function; `return;` leaves the function from the
+  same point with nothing run in between, so the paths are the same. A nested loop or `switch`
+  would rebind `break`, which is why the form excludes one.
 
 **Evidence level:** oracle (the cases that reach each caller), with `refactor_guard.py
 --calls` (`+2` for the new function, `+1` for each further site, nothing else moved) and
@@ -9796,6 +9807,13 @@ higher or lower side of the merge), with a `default:` body each, in callees of
 `critical (MagickCore_GetSimilarityMetric)`); the three copies of the set make *Overall Code
 Complexity*. A stub probe: either site alone 9.09, both 9.68 with *Overall Code Complexity*
 gone. Added by Claude Code (Claude Opus 5.5) under the mandate of 2026-11-19.
+Its trailing form: the same file's `SelectBestSimilarity` (per offset), whose group body
+leaves a trailing `switch` early by `break;` when the candidate is no better; with
+`SetSimilarityChannel` 9.68 in a probe. Taken in place of `MergeSimilarityInfo` because that
+site grew `MeasureSimilarityImage`'s parallel-region frame by 16 bytes, which moved the stack
+operand of `OpenPixelCache`'s `memcpy` and raised the region's Ir 0.0246 % on a reaching case
+(gaps/1a49243988, reproduced twice), over the 0.01 % cap; `SelectBestSimilarity`'s site kept
+the frame. Added by Claude Code (Claude Opus 5.5) under the mandate of 2026-11-19.
 
 ---
 
@@ -28622,3 +28640,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-28 | AMEND | TB | Step 7, *cast form*: in the membership form the `switch`'s expression may be `(int) p`, a cast of an unassigned parameter of an integer type, with labels that are `int` constants (literals or macros expanding to them, the X11 `XK_` key symbols); the table is `static const int` and the loop compares `T[i] == (int) p`; evidence the oracle plus an exhaustive comparison over every value of the cast | `display-image-key-command-private.h` (campaign A, W51 round 38, lane b): `IsImageWindowTranslateKey` and `IsImageWindowHorizontalKey`, four-label `switch ((int) key_symbol)` predicates that CodeScene groups with `IsImageWindowArrowKey` as *Code Duplication*; with Recipe MP after them the header goes 9.09 -> 10.0 in a probe | mandate (2026-11-19) |
 | 2026-11-28 | AMEND | MP | Step 6, *cast form, and Code Duplication*: the recipe also applies when CodeScene reports *Code Duplication* between predicates of step 1's form, whatever the function count; the predicates may be Recipe TB's cast form (`const K p`, `static const int` tables, `T[i] == (int) p`), and the shared function `IsListed<Name>(const int *list,const size_t count,const K p)` keeps the parameter's type and the cast; an exhaustive comparison over every value of the cast is added to the checks | `display-image-key-command-private.h` (campaign A, W51 round 38, lane b): after TB, `IsImageWindowTranslateKey` and `IsImageWindowHorizontalKey` are the same loop over two tables and CodeScene pairs them (9.38); the first MP step (`IsListedKeySymbol`) leaves the header at 10.0 in a probe | mandate (2026-11-19) |
 | 2026-11-28 | AMEND | LP | Step 6, *else form*: a `switch` of one label group `G` and a `default:` with a body of its own, both bodies ending in their one `break;` with no other `break`, `continue`, `goto`, `return`, label, pragma or preprocessor line, becomes `if (<Name>(e) != MagickFalse)` `B` `else` `D`, the last `break;` of each dropped; a site in a `static` callee of an OpenMP region (not in the region's text) is allowed under the timing rule, base and candidate Ir in the message | `compare-similarity-image.c`'s `SetSimilarityChannel` and `MergeSimilarityInfo` (campaign A, W53 lane d): the five larger-is-better metric labels as `IsHigherSimilarityMetric`; both sites take the file 9.09 to 9.68 (*Overall Code Complexity* gone), either alone 9.09 | mandate (2026-11-19) |
+| 2026-11-28 | AMEND | LP | Step 6, *else form, trailing switch*: when the `switch` is the last statement of a `void` function, `B` or `D` may hold other `break;` statements of it (none in a nested loop or `switch`), each becoming `return;`; a predicate that a later site's function stands above moves unchanged to directly above it | `compare-similarity-image.c`'s `SelectBestSimilarity` (campaign A, W53 lane d): with `SetSimilarityChannel` the file goes 9.09 to 9.68; the `MergeSimilarityInfo` site measured +0.0246 % region Ir on one case (frame growth) and was not taken | mandate (2026-11-19) |
