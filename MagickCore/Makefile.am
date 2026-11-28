@@ -256,6 +256,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/display-image-annotate-chop-private.h \
   MagickCore/display-image-annotate-key-private.h \
   MagickCore/display-image-annotate-menu-private.h \
+  MagickCore/display-image-annotate-pointer-private.h \
   MagickCore/display-image-annotate-text-private.h \
   MagickCore/display-image-declarations-private.h \
   MagickCore/display-image-crop-private.h \
@@ -917,6 +918,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/display-image-annotate-chop-private.h \
   MagickCore/display-image-annotate-key-private.h \
   MagickCore/display-image-annotate-menu-private.h \
+  MagickCore/display-image-annotate-pointer-private.h \
   MagickCore/display-image-annotate-text-private.h \
   MagickCore/display-image-declarations-private.h \
   MagickCore/display-image-crop-private.h \

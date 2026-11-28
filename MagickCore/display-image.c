@@ -112,6 +112,7 @@
 #include "MagickCore/display-image-annotate-menu-private.h"
 #include "MagickCore/display-image-annotate-text-private.h"
 #include "MagickCore/display-image-annotate-key-private.h"
+#include "MagickCore/display-image-annotate-pointer-private.h"
 #include "MagickCore/display-image-annotate-chop-private.h"
 #include "MagickCore/display-image-annotate-private.h"
 
