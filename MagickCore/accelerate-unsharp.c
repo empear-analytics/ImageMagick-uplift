@@ -87,207 +87,7 @@ Include declarations.
 #include "MagickCore/accelerate-blur-private.h"
 #if defined(MAGICKCORE_OPENCL_SUPPORT)
 
-/*
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%     A c c e l e r a t e U n s h a r p M a s k I m a g e                     %
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-*/
-
-typedef struct _UnsharpColumnArgs
-{
-  cl_kernel
-    unsharpMaskBlurColumnKernel;
-
-  cl_mem
-    imageBuffer;
-
-  cl_mem
-    tempImageBuffer;
-
-  cl_uint
-    number_channels;
-
-  cl_int
-    channel_mask;
-
-  cl_uint
-    imageColumns;
-
-  cl_uint
-    imageRows;
-
-  int
-    chunkSize;
-
-  cl_uint
-    kernelWidth;
-
-  cl_mem
-    imageKernelBuffer;
-
-  float
-    fGain;
-
-  float
-    fThreshold;
-
-  cl_mem
-    filteredImageBuffer;
-} UnsharpColumnArgs;
-
-static cl_int SetUnsharpColumnArgs(const UnsharpColumnArgs *args)
-{
-  const cl_kernel
-    unsharpMaskBlurColumnKernel = args->unsharpMaskBlurColumnKernel;
-
-  const cl_mem
-    imageBuffer = args->imageBuffer;
-
-  const cl_mem
-    tempImageBuffer = args->tempImageBuffer;
-
-  const cl_uint
-    number_channels = args->number_channels;
-
-  const cl_int
-    channel_mask = args->channel_mask;
-
-  const cl_uint
-    imageColumns = args->imageColumns;
-
-  const cl_uint
-    imageRows = args->imageRows;
-
-  const int
-    chunkSize = args->chunkSize;
-
-  const cl_uint
-    kernelWidth = args->kernelWidth;
-
-  const cl_mem
-    imageKernelBuffer = args->imageKernelBuffer;
-
-  const float
-    fGain = args->fGain;
-
-  const float
-    fThreshold = args->fThreshold;
-
-  const cl_mem
-    filteredImageBuffer = args->filteredImageBuffer;
-
-  cl_int
-    status;
-
-  size_t
-    i;
-
-  i=0;
-  status =SetOpenCLKernelArg(unsharpMaskBlurColumnKernel,i++,sizeof(cl_mem),(void *)&imageBuffer);
-  status|=SetOpenCLKernelArg(unsharpMaskBlurColumnKernel,i++,sizeof(cl_mem),(void *)&tempImageBuffer);
-  status|=SetOpenCLKernelArg(unsharpMaskBlurColumnKernel,i++,sizeof(cl_uint),&number_channels);
-  status|=SetOpenCLKernelArg(unsharpMaskBlurColumnKernel,i++,sizeof(cl_int),&channel_mask);
-  status|=SetOpenCLKernelArg(unsharpMaskBlurColumnKernel,i++,sizeof(cl_uint),(void *)&imageColumns);
-  status|=SetOpenCLKernelArg(unsharpMaskBlurColumnKernel,i++,sizeof(cl_uint),(void *)&imageRows);
-  status|=SetOpenCLKernelArg(unsharpMaskBlurColumnKernel,i++,(chunkSize+kernelWidth-1)*sizeof(cl_float4),NULL);
-  status|=SetOpenCLKernelArg(unsharpMaskBlurColumnKernel,i++,kernelWidth*sizeof(float),NULL);
-  status|=SetOpenCLKernelArg(unsharpMaskBlurColumnKernel,i++,sizeof(cl_mem),(void *)&imageKernelBuffer);
-  status|=SetOpenCLKernelArg(unsharpMaskBlurColumnKernel,i++,sizeof(cl_uint),(void *)&kernelWidth);
-  status|=SetOpenCLKernelArg(unsharpMaskBlurColumnKernel,i++,sizeof(float),(void *)&fGain);
-  status|=SetOpenCLKernelArg(unsharpMaskBlurColumnKernel,i++,sizeof(float),(void *)&fThreshold);
-  status|=SetOpenCLKernelArg(unsharpMaskBlurColumnKernel,i++,sizeof(cl_mem),(void *)&filteredImageBuffer);
-  return(status);
-}
-
-typedef struct _UnsharpRowArgs
-{
-  cl_kernel
-    blurRowKernel;
-
-  cl_mem
-    imageBuffer;
-
-  cl_uint
-    number_channels;
-
-  cl_int
-    channel_mask;
-
-  cl_mem
-    imageKernelBuffer;
-
-  cl_uint
-    kernelWidth;
-
-  cl_uint
-    imageColumns;
-
-  cl_uint
-    imageRows;
-
-  int
-    chunkSize;
-
-  cl_mem
-    tempImageBuffer;
-} UnsharpRowArgs;
-
-static cl_int SetUnsharpRowArgs(const UnsharpRowArgs *args)
-{
-  const cl_kernel
-    blurRowKernel = args->blurRowKernel;
-
-  const cl_mem
-    imageBuffer = args->imageBuffer;
-
-  const cl_uint
-    number_channels = args->number_channels;
-
-  const cl_int
-    channel_mask = args->channel_mask;
-
-  const cl_mem
-    imageKernelBuffer = args->imageKernelBuffer;
-
-  const cl_uint
-    kernelWidth = args->kernelWidth;
-
-  const cl_uint
-    imageColumns = args->imageColumns;
-
-  const cl_uint
-    imageRows = args->imageRows;
-
-  const int
-    chunkSize = args->chunkSize;
-
-  const cl_mem
-    tempImageBuffer = args->tempImageBuffer;
-
-  cl_int
-    status;
-
-  size_t
-    i;
-
-  i=0;
-  status =SetOpenCLKernelArg(blurRowKernel,i++,sizeof(cl_mem),(void *)&imageBuffer);
-  status|=SetOpenCLKernelArg(blurRowKernel,i++,sizeof(cl_uint),&number_channels);
-  status|=SetOpenCLKernelArg(blurRowKernel,i++,sizeof(cl_int),&channel_mask);
-  status|=SetOpenCLKernelArg(blurRowKernel,i++,sizeof(cl_mem),(void *)&imageKernelBuffer);
-  status|=SetOpenCLKernelArg(blurRowKernel,i++,sizeof(cl_uint),(void *)&kernelWidth);
-  status|=SetOpenCLKernelArg(blurRowKernel,i++,sizeof(cl_uint),(void *)&imageColumns);
-  status|=SetOpenCLKernelArg(blurRowKernel,i++,sizeof(cl_uint),(void *)&imageRows);
-  status|=SetOpenCLKernelArg(blurRowKernel,i++,sizeof(cl_float4)*(chunkSize+kernelWidth),(void *) NULL);
-  status|=SetOpenCLKernelArg(blurRowKernel,i++,sizeof(cl_mem),(void *)&tempImageBuffer);
-  return(status);
-}
+#include "MagickCore/accelerate-unsharp-args-private.h"
 
 static Image *ComputeUnsharpMaskImage(const Image *image,MagickCLEnv clEnv,
   const AccelerateUnsharpRequest *request,ExceptionInfo *exception)
@@ -654,6 +454,18 @@ cleanup:
 
   return(filteredImage);
 }
+
+/*
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%                                                                             %
+%                                                                             %
+%                                                                             %
+%     A c c e l e r a t e U n s h a r p M a s k I m a g e                     %
+%                                                                             %
+%                                                                             %
+%                                                                             %
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+*/
 
 MagickPrivate Image *AccelerateUnsharpMaskImage(const Image *image,
   const AccelerateUnsharpRequest *request,ExceptionInfo *exception)
