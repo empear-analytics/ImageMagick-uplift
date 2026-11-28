@@ -371,6 +371,47 @@ typedef struct _ROIRegionInput
     *text;
 } ROIRegionInput;
 
+static void XROIScaleRegion(const ROIRegionInput *region_input,
+  RectangleInfo *crop_info)
+{
+  XWindows
+    *const windows = region_input->windows;
+
+  Image
+    **const image = region_input->image;
+
+  const RectangleInfo
+    roi_info = region_input->roi_info;
+
+  double
+    scale_factor;
+
+  int
+    x,
+    y;
+
+  unsigned int
+    height,
+    width;
+
+  (*crop_info)=roi_info;
+  width=(unsigned int) (*image)->columns;
+  height=(unsigned int) (*image)->rows;
+  x=0;
+  y=0;
+  if (windows->image.crop_geometry != (char *) NULL)
+    (void) XParseGeometry(windows->image.crop_geometry,&x,&y,
+      &width,&height);
+  scale_factor=(double) width/windows->image.ximage->width;
+  (*crop_info).x+=x;
+  (*crop_info).x=(ssize_t) (scale_factor*(*crop_info).x+0.5);
+  (*crop_info).width=(unsigned int) (scale_factor*(*crop_info).width+0.5);
+  scale_factor=(double) height/windows->image.ximage->height;
+  (*crop_info).y+=y;
+  (*crop_info).y=(ssize_t) (scale_factor*(*crop_info).y+0.5);
+  (*crop_info).height=(unsigned int) (scale_factor*(*crop_info).height+0.5);
+}
+
 static MagickBooleanType XROIApplyRegion(const ROIRegionInput *region_input,
   RectangleInfo *crop_info)
 {
@@ -389,28 +430,14 @@ static MagickBooleanType XROIApplyRegion(const ROIRegionInput *region_input,
   ExceptionInfo
     *const exception = region_input->exception;
 
-  const RectangleInfo
-    roi_info = region_input->roi_info;
-
   const DisplayCommand
     display_command = region_input->display_command;
-
-  double
-    scale_factor;
 
   Image
     *roi_image;
 
-  int
-    x,
-    y;
-
   MagickProgressMonitor
     progress_monitor;
-
-  unsigned int
-    height,
-    width;
 
   const XImageCacheContext
     roi_context = { display, resource_info, windows, (&roi_image), exception },
@@ -421,22 +448,7 @@ static MagickBooleanType XROIApplyRegion(const ROIRegionInput *region_input,
   */
   progress_monitor=SetImageProgressMonitor(*image,
     (MagickProgressMonitor) NULL,(*image)->client_data);
-  (*crop_info)=roi_info;
-  width=(unsigned int) (*image)->columns;
-  height=(unsigned int) (*image)->rows;
-  x=0;
-  y=0;
-  if (windows->image.crop_geometry != (char *) NULL)
-    (void) XParseGeometry(windows->image.crop_geometry,&x,&y,
-      &width,&height);
-  scale_factor=(double) width/windows->image.ximage->width;
-  (*crop_info).x+=x;
-  (*crop_info).x=(ssize_t) (scale_factor*(*crop_info).x+0.5);
-  (*crop_info).width=(unsigned int) (scale_factor*(*crop_info).width+0.5);
-  scale_factor=(double) height/windows->image.ximage->height;
-  (*crop_info).y+=y;
-  (*crop_info).y=(ssize_t) (scale_factor*(*crop_info).y+0.5);
-  (*crop_info).height=(unsigned int) (scale_factor*(*crop_info).height+0.5);
+  XROIScaleRegion(region_input,crop_info);
   roi_image=CropImage(*image,crop_info,exception);
   (void) SetImageProgressMonitor(*image,progress_monitor,
     (*image)->client_data);
