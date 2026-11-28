@@ -1118,10 +1118,6 @@ static void XROIPointerEvent(const ROIContext *context,
       XROIPointerPress(context,targets);
       break;
     }
-    case ButtonRelease:
-      break;
-    case Expose:
-      break;
     case KeyPress:
     {
       XROIPointerKey(context,targets);
