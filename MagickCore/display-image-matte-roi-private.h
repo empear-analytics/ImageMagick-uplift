@@ -1205,8 +1205,6 @@ static void XROISizeEvent(const ROIContext *context,
       XROIButtonRelease(&apply_input,targets);
       break;
     }
-    case Expose:
-      break;
     case MotionNotify:
     {
       (*roi_info).x=(ssize_t) context->windows->image.x+(*event).xmotion.x;
