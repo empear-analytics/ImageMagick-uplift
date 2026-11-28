@@ -11484,6 +11484,23 @@ recipe turns control flow into data.
    lists nothing but the `0` of the loop's `i=0` as added once, nothing removed; index form `WARN` with exactly the label literals `0` to `k` each removed once and
    every value still present, nothing else. `--calls` moves nothing.
 
+7. *Cast form* (mandate (2026-11-19), added 2026-11-28, please confirm). In the membership
+   form the `switch`'s expression may be `(int) p`, a cast to `int` of a parameter `p` of an
+   integer type that nothing in the function assigns (`switch ((int) key_symbol)` over an
+   X11 `KeySym`), when every label is an integer constant expression of type `int` with a
+   value that fits in `int` (an integer literal, or an object-like macro that expands to
+   one, such as `XK_Next`, `0xff56` in `<X11/keysymdef.h>`). The table of step 3 is
+   `static const int`, its elements the labels as the `switch` wrote them, in its order;
+   step 4's loop compares `T[i] == (int) p`, the cast written as the `switch` wrote it.
+   Why the behaviour is the same: the `switch` converts `p` to `int` once and compares the
+   result with each label, already an `int` (C11 6.8.4.2p5); the loop makes the same
+   conversion of the same unassigned parameter at each test (implementation-defined for a
+   value outside `int`'s range, but one implementation, one result, and no side effect)
+   and compares it with the same constants. The result depends on `(int) p` alone, so
+   besides the oracle, the committed and the new function are compared on every `int`
+   value of the cast: a harness that compiles both against the header that defines the
+   labels and calls them with every `p` from 0 to 2^32-1 prints `EQUIVALENT`.
+
 **Before:**
 
 ```c
@@ -28240,3 +28257,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-28 | AMEND | KV | *N-signature form*: the table groups may call functions of more than two signatures, and a group may assign the call's result to an object the chain passes on by pointer; one pointer member per signature, exactly one set per element, a `static void` runner tests them in order and makes the group's call text; kept groups gather unchanged into the innermost helper's `switch`, which stays as the fallback (a parameter no kept group reads is dropped); step 6's pairing is scripted; step 8's coverage may be read per callee, and elements and runner branches no case runs are listed as checked by the reading | `display-image-apply-private.h` (campaign A, W51 round 38, lane b): `XMagickCommand` and its 16 SD helpers dispatch 86 labels, 82 of them to one command each of six signatures (`run`, `run_color`, `run_flags`, `run_quantize`, `next_image`, `new_image`); CodeScene counts the look-alike helpers as *Code Duplication* (14 functions). A probe of the table: 7.55 -> 9.38, only *Overall Code Complexity* left, which a carve of the magnify family clears (both products 10.0) | mandate (2026-11-19) |
 | 2026-11-28 | AMEND | OH | *Mid-file form*, carved again, trailing run: a header of that form may give up its last run (after a top-level item, to the blank line before its guard's `#endif`) into a new header of the same kind, which the `.c` file names on the line directly below the carved header's `#include`; same proof (preprocessed unit and object identical against `HEAD`'s and the working tree's headers) and bar (both products at least the carved header's score before, one above it; the `.c` file keeps its score) | `display-image-apply-private.h` (campaign A, W51 round 38, lane b): after the Recipe KV table it is 9.38 (*Overall Code Complexity*), and its magnify family (`XUpdateMagnifyInfo` to `XMoveMagnifyRightDown`) trails `XMagickCommand`; a probe of the trailing carve: both products 10.0, `display-image.c` 9.68 unchanged. The leading-run form would leave the apply header holding only the magnify family | mandate (2026-11-19) |
 | 2026-11-28 | AMEND | D | *Copies that differ in the values they assign*: copies in two or more `static` functions that must stay may open with at most two plain assignments whose lvalues agree and whose right-hand sides differ, the rest the same text; the helper takes one `const` parameter per assignment, of its lvalue's declared type, besides the copies' variables or input struct (at most four), and each copy passes its own right-hand sides; each has no side effect and reads nothing the run writes; evidence the oracle on each copy's function | `display-image-key-command-private.h` (campaign A, W51 round 38, lane b): `XApplyHalfSizeCommand`, `XApplyOriginalSizeCommand` and `XApplyDoubleSizeCommand` set the image window's `window_changes` width and height to their own sizes, then make the same `XConfigureImage` call; they stay as targets of `display-image-apply-private.h`'s command table. A probe of the chain: the header 8.03 -> 10.0 with `XResizeImageWindow`, 9.09 without it (the trio and the unreached Next/Former pair both left) | mandate (2026-11-19) |
+| 2026-11-28 | AMEND | TB | Step 7, *cast form*: in the membership form the `switch`'s expression may be `(int) p`, a cast of an unassigned parameter of an integer type, with labels that are `int` constants (literals or macros expanding to them, the X11 `XK_` key symbols); the table is `static const int` and the loop compares `T[i] == (int) p`; evidence the oracle plus an exhaustive comparison over every value of the cast | `display-image-key-command-private.h` (campaign A, W51 round 38, lane b): `IsImageWindowTranslateKey` and `IsImageWindowHorizontalKey`, four-label `switch ((int) key_symbol)` predicates that CodeScene groups with `IsImageWindowArrowKey` as *Code Duplication*; with Recipe MP after them the header goes 9.09 -> 10.0 in a probe | mandate (2026-11-19) |
