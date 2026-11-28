@@ -9680,6 +9680,31 @@ whole `switch` with the tail of the function.
    after the `switch`'s closing brace write `if (<Name>(e) != MagickFalse)` followed by
    `B` without its last `break;`, braced when it holds more than one statement. The other
    groups and `default: break;` stay as they were; steps 2 and 5 apply unchanged.
+   *Else form* (mandate, 2026-11-19; campaign A round 38 follow-up): the `switch (e)` may
+   hold exactly two groups whose bodies both run on: `G` (labels `L1 ... Ln`, body `B`) and
+   `default:` with a body `D` that is more than `break;` alone. Each of `B` and `D` ends
+   with `break;` as its last statement and holds no other `break` of this `switch`, no
+   `continue`, `goto`, `return` or `case` label, and no `#pragma` or preprocessor line; `e`
+   is as in step 1 and no statement of the `switch` writes it. Replace the `switch`, from
+   `switch` to its closing brace, by `if (<Name>(e) != MagickFalse)` followed by `B`
+   without its last `break;`, then `else` followed by `D` without its last `break;`, each
+   braced when it holds more than one statement (a declaration counts) and otherwise one
+   statement two columns deeper than the `if`; the rest of each body's text is unchanged
+   but for its indentation. Steps 2, 4 and 5 apply unchanged (step 5's script also checks
+   that `D` equals the old `default:` body but for its last `break;` and indentation, and
+   that the rest of the file is the same token stream). Step 1's bar on OpenMP regions
+   holds for a `switch` that stands in a region's own text; a `switch` in a `static`
+   function that a region calls (per row or per pixel, under a `critical` or not) may take
+   this form, no pragma line moving, under the timing rule (reading 1): the region's
+   inclusive Ir rises at most 0.01 % on every reaching case, base and candidate Ir in the
+   commit message. A site in a `critical` callee writes what it wrote, under the same lock.
+   *Else form, trailing switch* (mandate, 2026-11-19; campaign A round 38 follow-up): when
+   the `switch` is the last statement of a `void` function's body, `B` or `D` may also hold
+   other `break;` statements of this `switch`, none inside a nested loop or `switch`; each
+   becomes `return;` (the function's end, where the `switch`'s end sent control; `return`
+   is otherwise still barred). When a later site's function stands above the predicate, the
+   predicate moves, its text unchanged, to directly above that function (step 2); step 5's
+   script checks the move with the rest.
 6. *Widening (2026-11-13).* `e` may be `*p`, the character a pointer local points to
    (a read with no side effect; the parameter is `const char`), and `B` may instead be
    statements that do not leave the function, followed by the group's one `break;`,
@@ -9811,6 +9836,22 @@ static MagickBooleanType IsGenericColorspace(const ColorspaceType colorspace)
   The extra call and test are the only change of what runs; in a header predicate that a
   per-pixel loop calls, the step is measured under the timing rule (reading 1) and its
   exceptions.
+- Why the else form (step 6) behaves the same. The `switch` evaluates `e` once and runs `B`
+  for a value among `L1 ... Ln` and `D` for every other value, and each ends with the `break;`
+  that leaves the `switch` for the statement after it. The predicate reads the same value
+  (step 1: no side effect; nothing in the `switch` writes `e`) and returns `MagickTrue`
+  exactly for the same labels (step 5), so the `if` runs `B` for those values and the `else`
+  runs `D` for every other, each without that `break;`; control then goes on after the
+  `if`, where the `break;` sent it. `B` and `D` hold no other `break` (which inside the `if`
+  would bind to an enclosing loop or not compile) and no `return`, so neither leaves early in
+  one form and not the other. A declaration at the head of a braced body keeps its block
+  scope in the braced branch. The predicate's call and test, in place of the `switch`'s
+  dispatch, are the only change of what runs, which is why a site that a region calls is
+  measured.
+  In the trailing form a `break;` inside `B` or `D` left the `switch` and, the `switch` being
+  the function's last statement, the `void` function; `return;` leaves the function from the
+  same point with nothing run in between, so the paths are the same. A nested loop or `switch`
+  would rebind `break`, which is why the form excludes one.
 
 **Evidence level:** oracle (the cases that reach each caller), with `refactor_guard.py
 --calls` (`+2` for the new function, `+1` for each further site, nothing else moved) and
@@ -9839,6 +9880,21 @@ Step 7 (head form): 2026-11-28, from `colorspace-rgb-predicates-private.h`'s
 header's only finding (9.68); the six RGB-model labels peeled into `IsRGBModelColorspace`
 take it to 10.0 with no finding. Added by Claude Code (Claude Opus 5.5) under the mandate of
 2026-11-19.
+Step 6 (else form): 2026-11-28, from `compare-similarity-image.c`'s `SetSimilarityChannel`
+and `MergeSimilarityInfo` (campaign A, W53 lane d): the five larger-is-better metric labels
+select one of two bodies (`QuantumRange*similarity` or `QuantumRange*(1.0-similarity)`; the
+higher or lower side of the merge), with a `default:` body each, in callees of
+`MeasureSimilarityImage`'s parallel loop (per channel per offset; per row under
+`critical (MagickCore_GetSimilarityMetric)`); the three copies of the set make *Overall Code
+Complexity*. A stub probe: either site alone 9.09, both 9.68 with *Overall Code Complexity*
+gone. Added by Claude Code (Claude Opus 5.5) under the mandate of 2026-11-19.
+Its trailing form: the same file's `SelectBestSimilarity` (per offset), whose group body
+leaves a trailing `switch` early by `break;` when the candidate is no better; with
+`SetSimilarityChannel` 9.68 in a probe. Taken in place of `MergeSimilarityInfo` because that
+site grew `MeasureSimilarityImage`'s parallel-region frame by 16 bytes, which moved the stack
+operand of `OpenPixelCache`'s `memcpy` and raised the region's Ir 0.0246 % on a reaching case
+(gaps/1a49243988, reproduced twice), over the 0.01 % cap; `SelectBestSimilarity`'s site kept
+the frame. Added by Claude Code (Claude Opus 5.5) under the mandate of 2026-11-19.
 
 ---
 
@@ -28822,3 +28878,5 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-28 | AMEND | LM | Step 8, *targets form*: a chosen local whose address is taken, besides as call arguments, only in the initialiser of a `const` targets struct of pointer members that the function passes only as `&t` to calls keeping no copy may be gathered (the initialiser names `&r.m`); a constant declarator initialiser takes step 4 (the statement `r.m=c;` after the declarations); a later E, V or I step passing `&r` reads the targets struct as V step 2's exception for an address passed only to calls that keep no copy | `accelerate-unsharp.c` (campaign A, W53 lane c): `ComputeUnsharpMaskImage` (cc 13, 132 lines) and `ComputeUnsharpMaskImageSingle` (85 lines) hand `&device`, `&queue`, `&filteredImage`, `&imageBuffer` and `&filteredImageBuffer` to `AcquireAccelerateBuffers` through `AccelerateBufferTargets`; gathered, the probed chain ends at 10.0 from 8.84 | mandate (2026-11-19) |
 | 2026-11-28 | AMEND | OH | *Mid-file form in an OpenCL file, for Code Duplication*: the kept opener may be an `accelerate-*.c` file's whole-file `#if defined(MAGICKCORE_OPENCL_SUPPORT)` (owner 2026-11-20: mid-file includes in any file), and the form takes a *Code Duplication* pair whose copies differ in more than one value (D refuses them) when the run is a whole family that the copy's caller alone uses (one kernel group's argument structs and setters), not one copy picked out; the commit names the pair, which the carve leaves two files apart; proof `WIDE=1` pp and object `IDENTICAL`, `NOTHING COMPILED` narrow | `accelerate-unsharp.c` (campaign A, W53 lane c): any helper added to the file switches on *Code Duplication* between `SetUnsharpRowArgs` and `SetUnsharpMaskArgs` (8.84 to 8.31 with one trivial helper); with the two-pass group's setters in `accelerate-unsharp-args-private.h` (10.0) the probed chain ends at 10.0 | mandate (2026-11-19) |
 | 2026-11-28 | AMEND | rule | *Unreached functions: the worker of a wrapper no code calls*, item 2: when a step declares a temporary in the new function with the declaration it had (E step 4, V step 2) while the caller keeps its own for a later block, the literal check may `WARN` with `literals added, none removed` listing exactly the literals of the copied declarators (array extents), named in the message | `accelerate-unsharp.c` (campaign A, W53 lane c): `ComputeUnsharpMaskImage`'s row pass moves to `RunUnsharpRowPass` with its temporaries `status`, `gsize[2]` and `lsize[2]` while the column pass still uses the caller's; the guard lists `2` added twice and nothing else; the column step then moves the caller's declarators | mandate (2026-11-19) |
+| 2026-11-28 | AMEND | LP | Step 6, *else form*: a `switch` of one label group `G` and a `default:` with a body of its own, both bodies ending in their one `break;` with no other `break`, `continue`, `goto`, `return`, label, pragma or preprocessor line, becomes `if (<Name>(e) != MagickFalse)` `B` `else` `D`, the last `break;` of each dropped; a site in a `static` callee of an OpenMP region (not in the region's text) is allowed under the timing rule, base and candidate Ir in the message | `compare-similarity-image.c`'s `SetSimilarityChannel` and `MergeSimilarityInfo` (campaign A, W53 lane d): the five larger-is-better metric labels as `IsHigherSimilarityMetric`; both sites take the file 9.09 to 9.68 (*Overall Code Complexity* gone), either alone 9.09 | mandate (2026-11-19) |
+| 2026-11-28 | AMEND | LP | Step 6, *else form, trailing switch*: when the `switch` is the last statement of a `void` function, `B` or `D` may hold other `break;` statements of it (none in a nested loop or `switch`), each becoming `return;`; a predicate that a later site's function stands above moves unchanged to directly above it | `compare-similarity-image.c`'s `SelectBestSimilarity` (campaign A, W53 lane d): with `SetSimilarityChannel` the file goes 9.09 to 9.68; the `MergeSimilarityInfo` site measured +0.0246 % region Ir on one case (frame growth) and was not taken | mandate (2026-11-19) |
