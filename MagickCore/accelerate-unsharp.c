@@ -127,6 +127,18 @@ typedef struct _UnsharpResources
     device;
 } UnsharpResources;
 
+static void ReleaseUnsharpResources(UnsharpResources *r)
+{
+  ReleaseOpenCLBuffer(r->imageBuffer);
+  ReleaseOpenCLBuffer(r->filteredImageBuffer);
+  ReleaseOpenCLBuffer(r->tempImageBuffer);
+  ReleaseOpenCLBuffer(r->imageKernelBuffer);
+  ReleaseKernel(r->blurRowKernel);
+  ReleaseKernel(r->unsharpMaskBlurColumnKernel);
+  ReleaseAccelerateQueue(r->device,r->queue);
+  r->filteredImage=DestroyUnfinishedImage(r->outputReady,r->filteredImage);
+}
+
 static Image *ComputeUnsharpMaskImage(const Image *image,MagickCLEnv clEnv,
   const AccelerateUnsharpRequest *request,ExceptionInfo *exception)
 {
@@ -256,14 +268,7 @@ static Image *ComputeUnsharpMaskImage(const Image *image,MagickCLEnv clEnv,
 
 cleanup:
 
-  ReleaseOpenCLBuffer(r.imageBuffer);
-  ReleaseOpenCLBuffer(r.filteredImageBuffer);
-  ReleaseOpenCLBuffer(r.tempImageBuffer);
-  ReleaseOpenCLBuffer(r.imageKernelBuffer);
-  ReleaseKernel(r.blurRowKernel);
-  ReleaseKernel(r.unsharpMaskBlurColumnKernel);
-  ReleaseAccelerateQueue(r.device,r.queue);
-  r.filteredImage=DestroyUnfinishedImage(r.outputReady,r.filteredImage);
+  ReleaseUnsharpResources(&r);
 
   return(r.filteredImage);
 }
