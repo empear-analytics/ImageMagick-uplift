@@ -298,8 +298,7 @@ static Image *ComputeUnsharpMaskImage(const Image *image,MagickCLEnv clEnv,
   r.fGain=(float) request->gain;
   r.fThreshold=(float) request->threshold;
 
-  if (RunUnsharpColumnPass(image,channel_mask,&r,exception) == MagickFalse)
-    goto cleanup;
+  (void) RunUnsharpColumnPass(image,channel_mask,&r,exception);
 
 cleanup:
 
