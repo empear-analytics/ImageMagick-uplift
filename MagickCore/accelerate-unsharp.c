@@ -139,6 +139,41 @@ static void ReleaseUnsharpResources(UnsharpResources *r)
   r->filteredImage=DestroyUnfinishedImage(r->outputReady,r->filteredImage);
 }
 
+static MagickBooleanType AcquireUnsharpBlurResources(const Image *image,
+  UnsharpResources *r,ExceptionInfo *exception)
+{
+  size_t
+    length;
+
+  length=image->columns*image->rows;
+  r->tempImageBuffer=CreateOpenCLBuffer(r->device,CL_MEM_READ_WRITE,length*
+    sizeof(cl_float4),NULL);
+  if (r->tempImageBuffer == (cl_mem) NULL)
+  {
+    (void) OpenCLThrowMagickException(r->device,exception,GetMagickModule(),
+      ResourceLimitWarning,"CreateOpenCLBuffer failed.",".");
+    return(MagickFalse);
+  }
+
+  r->blurRowKernel=AcquireOpenCLKernel(r->device,"BlurRow");
+  if (r->blurRowKernel == (cl_kernel) NULL)
+  {
+    (void) OpenCLThrowMagickException(r->device,exception,GetMagickModule(),
+      ResourceLimitWarning,"AcquireOpenCLKernel failed.",".");
+    return(MagickFalse);
+  }
+
+  r->unsharpMaskBlurColumnKernel=AcquireOpenCLKernel(r->device,
+    "UnsharpMaskBlurColumn");
+  if (r->unsharpMaskBlurColumnKernel == (cl_kernel) NULL)
+  {
+    (void) OpenCLThrowMagickException(r->device,exception,GetMagickModule(),
+      ResourceLimitWarning,"AcquireOpenCLKernel failed.",".");
+    return(MagickFalse);
+  }
+  return(MagickTrue);
+}
+
 static Image *ComputeUnsharpMaskImage(const Image *image,MagickCLEnv clEnv,
   const AccelerateUnsharpRequest *request,ExceptionInfo *exception)
 {
@@ -148,7 +183,6 @@ static Image *ComputeUnsharpMaskImage(const Image *image,MagickCLEnv clEnv,
 
   size_t
     gsize[2],
-    length,
     lsize[2];
 
   UnsharpResources
@@ -176,32 +210,8 @@ static Image *ComputeUnsharpMaskImage(const Image *image,MagickCLEnv clEnv,
   r.imageKernelBuffer=createKernelInfo(r.device,&geometry,&r.kernelWidth,
     exception);
 
-  length=image->columns*image->rows;
-  r.tempImageBuffer=CreateOpenCLBuffer(r.device,CL_MEM_READ_WRITE,length*
-    sizeof(cl_float4),NULL);
-  if (r.tempImageBuffer == (cl_mem) NULL)
-  {
-    (void) OpenCLThrowMagickException(r.device,exception,GetMagickModule(),
-      ResourceLimitWarning,"CreateOpenCLBuffer failed.",".");
+  if (AcquireUnsharpBlurResources(image,&r,exception) == MagickFalse)
     goto cleanup;
-  }
-
-  r.blurRowKernel=AcquireOpenCLKernel(r.device,"BlurRow");
-  if (r.blurRowKernel == (cl_kernel) NULL)
-  {
-    (void) OpenCLThrowMagickException(r.device,exception,GetMagickModule(),
-      ResourceLimitWarning,"AcquireOpenCLKernel failed.",".");
-    goto cleanup;
-  }
-
-  r.unsharpMaskBlurColumnKernel=AcquireOpenCLKernel(r.device,
-    "UnsharpMaskBlurColumn");
-  if (r.unsharpMaskBlurColumnKernel == (cl_kernel) NULL)
-  {
-    (void) OpenCLThrowMagickException(r.device,exception,GetMagickModule(),
-      ResourceLimitWarning,"AcquireOpenCLKernel failed.",".");
-    goto cleanup;
-  }
 
   r.number_channels=(cl_uint) image->number_channels;
   r.imageColumns=(cl_uint) image->columns;
