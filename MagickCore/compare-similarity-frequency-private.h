@@ -1265,6 +1265,12 @@ static Image *PhaseSimilarityImage(const FrequencySimilarityRequest *request)
   return(phase_image);
 }
 
+static inline double PSNRFromMSE(const double value)
+{
+  return(10.0*MagickSafeLog10(MagickSafeReciprocal(value))/
+    MagickSafePSNRRecipicol(10.0));
+}
+
 static Image *PSNRSimilarityImage(const FrequencySimilarityRequest *request)
 {
   Image
@@ -1273,8 +1279,7 @@ static Image *PSNRSimilarityImage(const FrequencySimilarityRequest *request)
   psnr_image=MSESimilarityImage(request);
   if (psnr_image == (Image *) NULL)
     return(psnr_image);
-  *request->similarity_metric=10.0*MagickSafeLog10(MagickSafeReciprocal(
-    *request->similarity_metric))/MagickSafePSNRRecipicol(10.0);
+  *request->similarity_metric=PSNRFromMSE(*request->similarity_metric);
   return(psnr_image);
 }
 
