@@ -10552,6 +10552,27 @@ way clones the first.
    and the function writes through it where the copy wrote the variable. The
    parameters stay within four. Step 7's check folds `method(` to each copy's callee
    and the role pointers to each copy's variables as well.
+9. *Input-struct form* (mandate (2026-11-19), added 2026-11-28; please confirm). The copies
+   may be the tails of two `static` functions that bind every variable the copy reads as a
+   `const` local from a member of their pointer-to-`const` struct parameter `p` (`Display
+   *const display = context->display;`), which nothing in either function writes, the
+   copy's other locals declared in the function for it alone (written before they are read
+   inside it, as Recipe E step 4 asks). The new function then takes `p` (the same type and
+   name) and `const NameSide side`, binds the members the copy reads under the same names
+   and types, in the copies' order (Recipe D's input-struct form, as
+   `display-image-key-command-private.h`'s `XResizeImageWindow`), declares the copy's own
+   locals, and holds the copy with each differing pair written as step 4 says. Each copy
+   becomes the call passing `p` and its own constant; the bindings and locals that only the
+   copy used go. Why it is the same: each binding reads the same member of the same struct,
+   which nothing writes between the caller's binding and the call, so every variable holds
+   the value the copy read; the locals never carry a value into the copy, so declaring them
+   in the new function changes nothing; and the pairs fold to each copy's runs (step 7's
+   script). Evidence: the oracle on both functions (the wide catalogue for X11 code), step
+   7's script and `refactor_guard.py --calls`. First use: `display-image-draw-private.h`'s
+   `XApplyFlopCommand` and `XApplyFlipCommand` (campaign A, W51 round 38, lane b), whose
+   tails differ only in the last two arguments of the crop geometry's `FormatLocaleString`
+   (`(int) (*image)->columns-(int) width-x,y` and `x,(int) (*image)->rows-(int) height-y`);
+   the new function is `XFinishMirrorCommand(context,side)`.
 
 **Before:**
 
@@ -26817,6 +26838,23 @@ had them, and the same tail. `*reply->flags` is the dispatcher's `*flags`; it is
 for copies that never wrote it. The apply command and the compute reach `*image` through the
 same pointer, so a replacement the apply command makes is seen as before.
 
+**A scratch array the callee alone uses** (mandate (2026-11-19), added 2026-11-28; please
+confirm). In the base form, a copy may also declare an automatic array without an
+initialiser (`char modulate_factors[MagickPathExtent];`) that it names only as an argument of
+its callee's call, passed to a pointer parameter that the callee writes before it reads it (its
+first use in the callee is a write, `CopyMagickString(modulate_factors,...)`, checked by
+reading) and keeps no copy of. In the recipe's commit the array's declaration moves, unchanged,
+into the callee after its bindings, the parameter leaves the callee's signature and the
+argument leaves the call; nothing else in the callee changes, and the callee then has step 2's
+type. Step 1's comparison is made with the array's declaration and argument removed. Why it
+is the same: the copy never reads the array, the callee writes it before every read and nothing
+reads it after the call, so an array of the same type and size in the callee's frame holds the
+same bytes at every read; the callee is `static` and called only from its copy (step 2), so
+its signature changes with its one call in the same commit. This is the compute form's item
+(c) for a callee that stays a `void` function. First use: `display-image-draw-private.h`'s
+`XApplySaturationToImage` and `XApplyBrightnessToImage` (campaign A, W51 round 38, lane b),
+the callees of `XApplySaturationCommand` and `XApplyBrightnessCommand`.
+
 **Before:** (`display-image-apply-effects-private.h`, one of eight)
 
 ```c
@@ -28382,3 +28420,5 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-28 | AMEND | DC | *Compute form*: copies with optional `XMagickCommand(ApplyCommand)`, `CatchException` and `window_changes` statements, and callees that end in a replace block or change the image in place, take one runner: a reply struct (`text`, `status`, `flags`), three `MagickBooleanType` members in the command struct, callees as computes returning the new image or `NULL`, `XReplaceImage` above the runner, copies without `flags` passing `NULL`; one commit for every copy | `display-image-apply-filters-private.h` (campaign A, W51 round 38, lane b): twenty commands (eight already on the runner), *Code Duplication* in 37 functions; probed chain ends at 10.0 | mandate (2026-11-19) |
 | 2026-11-28 | AMEND | D | *A by-value result, const form, and a discarded result*: a block whose single output is a plain local filled through its address may return it by value, each copy becoming `const T v = Helper(...);` (the callee writes every member, checked by reading); a copy whose caller does not read the returned variable calls `(void) Helper(...);` and drops its declaration | `display-image-apply-filters-private.h` (campaign A, W51 round 38, lane b): `XReplyPageGeometry` (Raise, Roll) and `XParseSigmaGeometry` (Shade, Emboss, Wave, Segment, Vignette); a probe with `page_geometry=XReplyPageGeometry(...)` keeps *Code Duplication* (9.09), the const form 10.0 at the chain's end | mandate (2026-11-19) |
 | 2026-11-28 | AMEND | F | *Dialog reply buffers and command structs*: in Recipe DC's step 5 shape the `static char` reply buffer (written by the dialog, named only in the struct's initialiser) and the `const` command struct (constants only) move to file scope directly above their function, renamed `<command>_<name>` and `<command>_command`, every copy in one commit; evidence the oracle, as for the automatic form | `display-image-apply-filters-private.h` (campaign A, W51 round 38, lane b): the last step of the chain, 8.03 -> 10.0; a probe keeping the buffers and structs local stays at 8.03 | mandate (2026-11-19) |
+| 2026-11-28 | AMEND | MT | Step 9, *input-struct form*: the copies may be the tails of two `static` functions that bind every variable the copy reads as `const` locals from members of their pointer-to-`const` struct parameter; the new function takes that pointer and `side`, binds the same members as the copies did (Recipe D's input-struct form), declares the copy's own locals and holds the copy with the differing pairs as conditionals; the callers' bindings and locals that only the copy used go; evidence the oracle on both functions | `display-image-draw-private.h` (campaign A, W51 round 38, lane b): `XApplyFlopCommand` and `XApplyFlipCommand` end in the same tail but for the crop geometry's x and y; a probe of the chain without this step ends at 9.09, with it at 10.0 | mandate (2026-11-19) |
+| 2026-11-28 | AMEND | DC | *A scratch array the callee alone uses*: in the base form a copy's automatic array, passed only to its callee, which writes it before reading it, moves into the callee with the parameter dropped from its signature and the argument from the call, in the recipe's commit; step 1 compares the copies without it | `display-image-draw-private.h` (campaign A, W51 round 38, lane b): `XApplySaturationCommand` and `XApplyBrightnessCommand` pass `modulate_factors` to their callees; with it moved, the five dialog commands of the header take one runner and the chain ends at 10.0 | mandate (2026-11-19) |
