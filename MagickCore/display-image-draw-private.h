@@ -531,6 +531,34 @@ static void XApplyDullCommand(const XMagickCommandContext *context)
   XRefreshCommandImage(context);
 }
 
+static void XApplyContrastStretchToImage(Display *display,
+  XWindows *windows,char *levels,Image **image,ExceptionInfo *exception)
+{
+  GeometryInfo
+    geometry_info;
+
+  MagickStatusType
+    flags;
+
+  double
+    black_point,
+    white_point;
+
+  XSetCursorState(display,windows,MagickTrue);
+  XCheckRefreshWindows(display,windows);
+  flags=ParseGeometry(levels,&geometry_info);
+  black_point=geometry_info.rho;
+  white_point=(flags & SigmaValue) != 0 ? geometry_info.sigma : black_point;
+  if ((flags & PercentValue) != 0)
+    {
+      black_point*=(double) (*image)->columns*(*image)->rows/100.0;
+      white_point*=(double) (*image)->columns*(*image)->rows/100.0;
+    }
+  white_point=(double) (*image)->columns*(*image)->rows-white_point;
+  (void) ContrastStretchImage(*image,black_point,white_point,
+    exception);
+}
+
 static void XApplyContrastStretchCommand(const XMagickCommandContext *context)
 {
   Display
@@ -544,16 +572,6 @@ static void XApplyContrastStretchCommand(const XMagickCommandContext *context)
 
   ExceptionInfo
     *const exception = context->exception;
-
-  GeometryInfo
-    geometry_info;
-
-  MagickStatusType
-    flags;
-
-  double
-    black_point,
-    white_point;
 
   static char
     levels[MagickPathExtent] = "1%";
@@ -573,19 +591,7 @@ static void XApplyContrastStretchCommand(const XMagickCommandContext *context)
   /*
     Contrast stretch image.
   */
-  XSetCursorState(display,windows,MagickTrue);
-  XCheckRefreshWindows(display,windows);
-  flags=ParseGeometry(levels,&geometry_info);
-  black_point=geometry_info.rho;
-  white_point=(flags & SigmaValue) != 0 ? geometry_info.sigma : black_point;
-  if ((flags & PercentValue) != 0)
-    {
-      black_point*=(double) (*image)->columns*(*image)->rows/100.0;
-      white_point*=(double) (*image)->columns*(*image)->rows/100.0;
-    }
-  white_point=(double) (*image)->columns*(*image)->rows-white_point;
-  (void) ContrastStretchImage(*image,black_point,white_point,
-    exception);
+  XApplyContrastStretchToImage(display,windows,levels,image,exception);
   XRefreshCommandImage(context);
 }
 
