@@ -595,164 +595,7 @@ MagickPrivate void XDelay(Display *display,const size_t milliseconds)
   MagickDelay(milliseconds);
 }
 
-/*
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%                                                                             %
-%                                                                             %
-%                                                                             %
-+     X D i t h e r I m a g e                                                 %
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%
-%  XDitherImage() dithers the reference image as required by the HP Color
-%  Recovery algorithm.  The color values are quantized to 3 bits of red and
-%  green, and 2 bits of blue (3/3/2) and can be used as indices into a 8-bit X
-%  standard colormap.
-%
-%  The format of the XDitherImage method is:
-%
-%      void XDitherImage(Image *image,XImage *ximage,ExceptionInfo *exception)
-%
-%  A description of each parameter follows:
-%
-%    o image: the image.
-%
-%    o ximage: Specifies a pointer to a XImage structure;  returned from
-%      XCreateImage.
-%
-%    o exception: return any errors or warnings in this structure.
-%
-*/
-typedef struct _XDitherTables
-{
-  int
-    i,
-    j;
-
-  const short
-    (*dither_red)[16];
-
-  unsigned char
-    *(*red_map)[16];
-
-  const short
-    (*dither_green)[16];
-
-  unsigned char
-    *(*green_map)[16];
-
-  const short
-    (*dither_blue)[16];
-
-  unsigned char
-    *(*blue_map)[16];
-} XDitherTables;
-
-static void SetRedDitherEntry(const XDitherTables *tables,const int x)
-{
-  const int
-    i = tables->i,
-    j = tables->j;
-
-  const short
-    (*dither_red)[16] = tables->dither_red;
-
-  unsigned char
-    *(*red_map)[16] = tables->red_map;
-
-  int
-    value;
-
-  value=x-16;
-  if (x < 48)
-    value=x/2+8;
-  value+=dither_red[i][j];
-  red_map[i][j][x]=(unsigned char)
-    ((value < 0) ? 0 : (value > 255) ? 255 : value);
-}
-
-static void SetGreenDitherEntry(const XDitherTables *tables,const int x)
-{
-  const int
-    i = tables->i,
-    j = tables->j;
-
-  const short
-    (*dither_green)[16] = tables->dither_green;
-
-  unsigned char
-    *(*green_map)[16] = tables->green_map;
-
-  int
-    value;
-
-  value=x-16;
-  if (x < 48)
-    value=x/2+8;
-  value+=dither_green[i][j];
-  green_map[i][j][x]=(unsigned char)
-    ((value < 0) ? 0 : (value > 255) ? 255 : value);
-}
-
-static void SetBlueDitherEntry(const XDitherTables *tables,const int x)
-{
-  const int
-    i = tables->i,
-    j = tables->j;
-
-  const short
-    (*dither_blue)[16] = tables->dither_blue;
-
-  unsigned char
-    *(*blue_map)[16] = tables->blue_map;
-
-  int
-    value;
-
-  value=x-32;
-  if (x < 112)
-    value=x/2+24;
-  value+=(int) (dither_blue[i][j] << 1);
-  blue_map[i][j][x]=(unsigned char)
-    ((value < 0) ? 0 : (value > 255) ? 255 : value);
-}
-
-static void AcquireDitherMaps(unsigned char *red_map[2][16],
-  unsigned char *green_map[2][16],unsigned char *blue_map[2][16])
-{
-  int
-    i,
-    j;
-
-  for (i=0; i < 2; i++)
-    for (j=0; j < 16; j++)
-    {
-      red_map[i][j]=(unsigned char *) AcquireCriticalMemory(256UL*
-        sizeof(*red_map));
-      green_map[i][j]=(unsigned char *) AcquireCriticalMemory(256UL*
-        sizeof(*green_map));
-      blue_map[i][j]=(unsigned char *) AcquireCriticalMemory(256UL*
-        sizeof(*blue_map));
-    }
-}
-
-static void RelinquishDitherMaps(unsigned char *red_map[2][16],
-  unsigned char *green_map[2][16],unsigned char *blue_map[2][16])
-{
-  int
-    i,
-    j;
-
-  for (i=0; i < 2; i++)
-    for (j=0; j < 16; j++)
-    {
-      green_map[i][j]=(unsigned char *) RelinquishMagickMemory(green_map[i][j]);
-      blue_map[i][j]=(unsigned char *) RelinquishMagickMemory(blue_map[i][j]);
-      red_map[i][j]=(unsigned char *) RelinquishMagickMemory(red_map[i][j]);
-    }
-}
+#include "MagickCore/xwindow-image-dither-maps-private.h"
 
 static void SetDitherEntries(const XDitherTables tables)
 {
@@ -878,6 +721,36 @@ static void DitherXImagePixels(const XDitherSource *source)
   image_view=DestroyCacheView(image_view);
 }
 
+/*
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%                                                                             %
+%                                                                             %
+%                                                                             %
++     X D i t h e r I m a g e                                                 %
+%                                                                             %
+%                                                                             %
+%                                                                             %
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+%  XDitherImage() dithers the reference image as required by the HP Color
+%  Recovery algorithm.  The color values are quantized to 3 bits of red and
+%  green, and 2 bits of blue (3/3/2) and can be used as indices into a 8-bit X
+%  standard colormap.
+%
+%  The format of the XDitherImage method is:
+%
+%      void XDitherImage(Image *image,XImage *ximage,ExceptionInfo *exception)
+%
+%  A description of each parameter follows:
+%
+%    o image: the image.
+%
+%    o ximage: Specifies a pointer to a XImage structure;  returned from
+%      XCreateImage.
+%
+%    o exception: return any errors or warnings in this structure.
+%
+*/
 static void XDitherImage(Image *image,XImage *ximage,ExceptionInfo *exception)
 {
   static const short int
