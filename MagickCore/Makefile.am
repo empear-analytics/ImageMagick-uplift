@@ -224,6 +224,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/colorspace-conversions-private.h \
   MagickCore/colorspace-transform-srgb-private.h \
   MagickCore/compare.c \
+  MagickCore/compare-image.c \
   MagickCore/compare-similarity.c \
   MagickCore/compare-similarity-image.c \
   MagickCore/compare.h \
@@ -232,6 +233,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/compare-similarity-pixel-private.h \
   MagickCore/compare-similarity-correlation-private.h \
   MagickCore/compare-similarity-metric-private.h \
+  MagickCore/compare-similarity-mepp-private.h \
   MagickCore/compare-similarity-phase-private.h \
   MagickCore/compare-similarity-frequency-private.h \
   MagickCore/compare-similarity-frequency-images-private.h \
@@ -248,6 +250,8 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/composite-image-alpha-coverage-private.h \
   MagickCore/composite-image-alpha-private.h \
   MagickCore/composite-image-coverage-private.h \
+  MagickCore/composite-pixel-blend-private.h \
+  MagickCore/composite-pixel-over-private.h \
   MagickCore/composite-private.h \
   MagickCore/composite-row-private.h \
   MagickCore/compress.c \
@@ -1003,6 +1007,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/compare-similarity-pixel-private.h \
   MagickCore/compare-similarity-correlation-private.h \
   MagickCore/compare-similarity-metric-private.h \
+  MagickCore/compare-similarity-mepp-private.h \
   MagickCore/compare-similarity-phase-private.h \
   MagickCore/compare-similarity-frequency-private.h \
   MagickCore/compare-similarity-frequency-images-private.h \
@@ -1016,6 +1021,8 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/composite-image-alpha-coverage-private.h \
   MagickCore/composite-image-alpha-private.h \
   MagickCore/composite-image-coverage-private.h \
+  MagickCore/composite-pixel-blend-private.h \
+  MagickCore/composite-pixel-over-private.h \
   MagickCore/composite-private.h \
   MagickCore/composite-row-private.h \
   MagickCore/configure-private.h \

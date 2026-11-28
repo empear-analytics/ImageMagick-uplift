@@ -757,8 +757,10 @@ MagickExport Image *SimilarityImage(const Image *image,const Image *reconstruct,
 
   if (frequency != (const FrequencySimilarity *) NULL)
     {
-      similarity_image=frequency->similarity_image(image,reconstruct,
-        offset,similarity_metric,exception);
+      const FrequencySimilarityRequest
+        request = { image, reconstruct, offset, similarity_metric, exception };
+
+      similarity_image=frequency->similarity_image(&request);
       return(similarity_image);
     }
 }

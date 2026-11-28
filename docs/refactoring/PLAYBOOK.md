@@ -1703,6 +1703,31 @@ is worth it.
    `GetSimilarityForMetric` a second caller there and changed its inlining into
    `SimilarityImage`'s per-offset `GetSimilarityMetric` in the OpenMP build, which the
    refusal above excludes.
+   Argument-count form (mandate, 2026-11-19; campaign A round 38): the recipe may also be
+   used when the original has no *Lines of Code in a Single File* finding and its only
+   findings are *Excess Number of Function Arguments* on `MagickExport` functions, which no
+   in-place recipe may take (as above), and the existing-file form has no destination (the
+   original is the parent, or the parent would gain a second caller of an inline helper).
+   The family is those public functions, each with the `static` functions only it
+   reaches and the types only they use, moved together into one new file by steps 1 to 4
+   (`tools/split_source.py` with every such function as a root), so that the grouping is
+   by public argument count, as `visual-effects-polaroid.c`'s (owner, 2026-11-16). It is
+   taken only when a stub probe shows the kept file at 10.0 and the new file at the
+   original's score (the gate's rule for split products); the new file is then a plateau
+   held by those signatures and is recorded as one. The kept part's include block stays
+   as it is, a line only the family needed included (every configuration of
+   `tools/ci_linux_warnings.sh --campaign-a` free of warnings). Evidence as the recipe's:
+   `tools/split_branch_check.py` prints IDENTICAL-MODULO-LAYOUT for the moved functions in
+   the oracle and the OpenMP builds, and the kept functions are identical or differ only
+   as the existing-file form allows (one compare's operands swapped with the jump
+   inverted), so no region or per-pixel instruction count changes. The case is
+   `compare.c` after the existing-file step above (9.68: `CompareImages` and
+   `GetImageDistortion`, 5 arguments each, and nothing else): both, with
+   `CompareImages`' highlight helpers and its OpenMP region `HighlightCompareRows` and
+   `GetImageDistortion`'s `ConvertSimilarityToDistortionValue`, move to
+   `compare-image.c` (9.68), and `compare.c` keeps `IsImagesEqual` at 10.0. The W21
+   round held the same split (`w21b-compare-split-held`) because *Use when* was not met;
+   this form answers that hold.
 
 **Careful:**
 
@@ -24391,6 +24416,24 @@ header at 10.0. Proof as for the upstream shared form: every including source's 
 unit and object identical with `HEAD`'s and the working tree's headers, in every
 `ci_linux_warnings` configuration and with the OpenMP -O2 flags, and the C++ check on the
 MagickCore includers.
+
+Middle-run form (mandate (2026-11-19), added 2026-11-28 for
+`compare-similarity-metric-private.h`, please confirm): on a header that this recipe or a
+Recipe S split produced and that one header includes, the run may stand between any two
+top-level items, its items inside the header's `extern "C"` pair and outside every `#if`
+pair. It holds only `typedef`s, `static const` tables and `static inline` functions (no
+`#include`, no item with external linkage); the blank lines at its edges stay in the carved
+header. The new header holds the run verbatim in its order, wrapped in an `extern "C"` pair
+of its own, and the carved header names it on the run's own first line, a mid-file
+`#include` (owner, 2026-11-20: mid-file includes are allowed in any file under the same
+proof), so every translation unit has the same tokens in the same order (the pairs are
+empty in C; in C++ the inner pair nests in the outer one and changes no linkage). Use it
+when the items a probe shows carrying the findings (a per-pixel family with its own
+parallel region) stand between items that later steps work in place, so that neither the
+leading-run nor the trailing-run form can take them. Step 4's proof is the trailing-run
+form's: every including source's preprocessed C unit and object identical with the headers
+as at `HEAD` and as in the working tree, `__LINE__`/`__FILE__` pinned; every object of an
+OpenMP -O2 tree identical to the parent's, debug sections stripped. Step 1's bar holds.
 X11 conditional form (mandate, 2026-11-19; campaign A round 35): Form A also applies to a
 `.c` file whose include block is followed directly by `#if defined(MAGICKCORE_X11_DELEGATE)`,
 whose matching `#endif` is the file's last directive (the `widget-*.c` split products). The
@@ -26326,6 +26369,14 @@ in a formula.
    (it already is by step 2).
 7. Rule 2 keeps a flat step that is a planned step of a Recipe CF merge, named in the
    message.
+8. *Dereference form* (mandate (2026-11-19), 2026-11-28, please confirm). `x` may also be
+   `*p`, the object a pointer designates, where `p` is an identifier or a member access
+   (`*similarity_metric`, `*request->similarity_metric`) and the formula reads that object
+   only through `*p`; `object` may be the same `*p` (`*p=<formula of *p>;`, as
+   `compare-similarity-frequency-private.h`'s `PSNRSimilarityImage` and
+   `RMSESimilarityImage` turn the mean squared error they were handed into decibels or a
+   root). The site becomes `object=Name(*p);`. Steps 2 to 7 hold, with `T` the type `*p`
+   designates.
 
 **Before:**
 
@@ -26370,6 +26421,12 @@ static inline double GetPSNRChannelSimilarity(const double value)
 - A formula that called a function with a side effect, or read a second variable, is
   outside step 1: the second variable would need a parameter, and the function's call
   count or order could change.
+- Step 8. The argument `*p` is read once, where the formula read it: the formula wrote
+  nothing (step 1), so no write to `*p` falls between that read and the assignment, and
+  C11 6.5.16p3 sequences the store to `object` after the value computation of the right
+  operand, which now holds the call (6.5.2.2p10: the argument is evaluated before the
+  call), so `*p=Name(*p);` reads the old value and stores the result as `*p=<formula>;`
+  did. `p` itself is not written by the site, so both name one object.
 
 **Evidence level:** oracle (object comparison IDENTICAL, or the oracle on `F`'s cases);
 guard for a function no case reaches, with step 5 IDENTICAL.
@@ -28241,6 +28298,103 @@ under the mandate of 2026-10-24.
 
 ---
 
+## Recipe FS - Forward a Status Instead of Normalising It
+
+**Use when:** CodeScene reports *Overall Code Complexity* (or *Complex Method* or *Bumpy
+Road* on one function) and `static` helpers end with the normalising tail `if (status ==
+MagickFalse) return(MagickFalse); return(MagickTrue);`, one decision each, although every
+caller only tests the result against `MagickFalse`:
+`compare-similarity-frequency-private.h`'s ten frequency-domain helpers
+(`CorrelateDPCGradients`, `AcquireMSEAlpha` to `GetMSEMinima`, `AcquireNCCAlpha` to
+`AcquireNCCVariance`, `AcquirePhasePadded`), each called once as `if (Helper(...) ==
+MagickFalse) Throw...();`.
+
+**Not covered by:** Recipe VC step 7 (*Forwarded results*), which takes the tail only
+inside text an extraction moves and only for the call of a function `G` whose every return
+is `MagickTrue` or `MagickFalse`; here the tail stands in an existing function and `status`
+holds whatever a callee returned. Recipe DT, which drops a ternary that turns a logical
+expression into a `MagickBooleanType`. Recipe G, which reorders exits and keeps every
+return value. Recipe RS, which extracts a loop body returning its calls' status.
+
+**How:**
+
+1. `F` is a `static` function (or a `static inline` function of a private header that only
+   the including files see), declared to return `MagickBooleanType`, whose body ends with
+   exactly the three statements `if (v == MagickFalse) return(MagickFalse);
+   return(MagickTrue);` (whitespace and line breaks aside), where `v` is a local or
+   parameter of `F` of type `MagickBooleanType`. No label stands on or between the three
+   statements, and no `#` line.
+2. Every use of `F` is a call whose value is compared at once with `MagickFalse` by `==`
+   or `!=` and used for nothing else (not assigned, not passed on, not returned, not
+   compared with `MagickTrue`, not used in arithmetic or a `switch`), and `F` is never
+   taken by address. Check by `git grep -w F` over every file that sees `F` (for a header
+   function, every file that includes the header) and by reading each hit.
+3. Replace the three statements by `return(v);`. Nothing else changes.
+4. All functions of one file that meet steps 1 and 2 may go in one commit (the rewrite is
+   the same at each site); the message names each function and its callers.
+5. Evidence. The object code changes (the function returns `v` where it returned a
+   normalised constant, and the compare and branch go), so the oracle runs on each `F`'s
+   cases (`oracle.py run --function F`), and every `F` must be reached by a case; a
+   function no case reaches is left alone. A function that runs per pixel or per row, or
+   inside an OpenMP region, takes the round's timing rule. `refactor_guard.py` (it counts
+   no enumeration constant, so the tails' `MagickFalse` and `MagickTrue` do not show) and
+   its `--calls` report no change; the CI, C++ and release-flag warning checks run on
+   every including file.
+
+**Before:**
+
+```c
+  status=SIMMultiplyImage(*target_image,(double) QuantumRange,
+    (const ChannelStatistics *) NULL,exception);
+  if (status == MagickFalse)
+    return(MagickFalse);
+  return(MagickTrue);
+}
+...
+  if (AcquireNCCTarget(request->image,request->exception,&beta_targets) ==
+      MagickFalse)
+    ThrowNCCSimilarityException();
+```
+
+**After:**
+
+```c
+  status=SIMMultiplyImage(*target_image,(double) QuantumRange,
+    (const ChannelStatistics *) NULL,exception);
+  return(status);
+}
+```
+
+with the caller unchanged.
+
+**Careful:**
+
+- Why the behaviour is the same. Before, `F` returned `MagickFalse` exactly when `v ==
+  MagickFalse` and `MagickTrue` otherwise; after, it returns `v`. A caller's `F(...) ==
+  MagickFalse` is therefore true exactly when it was (`v == MagickFalse`), and `!=` is its
+  negation; step 2 says nothing else reads the value, so a nonzero `v` other than
+  `MagickTrue` (a callee may return any value of the enumeration's type) cannot be seen.
+- `v` is read once, as the test read it, and the tail had no other effect: no call, no
+  write.
+- `return(v);` returns a value of the declared return type, so C converts nothing and C++
+  (the MSVC builds compile the library as C++) accepts it; Recipe DT's C2440 came from
+  returning a `bool` comparison, which this step never writes.
+- A caller that stored the result (`status=F(...);`) and later returned or merged it would
+  see the unnormalised value: step 2 refuses it.
+
+**Evidence level:** oracle (each function's cases), with step 2 read by hand and the
+function list in the message.
+
+**Provenance:** 2026-11-28, from `compare-similarity-frequency-private.h` (campaign A, W51
+round 38, lane a): after Recipe B bundled the six `FrequencySimilarities` entries the
+header stood at 9.38 with only *Overall Code Complexity*, and the ten normalising tails
+were ten of its decisions. A stub probe (tools/ch.py, cs-mcp): this recipe on the ten
+tails alone 9.38, then Recipe NF on `PSNRSimilarityImage` and `RMSESimilarityImage` and
+Recipe CF on the pair 10.0 with no finding; the same chain without this recipe stays at
+9.38. Added by Claude Code (Claude Opus 5.5) under the mandate (2026-11-19).
+
+---
+
 ## Catalogue changes
 
 | Date | Type | Recipe | Change | Evidence | Decided by |
@@ -28880,3 +29034,7 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-28 | AMEND | rule | *Unreached functions: the worker of a wrapper no code calls*, item 2: when a step declares a temporary in the new function with the declaration it had (E step 4, V step 2) while the caller keeps its own for a later block, the literal check may `WARN` with `literals added, none removed` listing exactly the literals of the copied declarators (array extents), named in the message | `accelerate-unsharp.c` (campaign A, W53 lane c): `ComputeUnsharpMaskImage`'s row pass moves to `RunUnsharpRowPass` with its temporaries `status`, `gsize[2]` and `lsize[2]` while the column pass still uses the caller's; the guard lists `2` added twice and nothing else; the column step then moves the caller's declarators | mandate (2026-11-19) |
 | 2026-11-28 | AMEND | LP | Step 6, *else form*: a `switch` of one label group `G` and a `default:` with a body of its own, both bodies ending in their one `break;` with no other `break`, `continue`, `goto`, `return`, label, pragma or preprocessor line, becomes `if (<Name>(e) != MagickFalse)` `B` `else` `D`, the last `break;` of each dropped; a site in a `static` callee of an OpenMP region (not in the region's text) is allowed under the timing rule, base and candidate Ir in the message | `compare-similarity-image.c`'s `SetSimilarityChannel` and `MergeSimilarityInfo` (campaign A, W53 lane d): the five larger-is-better metric labels as `IsHigherSimilarityMetric`; both sites take the file 9.09 to 9.68 (*Overall Code Complexity* gone), either alone 9.09 | mandate (2026-11-19) |
 | 2026-11-28 | AMEND | LP | Step 6, *else form, trailing switch*: when the `switch` is the last statement of a `void` function, `B` or `D` may hold other `break;` statements of it (none in a nested loop or `switch`), each becoming `return;`; a predicate that a later site's function stands above moves unchanged to directly above it | `compare-similarity-image.c`'s `SelectBestSimilarity` (campaign A, W53 lane d): with `SetSimilarityChannel` the file goes 9.09 to 9.68; the `MergeSimilarityInfo` site measured +0.0246 % region Ir on one case (frame growth) and was not taken | mandate (2026-11-19) |
+| 2026-11-28 | AMEND | S | Use when, argument-count form: a file whose only findings are *Excess Number of Function Arguments* on `MagickExport` functions (no *Lines of Code* finding, no existing-file destination) may split those public functions, with the statics only each reaches, together into one new file when a stub probe shows the kept file at 10.0 and the new file at the original's score; the kept include block stays; moved functions IDENTICAL-MODULO-LAYOUT in the oracle and OpenMP builds, kept functions identical or one swapped compare | `compare.c` (campaign A, W51 round 38, lane a): `CompareImages` and `GetImageDistortion` (5 arguments each) to `compare-image.c` (9.68), compare.c 9.68 to 10.0; answers the W21 hold of the same split | mandate (2026-11-19) |
+| 2026-11-28 | NEW | FS | Forward a Status Instead of Normalising It: a `static` helper's tail `if (v == MagickFalse) return(MagickFalse); return(MagickTrue);` becomes `return(v);` when every use of the helper compares its value with `MagickFalse` at once and nothing else; evidence oracle on each helper's cases | `compare-similarity-frequency-private.h` (campaign A, W51 round 38, lane a): ten frequency-domain helpers called once each as `if (Helper(...) == MagickFalse)`; VC step 7 takes the tail only inside an extraction. Probed chain (B, FS, NF twice, CF): 8.54 to 10.0, without FS 9.38 | mandate (2026-11-19) |
+| 2026-11-28 | AMEND | NF | Step 8, dereference form: the value may be `*p`, `p` an identifier or a member access, and the object assigned may be that same `*p`; the site becomes `*p=Name(*p);` (the store is sequenced after the call, which reads the old value) | `compare-similarity-frequency-private.h`'s `PSNRSimilarityImage` and `RMSESimilarityImage` (campaign A, W51 round 38, lane a): `*request->similarity_metric=sqrt(*request->similarity_metric);` and the PSNR formula, which step 1's identifier, element or member access does not cover; the planned NF, NF, CF chain ends at 10.0 | mandate (2026-11-19) |
+| 2026-11-28 | AMEND | OH | Middle-run form: on a split or OH-product header that one header includes, a run between two top-level items inside its `extern "C"` pair (typedefs, `static const` tables, `static inline` functions) moves verbatim into a new header with its own pair, named by a mid-file `#include` on the run's first line; the trailing-run form's proof | `compare-similarity-metric-private.h` (campaign A, W51 round 38, lane a): the MEPP family (`AccumulateMEPPPixel` to `GetMEPPSimilarity`, with its own parallel region) holds the file's *Bumpy Road Ahead*, *Complex Method* and *Large Method* and stands between the FUZZ/MAE and the MSE/NCC/PA/PDC measures that later steps merge; probe 7.73 to 8.28, the new header 9.32 | mandate (2026-11-19) |

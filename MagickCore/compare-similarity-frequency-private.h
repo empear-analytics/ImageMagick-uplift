@@ -19,6 +19,22 @@
 #define MAGICKCORE_COMPARE_SIMILARITY_FREQUENCY_PRIVATE_H
 
 #if defined(MAGICKCORE_HDRI_SUPPORT) && defined(MAGICKCORE_FFTW_DELEGATE)
+typedef struct _FrequencySimilarityRequest
+{
+  const Image
+    *image,
+    *reconstruct;
+
+  RectangleInfo
+    *offset;
+
+  double
+    *similarity_metric;
+
+  ExceptionInfo
+    *exception;
+} FrequencySimilarityRequest;
+
 #define ThrowDPCSimilarityException() \
 { \
   if (dot_product_image != (Image *) NULL) \
@@ -279,9 +295,7 @@ static MagickBooleanType CorrelateDPCGradients(const double edge_factor,
     return(MagickFalse);
   status=SIMMultiplyImage(*trx_image,edge_factor,
     (const ChannelStatistics *) NULL,exception);
-  if (status == MagickFalse)
-    return(MagickFalse);
-  return(MagickTrue);
+  return(status);
 }
 
 typedef struct _DPCDotProduct
@@ -352,8 +366,7 @@ static MagickBooleanType GetDPCMaxima(const Image *image,
   return(MagickTrue);
 }
 
-static Image *DPCSimilarityImage(const Image *image,const Image *reconstruct,
-  RectangleInfo *offset,double *similarity_metric,ExceptionInfo *exception)
+static Image *DPCSimilarityImage(const FrequencySimilarityRequest *request)
 {
   double
     edge_factor = 0.0,
@@ -396,36 +409,37 @@ static Image *DPCSimilarityImage(const Image *image,const Image *reconstruct,
   /*
     Dot product correlation-based image similarity using FFT local statistics.
   */
-  target_image=CloneImage(image,0,0,MagickTrue,exception);
+  target_image=CloneImage(request->image,0,0,MagickTrue,request->exception);
   if (target_image == (Image *) NULL)
     return((Image *) NULL);
   reconstruct_gradient.magnitude_image=(&magnitude_image);
   reconstruct_gradient.reconstruct_image=(&reconstruct_image);
   reconstruct_gradient.rx_image=(&rx_image);
   reconstruct_gradient.ry_image=(&ry_image);
-  if (AcquireDPCReconstructGradient(reconstruct,exception,
+  if (AcquireDPCReconstructGradient(request->reconstruct,request->exception,
         &reconstruct_gradient) == MagickFalse)
     ThrowDPCSimilarityException();
   edge_correction.edge_factor=(&edge_factor);
   edge_correction.threshold_image=(&threshold_image);
-  if (GetDPCEdgeCorrection(magnitude_image,reconstruct,exception,
-        &edge_correction) == MagickFalse)
+  if (GetDPCEdgeCorrection(magnitude_image,request->reconstruct,
+        request->exception,&edge_correction) == MagickFalse)
     ThrowDPCSimilarityException();
-  if (DivideDPCReconstructGradient(image,exception,&reconstruct_unit) ==
-      MagickFalse)
+  if (DivideDPCReconstructGradient(request->image,request->exception,
+        &reconstruct_unit) == MagickFalse)
     ThrowDPCSimilarityException();
-  if (AcquireDPCTargetUnitGradient(image,exception,&target_unit) ==
-      MagickFalse)
+  if (AcquireDPCTargetUnitGradient(request->image,request->exception,
+        &target_unit) == MagickFalse)
     ThrowDPCSimilarityException();
-  if (CorrelateDPCGradients(edge_factor,exception,&gradient_correlation) ==
-      MagickFalse)
+  if (CorrelateDPCGradients(edge_factor,request->exception,
+        &gradient_correlation) == MagickFalse)
     ThrowDPCSimilarityException();
   dot_product.dot_product_image=(&dot_product_image);
   dot_product.maxima=(&maxima);
   dot_product.trx_image=(&trx_image);
-  if (GetDPCMaxima(image,offset,exception,&dot_product) == MagickFalse)
+  if (GetDPCMaxima(request->image,request->offset,request->exception,
+        &dot_product) == MagickFalse)
     ThrowDPCSimilarityException();
-  *similarity_metric=QuantumScale*maxima;
+  *request->similarity_metric=QuantumScale*maxima;
   return(dot_product_image);
 }
 
@@ -488,9 +502,7 @@ static MagickBooleanType AcquireMSEAlpha(const Image *image,
     return(MagickFalse);
   status=SIMMultiplyImage(*alpha_image,1.0/(double) reconstruct->columns/
     (double) reconstruct->rows,(const ChannelStatistics *) NULL,exception);
-  if (status == MagickFalse)
-    return(MagickFalse);
-  return(MagickTrue);
+  return(status);
 }
 
 typedef struct _MSEBetaTargets
@@ -525,9 +537,7 @@ static MagickBooleanType AcquireMSEBeta(const Image *image,
   status=SIMMultiplyImage(*beta_image,-2.0/(double) reconstruct->columns/
     (double) reconstruct->rows,(const ChannelStatistics *) NULL,exception);
   *reconstruct_image=DestroyImage(*reconstruct_image);
-  if (status == MagickFalse)
-    return(MagickFalse);
-  return(MagickTrue);
+  return(status);
 }
 
 typedef struct _MSESumTargets
@@ -563,9 +573,7 @@ static MagickBooleanType AcquireMSESum(const Image *reconstruct,
   status=SIMSetImageMean(*sum_image,*channel_statistics,exception);
   *channel_statistics=(ChannelStatistics *)
     RelinquishMagickMemory(*channel_statistics);
-  if (status == MagickFalse)
-    return(MagickFalse);
-  return(MagickTrue);
+  return(status);
 }
 
 typedef struct _MSEMeanTargets
@@ -595,9 +603,7 @@ static MagickBooleanType AcquireMSEMean(Image *alpha_image,Image *beta_image,
     return(MagickFalse);
   *sum_image=DestroyImage(*sum_image);
   status=GrayscaleImage(*mean_image,AveragePixelIntensityMethod,exception);
-  if (status == MagickFalse)
-    return(MagickFalse);
-  return(MagickTrue);
+  return(status);
 }
 
 typedef struct _MSEMinimaTargets
@@ -654,13 +660,10 @@ static MagickBooleanType GetMSEMinima(const Image *image,
   if (status == MagickFalse)
     return(MagickFalse);
   status=NegateImage(*mse_image,MagickFalse,exception);
-  if (status == MagickFalse)
-    return(MagickFalse);
-  return(MagickTrue);
+  return(status);
 }
 
-static Image *MSESimilarityImage(const Image *image,const Image *reconstruct,
-  RectangleInfo *offset,double *similarity_metric,ExceptionInfo *exception)
+static Image *MSESimilarityImage(const FrequencySimilarityRequest *request)
 {
   ChannelStatistics
     *channel_statistics = (ChannelStatistics *) NULL;
@@ -696,34 +699,38 @@ static Image *MSESimilarityImage(const Image *image,const Image *reconstruct,
   */
   targets.alpha_image=(&alpha_image);
   targets.reconstruct_image=(&reconstruct_image);
-  if (AcquireMSEAlpha(image,reconstruct,exception,&targets) == MagickFalse)
+  if (AcquireMSEAlpha(request->image,request->reconstruct,request->exception,
+        &targets) == MagickFalse)
     ThrowMSESimilarityException();
   beta_targets.beta_image=(&beta_image);
   beta_targets.reconstruct_image=(&reconstruct_image);
-  if (AcquireMSEBeta(image,reconstruct,exception,&beta_targets) == MagickFalse)
+  if (AcquireMSEBeta(request->image,request->reconstruct,request->exception,
+        &beta_targets) == MagickFalse)
     ThrowMSESimilarityException();
   /*
     Mean of reconstruction squared.
   */
   sum_targets.channel_statistics=(&channel_statistics);
   sum_targets.sum_image=(&sum_image);
-  if (AcquireMSESum(reconstruct,exception,&sum_targets) == MagickFalse)
+  if (AcquireMSESum(request->reconstruct,request->exception,&sum_targets) ==
+      MagickFalse)
     ThrowMSESimilarityException();
   mean_targets.mean_image=(&mean_image);
   mean_targets.sum_image=(&sum_image);
-  if (AcquireMSEMean(alpha_image,beta_image,exception,&mean_targets) ==
-      MagickFalse)
+  if (AcquireMSEMean(alpha_image,beta_image,request->exception,
+        &mean_targets) == MagickFalse)
     ThrowMSESimilarityException();
   minima_targets.mean_image=(&mean_image);
   minima_targets.minima=(&minima);
   minima_targets.mse_image=(&mse_image);
-  if (GetMSEMinima(image,offset,exception,&minima_targets) == MagickFalse)
+  if (GetMSEMinima(request->image,request->offset,request->exception,
+        &minima_targets) == MagickFalse)
     ThrowMSESimilarityException();
   alpha_image=DestroyImage(alpha_image);
   beta_image=DestroyImage(beta_image);
   if ((QuantumScale*minima) < (double) FLT_EPSILON)
     minima=0.0;
-  *similarity_metric=QuantumScale*minima;
+  *request->similarity_metric=QuantumScale*minima;
   return(mse_image);
 }
 
@@ -790,9 +797,7 @@ static MagickBooleanType AcquireNCCAlpha(const Image *image,
   status=SIMMultiplyImage(*alpha_image,(double) QuantumRange*
     (double) reconstruct->columns*(double) reconstruct->rows,
     (const ChannelStatistics *) NULL,exception);
-  if (status == MagickFalse)
-    return(MagickFalse);
-  return(MagickTrue);
+  return(status);
 }
 
 typedef struct _NCCTargetTargets
@@ -827,9 +832,7 @@ static MagickBooleanType AcquireNCCTarget(const Image *image,
     return(MagickFalse);
   status=SIMMultiplyImage(*target_image,(double) QuantumRange,
     (const ChannelStatistics *) NULL,exception);
-  if (status == MagickFalse)
-    return(MagickFalse);
-  return(MagickTrue);
+  return(status);
 }
 
 typedef struct _NCCVarianceTargets
@@ -876,9 +879,7 @@ static MagickBooleanType AcquireNCCVariance(const Image *reconstruct,
   if (*channel_statistics == (ChannelStatistics *) NULL)
     return(MagickFalse);
   status=SIMMultiplyImage(*variance_image,1.0,*channel_statistics,exception);
-  if (status == MagickFalse)
-    return(MagickFalse);
-  return(MagickTrue);
+  return(status);
 }
 
 typedef struct _NCCCorrelationTargets
@@ -944,8 +945,7 @@ static MagickBooleanType AcquireNCCCorrelation(const Image *image,
   return(MagickTrue);
 }
 
-static Image *NCCSimilarityImage(const Image *image,const Image *reconstruct,
-  RectangleInfo *offset,double *similarity_metric,ExceptionInfo *exception)
+static Image *NCCSimilarityImage(const FrequencySimilarityRequest *request)
 {
   ChannelStatistics
     *channel_statistics = (ChannelStatistics *) NULL;
@@ -986,43 +986,46 @@ static Image *NCCSimilarityImage(const Image *image,const Image *reconstruct,
   targets.alpha_image=(&alpha_image);
   targets.reconstruct_image=(&reconstruct_image);
   targets.target_image=(&target_image);
-  if (AcquireNCCAlpha(image,reconstruct,exception,&targets) == MagickFalse)
+  if (AcquireNCCAlpha(request->image,request->reconstruct,request->exception,
+        &targets) == MagickFalse)
     ThrowNCCSimilarityException();
   beta_targets.beta_image=(&beta_image);
   beta_targets.reconstruct_image=(&reconstruct_image);
   beta_targets.target_image=(&target_image);
-  if (AcquireNCCTarget(image,exception,&beta_targets) == MagickFalse)
+  if (AcquireNCCTarget(request->image,request->exception,&beta_targets) ==
+      MagickFalse)
     ThrowNCCSimilarityException();
   variance_targets.alpha_image=(&alpha_image);
   variance_targets.channel_statistics=(&channel_statistics);
   variance_targets.target_image=(&target_image);
   variance_targets.variance_image=(&variance_image);
-  if (AcquireNCCVariance(reconstruct,exception,&variance_targets) ==
-      MagickFalse)
+  if (AcquireNCCVariance(request->reconstruct,request->exception,
+        &variance_targets) == MagickFalse)
     ThrowNCCSimilarityException();
-  if (AcquireNCCCorrelation(image,reconstruct,exception,
-        &correlation_targets) == MagickFalse)
+  if (AcquireNCCCorrelation(request->image,request->reconstruct,
+        request->exception,&correlation_targets) == MagickFalse)
     ThrowNCCSimilarityException();
   /*
     Identify the maxima value in the image and its location.
   */
   (void) ResetImagePage(ncc_image,"0x0+0+0");
-  status=GrayscaleImage(ncc_image,AveragePixelIntensityMethod,exception);
+  status=GrayscaleImage(ncc_image,AveragePixelIntensityMethod,
+    request->exception);
   if (status == MagickFalse)
     ThrowNCCSimilarityException();
   ncc_image->depth=32;
   ncc_image->colorspace=GRAYColorspace;
   ncc_image->alpha_trait=UndefinedPixelTrait;
-  status=SIMMaximaImage(ncc_image,&maxima,offset,exception);
+  status=SIMMaximaImage(ncc_image,&maxima,request->offset,request->exception);
   if (status == MagickFalse)
     ThrowNCCSimilarityException();
   if ((QuantumScale*maxima) > 1.0)
     {
       status=SIMMultiplyImage(ncc_image,1.0/(QuantumScale*maxima),
-        (const ChannelStatistics *) NULL,exception);
+        (const ChannelStatistics *) NULL,request->exception);
       maxima=(double) QuantumRange;
     }
-  *similarity_metric=QuantumScale*maxima;
+  *request->similarity_metric=QuantumScale*maxima;
   return(ncc_image);
 }
 
@@ -1090,9 +1093,7 @@ static MagickBooleanType AcquirePhasePadded(const Image *image,
   status=SetImageExtent(*reconstruct_image,2*CastDoubleToSizeT(ceil((double)
     image->columns/2.0)),2*CastDoubleToSizeT(ceil((double) image->rows/2.0)),
     exception);
-  if (status == MagickFalse)
-    return(MagickFalse);
-  return(MagickTrue);
+  return(status);
 }
 
 typedef struct _PhaseMagnitudeTargets
@@ -1182,8 +1183,7 @@ static MagickBooleanType GetPhaseMaxima(Image *phase_image,
   return(MagickTrue);
 }
 
-static Image *PhaseSimilarityImage(const Image *image,const Image *reconstruct,
-  RectangleInfo *offset,double *similarity_metric,ExceptionInfo *exception)
+static Image *PhaseSimilarityImage(const FrequencySimilarityRequest *request)
 {
   double
     maxima = 0.0;
@@ -1216,38 +1216,39 @@ static Image *PhaseSimilarityImage(const Image *image,const Image *reconstruct,
   */
   targets.reconstruct_image=(&reconstruct_image);
   targets.target_image=(&target_image);
-  if (AcquirePhasePadded(image,reconstruct,exception,&targets) == MagickFalse)
+  if (AcquirePhasePadded(request->image,request->reconstruct,
+        request->exception,&targets) == MagickFalse)
     ThrowPhaseSimilarityException();
   magnitude_targets.fft_images=(&fft_images);
   magnitude_targets.magnitude_image=(&magnitude_image);
   magnitude_targets.reconstruct_magnitude=(&reconstruct_magnitude);
   magnitude_targets.test_magnitude=(&test_magnitude);
-  if (AcquirePhaseMagnitude(target_image,reconstruct_image,exception,
+  if (AcquirePhaseMagnitude(target_image,reconstruct_image,request->exception,
         &magnitude_targets) == MagickFalse)
     ThrowPhaseSimilarityException();
   /*
     Compute the cross correlation of the target and reconstruction images.
   */
   correlation_image=SIMPhaseCorrelationImage(target_image,reconstruct_image,
-    magnitude_image,exception);
+    magnitude_image,request->exception);
   target_image=DestroyImage(target_image);
   reconstruct_image=DestroyImage(reconstruct_image);
   test_magnitude=DestroyImage(test_magnitude);
   reconstruct_magnitude=DestroyImage(reconstruct_magnitude);
   if (correlation_image == (Image *) NULL)
     ThrowPhaseSimilarityException();
-  gamma_image=CloneImage(correlation_image,0,0,MagickTrue,exception);
+  gamma_image=CloneImage(correlation_image,0,0,MagickTrue,request->exception);
   correlation_image=DestroyImage(correlation_image);
   if (gamma_image == (Image *) NULL)
     ThrowPhaseSimilarityException();
   /*
     Crop padding.
   */
-  SetGeometry(image,&geometry);
-  geometry.width=image->columns;
-  geometry.height=image->rows;
+  SetGeometry(request->image,&geometry);
+  geometry.width=request->image->columns;
+  geometry.height=request->image->rows;
   (void) ResetImagePage(gamma_image,"0x0+0+0");
-  phase_image=CropImage(gamma_image,&geometry,exception);
+  phase_image=CropImage(gamma_image,&geometry,request->exception);
   gamma_image=DestroyImage(gamma_image);
   if (phase_image == (Image *) NULL)
     ThrowPhaseSimilarityException();
@@ -1257,45 +1258,52 @@ static Image *PhaseSimilarityImage(const Image *image,const Image *reconstruct,
   */
   maxima_targets.magnitude_image=(&magnitude_image);
   maxima_targets.maxima=(&maxima);
-  if (GetPhaseMaxima(phase_image,offset,exception,&maxima_targets) ==
-      MagickFalse)
+  if (GetPhaseMaxima(phase_image,request->offset,request->exception,
+        &maxima_targets) == MagickFalse)
     ThrowPhaseSimilarityException();
-  *similarity_metric=QuantumScale*maxima;
+  *request->similarity_metric=QuantumScale*maxima;
   return(phase_image);
 }
 
-static Image *PSNRSimilarityImage(const Image *image,const Image *reconstruct,
-  RectangleInfo *offset,double *similarity_metric,ExceptionInfo *exception)
+static inline double PSNRFromMSE(const double value)
 {
-  Image
-    *psnr_image = (Image *) NULL;
-
-  psnr_image=MSESimilarityImage(image,reconstruct,offset,similarity_metric,
-    exception);
-  if (psnr_image == (Image *) NULL)
-    return(psnr_image);
-  *similarity_metric=10.0*MagickSafeLog10(MagickSafeReciprocal(
-    *similarity_metric))/MagickSafePSNRRecipicol(10.0);
-  return(psnr_image);
+  return(10.0*MagickSafeLog10(MagickSafeReciprocal(value))/
+    MagickSafePSNRRecipicol(10.0));
 }
 
-static Image *RMSESimilarityImage(const Image *image,const Image *reconstruct,
-  RectangleInfo *offset,double *similarity_metric,ExceptionInfo *exception)
+typedef double
+  (*MSEDerivedMethod)(const double);
+
+static inline Image *MSEDerivedSimilarityImage(
+  const FrequencySimilarityRequest *request,const MSEDerivedMethod method)
 {
   Image
-    *rmse_image = (Image *) NULL;
+    *mse_image = (Image *) NULL;
 
-  rmse_image=MSESimilarityImage(image,reconstruct,offset,similarity_metric,
-    exception);
-  if (rmse_image == (Image *) NULL)
-    return(rmse_image);
-  *similarity_metric=sqrt(*similarity_metric);
-  return(rmse_image);
+  mse_image=MSESimilarityImage(request);
+  if (mse_image == (Image *) NULL)
+    return(mse_image);
+  *request->similarity_metric=method(*request->similarity_metric);
+  return(mse_image);
+}
+
+static Image *PSNRSimilarityImage(const FrequencySimilarityRequest *request)
+{
+  return(MSEDerivedSimilarityImage(request,PSNRFromMSE));
+}
+
+static inline double RMSEFromMSE(const double value)
+{
+  return(sqrt(value));
+}
+
+static Image *RMSESimilarityImage(const FrequencySimilarityRequest *request)
+{
+  return(MSEDerivedSimilarityImage(request,RMSEFromMSE));
 }
 
 typedef Image
-  *(*FrequencySimilarityMethod)(const Image *,const Image *,RectangleInfo *,
-    double *,ExceptionInfo *);
+  *(*FrequencySimilarityMethod)(const FrequencySimilarityRequest *);
 
 typedef struct _FrequencySimilarity
 {
