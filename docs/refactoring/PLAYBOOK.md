@@ -24755,6 +24755,30 @@ which moves zeroing writes and keeps the variable.
    assignment on, and nothing writes either. Proof: `refactor_guard.py` (`OK`; `--calls` no
    change), the CI and NDEBUG warning checks, and the oracle on the function's cases or, for a
    function no case reaches, *Unreached functions: the worker of a wrapper no code calls*.
+   *Targets form* (mandate (2026-11-19), added 2026-11-28 for `accelerate-unsharp.c`; please
+   confirm). A chosen local may also be one whose address the function takes, besides as call
+   arguments, only in the initialiser of a `const` struct local of pointer members (a targets
+   struct: `const AccelerateBufferTargets targets = { &device, &queue, &filteredImage,
+   &imageBuffer, &filteredImageBuffer };`), when the function uses that struct only as `&t`, an
+   argument of calls that keep no copy of it or of its members (checked by reading each callee:
+   `AcquireAccelerateBuffers` binds the members, writes through them and returns). The
+   initialiser then names `&r.m` in place of `&v` (step 3); `r` is declared before it. A chosen
+   local declared with a constant initialiser (`blurRowKernel=NULL`, `outputReady=MagickFalse`)
+   takes step 4: its declarator goes and `r.m=c;` stands with the other such statements directly
+   after the declarations, before the function's first statement, in the order the declarators
+   stood. Why the behaviour is the same: each member of the targets struct holds the address of
+   the object the step renamed, so the callee writes through it into `r.m` at the point where it
+   wrote into `v`, and the struct keeps those addresses only in a `const` object that nothing reads
+   after the calls, as it kept the locals' addresses before; step 4's argument covers the moved
+   initialisers (a block's initialisers run before its first statement, and the targets
+   initialiser only takes addresses). A later Recipe E (step 3's pointer form), V (step 2) or I step
+   of the same function that passes `&r` reads such a targets struct as V step 2's exception for an
+   address passed outside the block only to calls that keep no copy of it: no statement reads the
+   targets struct after those calls, so while the helper runs its pointer is the only pointer
+   through which `r` is reached. Motivation: `accelerate-unsharp.c`'s `ComputeUnsharpMaskImage`
+   and `ComputeUnsharpMaskImageSingle`, whose cleanup releases the device, queue, image and buffers
+   that `AcquireAccelerateBuffers` fills through such a targets struct; gathered, the two GPU
+   passes and the resource acquisition move to helpers taking `&r` (probed chain 8.84 to 10.0).
 
 **Before:**
 
@@ -28583,3 +28607,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-28 | AMEND | D | *Copies that differ in the values they assign*: copies in two or more `static` functions that must stay may open with at most two plain assignments whose lvalues agree and whose right-hand sides differ, the rest the same text; the helper takes one `const` parameter per assignment, of its lvalue's declared type, besides the copies' variables or input struct (at most four), and each copy passes its own right-hand sides; each has no side effect and reads nothing the run writes; evidence the oracle on each copy's function | `display-image-key-command-private.h` (campaign A, W51 round 38, lane b): `XApplyHalfSizeCommand`, `XApplyOriginalSizeCommand` and `XApplyDoubleSizeCommand` set the image window's `window_changes` width and height to their own sizes, then make the same `XConfigureImage` call; they stay as targets of `display-image-apply-private.h`'s command table. A probe of the chain: the header 8.03 -> 10.0 with `XResizeImageWindow`, 9.09 without it (the trio and the unreached Next/Former pair both left) | mandate (2026-11-19) |
 | 2026-11-28 | AMEND | TB | Step 7, *cast form*: in the membership form the `switch`'s expression may be `(int) p`, a cast of an unassigned parameter of an integer type, with labels that are `int` constants (literals or macros expanding to them, the X11 `XK_` key symbols); the table is `static const int` and the loop compares `T[i] == (int) p`; evidence the oracle plus an exhaustive comparison over every value of the cast | `display-image-key-command-private.h` (campaign A, W51 round 38, lane b): `IsImageWindowTranslateKey` and `IsImageWindowHorizontalKey`, four-label `switch ((int) key_symbol)` predicates that CodeScene groups with `IsImageWindowArrowKey` as *Code Duplication*; with Recipe MP after them the header goes 9.09 -> 10.0 in a probe | mandate (2026-11-19) |
 | 2026-11-28 | AMEND | MP | Step 6, *cast form, and Code Duplication*: the recipe also applies when CodeScene reports *Code Duplication* between predicates of step 1's form, whatever the function count; the predicates may be Recipe TB's cast form (`const K p`, `static const int` tables, `T[i] == (int) p`), and the shared function `IsListed<Name>(const int *list,const size_t count,const K p)` keeps the parameter's type and the cast; an exhaustive comparison over every value of the cast is added to the checks | `display-image-key-command-private.h` (campaign A, W51 round 38, lane b): after TB, `IsImageWindowTranslateKey` and `IsImageWindowHorizontalKey` are the same loop over two tables and CodeScene pairs them (9.38); the first MP step (`IsListedKeySymbol`) leaves the header at 10.0 in a probe | mandate (2026-11-19) |
+| 2026-11-28 | AMEND | LM | Step 8, *targets form*: a chosen local whose address is taken, besides as call arguments, only in the initialiser of a `const` targets struct of pointer members that the function passes only as `&t` to calls keeping no copy may be gathered (the initialiser names `&r.m`); a constant declarator initialiser takes step 4 (the statement `r.m=c;` after the declarations); a later E, V or I step passing `&r` reads the targets struct as V step 2's exception for an address passed only to calls that keep no copy | `accelerate-unsharp.c` (campaign A, W53 lane c): `ComputeUnsharpMaskImage` (cc 13, 132 lines) and `ComputeUnsharpMaskImageSingle` (85 lines) hand `&device`, `&queue`, `&filteredImage`, `&imageBuffer` and `&filteredImageBuffer` to `AcquireAccelerateBuffers` through `AccelerateBufferTargets`; gathered, the probed chain ends at 10.0 from 8.84 | mandate (2026-11-19) |
