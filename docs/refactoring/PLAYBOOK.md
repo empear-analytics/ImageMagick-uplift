@@ -25644,6 +25644,14 @@ in a formula.
    (it already is by step 2).
 7. Rule 2 keeps a flat step that is a planned step of a Recipe CF merge, named in the
    message.
+8. *Dereference form* (mandate (2026-11-19), 2026-11-28, please confirm). `x` may also be
+   `*p`, the object a pointer designates, where `p` is an identifier or a member access
+   (`*similarity_metric`, `*request->similarity_metric`) and the formula reads that object
+   only through `*p`; `object` may be the same `*p` (`*p=<formula of *p>;`, as
+   `compare-similarity-frequency-private.h`'s `PSNRSimilarityImage` and
+   `RMSESimilarityImage` turn the mean squared error they were handed into decibels or a
+   root). The site becomes `object=Name(*p);`. Steps 2 to 7 hold, with `T` the type `*p`
+   designates.
 
 **Before:**
 
@@ -25688,6 +25696,12 @@ static inline double GetPSNRChannelSimilarity(const double value)
 - A formula that called a function with a side effect, or read a second variable, is
   outside step 1: the second variable would need a parameter, and the function's call
   count or order could change.
+- Step 8. The argument `*p` is read once, where the formula read it: the formula wrote
+  nothing (step 1), so no write to `*p` falls between that read and the assignment, and
+  C11 6.5.16p3 sequences the store to `object` after the value computation of the right
+  operand, which now holds the call (6.5.2.2p10: the argument is evaluated before the
+  call), so `*p=Name(*p);` reads the old value and stores the result as `*p=<formula>;`
+  did. `p` itself is not written by the site, so both name one object.
 
 **Evidence level:** oracle (object comparison IDENTICAL, or the oracle on `F`'s cases);
 guard for a function no case reaches, with step 5 IDENTICAL.
@@ -28130,3 +28144,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-28 | AMEND | S | Step 4, existing-file form: one public function whose only finding is public *Excess Number of Function Arguments*, with the statics only it calls, is appended verbatim, banner included, to the file the original was split off when that file carries the same finding and keeps its score; a missing shared private header of the original is added at the end of its include block; no build-list edits; object comparison of kept, moved and destination functions in the oracle and OpenMP builds; refused when the destination already calls the moved function's inline helper | `compare-similarity.c`'s `GetImageDistortion` (campaign A, W51 round 38, lane a): back into `compare.c` beside `CompareImages`, 9.68 to 10.0 with compare.c at 9.68, where a new file would score 9.68 | mandate (2026-11-19) |
 | 2026-11-28 | AMEND | S | Use when, argument-count form: a file whose only findings are *Excess Number of Function Arguments* on `MagickExport` functions (no *Lines of Code* finding, no existing-file destination) may split those public functions, with the statics only each reaches, together into one new file when a stub probe shows the kept file at 10.0 and the new file at the original's score; the kept include block stays; moved functions IDENTICAL-MODULO-LAYOUT in the oracle and OpenMP builds, kept functions identical or one swapped compare | `compare.c` (campaign A, W51 round 38, lane a): `CompareImages` and `GetImageDistortion` (5 arguments each) to `compare-image.c` (9.68), compare.c 9.68 to 10.0; answers the W21 hold of the same split | mandate (2026-11-19) |
 | 2026-11-28 | NEW | FS | Forward a Status Instead of Normalising It: a `static` helper's tail `if (v == MagickFalse) return(MagickFalse); return(MagickTrue);` becomes `return(v);` when every use of the helper compares its value with `MagickFalse` at once and nothing else; evidence oracle on each helper's cases | `compare-similarity-frequency-private.h` (campaign A, W51 round 38, lane a): ten frequency-domain helpers called once each as `if (Helper(...) == MagickFalse)`; VC step 7 takes the tail only inside an extraction. Probed chain (B, FS, NF twice, CF): 8.54 to 10.0, without FS 9.38 | mandate (2026-11-19) |
+| 2026-11-28 | AMEND | NF | Step 8, dereference form: the value may be `*p`, `p` an identifier or a member access, and the object assigned may be that same `*p`; the site becomes `*p=Name(*p);` (the store is sequenced after the call, which reads the old value) | `compare-similarity-frequency-private.h`'s `PSNRSimilarityImage` and `RMSESimilarityImage` (campaign A, W51 round 38, lane a): `*request->similarity_metric=sqrt(*request->similarity_metric);` and the PSNR formula, which step 1's identifier, element or member access does not cover; the planned NF, NF, CF chain ends at 10.0 | mandate (2026-11-19) |
