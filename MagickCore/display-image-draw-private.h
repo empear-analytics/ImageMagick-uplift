@@ -531,9 +531,21 @@ static void XApplyDullCommand(const XMagickCommandContext *context)
   XRefreshCommandImage(context);
 }
 
-static void XApplyContrastStretchToImage(Display *display,
-  XWindows *windows,char *levels,Image **image,ExceptionInfo *exception)
+static void XApplyContrastStretchToImage(
+  const XMagickCommandContext *context,char *levels)
 {
+  Display
+    *const display = context->display;
+
+  XWindows
+    *const windows = context->windows;
+
+  Image
+    **const image = context->image;
+
+  ExceptionInfo
+    *const exception = context->exception;
+
   GeometryInfo
     geometry_info;
 
@@ -567,12 +579,6 @@ static void XApplyContrastStretchCommand(const XMagickCommandContext *context)
   XWindows
     *const windows = context->windows;
 
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
   static char
     levels[MagickPathExtent] = "1%";
 
@@ -591,7 +597,7 @@ static void XApplyContrastStretchCommand(const XMagickCommandContext *context)
   /*
     Contrast stretch image.
   */
-  XApplyContrastStretchToImage(display,windows,levels,image,exception);
+  XApplyContrastStretchToImage(context,levels);
   XRefreshCommandImage(context);
 }
 
