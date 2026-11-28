@@ -561,22 +561,14 @@ typedef struct _XMagickCommandContext
 
 static Image *XApplyOpenCommand(const XMagickCommandContext *context)
 {
-  Display
-    *const display = context->display;
-
-  XResourceInfo
-    *const resource_info = context->resource_info;
-
-  XWindows
-    *const windows = context->windows;
-
   Image
     *nexus;
 
   /*
     Load image.
   */
-  nexus=XOpenImage(display,resource_info,windows,MagickFalse);
+  nexus=XOpenImage(context->display,context->resource_info,context->windows,
+    MagickFalse);
   return(nexus);
 }
 
@@ -733,73 +725,33 @@ static void XApplyDeleteCommand(const XMagickCommandContext *context)
 
 static Image *XApplyVisualDirectoryCommand(const XMagickCommandContext *context)
 {
-  Display
-    *const display = context->display;
-
-  XResourceInfo
-    *const resource_info = context->resource_info;
-
-  XWindows
-    *const windows = context->windows;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
   Image
     *nexus;
 
   /*
     Visual Image directory.
   */
-  nexus=XVisualDirectoryImage(display,resource_info,windows,exception);
+  nexus=XVisualDirectoryImage(context->display,context->resource_info,
+    context->windows,context->exception);
   return(nexus);
 }
 
 static void XApplyCutCommand(const XMagickCommandContext *context)
 {
-  Display
-    *const display = context->display;
-
-  XResourceInfo
-    *const resource_info = context->resource_info;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
   /*
     Cut image.
   */
-  (void) XCropImage(display,resource_info,windows,*image,CutMode,exception);
+  (void) XCropImage(context->display,context->resource_info,context->windows,
+    *context->image,CutMode,context->exception);
 }
 
 static void XApplyCopyCommand(const XMagickCommandContext *context)
 {
-  Display
-    *const display = context->display;
-
-  XResourceInfo
-    *const resource_info = context->resource_info;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
   /*
     Copy image.
   */
-  (void) XCropImage(display,resource_info,windows,*image,CopyMode,
-    exception);
+  (void) XCropImage(context->display,context->resource_info,context->windows,
+    *context->image,CopyMode,context->exception);
 }
 
 static void
@@ -808,28 +760,14 @@ static void
 
 static void XApplyPasteCommand(const XMagickCommandContext *context)
 {
-  Display
-    *const display = context->display;
-
-  XResourceInfo
-    *const resource_info = context->resource_info;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
   MagickStatusType
     status;
 
   /*
     Paste image.
   */
-  status=XPasteImage(display,resource_info,windows,*image,exception);
+  status=XPasteImage(context->display,context->resource_info,
+    context->windows,*context->image,context->exception);
   XNoticeEditFailure(context,status,"Unable to paste X image");
 }
 
@@ -893,72 +831,29 @@ static void XApplyDoubleSizeCommand(const XMagickCommandContext *context)
 
 static void XApplyRefreshCommand(const XMagickCommandContext *context)
 {
-  Display
-    *const display = context->display;
-
-  XResourceInfo
-    *const resource_info = context->resource_info;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
-  (void) XConfigureImage(display,resource_info,windows,*image,exception);
+  (void) XConfigureImage(context->display,context->resource_info,
+    context->windows,*context->image,context->exception);
 }
 
 static void XApplyCropCommand(const XMagickCommandContext *context)
 {
-  Display
-    *const display = context->display;
-
-  XResourceInfo
-    *const resource_info = context->resource_info;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
   /*
     Crop image.
   */
-  (void) XCropImage(display,resource_info,windows,*image,CropMode,
-    exception);
+  (void) XCropImage(context->display,context->resource_info,context->windows,
+    *context->image,CropMode,context->exception);
 }
 
 static void XApplyChopCommand(const XMagickCommandContext *context)
 {
-  Display
-    *const display = context->display;
-
-  XResourceInfo
-    *const resource_info = context->resource_info;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
   MagickStatusType
     status;
 
   /*
     Chop image.
   */
-  status=XChopImage(display,resource_info,windows,image,exception);
+  status=XChopImage(context->display,context->resource_info,context->windows,
+    context->image,context->exception);
   XNoticeEditFailure(context,status,"Unable to cut X image");
 }
 
