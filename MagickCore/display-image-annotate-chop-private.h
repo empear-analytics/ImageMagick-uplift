@@ -1545,8 +1545,7 @@ static Image
 static MagickBooleanType
   XAnnotateEditImage(const XImageCommandInput *),
   XBackgroundImage(const ImageWindowKeyInput *),
-  XChopImage(Display *,XResourceInfo *,XWindows *,Image **,
-    ExceptionInfo *),
+  XChopImage(const ImageWindowKeyInput *),
   XCropImage(Display *,XResourceInfo *,XWindows *,Image *,const ClipboardMode,
     ExceptionInfo *),
   XColorEditImage(const XImageCacheContext *),
@@ -4351,9 +4350,8 @@ static void XMapChopCommand(Display *display,XWindows *windows,
   }
 }
 
-static MagickBooleanType XChopImage(Display *display,
-  XResourceInfo *resource_info,XWindows *windows,Image **image,
-  ExceptionInfo *exception)
+static MagickBooleanType XChopImage(
+  const ImageWindowKeyInput *window_input)
 {
   const char
     *const ChopMenu[] =
@@ -4397,8 +4395,9 @@ static MagickBooleanType XChopImage(Display *display,
     segment_info;
 
   const ChopEventInput
-    input = { display, resource_info, windows, ChopMenu, ChopCommands,
-      DirectionCommands, exception };
+    input = { window_input->display, window_input->resource_info,
+      window_input->windows, ChopMenu, ChopCommands, DirectionCommands,
+      window_input->exception };
 
   const ChopTargets
     targets = { &segment_info, &state, &direction };
@@ -4406,22 +4405,23 @@ static MagickBooleanType XChopImage(Display *display,
   /*
     Map Command widget.
   */
-  XMapChopCommand(display,windows,ChopMenu);
+  XMapChopCommand(window_input->display,window_input->windows,ChopMenu);
   /*
     Track pointer until button 1 is pressed.
   */
-  XQueryPosition(display,windows->image.id,&x,&y);
-  (void) XSelectInput(display,windows->image.id,
-    windows->image.attributes.event_mask | PointerMotionMask);
+  XQueryPosition(window_input->display,window_input->windows->image.id,&x,&y);
+  (void) XSelectInput(window_input->display,window_input->windows->image.id,
+    window_input->windows->image.attributes.event_mask | PointerMotionMask);
   state=DefaultState;
   (void) memset(&segment_info,0,sizeof(segment_info));
   do
   {
     XChopSelectStep(&input,&targets,&x,&y);
   } while ((state & ExitState) == 0);
-  (void) XSelectInput(display,windows->image.id,
-    windows->image.attributes.event_mask);
-  (void) XWithdrawWindow(display,windows->info.id,windows->info.screen);
+  (void) XSelectInput(window_input->display,window_input->windows->image.id,
+    window_input->windows->image.attributes.event_mask);
+  (void) XWithdrawWindow(window_input->display,window_input->windows->info.id,
+    window_input->windows->info.screen);
   if ((state & EscapeState) != 0)
     return(MagickTrue);
   /*
@@ -4430,7 +4430,7 @@ static MagickBooleanType XChopImage(Display *display,
   XChopDragLine(&input,&targets,&chop_info,&distance);
   if (distance <= 9)
     return(MagickTrue);
-  return(XChopApply(&input,image,chop_info));
+  return(XChopApply(&input,window_input->image,chop_info));
 }
 static void XReplaceRowColor(Image **image,Quantum *q,const PixelInfo target,
   const XColor color)

@@ -854,8 +854,13 @@ static void XApplyChopCommand(const XMagickCommandContext *context)
   /*
     Chop image.
   */
-  status=XChopImage(context->display,context->resource_info,context->windows,
-    context->image,context->exception);
+  {
+    const ImageWindowKeyInput
+      window_input = { context->display, context->resource_info,
+        context->windows, context->image, context->exception };
+
+    status=XChopImage(&window_input);
+  }
   XNoticeEditFailure(context,status,"Unable to cut X image");
 }
 
