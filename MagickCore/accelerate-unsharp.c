@@ -382,17 +382,65 @@ typedef struct _UnsharpMaskResources
     *request;
 } UnsharpMaskResources;
 
-static Image *ComputeUnsharpMaskImageSingle(const Image *image,
-  MagickCLEnv clEnv,const AccelerateUnsharpRequest *request,
-  ExceptionInfo *exception)
+static MagickBooleanType RunUnsharpMaskPass(const Image *image,
+  const cl_int channel_mask,UnsharpMaskResources *r,ExceptionInfo *exception)
 {
   cl_int
-    channel_mask=get32BitChannelValue(image->channel_mask),
     status;
 
   size_t
     gsize[2],
     lsize[2];
+
+  r->unsharpMaskKernel=AcquireOpenCLKernel(r->device,"UnsharpMask");
+  if (r->unsharpMaskKernel == NULL)
+  {
+    (void) OpenCLThrowMagickException(r->device,exception,GetMagickModule(),
+      ResourceLimitWarning,"AcquireOpenCLKernel failed.",".");
+    return(MagickFalse);
+  }
+
+  r->imageColumns=(cl_uint) image->columns;
+  r->imageRows=(cl_uint) image->rows;
+  r->number_channels=(cl_uint) image->number_channels;
+  r->fGain=(float) r->request->gain;
+  r->fThreshold=(float) r->request->threshold;
+
+  {
+    const UnsharpMaskArgs args = { r->unsharpMaskKernel, r->imageBuffer,
+      r->number_channels, channel_mask, r->imageKernelBuffer, r->kernelWidth,
+      r->imageColumns, r->imageRows, r->fGain, r->fThreshold,
+      r->filteredImageBuffer };
+
+    status=SetUnsharpMaskArgs(&args);
+  }
+  if (status != CL_SUCCESS)
+  {
+    (void) OpenCLThrowMagickException(r->device,exception,GetMagickModule(),
+      ResourceLimitWarning,"SetOpenCLKernelArg failed.",".");
+    return(MagickFalse);
+  }
+
+  gsize[0]=((image->columns + 7) / 8)*8;
+  gsize[1]=((image->rows + 31) / 32)*32;
+  lsize[0]=8;
+  lsize[1]=32;
+  {
+    const OpenCLKernelLaunch enqueue = { r->queue, r->unsharpMaskKernel, 2,
+      (const size_t *) NULL, gsize, lsize, image, r->filteredImage,
+      MagickFalse };
+
+    r->outputReady=EnqueueOpenCLKernel(&enqueue,exception);
+  }
+  return(MagickTrue);
+}
+
+static Image *ComputeUnsharpMaskImageSingle(const Image *image,
+  MagickCLEnv clEnv,const AccelerateUnsharpRequest *request,
+  ExceptionInfo *exception)
+{
+  cl_int
+    channel_mask=get32BitChannelValue(image->channel_mask);
 
   UnsharpMaskResources
     r;
@@ -418,46 +466,8 @@ static Image *ComputeUnsharpMaskImageSingle(const Image *image,
   r.imageKernelBuffer=createKernelInfo(r.device,&geometry,&r.kernelWidth,
     exception);
 
-  r.unsharpMaskKernel=AcquireOpenCLKernel(r.device,"UnsharpMask");
-  if (r.unsharpMaskKernel == NULL)
-  {
-    (void) OpenCLThrowMagickException(r.device,exception,GetMagickModule(),
-      ResourceLimitWarning,"AcquireOpenCLKernel failed.",".");
+  if (RunUnsharpMaskPass(image,channel_mask,&r,exception) == MagickFalse)
     goto cleanup;
-  }
-
-  r.imageColumns=(cl_uint) image->columns;
-  r.imageRows=(cl_uint) image->rows;
-  r.number_channels=(cl_uint) image->number_channels;
-  r.fGain=(float) request->gain;
-  r.fThreshold=(float) request->threshold;
-
-  {
-    const UnsharpMaskArgs args = { r.unsharpMaskKernel, r.imageBuffer,
-      r.number_channels, channel_mask, r.imageKernelBuffer, r.kernelWidth,
-      r.imageColumns, r.imageRows, r.fGain, r.fThreshold,
-      r.filteredImageBuffer };
-
-    status=SetUnsharpMaskArgs(&args);
-  }
-  if (status != CL_SUCCESS)
-  {
-    (void) OpenCLThrowMagickException(r.device,exception,GetMagickModule(),
-      ResourceLimitWarning,"SetOpenCLKernelArg failed.",".");
-    goto cleanup;
-  }
-
-  gsize[0]=((image->columns + 7) / 8)*8;
-  gsize[1]=((image->rows + 31) / 32)*32;
-  lsize[0]=8;
-  lsize[1]=32;
-  {
-    const OpenCLKernelLaunch enqueue = { r.queue, r.unsharpMaskKernel, 2,
-      (const size_t *) NULL, gsize, lsize, image, r.filteredImage,
-      MagickFalse };
-
-    r.outputReady=EnqueueOpenCLKernel(&enqueue,exception);
-  }
 
 cleanup:
 
