@@ -58,6 +58,7 @@
 #include "MagickCore/transform.h"
 #include "MagickCore/utility.h"
 #include "MagickCore/version.h"
+#include "MagickCore/compare-similarity-pixel-private.h"
 #include "MagickCore/compare-similarity-correlation-private.h"
 #include "MagickCore/compare-similarity-metric-private.h"
 #include "MagickCore/compare-similarity-phase-private.h"
