@@ -802,6 +802,10 @@ static void XApplyCopyCommand(const XMagickCommandContext *context)
     exception);
 }
 
+static void
+  XNoticeEditFailure(const XMagickCommandContext *,const MagickStatusType,
+    const char *);
+
 static void XApplyPasteCommand(const XMagickCommandContext *context)
 {
   Display
@@ -826,12 +830,7 @@ static void XApplyPasteCommand(const XMagickCommandContext *context)
     Paste image.
   */
   status=XPasteImage(display,resource_info,windows,*image,exception);
-  if (status == MagickFalse)
-    {
-      XNoticeWidget(display,windows,"Unable to paste X image",
-        (*image)->filename);
-      return;
-    }
+  XNoticeEditFailure(context,status,"Unable to paste X image");
 }
 
 static void XApplyHalfSizeCommand(const XMagickCommandContext *context)
@@ -977,12 +976,7 @@ static void XApplyChopCommand(const XMagickCommandContext *context)
     Chop image.
   */
   status=XChopImage(display,resource_info,windows,image,exception);
-  if (status == MagickFalse)
-    {
-      XNoticeWidget(display,windows,"Unable to cut X image",
-        (*image)->filename);
-      return;
-    }
+  XNoticeEditFailure(context,status,"Unable to cut X image");
 }
 
 static void XApplyFlopToImage(Display *display,XWindows *windows,Image **image,
