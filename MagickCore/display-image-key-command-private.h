@@ -738,19 +738,22 @@ static Image *XApplyVisualDirectoryCommand(const XMagickCommandContext *context)
   return(nexus);
 }
 
+static void XRunCropCommand(const XMagickCommandContext *context,
+  const ClipboardMode mode)
+{
+  const XImageColormapTarget
+    target = { context->display, context->resource_info,
+      context->windows };
+
+  (void) XCropImage(&target,*context->image,mode,context->exception);
+}
+
 static void XApplyCutCommand(const XMagickCommandContext *context)
 {
   /*
     Cut image.
   */
-  {
-    const XImageColormapTarget
-      target = { context->display, context->resource_info,
-        context->windows };
-
-    (void) XCropImage(&target,*context->image,CutMode,
-      context->exception);
-  }
+  XRunCropCommand(context,CutMode);
 }
 
 static void XApplyCopyCommand(const XMagickCommandContext *context)
@@ -758,14 +761,7 @@ static void XApplyCopyCommand(const XMagickCommandContext *context)
   /*
     Copy image.
   */
-  {
-    const XImageColormapTarget
-      target = { context->display, context->resource_info,
-        context->windows };
-
-    (void) XCropImage(&target,*context->image,CopyMode,
-      context->exception);
-  }
+  XRunCropCommand(context,CopyMode);
 }
 
 static void
@@ -854,14 +850,7 @@ static void XApplyCropCommand(const XMagickCommandContext *context)
   /*
     Crop image.
   */
-  {
-    const XImageColormapTarget
-      target = { context->display, context->resource_info,
-        context->windows };
-
-    (void) XCropImage(&target,*context->image,CropMode,
-      context->exception);
-  }
+  XRunCropCommand(context,CropMode);
 }
 
 static void XApplyChopCommand(const XMagickCommandContext *context)
