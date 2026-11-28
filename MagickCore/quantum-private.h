@@ -136,52 +136,7 @@ static inline EndianType GetHostEndian(void)
 
 #include "MagickCore/quantum-half-private.h"
 
-static inline unsigned char *PopCharPixel(const unsigned char pixel,
-  unsigned char *magick_restrict pixels)
-{
-  *pixels++=pixel;
-  return(pixels);
-}
-
-static inline unsigned char *PopLongPixel(const EndianType endian,
-  const unsigned int pixel,unsigned char *magick_restrict pixels)
-{
-  unsigned int
-    quantum;
-
-  quantum=(unsigned int) pixel;
-  if (endian == LSBEndian)
-    {
-      *pixels++=(unsigned char) (quantum);
-      *pixels++=(unsigned char) (quantum >> 8);
-      *pixels++=(unsigned char) (quantum >> 16);
-      *pixels++=(unsigned char) (quantum >> 24);
-      return(pixels);
-    }
-  *pixels++=(unsigned char) (quantum >> 24);
-  *pixels++=(unsigned char) (quantum >> 16);
-  *pixels++=(unsigned char) (quantum >> 8);
-  *pixels++=(unsigned char) (quantum);
-  return(pixels);
-}
-
-static inline unsigned char *PopShortPixel(const EndianType endian,
-  const unsigned short pixel,unsigned char *magick_restrict pixels)
-{
-  unsigned int
-    quantum;
-
-  quantum=pixel;
-  if (endian == LSBEndian)
-    {
-      *pixels++=(unsigned char) (quantum);
-      *pixels++=(unsigned char) (quantum >> 8);
-      return(pixels);
-    }
-  *pixels++=(unsigned char) (quantum >> 8);
-  *pixels++=(unsigned char) (quantum);
-  return(pixels);
-}
+#include "MagickCore/quantum-pop-private.h"
 
 static inline const unsigned char *PushCharPixel(
   const unsigned char *magick_restrict pixels,
