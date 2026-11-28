@@ -601,6 +601,26 @@ static void XApplyContrastStretchCommand(const XMagickCommandContext *context)
   XRefreshCommandImage(context);
 }
 
+static void XApplySigmoidalContrastToImage(Display *display,
+  XWindows *windows,char *levels,Image **image,ExceptionInfo *exception)
+{
+  GeometryInfo
+    geometry_info;
+
+  MagickStatusType
+    flags;
+
+  XSetCursorState(display,windows,MagickTrue);
+  XCheckRefreshWindows(display,windows);
+  flags=ParseGeometry(levels,&geometry_info);
+  if ((flags & SigmaValue) == 0)
+    geometry_info.sigma=1.0*(double) QuantumRange/2.0;
+  if ((flags & PercentValue) != 0)
+    geometry_info.sigma=1.0*(double) QuantumRange*geometry_info.sigma/100.0;
+  (void) SigmoidalContrastImage(*image,MagickTrue,geometry_info.rho,
+    geometry_info.sigma,exception);
+}
+
 static void XApplySigmoidalContrastCommand(const XMagickCommandContext *context)
 {
   Display
@@ -614,12 +634,6 @@ static void XApplySigmoidalContrastCommand(const XMagickCommandContext *context)
 
   ExceptionInfo
     *const exception = context->exception;
-
-  GeometryInfo
-    geometry_info;
-
-  MagickStatusType
-    flags;
 
   static char
     levels[MagickPathExtent] = "3x50%";
@@ -639,15 +653,7 @@ static void XApplySigmoidalContrastCommand(const XMagickCommandContext *context)
   /*
     Contrast stretch image.
   */
-  XSetCursorState(display,windows,MagickTrue);
-  XCheckRefreshWindows(display,windows);
-  flags=ParseGeometry(levels,&geometry_info);
-  if ((flags & SigmaValue) == 0)
-    geometry_info.sigma=1.0*(double) QuantumRange/2.0;
-  if ((flags & PercentValue) != 0)
-    geometry_info.sigma=1.0*(double) QuantumRange*geometry_info.sigma/100.0;
-  (void) SigmoidalContrastImage(*image,MagickTrue,geometry_info.rho,
-    geometry_info.sigma,exception);
+  XApplySigmoidalContrastToImage(display,windows,levels,image,exception);
   XRefreshCommandImage(context);
 }
 
