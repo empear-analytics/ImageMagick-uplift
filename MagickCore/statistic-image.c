@@ -476,7 +476,6 @@ static Quantum GetStatisticPixel(const StatisticType type,
       pixel=ClampToQuantum(maximum);
       break;
     }
-    case MeanStatistic:
     default:
     {
       pixel=ClampToQuantum(sum/area);
