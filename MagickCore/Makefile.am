@@ -298,6 +298,8 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/display-image-magnify-private.h \
   MagickCore/display-image-matte-private.h \
   MagickCore/display-image-matte-roi-private.h \
+  MagickCore/display-image-matte-edit-private.h \
+  MagickCore/display-image-open-paste-private.h \
   MagickCore/display-image-save-private.h \
   MagickCore/display-image-screen-button-private.h \
   MagickCore/display-image-screen-configure-private.h \
@@ -1043,6 +1045,8 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/display-image-magnify-private.h \
   MagickCore/display-image-matte-private.h \
   MagickCore/display-image-matte-roi-private.h \
+  MagickCore/display-image-matte-edit-private.h \
+  MagickCore/display-image-open-paste-private.h \
   MagickCore/display-image-save-private.h \
   MagickCore/display-image-screen-button-private.h \
   MagickCore/display-image-screen-configure-private.h \
