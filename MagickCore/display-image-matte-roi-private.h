@@ -471,6 +471,37 @@ static MagickBooleanType XROIApplyRegion(const ROIRegionInput *region_input,
   return(MagickFalse);
 }
 
+static void XROIConfigureRegion(const ROIRegionInput *region_input)
+{
+  Display
+    *const display = region_input->display;
+
+  XResourceInfo
+    *const resource_info = region_input->resource_info;
+
+  XWindows
+    *const windows = region_input->windows;
+
+  Image
+    **const image = region_input->image;
+
+  ExceptionInfo
+    *const exception = region_input->exception;
+
+  const DisplayCommand
+    display_command = region_input->display_command;
+
+  const XImageColormapTarget
+    cmap_target = { display, resource_info, windows };
+
+  if (display_command != InfoCommand)
+    {
+      XConfigureImageColormap(&cmap_target,*image,exception);
+      (void) XConfigureImage(display,resource_info,windows,*image,
+        exception);
+    }
+}
+
 static MagickBooleanType XROIUpdateRegion(const ROIRegionInput *region_input,
   size_t *state,RectangleInfo *crop_info)
 {
@@ -498,9 +529,6 @@ static MagickBooleanType XROIUpdateRegion(const ROIRegionInput *region_input,
   const XImageCacheContext
     command_context = { display, resource_info, windows, image, exception };
 
-  const XImageColormapTarget
-    cmap_target = { display, resource_info, windows };
-
   if (((*state) & UpdateRegionState) != 0)
     {
       (void) XSetFunction(display,windows->image.highlight_context,GXcopy);
@@ -519,12 +547,7 @@ static MagickBooleanType XROIUpdateRegion(const ROIRegionInput *region_input,
           break;
         }
       }
-      if (display_command != InfoCommand)
-        {
-          XConfigureImageColormap(&cmap_target,*image,exception);
-          (void) XConfigureImage(display,resource_info,windows,*image,
-            exception);
-        }
+      XROIConfigureRegion(region_input);
       XCheckRefreshWindows(display,windows);
       XInfoWidget(display,windows,text);
       (void) XSetFunction(display,windows->image.highlight_context,
