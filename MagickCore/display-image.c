@@ -122,6 +122,7 @@
 #include "MagickCore/display-image-configure-private.h"
 #include "MagickCore/display-image-crop-button-private.h"
 #include "MagickCore/display-image-crop-key-private.h"
+#include "MagickCore/display-image-crop-pointer-private.h"
 #include "MagickCore/display-image-composite-crop-private.h"
 #include "MagickCore/display-image-crop-private.h"
 
