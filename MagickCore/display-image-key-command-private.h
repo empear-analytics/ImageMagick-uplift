@@ -396,14 +396,14 @@ static void XEnterWindowDigit(XResourceInfo *resource_info,
 static const int
   ImageWindowTranslateKeys[] = { XK_Next, XK_Prior, XK_Home, XK_KP_Home };
 
-static MagickBooleanType IsImageWindowTranslateKey(const KeySym key_symbol)
+static MagickBooleanType IsListedKeySymbol(const int *list,
+  const size_t count,const KeySym key_symbol)
 {
   size_t
     i;
 
-  for (i=0; i < (sizeof(ImageWindowTranslateKeys)/
-       sizeof(*ImageWindowTranslateKeys)); i++)
-    if (ImageWindowTranslateKeys[i] == (int) key_symbol)
+  for (i=0; i < count; i++)
+    if (list[i] == (int) key_symbol)
       return(MagickTrue);
   return(MagickFalse);
 }
@@ -486,7 +486,9 @@ static DisplayCommand XImageWindowKeyCommand(const ImageWindowKeyInput *input,
   }
   if (IsImageWindowArrowKey(key_symbol) != MagickFalse)
     return(XImageWindowArrowCommand(input,state,key_symbol));
-  if (IsImageWindowTranslateKey(key_symbol) != MagickFalse)
+  if (IsListedKeySymbol(ImageWindowTranslateKeys,
+      (sizeof(ImageWindowTranslateKeys)/sizeof(*ImageWindowTranslateKeys)),
+      key_symbol) != MagickFalse)
     {
       XTranslateImage(display,windows,*image,key_symbol);
       return(NullCommand);
