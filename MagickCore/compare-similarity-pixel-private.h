@@ -149,40 +149,6 @@ static inline void NormalizeChannelSimilarity(const Image *image,
     similarity[CompositePixelChannel]/=(double) channels;
 }
 
-/*
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%   G e t I m a g e D i s t o r t i o n                                       %
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%
-%  GetImageDistortion() compares one or more pixel channels of an image to a
-%  reconstructed image and returns the specified distortion metric.
-%
-%  The format of the GetImageDistortion method is:
-%
-%      MagickBooleanType GetImageDistortion(const Image *image,
-%        const Image *reconstruct_image,const MetricType metric,
-%        double *distortion,ExceptionInfo *exception)
-%
-%  A description of each parameter follows:
-%
-%    o image: the image.
-%
-%    o reconstruct_image: the reconstruction image.
-%
-%    o metric: the metric.
-%
-%    o distortion: the computed distortion between the images.
-%
-%    o exception: return any errors or warnings in this structure.
-%
-*/
-
 static inline MagickBooleanType GetAESimilarity(const Image *image,
   const Image *reconstruct_image,double *similarity,ExceptionInfo *exception)
 {
