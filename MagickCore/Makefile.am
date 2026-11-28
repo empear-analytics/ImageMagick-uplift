@@ -718,6 +718,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/xwindow-annotate.c \
   MagickCore/xwindow-info.c \
   MagickCore/xwindow-image-dither-maps-private.h \
+  MagickCore/xwindow-image-dither-private.h \
   MagickCore/xwindow-image-mask-multiplier-private.h \
   MagickCore/xwindow-image-private.h \
   MagickCore/xwindow-image-resource-class-private.h \
@@ -1145,6 +1146,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/xml-tree-declarations-private.h \
   MagickCore/xml-tree-markup-private.h \
   MagickCore/xwindow-image-dither-maps-private.h \
+  MagickCore/xwindow-image-dither-private.h \
   MagickCore/xwindow-image-mask-multiplier-private.h \
   MagickCore/xwindow-image-private.h \
   MagickCore/xwindow-image-resource-class-private.h \
