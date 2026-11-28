@@ -1736,213 +1736,7 @@ MagickPrivate MagickBooleanType XMakeImage(Display *display,
 
 #include "MagickCore/xwindow-image-msb-first-private.h"
 
-/*
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%   X M a k e M a g n i f y I m a g e                                         %
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%
-%  XMakeMagnifyImage() magnifies a region of an X image and displays it.
-%
-%  The format of the XMakeMagnifyImage method is:
-%
-%      void XMakeMagnifyImage(Display *display,XWindows *windows,
-%        ExceptionInfo *exception)
-%
-%  A description of each parameter follows:
-%
-%    o display: Specifies a connection to an X server;  returned from
-%      XOpenDisplay.
-%
-%    o windows: Specifies a pointer to a XWindows structure.
-%
-%    o exception: return any errors or warnings in this structure.
-%
-*/
-static inline MagickBooleanType IsMagnifyWithinHalf(const unsigned int magnify,
-  const unsigned int width,const unsigned int height)
-{
-  return(((magnify > 1) && ((magnify <= (width >> 1)) &&
-    (magnify <= (height >> 1)))) ? MagickTrue : MagickFalse);
-}
-
-static unsigned char *MagnifyColumns8Bit(const unsigned int width,
-  const unsigned int magnify,unsigned char *p,unsigned char *q)
-{
-  unsigned int
-    k,
-    l;
-
-  for (k=0; k < width; k+=magnify)
-  {
-    /*
-      Propagate pixel magnify columns.
-    */
-    for (l=0; l < magnify; l++)
-      *q++=(*p);
-    p++;
-  }
-  return(q);
-}
-
-typedef struct _MagnifyMultiByte
-{
-  unsigned int
-    width,
-    magnify,
-    bytes_per_pixel,
-    height;
-
-  XImage
-    *ximage;
-
-  int
-    x,
-    y;
-
-  unsigned int
-    scanline_pad;
-
-  unsigned char
-    *q;
-} MagnifyMultiByte;
-
-static unsigned char *MagnifyColumnsMultiByte(
-  const MagnifyMultiByte *multi_byte,unsigned char *p,unsigned char *q)
-{
-  const unsigned int
-    bytes_per_pixel = multi_byte->bytes_per_pixel,
-    magnify = multi_byte->magnify,
-    width = multi_byte->width;
-
-  unsigned int
-    k,
-    l,
-    m;
-
-  for (k=0; k < width; k+=magnify)
-  {
-    /*
-      Propagate pixel magnify columns.
-    */
-    for (l=0; l < magnify; l++)
-      for (m=0; m < bytes_per_pixel; m++)
-        *q++=(*(p+m));
-    p+=(ptrdiff_t) bytes_per_pixel;
-  }
-  return(q);
-}
-
-typedef struct _Magnify8BitRows
-{
-  unsigned int
-    height,
-    magnify;
-
-  XImage
-    *ximage;
-
-  int
-    x,
-    y;
-
-  unsigned int
-    width,
-    scanline_pad;
-
-  unsigned char
-    *q;
-} Magnify8BitRows;
-
-static void MagnifyRows8Bit(const Magnify8BitRows *magnify_rows)
-{
-  XImage
-    *const ximage = magnify_rows->ximage;
-
-  const int
-    x = magnify_rows->x;
-
-  const unsigned int
-    height = magnify_rows->height,
-    magnify = magnify_rows->magnify,
-    scanline_pad = magnify_rows->scanline_pad,
-    width = magnify_rows->width;
-
-  int
-    y = magnify_rows->y;
-
-  ssize_t
-    i;
-
-  unsigned char
-    *p,
-    *q = magnify_rows->q;
-
-  unsigned int
-    j;
-
-  for (i=0; i < (ssize_t) height; i+=magnify)
-  {
-    /*
-      Propagate pixel magnify rows.
-    */
-    for (j=0; j < magnify; j++)
-    {
-      p=(unsigned char *) ximage->data+y*ximage->bytes_per_line+
-        ((x*ximage->bits_per_pixel) >> 3);
-      q=MagnifyColumns8Bit(width,magnify,p,q);
-      q+=(ptrdiff_t) scanline_pad;
-    }
-    y++;
-  }
-}
-
-static void MagnifyRowsMultiByte(const MagnifyMultiByte *multi_byte)
-{
-  XImage
-    *const ximage = multi_byte->ximage;
-
-  const int
-    x = multi_byte->x;
-
-  const unsigned int
-    height = multi_byte->height,
-    magnify = multi_byte->magnify,
-    scanline_pad = multi_byte->scanline_pad;
-
-  int
-    y = multi_byte->y;
-
-  ssize_t
-    i;
-
-  unsigned char
-    *p,
-    *q = multi_byte->q;
-
-  unsigned int
-    j;
-
-  for (i=0; i < (ssize_t) height; i+=magnify)
-  {
-    /*
-      Propagate pixel magnify rows.
-    */
-    for (j=0; j < magnify; j++)
-    {
-      p=(unsigned char *) ximage->data+y*ximage->bytes_per_line+
-        ((x*ximage->bits_per_pixel) >> 3);
-      q=MagnifyColumnsMultiByte(multi_byte,p,q);
-      q+=(ptrdiff_t) scanline_pad;
-    }
-    y++;
-  }
-}
+#include "MagickCore/xwindow-image-magnify-bytes-private.h"
 
 typedef struct _MagnifyBitPlanes
 {
@@ -2799,6 +2593,34 @@ static void XMagnifyRows(const XMagnifyContext *context)
     }
 }
 
+/*
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%                                                                             %
+%                                                                             %
+%                                                                             %
+%   X M a k e M a g n i f y I m a g e                                         %
+%                                                                             %
+%                                                                             %
+%                                                                             %
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+%  XMakeMagnifyImage() magnifies a region of an X image and displays it.
+%
+%  The format of the XMakeMagnifyImage method is:
+%
+%      void XMakeMagnifyImage(Display *display,XWindows *windows,
+%        ExceptionInfo *exception)
+%
+%  A description of each parameter follows:
+%
+%    o display: Specifies a connection to an X server;  returned from
+%      XOpenDisplay.
+%
+%    o windows: Specifies a pointer to a XWindows structure.
+%
+%    o exception: return any errors or warnings in this structure.
+%
+*/
 MagickPrivate void XMakeMagnifyImage(Display *display,XWindows *windows,
   ExceptionInfo *exception)
 {
