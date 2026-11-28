@@ -1013,9 +1013,6 @@ MagickPrivate MagickBooleanType XMakeImage(Display *display,
   XImage
     *ximage;
 
-  XMakeImageSource
-    source;
-
   assert(display != (Display *) NULL);
   assert(resource_info != (XResourceInfo *) NULL);
   assert(window != (XWindowInfo *) NULL);
@@ -1064,17 +1061,15 @@ MagickPrivate MagickBooleanType XMakeImage(Display *display,
       ximage=XAllocateSharedSegment(window,segment_info,ximage);
     }
 #endif
-  source.display=display;
-  source.resource_info=resource_info;
-  source.window=window;
-  source.exception=exception;
-  source.depth=depth;
-  source.format=format;
-  source.width=width;
-  source.height=height;
-  if (XCreateWindowXImage(&source,&ximage) == MagickFalse)
-    return(MagickFalse);
-  return(XConvertWindowXImage(&source,ximage));
+  {
+    const XMakeImageSource
+      source = { display, resource_info, window, exception, depth, format,
+        width, height };
+
+    if (XCreateWindowXImage(&source,&ximage) == MagickFalse)
+      return(MagickFalse);
+    return(XConvertWindowXImage(&source,ximage));
+  }
 }
 
 #include "MagickCore/xwindow-image-lsb-predicates-private.h"
