@@ -1143,6 +1143,8 @@ MagickPrivate void XGetMapInfo(const XVisualInfo *visual_info,
 }
 
 
+#include "MagickCore/xwindow-image-resource-class-private.h"
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -1173,25 +1175,6 @@ MagickPrivate void XGetMapInfo(const XVisualInfo *visual_info,
 %      info from the X server database.
 %
 */
-#if defined(X11_APPLICATION_PATH)
-static int XResourceClassCharacter(const char *name)
-{
-  int
-    c;
-
-  c=(int) (*name);
-  if ((c >= XK_a) && (c <= XK_z))
-    c-=(XK_a-XK_A);
-  else
-    if ((c >= XK_agrave) && (c <= XK_odiaeresis))
-      c-=(XK_agrave-XK_Agrave);
-    else
-      if ((c >= XK_oslash) && (c <= XK_thorn))
-        c-=(XK_oslash-XK_Ooblique);
-  return(c);
-}
-#endif
-
 MagickExport XrmDatabase XGetResourceDatabase(Display *display,
   const char *client_name)
 {

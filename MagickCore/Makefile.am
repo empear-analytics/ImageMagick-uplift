@@ -719,6 +719,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/xwindow-info.c \
   MagickCore/xwindow-image-mask-multiplier-private.h \
   MagickCore/xwindow-image-private.h \
+  MagickCore/xwindow-image-resource-class-private.h \
   MagickCore/xwindow-pixel.c \
   MagickCore/xwindow-text.c \
   MagickCore/xwindow-visual.c \
@@ -1144,6 +1145,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/xml-tree-markup-private.h \
   MagickCore/xwindow-image-mask-multiplier-private.h \
   MagickCore/xwindow-image-private.h \
+  MagickCore/xwindow-image-resource-class-private.h \
   MagickCore/xwindow-import-private.h \
   MagickCore/xwindow-import-image-window-private.h \
   MagickCore/xwindow-private.h
