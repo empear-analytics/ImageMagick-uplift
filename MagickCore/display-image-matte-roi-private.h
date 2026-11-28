@@ -1215,6 +1215,15 @@ static void XROISizeEvent(const ROIContext *context,
   }
 }
 
+static void XROIShowRegionText(const ROIContext *context,
+  const RectangleInfo *roi_info)
+{
+  (void) FormatLocaleString(context->text,MagickPathExtent,
+    " %.17gx%.17g%+.20g%+.20g",(double) (*roi_info).width,(double)
+    (*roi_info).height,(double) (*roi_info).x,(double) (*roi_info).y);
+  XInfoWidget(context->display,context->windows,context->text);
+}
+
 static void XROIDrawRegion(const ROIContext *context,const ROITargets *targets,
   RectangleInfo *highlight_info)
 {
@@ -1230,10 +1239,7 @@ static void XROIDrawRegion(const ROIContext *context,const ROITargets *targets,
         Display info and draw region of interest rectangle.
       */
       XMapInfoWidget(context->display,context->windows);
-      (void) FormatLocaleString(context->text,MagickPathExtent,
-        " %.17gx%.17g%+.20g%+.20g",(double) (*roi_info).width,(double)
-        (*roi_info).height,(double) (*roi_info).x,(double) (*roi_info).y);
-      XInfoWidget(context->display,context->windows,context->text);
+      XROIShowRegionText(context,roi_info);
       XHighlightRectangle(context->display,context->windows->image.id,
         context->windows->image.highlight_context,highlight_info);
     }
