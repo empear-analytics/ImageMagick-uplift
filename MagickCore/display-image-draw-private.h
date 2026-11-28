@@ -244,8 +244,39 @@ static void XRefreshCommandImage(const XMagickCommandContext *context)
   (void) XConfigureImage(display,resource_info,windows,*image,exception);
 }
 
+typedef void
+  (*XReplyApplyMethod)(const XMagickCommandContext *,char *);
+
+typedef struct _XReplyCommand
+{
+  XDialogRequest
+    request;
+
+  XReplyApplyMethod
+    apply;
+} XReplyCommand;
+
+static void XRunReplyCommand(const XMagickCommandContext *context,
+  const XReplyCommand *command)
+{
+  Display
+    *const display = context->display;
+
+  XWindows
+    *const windows = context->windows;
+
+  char
+    *const reply = command->request.reply;
+
+  (void) XDialogWidget(display,windows,&command->request);
+  if (*reply == '\0')
+    return;
+  command->apply(context,reply);
+  XRefreshCommandImage(context);
+}
+
 static void XApplySaturationToImage(const XMagickCommandContext *context,
-  char *modulate_factors,char *saturation_percent)
+  char *saturation_percent)
 {
   Display
     *const display = context->display;
@@ -258,6 +289,9 @@ static void XApplySaturationToImage(const XMagickCommandContext *context,
 
   ExceptionInfo
     *const exception = context->exception;
+
+  char
+    modulate_factors[MagickPathExtent];
 
   XSetCursorState(display,windows,MagickTrue);
   XCheckRefreshWindows(display,windows);
@@ -269,40 +303,22 @@ static void XApplySaturationToImage(const XMagickCommandContext *context,
 
 static void XApplySaturationCommand(const XMagickCommandContext *context)
 {
-  Display
-    *const display = context->display;
-
-  XWindows
-    *const windows = context->windows;
-
-  char
-    modulate_factors[MagickPathExtent];
-
   static char
     saturation_percent[MagickPathExtent] = "110";
 
+  const XReplyCommand
+    command = { { "Apply", "Enter percent change in color saturation (0-200):",
+      saturation_percent }, XApplySaturationToImage };
+
   /*
     Query user for percent saturation change.
-  */
-  {
-    const XDialogRequest
-      dialog_request = { "Apply",
-        "Enter percent change in color saturation (0-200):",
-        saturation_percent };
-
-    (void) XDialogWidget(display,windows,&dialog_request);
-  }
-  if (*saturation_percent == '\0')
-    return;
-  /*
     Vary color saturation.
   */
-  XApplySaturationToImage(context,modulate_factors,saturation_percent);
-  XRefreshCommandImage(context);
+  XRunReplyCommand(context,&command);
 }
 
 static void XApplyBrightnessToImage(const XMagickCommandContext *context,
-  char *modulate_factors,char *brightness_percent)
+  char *brightness_percent)
 {
   Display
     *const display = context->display;
@@ -316,6 +332,9 @@ static void XApplyBrightnessToImage(const XMagickCommandContext *context,
   ExceptionInfo
     *const exception = context->exception;
 
+  char
+    modulate_factors[MagickPathExtent];
+
   XSetCursorState(display,windows,MagickTrue);
   XCheckRefreshWindows(display,windows);
   (void) CopyMagickString(modulate_factors,brightness_percent,
@@ -325,36 +344,18 @@ static void XApplyBrightnessToImage(const XMagickCommandContext *context,
 
 static void XApplyBrightnessCommand(const XMagickCommandContext *context)
 {
-  Display
-    *const display = context->display;
-
-  XWindows
-    *const windows = context->windows;
-
-  char
-    modulate_factors[MagickPathExtent];
-
   static char
     brightness_percent[MagickPathExtent] = "110";
 
+  const XReplyCommand
+    command = { { "Apply", "Enter percent change in color brightness (0-200):",
+      brightness_percent }, XApplyBrightnessToImage };
+
   /*
     Query user for percent brightness change.
-  */
-  {
-    const XDialogRequest
-      dialog_request = { "Apply",
-        "Enter percent change in color brightness (0-200):",
-        brightness_percent };
-
-    (void) XDialogWidget(display,windows,&dialog_request);
-  }
-  if (*brightness_percent == '\0')
-    return;
-  /*
     Vary the color brightness.
   */
-  XApplyBrightnessToImage(context,modulate_factors,brightness_percent);
-  XRefreshCommandImage(context);
+  XRunReplyCommand(context,&command);
 }
 
 static void XApplyGammaToImage(const XMagickCommandContext *context,
@@ -379,31 +380,18 @@ static void XApplyGammaToImage(const XMagickCommandContext *context,
 
 static void XApplyGammaCommand(const XMagickCommandContext *context)
 {
-  Display
-    *const display = context->display;
-
-  XWindows
-    *const windows = context->windows;
-
   static char
     factor[MagickPathExtent] = "1.6";
 
+  const XReplyCommand
+    command = { { "Gamma", "Enter gamma value (e.g. 1.2):", factor },
+      XApplyGammaToImage };
+
   /*
     Query user for gamma value.
-  */
-  {
-    const XDialogRequest
-      dialog_request = { "Gamma", "Enter gamma value (e.g. 1.2):", factor };
-
-    (void) XDialogWidget(display,windows,&dialog_request);
-  }
-  if (*factor == '\0')
-    return;
-  /*
     Gamma correct image.
   */
-  XApplyGammaToImage(context,factor);
-  XRefreshCommandImage(context);
+  XRunReplyCommand(context,&command);
 }
 
 static void XApplySpiffToImage(Display *display,XWindows *windows,Image **image,
@@ -484,32 +472,18 @@ static void XApplyContrastStretchToImage(
 
 static void XApplyContrastStretchCommand(const XMagickCommandContext *context)
 {
-  Display
-    *const display = context->display;
-
-  XWindows
-    *const windows = context->windows;
-
   static char
     levels[MagickPathExtent] = "1%";
 
+  const XReplyCommand
+    command = { { "Contrast Stretch", "Enter black and white points:", levels },
+      XApplyContrastStretchToImage };
+
   /*
     Query user for gamma value.
-  */
-  {
-    const XDialogRequest
-      dialog_request = { "Contrast Stretch", "Enter black and white points:",
-        levels };
-
-    (void) XDialogWidget(display,windows,&dialog_request);
-  }
-  if (*levels == '\0')
-    return;
-  /*
     Contrast stretch image.
   */
-  XApplyContrastStretchToImage(context,levels);
-  XRefreshCommandImage(context);
+  XRunReplyCommand(context,&command);
 }
 
 static void XApplySigmoidalContrastToImage(
@@ -546,32 +520,18 @@ static void XApplySigmoidalContrastToImage(
 
 static void XApplySigmoidalContrastCommand(const XMagickCommandContext *context)
 {
-  Display
-    *const display = context->display;
-
-  XWindows
-    *const windows = context->windows;
-
   static char
     levels[MagickPathExtent] = "3x50%";
 
+  const XReplyCommand
+    command = { { "Sigmoidal Contrast", "Enter contrast and midpoint:", levels
+      }, XApplySigmoidalContrastToImage };
+
   /*
     Query user for gamma value.
-  */
-  {
-    const XDialogRequest
-      dialog_request = { "Sigmoidal Contrast", "Enter contrast and midpoint:",
-        levels };
-
-    (void) XDialogWidget(display,windows,&dialog_request);
-  }
-  if (*levels == '\0')
-    return;
-  /*
     Contrast stretch image.
   */
-  XApplySigmoidalContrastToImage(context,levels);
-  XRefreshCommandImage(context);
+  XRunReplyCommand(context,&command);
 }
 
 static void XApplyNormalizeToImage(Display *display,XWindows *windows,
