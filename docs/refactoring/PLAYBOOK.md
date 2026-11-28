@@ -9599,6 +9599,24 @@ whole `switch` with the tail of the function.
    after the `switch`'s closing brace write `if (<Name>(e) != MagickFalse)` followed by
    `B` without its last `break;`, braced when it holds more than one statement. The other
    groups and `default: break;` stay as they were; steps 2 and 5 apply unchanged.
+   *Else form* (mandate, 2026-11-19; campaign A round 38 follow-up): the `switch (e)` may
+   hold exactly two groups whose bodies both run on: `G` (labels `L1 ... Ln`, body `B`) and
+   `default:` with a body `D` that is more than `break;` alone. Each of `B` and `D` ends
+   with `break;` as its last statement and holds no other `break` of this `switch`, no
+   `continue`, `goto`, `return` or `case` label, and no `#pragma` or preprocessor line; `e`
+   is as in step 1 and no statement of the `switch` writes it. Replace the `switch`, from
+   `switch` to its closing brace, by `if (<Name>(e) != MagickFalse)` followed by `B`
+   without its last `break;`, then `else` followed by `D` without its last `break;`, each
+   braced when it holds more than one statement (a declaration counts) and otherwise one
+   statement two columns deeper than the `if`; the rest of each body's text is unchanged
+   but for its indentation. Steps 2, 4 and 5 apply unchanged (step 5's script also checks
+   that `D` equals the old `default:` body but for its last `break;` and indentation, and
+   that the rest of the file is the same token stream). Step 1's bar on OpenMP regions
+   holds for a `switch` that stands in a region's own text; a `switch` in a `static`
+   function that a region calls (per row or per pixel, under a `critical` or not) may take
+   this form, no pragma line moving, under the timing rule (reading 1): the region's
+   inclusive Ir rises at most 0.01 % on every reaching case, base and candidate Ir in the
+   commit message. A site in a `critical` callee writes what it wrote, under the same lock.
 6. *Widening (2026-11-13).* `e` may be `*p`, the character a pointer local points to
    (a read with no side effect; the parameter is `const char`), and `B` may instead be
    statements that do not leave the function, followed by the group's one `break;`,
@@ -9730,6 +9748,18 @@ static MagickBooleanType IsGenericColorspace(const ColorspaceType colorspace)
   The extra call and test are the only change of what runs; in a header predicate that a
   per-pixel loop calls, the step is measured under the timing rule (reading 1) and its
   exceptions.
+- Why the else form (step 6) behaves the same. The `switch` evaluates `e` once and runs `B`
+  for a value among `L1 ... Ln` and `D` for every other value, and each ends with the `break;`
+  that leaves the `switch` for the statement after it. The predicate reads the same value
+  (step 1: no side effect; nothing in the `switch` writes `e`) and returns `MagickTrue`
+  exactly for the same labels (step 5), so the `if` runs `B` for those values and the `else`
+  runs `D` for every other, each without that `break;`; control then goes on after the
+  `if`, where the `break;` sent it. `B` and `D` hold no other `break` (which inside the `if`
+  would bind to an enclosing loop or not compile) and no `return`, so neither leaves early in
+  one form and not the other. A declaration at the head of a braced body keeps its block
+  scope in the braced branch. The predicate's call and test, in place of the `switch`'s
+  dispatch, are the only change of what runs, which is why a site that a region calls is
+  measured.
 
 **Evidence level:** oracle (the cases that reach each caller), with `refactor_guard.py
 --calls` (`+2` for the new function, `+1` for each further site, nothing else moved) and
@@ -9758,6 +9788,14 @@ Step 7 (head form): 2026-11-28, from `colorspace-rgb-predicates-private.h`'s
 header's only finding (9.68); the six RGB-model labels peeled into `IsRGBModelColorspace`
 take it to 10.0 with no finding. Added by Claude Code (Claude Opus 5.5) under the mandate of
 2026-11-19.
+Step 6 (else form): 2026-11-28, from `compare-similarity-image.c`'s `SetSimilarityChannel`
+and `MergeSimilarityInfo` (campaign A, W53 lane d): the five larger-is-better metric labels
+select one of two bodies (`QuantumRange*similarity` or `QuantumRange*(1.0-similarity)`; the
+higher or lower side of the merge), with a `default:` body each, in callees of
+`MeasureSimilarityImage`'s parallel loop (per channel per offset; per row under
+`critical (MagickCore_GetSimilarityMetric)`); the three copies of the set make *Overall Code
+Complexity*. A stub probe: either site alone 9.09, both 9.68 with *Overall Code Complexity*
+gone. Added by Claude Code (Claude Opus 5.5) under the mandate of 2026-11-19.
 
 ---
 
@@ -28583,3 +28621,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-28 | AMEND | D | *Copies that differ in the values they assign*: copies in two or more `static` functions that must stay may open with at most two plain assignments whose lvalues agree and whose right-hand sides differ, the rest the same text; the helper takes one `const` parameter per assignment, of its lvalue's declared type, besides the copies' variables or input struct (at most four), and each copy passes its own right-hand sides; each has no side effect and reads nothing the run writes; evidence the oracle on each copy's function | `display-image-key-command-private.h` (campaign A, W51 round 38, lane b): `XApplyHalfSizeCommand`, `XApplyOriginalSizeCommand` and `XApplyDoubleSizeCommand` set the image window's `window_changes` width and height to their own sizes, then make the same `XConfigureImage` call; they stay as targets of `display-image-apply-private.h`'s command table. A probe of the chain: the header 8.03 -> 10.0 with `XResizeImageWindow`, 9.09 without it (the trio and the unreached Next/Former pair both left) | mandate (2026-11-19) |
 | 2026-11-28 | AMEND | TB | Step 7, *cast form*: in the membership form the `switch`'s expression may be `(int) p`, a cast of an unassigned parameter of an integer type, with labels that are `int` constants (literals or macros expanding to them, the X11 `XK_` key symbols); the table is `static const int` and the loop compares `T[i] == (int) p`; evidence the oracle plus an exhaustive comparison over every value of the cast | `display-image-key-command-private.h` (campaign A, W51 round 38, lane b): `IsImageWindowTranslateKey` and `IsImageWindowHorizontalKey`, four-label `switch ((int) key_symbol)` predicates that CodeScene groups with `IsImageWindowArrowKey` as *Code Duplication*; with Recipe MP after them the header goes 9.09 -> 10.0 in a probe | mandate (2026-11-19) |
 | 2026-11-28 | AMEND | MP | Step 6, *cast form, and Code Duplication*: the recipe also applies when CodeScene reports *Code Duplication* between predicates of step 1's form, whatever the function count; the predicates may be Recipe TB's cast form (`const K p`, `static const int` tables, `T[i] == (int) p`), and the shared function `IsListed<Name>(const int *list,const size_t count,const K p)` keeps the parameter's type and the cast; an exhaustive comparison over every value of the cast is added to the checks | `display-image-key-command-private.h` (campaign A, W51 round 38, lane b): after TB, `IsImageWindowTranslateKey` and `IsImageWindowHorizontalKey` are the same loop over two tables and CodeScene pairs them (9.38); the first MP step (`IsListedKeySymbol`) leaves the header at 10.0 in a probe | mandate (2026-11-19) |
+| 2026-11-28 | AMEND | LP | Step 6, *else form*: a `switch` of one label group `G` and a `default:` with a body of its own, both bodies ending in their one `break;` with no other `break`, `continue`, `goto`, `return`, label, pragma or preprocessor line, becomes `if (<Name>(e) != MagickFalse)` `B` `else` `D`, the last `break;` of each dropped; a site in a `static` callee of an OpenMP region (not in the region's text) is allowed under the timing rule, base and candidate Ir in the message | `compare-similarity-image.c`'s `SetSimilarityChannel` and `MergeSimilarityInfo` (campaign A, W53 lane d): the five larger-is-better metric labels as `IsHigherSimilarityMetric`; both sites take the file 9.09 to 9.68 (*Overall Code Complexity* gone), either alone 9.09 | mandate (2026-11-19) |
