@@ -727,6 +727,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/xwindow-image-lsb-predicates-private.h \
   MagickCore/xwindow-image-lsb-rgba-rows-private.h \
   MagickCore/xwindow-image-mask-multiplier-private.h \
+  MagickCore/xwindow-image-msb-continuous-rows-private.h \
   MagickCore/xwindow-image-msb-rgba-rows-private.h \
   MagickCore/xwindow-image-private.h \
   MagickCore/xwindow-image-resource-class-private.h \
@@ -1163,6 +1164,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/xwindow-image-lsb-predicates-private.h \
   MagickCore/xwindow-image-lsb-rgba-rows-private.h \
   MagickCore/xwindow-image-mask-multiplier-private.h \
+  MagickCore/xwindow-image-msb-continuous-rows-private.h \
   MagickCore/xwindow-image-msb-rgba-rows-private.h \
   MagickCore/xwindow-image-private.h \
   MagickCore/xwindow-image-resource-class-private.h \
