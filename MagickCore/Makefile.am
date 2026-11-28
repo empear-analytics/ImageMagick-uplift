@@ -206,6 +206,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/colorspace-conversions-private.h \
   MagickCore/colorspace-transform-srgb-private.h \
   MagickCore/compare.c \
+  MagickCore/compare-image.c \
   MagickCore/compare-similarity.c \
   MagickCore/compare-similarity-image.c \
   MagickCore/compare.h \
