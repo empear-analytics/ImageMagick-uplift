@@ -33,6 +33,7 @@ MagickCore/matrix-private.h 9ae018f27da6ea8c9dc4897fdb622d4ace1d0596  # declarat
 MagickCore/mime-private.h 22f913a538b498ba177cc7eea8b2969f76c39113  # an enum and declarations
 MagickCore/module-private.h 33399b5a22bc3aeeed1f941ad12fad86dcc81829  # declarations only
 MagickCore/monitor-private.h 490149ef77ba41533261fb546176ff70877b3b9c  # declarations only
+MagickCore/morphology-builtin-base-labels-private.h b5b9a692bf2dfc0ee7ef3d7ce86fe482f8e2f9bf  # Recipe UB fragment (label-arm form): the case labels of an #if 0 block of IsBaseKernelNeeded's switch and its #else default:, no function
 MagickCore/morphology-private.h 86e6ff05982b27f4f9a44be15a0b361ae3c162a2  # declarations only
 MagickCore/opencl-private.h 3142689ede806483fc5aa3e706622def96f89c3d  # structs, typedefs of OpenCL entry points, macros and declarations
 MagickCore/option-private.h a7e73d8e7dce2bb2267cc8c473e0919fbfab515e  # declarations only
