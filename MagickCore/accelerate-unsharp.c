@@ -174,6 +174,50 @@ static MagickBooleanType AcquireUnsharpBlurResources(const Image *image,
   return(MagickTrue);
 }
 
+static MagickBooleanType RunUnsharpRowPass(const Image *image,
+  const cl_int channel_mask,UnsharpResources *r,ExceptionInfo *exception)
+{
+  cl_int
+    status;
+
+  size_t
+    gsize[2],
+    lsize[2];
+
+  r->number_channels=(cl_uint) image->number_channels;
+  r->imageColumns=(cl_uint) image->columns;
+  r->imageRows=(cl_uint) image->rows;
+
+  r->chunkSize = 256;
+
+  {
+    const UnsharpRowArgs args = { r->blurRowKernel, r->imageBuffer,
+      r->number_channels, channel_mask, r->imageKernelBuffer, r->kernelWidth,
+      r->imageColumns, r->imageRows, r->chunkSize, r->tempImageBuffer };
+
+    status=SetUnsharpRowArgs(&args);
+  }
+  if (status != CL_SUCCESS)
+  {
+    (void) OpenCLThrowMagickException(r->device,exception,GetMagickModule(),
+      ResourceLimitWarning,"clEnv->library->clSetKernelArg failed.",".");
+    return(MagickFalse);
+  }
+
+  gsize[0]=r->chunkSize*((image->columns+r->chunkSize-1)/r->chunkSize);
+  gsize[1]=image->rows;
+  lsize[0]=r->chunkSize;
+  lsize[1]=1;
+  {
+    const OpenCLKernelLaunch enqueue = { r->queue, r->blurRowKernel, 2,
+      (const size_t *) NULL, gsize, lsize, image, r->filteredImage,
+      MagickFalse };
+
+    r->outputReady=EnqueueOpenCLKernel(&enqueue,exception);
+  }
+  return(MagickTrue);
+}
+
 static Image *ComputeUnsharpMaskImage(const Image *image,MagickCLEnv clEnv,
   const AccelerateUnsharpRequest *request,ExceptionInfo *exception)
 {
@@ -213,37 +257,8 @@ static Image *ComputeUnsharpMaskImage(const Image *image,MagickCLEnv clEnv,
   if (AcquireUnsharpBlurResources(image,&r,exception) == MagickFalse)
     goto cleanup;
 
-  r.number_channels=(cl_uint) image->number_channels;
-  r.imageColumns=(cl_uint) image->columns;
-  r.imageRows=(cl_uint) image->rows;
-
-  r.chunkSize = 256;
-
-  {
-    const UnsharpRowArgs args = { r.blurRowKernel, r.imageBuffer,
-      r.number_channels, channel_mask, r.imageKernelBuffer, r.kernelWidth,
-      r.imageColumns, r.imageRows, r.chunkSize, r.tempImageBuffer };
-
-    status=SetUnsharpRowArgs(&args);
-  }
-  if (status != CL_SUCCESS)
-  {
-    (void) OpenCLThrowMagickException(r.device,exception,GetMagickModule(),
-      ResourceLimitWarning,"clEnv->library->clSetKernelArg failed.",".");
+  if (RunUnsharpRowPass(image,channel_mask,&r,exception) == MagickFalse)
     goto cleanup;
-  }
-
-  gsize[0]=r.chunkSize*((image->columns+r.chunkSize-1)/r.chunkSize);
-  gsize[1]=image->rows;
-  lsize[0]=r.chunkSize;
-  lsize[1]=1;
-  {
-    const OpenCLKernelLaunch enqueue = { r.queue, r.blurRowKernel, 2,
-      (const size_t *) NULL, gsize, lsize, image, r.filteredImage,
-      MagickFalse };
-
-    r.outputReady=EnqueueOpenCLKernel(&enqueue,exception);
-  }
 
   r.chunkSize=256;
   r.fGain=(float) request->gain;
