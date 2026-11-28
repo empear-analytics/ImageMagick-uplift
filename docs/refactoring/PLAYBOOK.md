@@ -431,6 +431,15 @@ of these hold, each run before the commit and quoted in its message:
 2. `refactor_guard.py` prints `OK` (no literal moved), or `WARN` only for literals that a
    reused helper already holds, each named; `--calls` moves nothing but `+2` for each new
    function and, for a reused helper, its count up and the replaced callees' down, each named.
+   A temporary that the step declares in the new function "with the declaration it had" (Recipe E
+   step 4, V step 2), while the caller keeps its own declaration for a later block that still
+   uses it, repeats the literals of its declarator (`size_t gsize[2], lsize[2];`): the literal
+   check then prints `WARN` with `literals added, none removed`, listing exactly those literals
+   once per copied declarator, which the message names (mandate (2026-11-19), added 2026-11-28 for
+   `accelerate-unsharp.c`; please confirm). No expression changes: the extent fixes the type of a
+   new object, which the moved statements use as the caller's object of the same type was used.
+   When a later step of the same chain moves the caller's last use, its declarator goes and the
+   check prints `OK` again for that step.
 3. `WIDE=1 NOINLINE=F sh tools/obj_modulo.sh <file> F <Helper>` prints `IDENTICAL` or
    `MODULO-IDENTICAL` (`WIDE=1` where only the wide build compiles the file), so every other
    function of the file compiles to the same instructions. When that run prints `DIFFERENT`
@@ -24367,6 +24376,23 @@ run that documents a function outside the run (a kept external definition, or a 
 of a later run) moves, unchanged, to directly above that function, as step 1 moves an
 external function's banner. Step 4's proof is `WIDE=1` `pp_identical.sh` and
 `obj_identical.sh` (the `.c` file changes, so both tools see the change), both `IDENTICAL`.
+Mid-file form in an OpenCL file, for *Code Duplication* (mandate (2026-11-19), added 2026-11-28
+for `accelerate-unsharp.c`; please confirm). Under the owner's 2026-11-20 ruling that mid-file
+includes are allowed in any file, the kept opener of the form may also be the
+`#if defined(MAGICKCORE_OPENCL_SUPPORT)` line (and the blank line after it) of an `accelerate-*.c`
+file whose matching `#endif` is the file's last directive; the header adds no conditional of its own
+(its one include stands inside the file's). The form then also takes a *Code Duplication* pair that
+no recipe of the catalogue may clear, when the pair's copies differ in more than one value (Recipe D
+refuses them: `SetUnsharpRowArgs` and `SetUnsharpMaskArgs` share their first seven
+`SetOpenCLKernelArg` calls but differ in a cast, a local-memory size and their tail arguments), and
+the run is a whole family of the file that the copy's caller alone uses: the argument structs and
+setters of one kernel group, moved together, not one copy picked out of its family. The pair is then
+two files apart. The carve does not clear the copies; the commit says so and names the pair. Step
+1's bar holds (the new header scores at least the file's score before, and the file rises or, flat,
+stands in a stub-probed chain whose last step raises it). Step 4's proof: `WIDE=1`
+`pp_identical.sh` and `obj_identical.sh` `IDENTICAL`, the same in each `ci_linux_warnings`
+configuration tree that compiles the file standalone, and `NOTHING COMPILED` in the narrow build
+before and after.
 In a stub-probed chain of several headers out of one file, a header's bar (step 1) is the
 file's score before the chain's first step, not the score an earlier header of the same
 chain already raised it to (the owner's 2026-11-17 reading: products "at or above the
@@ -24866,6 +24892,30 @@ which moves zeroing writes and keeps the variable.
    assignment on, and nothing writes either. Proof: `refactor_guard.py` (`OK`; `--calls` no
    change), the CI and NDEBUG warning checks, and the oracle on the function's cases or, for a
    function no case reaches, *Unreached functions: the worker of a wrapper no code calls*.
+   *Targets form* (mandate (2026-11-19), added 2026-11-28 for `accelerate-unsharp.c`; please
+   confirm). A chosen local may also be one whose address the function takes, besides as call
+   arguments, only in the initialiser of a `const` struct local of pointer members (a targets
+   struct: `const AccelerateBufferTargets targets = { &device, &queue, &filteredImage,
+   &imageBuffer, &filteredImageBuffer };`), when the function uses that struct only as `&t`, an
+   argument of calls that keep no copy of it or of its members (checked by reading each callee:
+   `AcquireAccelerateBuffers` binds the members, writes through them and returns). The
+   initialiser then names `&r.m` in place of `&v` (step 3); `r` is declared before it. A chosen
+   local declared with a constant initialiser (`blurRowKernel=NULL`, `outputReady=MagickFalse`)
+   takes step 4: its declarator goes and `r.m=c;` stands with the other such statements directly
+   after the declarations, before the function's first statement, in the order the declarators
+   stood. Why the behaviour is the same: each member of the targets struct holds the address of
+   the object the step renamed, so the callee writes through it into `r.m` at the point where it
+   wrote into `v`, and the struct keeps those addresses only in a `const` object that nothing reads
+   after the calls, as it kept the locals' addresses before; step 4's argument covers the moved
+   initialisers (a block's initialisers run before its first statement, and the targets
+   initialiser only takes addresses). A later Recipe E (step 3's pointer form), V (step 2) or I step
+   of the same function that passes `&r` reads such a targets struct as V step 2's exception for an
+   address passed outside the block only to calls that keep no copy of it: no statement reads the
+   targets struct after those calls, so while the helper runs its pointer is the only pointer
+   through which `r` is reached. Motivation: `accelerate-unsharp.c`'s `ComputeUnsharpMaskImage`
+   and `ComputeUnsharpMaskImageSingle`, whose cleanup releases the device, queue, image and buffers
+   that `AcquireAccelerateBuffers` fills through such a targets struct; gathered, the two GPU
+   passes and the resource acquisition move to helpers taking `&r` (probed chain 8.84 to 10.0).
 
 **Before:**
 
@@ -28769,3 +28819,6 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-28 | AMEND | F | *Dialog reply buffers and command structs*: in Recipe DC's step 5 shape the `static char` reply buffer (written by the dialog, named only in the struct's initialiser) and the `const` command struct (constants only) move to file scope directly above their function, renamed `<command>_<name>` and `<command>_command`, every copy in one commit; evidence the oracle, as for the automatic form | `display-image-apply-filters-private.h` (campaign A, W51 round 38, lane b): the last step of the chain, 8.03 -> 10.0; a probe keeping the buffers and structs local stays at 8.03 | mandate (2026-11-19) |
 | 2026-11-28 | AMEND | MT | Step 9, *input-struct form*: the copies may be the tails of two `static` functions that bind every variable the copy reads as `const` locals from members of their pointer-to-`const` struct parameter; the new function takes that pointer and `side`, binds the same members as the copies did (Recipe D's input-struct form), declares the copy's own locals and holds the copy with the differing pairs as conditionals; the callers' bindings and locals that only the copy used go; evidence the oracle on both functions | `display-image-draw-private.h` (campaign A, W51 round 38, lane b): `XApplyFlopCommand` and `XApplyFlipCommand` end in the same tail but for the crop geometry's x and y; a probe of the chain without this step ends at 9.09, with it at 10.0 | mandate (2026-11-19) |
 | 2026-11-28 | AMEND | DC | *A scratch array the callee alone uses*: in the base form a copy's automatic array, passed only to its callee, which writes it before reading it, moves into the callee with the parameter dropped from its signature and the argument from the call, in the recipe's commit; step 1 compares the copies without it | `display-image-draw-private.h` (campaign A, W51 round 38, lane b): `XApplySaturationCommand` and `XApplyBrightnessCommand` pass `modulate_factors` to their callees; with it moved, the five dialog commands of the header take one runner and the chain ends at 10.0 | mandate (2026-11-19) |
+| 2026-11-28 | AMEND | LM | Step 8, *targets form*: a chosen local whose address is taken, besides as call arguments, only in the initialiser of a `const` targets struct of pointer members that the function passes only as `&t` to calls keeping no copy may be gathered (the initialiser names `&r.m`); a constant declarator initialiser takes step 4 (the statement `r.m=c;` after the declarations); a later E, V or I step passing `&r` reads the targets struct as V step 2's exception for an address passed only to calls that keep no copy | `accelerate-unsharp.c` (campaign A, W53 lane c): `ComputeUnsharpMaskImage` (cc 13, 132 lines) and `ComputeUnsharpMaskImageSingle` (85 lines) hand `&device`, `&queue`, `&filteredImage`, `&imageBuffer` and `&filteredImageBuffer` to `AcquireAccelerateBuffers` through `AccelerateBufferTargets`; gathered, the probed chain ends at 10.0 from 8.84 | mandate (2026-11-19) |
+| 2026-11-28 | AMEND | OH | *Mid-file form in an OpenCL file, for Code Duplication*: the kept opener may be an `accelerate-*.c` file's whole-file `#if defined(MAGICKCORE_OPENCL_SUPPORT)` (owner 2026-11-20: mid-file includes in any file), and the form takes a *Code Duplication* pair whose copies differ in more than one value (D refuses them) when the run is a whole family that the copy's caller alone uses (one kernel group's argument structs and setters), not one copy picked out; the commit names the pair, which the carve leaves two files apart; proof `WIDE=1` pp and object `IDENTICAL`, `NOTHING COMPILED` narrow | `accelerate-unsharp.c` (campaign A, W53 lane c): any helper added to the file switches on *Code Duplication* between `SetUnsharpRowArgs` and `SetUnsharpMaskArgs` (8.84 to 8.31 with one trivial helper); with the two-pass group's setters in `accelerate-unsharp-args-private.h` (10.0) the probed chain ends at 10.0 | mandate (2026-11-19) |
+| 2026-11-28 | AMEND | rule | *Unreached functions: the worker of a wrapper no code calls*, item 2: when a step declares a temporary in the new function with the declaration it had (E step 4, V step 2) while the caller keeps its own for a later block, the literal check may `WARN` with `literals added, none removed` listing exactly the literals of the copied declarators (array extents), named in the message | `accelerate-unsharp.c` (campaign A, W53 lane c): `ComputeUnsharpMaskImage`'s row pass moves to `RunUnsharpRowPass` with its temporaries `status`, `gsize[2]` and `lsize[2]` while the column pass still uses the caller's; the guard lists `2` added twice and nothing else; the column step then moves the caller's declarators | mandate (2026-11-19) |
