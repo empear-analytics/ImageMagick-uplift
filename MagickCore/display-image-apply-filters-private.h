@@ -123,6 +123,18 @@ static void XRunDialogCommand(const XMagickCommandContext *context,
   (void) XConfigureImage(display,resource_info,windows,*image,exception);
 }
 
+static MagickStatusType XParseSigmaGeometry(const char *text,
+  GeometryInfo *geometry_info)
+{
+  MagickStatusType
+    flags;
+
+  flags=ParseGeometry(text,geometry_info);
+  if ((flags & SigmaValue) == 0)
+    geometry_info->sigma=1.0;
+  return(flags);
+}
+
 static void XApplyReduceNoiseCommand(const XMagickCommandContext *context,
   MagickStatusType *flags)
 {
@@ -285,12 +297,7 @@ static Image *XShadeImage(const XMagickCommandContext *context,
   GeometryInfo
     geometry_info;
 
-  MagickStatusType
-    flags;
-
-  flags=ParseGeometry(reply->text,&geometry_info);
-  if ((flags & SigmaValue) == 0)
-    geometry_info.sigma=1.0;
+  (void) XParseSigmaGeometry(reply->text,&geometry_info);
   return(ShadeImage(*context->image,(MagickBooleanType) (reply->status != 0),
     geometry_info.rho,geometry_info.sigma,context->exception));
 }
@@ -347,12 +354,7 @@ static Image *XSegmentImage(const XMagickCommandContext *context,
   GeometryInfo
     geometry_info;
 
-  MagickStatusType
-    flags;
-
-  flags=ParseGeometry(reply->text,&geometry_info);
-  if ((flags & SigmaValue) == 0)
-    geometry_info.sigma=1.0;
+  (void) XParseSigmaGeometry(reply->text,&geometry_info);
   (void) SegmentImage(*context->image,sRGBColorspace,MagickFalse,
     geometry_info.rho,geometry_info.sigma,context->exception);
   return((Image *) NULL);
@@ -495,9 +497,7 @@ static Image *XVignetteImage(const XMagickCommandContext *context,
   MagickStatusType
     flags;
 
-  flags=ParseGeometry(reply->text,&geometry_info);
-  if ((flags & SigmaValue) == 0)
-    geometry_info.sigma=1.0;
+  flags=XParseSigmaGeometry(reply->text,&geometry_info);
   if ((flags & XiValue) == 0)
     geometry_info.xi=0.1*(*context->image)->columns;
   if ((flags & PsiValue) == 0)
@@ -588,12 +588,7 @@ static Image *XEmbossImage(const XMagickCommandContext *context,
   GeometryInfo
     geometry_info;
 
-  MagickStatusType
-    flags;
-
-  flags=ParseGeometry(reply->text,&geometry_info);
-  if ((flags & SigmaValue) == 0)
-    geometry_info.sigma=1.0;
+  (void) XParseSigmaGeometry(reply->text,&geometry_info);
   return(EmbossImage(*context->image,geometry_info.rho,geometry_info.sigma,
     context->exception));
 }
@@ -621,12 +616,7 @@ static Image *XWaveImage(const XMagickCommandContext *context,
   GeometryInfo
     geometry_info;
 
-  MagickStatusType
-    flags;
-
-  flags=ParseGeometry(reply->text,&geometry_info);
-  if ((flags & SigmaValue) == 0)
-    geometry_info.sigma=1.0;
+  (void) XParseSigmaGeometry(reply->text,&geometry_info);
   return(WaveImage(*context->image,geometry_info.rho,geometry_info.sigma,
     (*context->image)->interpolate,context->exception));
 }
