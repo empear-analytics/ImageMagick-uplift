@@ -542,6 +542,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/quantum-export.c \
   MagickCore/quantum-import.c \
   MagickCore/quantum-private.h \
+  MagickCore/quantum-scale-q16-private.h \
   MagickCore/quantum-scale-q32-private.h \
   MagickCore/quantum-scale-q64-private.h \
   MagickCore/quantum-scale-q8-private.h \
@@ -1071,6 +1072,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/quantize-private.h \
   MagickCore/quantize-assign-private.h \
   MagickCore/quantum-private.h \
+  MagickCore/quantum-scale-q16-private.h \
   MagickCore/quantum-scale-q32-private.h \
   MagickCore/quantum-scale-q64-private.h \
   MagickCore/quantum-scale-q8-private.h \

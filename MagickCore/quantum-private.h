@@ -373,71 +373,7 @@ static inline QuantumAny ScaleQuantumToAny(const Quantum quantum,
 #include "MagickCore/quantum-scale-q8-private.h"
 #include "MagickCore/quantum-scale-q8-short-private.h"
 #elif (MAGICKCORE_QUANTUM_DEPTH == 16)
-static inline Quantum ScaleCharToQuantum(const unsigned char value)
-{
-#if !defined(MAGICKCORE_HDRI_SUPPORT)
-  return((Quantum) (257U*value));
-#else
-  return((Quantum) (257.0*value));
-#endif
-}
-
-static inline Quantum ScaleLongToQuantum(const unsigned int value)
-{
-#if !defined(MAGICKCORE_HDRI_SUPPORT)
-  return((Quantum) ((value)/MagickULLConstant(65537)));
-#else
-  return((Quantum) (value/65537.0));
-#endif
-}
-
-static inline Quantum ScaleLongLongToQuantum(const MagickSizeType value)
-{
-#if !defined(MAGICKCORE_HDRI_SUPPORT)
-  return((Quantum) ((value)/MagickULLConstant(281479271743489)));
-#else
-  return((Quantum) ((double) value/281479271743489.0));
-#endif
-}
-
-static inline Quantum ScaleMapToQuantum(const MagickRealType value)
-{
-  if (value <= 0.0)
-    return((Quantum) 0);
-  if (value >= MaxMap)
-    return(QuantumRange);
-#if !defined(MAGICKCORE_HDRI_SUPPORT)
-  return((Quantum) (value+0.5));
-#else
-  return((Quantum) value);
-#endif
-}
-
-static inline unsigned int ScaleQuantumToLong(const Quantum quantum)
-{
-#if !defined(MAGICKCORE_HDRI_SUPPORT)
-  return((unsigned int) (65537UL*quantum));
-#else
-  if ((IsNaN(quantum) != 0) || (quantum <= 0.0f))
-    return(0U);
-  if ((65537.0*(double) quantum) >= 4294967295.0)
-    return(4294967295U);
-  return((unsigned int) (65537.0*(double) quantum+0.5));
-#endif
-}
-
-static inline MagickSizeType ScaleQuantumToLongLong(const Quantum quantum)
-{
-#if !defined(MAGICKCORE_HDRI_SUPPORT)
-  return((MagickSizeType) (MagickULLConstant(281479271743489)*quantum));
-#else
-  if ((IsNaN(quantum) != 0) || (quantum <= 0.0f))
-    return(0UL);
-  if ((281479271743489.0*(double) quantum) >= 18446744073709551615.0)
-    return(MagickULLConstant(18446744073709551615));
-  return((MagickSizeType) (281479271743489.0*(double) quantum+0.5));
-#endif
-}
+#include "MagickCore/quantum-scale-q16-private.h"
 
 static inline unsigned int ScaleQuantumToMap(const Quantum quantum)
 {
