@@ -295,6 +295,22 @@ static Image *XReadCompositeImage(const CompositeCommandInput *input,
   return(composite_image);
 }
 
+static void XStartCompositeTracking(Display *display,XWindows *windows,
+  RectangleInfo *composite_info)
+{
+  int
+    x,
+    y;
+
+  XQueryPosition(display,windows->image.id,&x,&y);
+  (void) XSelectInput(display,windows->image.id,
+    windows->image.attributes.event_mask | PointerMotionMask);
+  (*composite_info).x=(ssize_t) windows->image.x+x;
+  (*composite_info).y=(ssize_t) windows->image.y+y;
+  (*composite_info).width=0;
+  (*composite_info).height=0;
+}
+
 
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -348,10 +364,6 @@ static MagickBooleanType XCompositeImage(Display *display,
   Image
     *composite_image;
 
-  int
-    x,
-    y;
-
   double
     blend;
 
@@ -399,13 +411,7 @@ static MagickBooleanType XCompositeImage(Display *display,
   /*
     Track pointer until button 1 is pressed.
   */
-  XQueryPosition(display,windows->image.id,&x,&y);
-  (void) XSelectInput(display,windows->image.id,
-    windows->image.attributes.event_mask | PointerMotionMask);
-  composite_info.x=(ssize_t) windows->image.x+x;
-  composite_info.y=(ssize_t) windows->image.y+y;
-  composite_info.width=0;
-  composite_info.height=0;
+  XStartCompositeTracking(display,windows,&composite_info);
   cursor=XCreateFontCursor(display,XC_ul_angle);
   (void) XSetFunction(display,windows->image.highlight_context,GXinvert);
   blend=0.0;
