@@ -1543,8 +1543,7 @@ static Image
   *XVisualDirectoryImage(Display *,XResourceInfo *,XWindows *,
     ExceptionInfo *);
 static MagickBooleanType
-  XAnnotateEditImage(Display *,XResourceInfo *,XWindows *,Image *,
-    ExceptionInfo *),
+  XAnnotateEditImage(const XImageCommandInput *),
   XBackgroundImage(const ImageWindowKeyInput *),
   XChopImage(Display *,XResourceInfo *,XWindows *,Image **,
     ExceptionInfo *),
@@ -3547,9 +3546,8 @@ static MagickBooleanType XFinishAnnotateTracking(Display *display,
   return(MagickTrue);
 }
 
-static MagickBooleanType XAnnotateEditImage(Display *display,
-  XResourceInfo *resource_info,XWindows *windows,Image *image,
-  ExceptionInfo *exception)
+static MagickBooleanType XAnnotateEditImage(
+  const XImageCommandInput *command_input)
 {
   static MagickBooleanType
     transparent_box = MagickTrue,
@@ -3610,20 +3608,22 @@ static MagickBooleanType XAnnotateEditImage(Display *display,
   const AnnotateFontTargets
     font_targets = { &font_id };
 
-  XStartAnnotateTracking(display,windows,&targets);
-  context.display=display;
-  context.resource_info=resource_info;
-  context.windows=windows;
+  XStartAnnotateTracking(command_input->display,command_input->windows,
+    &targets);
+  context.display=command_input->display;
+  context.resource_info=command_input->resource_info;
+  context.windows=command_input->windows;
   context.command=command;
   context.font_targets=&font_targets;
   context.font_color_targets=&font_color_targets;
   context.box_color_targets=&box_color_targets;
   context.rotate_targets=&rotate_targets;
-  context.exception=exception;
+  context.exception=command_input->exception;
   context.text=text;
   context.cursor=cursor;
   XAnnotateTrackPointer(&context,&targets);
-  if (XFinishAnnotateTracking(display,windows,state) == MagickFalse)
+  if (XFinishAnnotateTracking(command_input->display,command_input->windows,
+      state) == MagickFalse)
     return(MagickTrue);
   /*
     Set font info and check boundary conditions.
@@ -3635,7 +3635,7 @@ static MagickBooleanType XAnnotateEditImage(Display *display,
   */
   if (XAcquireAnnotateInfo(&context,&targets,font_info) == MagickFalse)
     return(MagickFalse);
-  return(XAnnotateText(&context,&targets,font_info,image));
+  return(XAnnotateText(&context,&targets,font_info,command_input->image));
 }
 
 /*
