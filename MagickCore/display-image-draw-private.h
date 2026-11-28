@@ -20,7 +20,14 @@
 #ifndef MAGICKCORE_DISPLAY_IMAGE_DRAW_PRIVATE_H
 #define MAGICKCORE_DISPLAY_IMAGE_DRAW_PRIVATE_H
 
-static void XApplyFlopCommand(const XMagickCommandContext *context)
+typedef enum
+{
+  FlopMirrorSide,
+  FlipMirrorSide
+} XMirrorSide;
+
+static inline void XFinishMirrorCommand(const XMagickCommandContext *context,
+  const XMirrorSide side)
 {
   Display
     *const display = context->display;
@@ -45,28 +52,46 @@ static void XApplyFlopCommand(const XMagickCommandContext *context)
     height,
     width;
 
-  /*
-    Flop image scanlines.
-  */
-  XApplyFlopToImage(display,windows,image,exception);
   CatchException(exception);
   XSetCursorState(display,windows,MagickFalse);
   if (windows->image.crop_geometry != (char *) NULL)
     {
       /*
-        Flop crop geometry.
+        Flop or flip crop geometry.
       */
       width=(unsigned int) (*image)->columns;
       height=(unsigned int) (*image)->rows;
       (void) XParseGeometry(windows->image.crop_geometry,&x,&y,
         &width,&height);
       (void) FormatLocaleString(windows->image.crop_geometry,
-        MagickPathExtent,"%ux%u%+d%+d",width,height,(int) (*image)->columns-
-        (int) width-x,y);
+        MagickPathExtent,"%ux%u%+d%+d",width,height,((side == FlopMirrorSide) ?
+        (int) (*image)->columns-(int) width-x : x),((side == FlopMirrorSide) ?
+        y : (int) (*image)->rows-(int) height-y));
     }
   if (windows->image.orphan != MagickFalse)
     return;
   (void) XConfigureImage(display,resource_info,windows,*image,exception);
+}
+
+static void XApplyFlopCommand(const XMagickCommandContext *context)
+{
+  Display
+    *const display = context->display;
+
+  XWindows
+    *const windows = context->windows;
+
+  Image
+    **const image = context->image;
+
+  ExceptionInfo
+    *const exception = context->exception;
+
+  /*
+    Flop image scanlines.
+  */
+  XApplyFlopToImage(display,windows,image,exception);
+  XFinishMirrorCommand(context,FlopMirrorSide);
 }
 
 static void XApplyFlipToImage(Display *display,XWindows *windows,Image **image,
@@ -90,9 +115,6 @@ static void XApplyFlipCommand(const XMagickCommandContext *context)
   Display
     *const display = context->display;
 
-  XResourceInfo
-    *const resource_info = context->resource_info;
-
   XWindows
     *const windows = context->windows;
 
@@ -102,36 +124,11 @@ static void XApplyFlipCommand(const XMagickCommandContext *context)
   ExceptionInfo
     *const exception = context->exception;
 
-  int
-    x,
-    y;
-
-  unsigned int
-    height,
-    width;
-
   /*
     Flip image scanlines.
   */
   XApplyFlipToImage(display,windows,image,exception);
-  CatchException(exception);
-  XSetCursorState(display,windows,MagickFalse);
-  if (windows->image.crop_geometry != (char *) NULL)
-    {
-      /*
-        Flip crop geometry.
-      */
-      width=(unsigned int) (*image)->columns;
-      height=(unsigned int) (*image)->rows;
-      (void) XParseGeometry(windows->image.crop_geometry,&x,&y,
-        &width,&height);
-      (void) FormatLocaleString(windows->image.crop_geometry,
-        MagickPathExtent,"%ux%u%+d%+d",width,height,x,(int) (*image)->rows-
-        (int) height-y);
-    }
-  if (windows->image.orphan != MagickFalse)
-    return;
-  (void) XConfigureImage(display,resource_info,windows,*image,exception);
+  XFinishMirrorCommand(context,FlipMirrorSide);
 }
 
 static void XRunRotateCommand(const XMagickCommandContext *context,
