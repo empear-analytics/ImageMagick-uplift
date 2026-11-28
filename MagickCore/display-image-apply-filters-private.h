@@ -135,6 +135,17 @@ static MagickStatusType XParseSigmaGeometry(const char *text,
   return(flags);
 }
 
+static RectangleInfo XReplyPageGeometry(const XMagickCommandContext *context,
+  const XDialogReply *reply)
+{
+  RectangleInfo
+    page_geometry;
+
+  (void) ParsePageGeometry(*context->image,reply->text,&page_geometry,
+    context->exception);
+  return(page_geometry);
+}
+
 static void XApplyReduceNoiseCommand(const XMagickCommandContext *context,
   MagickStatusType *flags)
 {
@@ -322,11 +333,9 @@ static void XApplyShadeCommand(const XMagickCommandContext *context)
 static Image *XRaiseImage(const XMagickCommandContext *context,
   const XDialogReply *reply)
 {
-  RectangleInfo
-    page_geometry;
+  const RectangleInfo
+    page_geometry = XReplyPageGeometry(context,reply);
 
-  (void) ParsePageGeometry(*context->image,reply->text,&page_geometry,
-    context->exception);
   (void) RaiseImage(*context->image,&page_geometry,MagickTrue,
     context->exception);
   return((Image *) NULL);
@@ -527,11 +536,9 @@ static void XApplyVignetteCommand(const XMagickCommandContext *context)
 static Image *XRollImage(const XMagickCommandContext *context,
   const XDialogReply *reply)
 {
-  RectangleInfo
-    page_geometry;
+  const RectangleInfo
+    page_geometry = XReplyPageGeometry(context,reply);
 
-  (void) ParsePageGeometry(*context->image,reply->text,&page_geometry,
-    context->exception);
   return(RollImage(*context->image,page_geometry.x,page_geometry.y,
     context->exception));
 }
