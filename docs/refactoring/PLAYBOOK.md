@@ -27428,6 +27428,103 @@ under the mandate of 2026-10-24.
 
 ---
 
+## Recipe FS - Forward a Status Instead of Normalising It
+
+**Use when:** CodeScene reports *Overall Code Complexity* (or *Complex Method* or *Bumpy
+Road* on one function) and `static` helpers end with the normalising tail `if (status ==
+MagickFalse) return(MagickFalse); return(MagickTrue);`, one decision each, although every
+caller only tests the result against `MagickFalse`:
+`compare-similarity-frequency-private.h`'s ten frequency-domain helpers
+(`CorrelateDPCGradients`, `AcquireMSEAlpha` to `GetMSEMinima`, `AcquireNCCAlpha` to
+`AcquireNCCVariance`, `AcquirePhasePadded`), each called once as `if (Helper(...) ==
+MagickFalse) Throw...();`.
+
+**Not covered by:** Recipe VC step 7 (*Forwarded results*), which takes the tail only
+inside text an extraction moves and only for the call of a function `G` whose every return
+is `MagickTrue` or `MagickFalse`; here the tail stands in an existing function and `status`
+holds whatever a callee returned. Recipe DT, which drops a ternary that turns a logical
+expression into a `MagickBooleanType`. Recipe G, which reorders exits and keeps every
+return value. Recipe RS, which extracts a loop body returning its calls' status.
+
+**How:**
+
+1. `F` is a `static` function (or a `static inline` function of a private header that only
+   the including files see), declared to return `MagickBooleanType`, whose body ends with
+   exactly the three statements `if (v == MagickFalse) return(MagickFalse);
+   return(MagickTrue);` (whitespace and line breaks aside), where `v` is a local or
+   parameter of `F` of type `MagickBooleanType`. No label stands on or between the three
+   statements, and no `#` line.
+2. Every use of `F` is a call whose value is compared at once with `MagickFalse` by `==`
+   or `!=` and used for nothing else (not assigned, not passed on, not returned, not
+   compared with `MagickTrue`, not used in arithmetic or a `switch`), and `F` is never
+   taken by address. Check by `git grep -w F` over every file that sees `F` (for a header
+   function, every file that includes the header) and by reading each hit.
+3. Replace the three statements by `return(v);`. Nothing else changes.
+4. All functions of one file that meet steps 1 and 2 may go in one commit (the rewrite is
+   the same at each site); the message names each function and its callers.
+5. Evidence. The object code changes (the function returns `v` where it returned a
+   normalised constant, and the compare and branch go), so the oracle runs on each `F`'s
+   cases (`oracle.py run --function F`), and every `F` must be reached by a case; a
+   function no case reaches is left alone. A function that runs per pixel or per row, or
+   inside an OpenMP region, takes the round's timing rule. `refactor_guard.py` (it counts
+   no enumeration constant, so the tails' `MagickFalse` and `MagickTrue` do not show) and
+   its `--calls` report no change; the CI, C++ and release-flag warning checks run on
+   every including file.
+
+**Before:**
+
+```c
+  status=SIMMultiplyImage(*target_image,(double) QuantumRange,
+    (const ChannelStatistics *) NULL,exception);
+  if (status == MagickFalse)
+    return(MagickFalse);
+  return(MagickTrue);
+}
+...
+  if (AcquireNCCTarget(request->image,request->exception,&beta_targets) ==
+      MagickFalse)
+    ThrowNCCSimilarityException();
+```
+
+**After:**
+
+```c
+  status=SIMMultiplyImage(*target_image,(double) QuantumRange,
+    (const ChannelStatistics *) NULL,exception);
+  return(status);
+}
+```
+
+with the caller unchanged.
+
+**Careful:**
+
+- Why the behaviour is the same. Before, `F` returned `MagickFalse` exactly when `v ==
+  MagickFalse` and `MagickTrue` otherwise; after, it returns `v`. A caller's `F(...) ==
+  MagickFalse` is therefore true exactly when it was (`v == MagickFalse`), and `!=` is its
+  negation; step 2 says nothing else reads the value, so a nonzero `v` other than
+  `MagickTrue` (a callee may return any value of the enumeration's type) cannot be seen.
+- `v` is read once, as the test read it, and the tail had no other effect: no call, no
+  write.
+- `return(v);` returns a value of the declared return type, so C converts nothing and C++
+  (the MSVC builds compile the library as C++) accepts it; Recipe DT's C2440 came from
+  returning a `bool` comparison, which this step never writes.
+- A caller that stored the result (`status=F(...);`) and later returned or merged it would
+  see the unnormalised value: step 2 refuses it.
+
+**Evidence level:** oracle (each function's cases), with step 2 read by hand and the
+function list in the message.
+
+**Provenance:** 2026-11-28, from `compare-similarity-frequency-private.h` (campaign A, W51
+round 38, lane a): after Recipe B bundled the six `FrequencySimilarities` entries the
+header stood at 9.38 with only *Overall Code Complexity*, and the ten normalising tails
+were ten of its decisions. A stub probe (tools/ch.py, cs-mcp): this recipe on the ten
+tails alone 9.38, then Recipe NF on `PSNRSimilarityImage` and `RMSESimilarityImage` and
+Recipe CF on the pair 10.0 with no finding; the same chain without this recipe stays at
+9.38. Added by Claude Code (Claude Opus 5.5) under the mandate (2026-11-19).
+
+---
+
 ## Catalogue changes
 
 | Date | Type | Recipe | Change | Evidence | Decided by |
@@ -28032,3 +28129,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-28 | AMEND | UB | Step 2, label-arm form: a block whose compiled `#else` arm holds only case labels of the switch that holds the block moves whole (opening directive through `#endif`, the compiled labels included) into the fragment, byte for byte, since a header must keep its conditionals balanced; step 5's proof with the includers compiled against each side's headers | `morphology-builtin-base-private.h`'s `IsBaseKernelNeeded` (campaign A, W51 round 38, lane a): CodeScene counts the 20 `case` labels of its `#if 0` list (cc 24) beside the compiled `default:`; a probe 9.34 to 10.0 | mandate (2026-11-19) |
 | 2026-11-28 | AMEND | S | Step 4, existing-file form: one public function whose only finding is public *Excess Number of Function Arguments*, with the statics only it calls, is appended verbatim, banner included, to the file the original was split off when that file carries the same finding and keeps its score; a missing shared private header of the original is added at the end of its include block; no build-list edits; object comparison of kept, moved and destination functions in the oracle and OpenMP builds; refused when the destination already calls the moved function's inline helper | `compare-similarity.c`'s `GetImageDistortion` (campaign A, W51 round 38, lane a): back into `compare.c` beside `CompareImages`, 9.68 to 10.0 with compare.c at 9.68, where a new file would score 9.68 | mandate (2026-11-19) |
 | 2026-11-28 | AMEND | S | Use when, argument-count form: a file whose only findings are *Excess Number of Function Arguments* on `MagickExport` functions (no *Lines of Code* finding, no existing-file destination) may split those public functions, with the statics only each reaches, together into one new file when a stub probe shows the kept file at 10.0 and the new file at the original's score; the kept include block stays; moved functions IDENTICAL-MODULO-LAYOUT in the oracle and OpenMP builds, kept functions identical or one swapped compare | `compare.c` (campaign A, W51 round 38, lane a): `CompareImages` and `GetImageDistortion` (5 arguments each) to `compare-image.c` (9.68), compare.c 9.68 to 10.0; answers the W21 hold of the same split | mandate (2026-11-19) |
+| 2026-11-28 | NEW | FS | Forward a Status Instead of Normalising It: a `static` helper's tail `if (v == MagickFalse) return(MagickFalse); return(MagickTrue);` becomes `return(v);` when every use of the helper compares its value with `MagickFalse` at once and nothing else; evidence oracle on each helper's cases | `compare-similarity-frequency-private.h` (campaign A, W51 round 38, lane a): ten frequency-domain helpers called once each as `if (Helper(...) == MagickFalse)`; VC step 7 takes the tail only inside an extraction. Probed chain (B, FS, NF twice, CF): 8.54 to 10.0, without FS 9.38 | mandate (2026-11-19) |
