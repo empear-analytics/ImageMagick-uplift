@@ -1101,7 +1101,7 @@ static void XROIPointerKey(const ROIContext *context,
   }
 }
 
-static void XROIPointerEvent(const ROIContext *context,
+static void XROIPointerMotion(const ROIContext *context,
   const ROITargets *targets)
 {
   XEvent
@@ -1113,6 +1113,22 @@ static void XROIPointerEvent(const ROIContext *context,
 
   RectangleInfo
     *const roi_info = targets->roi_info;
+
+  /*
+    Map and unmap Info widget as text cursor crosses its boundaries.
+  */
+  (*x)=(*event).xmotion.x;
+  (*y)=(*event).xmotion.y;
+  XTrackInfoWidget(context->display,context->windows,(*x),(*y));
+  (*roi_info).x=(ssize_t) context->windows->image.x+(*x);
+  (*roi_info).y=(ssize_t) context->windows->image.y+(*y);
+}
+
+static void XROIPointerEvent(const ROIContext *context,
+  const ROITargets *targets)
+{
+  XEvent
+    *const event = targets->event;
 
   switch ((*event).type)
   {
@@ -1128,14 +1144,7 @@ static void XROIPointerEvent(const ROIContext *context,
     }
     case MotionNotify:
     {
-      /*
-        Map and unmap Info widget as text cursor crosses its boundaries.
-      */
-      (*x)=(*event).xmotion.x;
-      (*y)=(*event).xmotion.y;
-      XTrackInfoWidget(context->display,context->windows,(*x),(*y));
-      (*roi_info).x=(ssize_t) context->windows->image.x+(*x);
-      (*roi_info).y=(ssize_t) context->windows->image.y+(*y);
+      XROIPointerMotion(context,targets);
       break;
     }
     default:
