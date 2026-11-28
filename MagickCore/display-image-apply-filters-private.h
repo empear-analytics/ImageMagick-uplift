@@ -14,11 +14,44 @@
   limitations under the License.
 
   MagickCore private methods of display-image.c: the dialog-command runner and
-  the filter, effect and F/X command appliers, from XRunDialogCommand to
+  the filter, effect and F/X command appliers, from XApplyReduceNoiseToImage to
   XApplyCharcoalDrawCommand; included by that file only.
 */
 #ifndef MAGICKCORE_DISPLAY_IMAGE_APPLY_FILTERS_PRIVATE_H
 #define MAGICKCORE_DISPLAY_IMAGE_APPLY_FILTERS_PRIVATE_H
+
+static void XApplyReduceNoiseToImage(const XMagickCommandContext *context,
+  MagickStatusType *flags,char *radius)
+{
+  Display
+    *const display = context->display;
+
+  XWindows
+    *const windows = context->windows;
+
+  Image
+    **const image = context->image;
+
+  ExceptionInfo
+    *const exception = context->exception;
+
+  GeometryInfo
+    geometry_info;
+
+  Image
+    *noise_image;
+
+  XSetCursorState(display,windows,MagickTrue);
+  XCheckRefreshWindows(display,windows);
+  *flags=ParseGeometry(radius,&geometry_info);
+  noise_image=StatisticImage(*image,NonpeakStatistic,(size_t)
+    geometry_info.rho,(size_t) geometry_info.rho,exception);
+  if (noise_image != (Image *) NULL)
+    {
+      *image=DestroyImage(*image);
+      *image=noise_image;
+    }
+}
 
 typedef void
   (*XDialogApplyMethod)(const XMagickCommandContext *,MagickStatusType *,

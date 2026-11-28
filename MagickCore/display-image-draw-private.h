@@ -15,7 +15,7 @@
 
   MagickCore private methods of display-image.c: the transform, enhance,
   effect and quit command appliers, from XApplyFlopCommand to
-  XApplyReduceNoiseToImage; included by that file only.
+  XApplyQuantizeCommand; included by that file only.
 */
 #ifndef MAGICKCORE_DISPLAY_IMAGE_DRAW_PRIVATE_H
 #define MAGICKCORE_DISPLAY_IMAGE_DRAW_PRIVATE_H
@@ -1118,39 +1118,6 @@ static void XApplyQuantizeCommand(const XMagickCommandContext *context,
     return;
   XConfigureImageColormap(&cmap_target,*image,exception);
   (void) XConfigureImage(display,resource_info,windows,*image,exception);
-}
-
-static void XApplyReduceNoiseToImage(const XMagickCommandContext *context,
-  MagickStatusType *flags,char *radius)
-{
-  Display
-    *const display = context->display;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
-  GeometryInfo
-    geometry_info;
-
-  Image
-    *noise_image;
-
-  XSetCursorState(display,windows,MagickTrue);
-  XCheckRefreshWindows(display,windows);
-  *flags=ParseGeometry(radius,&geometry_info);
-  noise_image=StatisticImage(*image,NonpeakStatistic,(size_t)
-    geometry_info.rho,(size_t) geometry_info.rho,exception);
-  if (noise_image != (Image *) NULL)
-    {
-      *image=DestroyImage(*image);
-      *image=noise_image;
-    }
 }
 
 #endif
