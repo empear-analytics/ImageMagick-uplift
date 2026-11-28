@@ -295,9 +295,7 @@ static MagickBooleanType CorrelateDPCGradients(const double edge_factor,
     return(MagickFalse);
   status=SIMMultiplyImage(*trx_image,edge_factor,
     (const ChannelStatistics *) NULL,exception);
-  if (status == MagickFalse)
-    return(MagickFalse);
-  return(MagickTrue);
+  return(status);
 }
 
 typedef struct _DPCDotProduct
@@ -504,9 +502,7 @@ static MagickBooleanType AcquireMSEAlpha(const Image *image,
     return(MagickFalse);
   status=SIMMultiplyImage(*alpha_image,1.0/(double) reconstruct->columns/
     (double) reconstruct->rows,(const ChannelStatistics *) NULL,exception);
-  if (status == MagickFalse)
-    return(MagickFalse);
-  return(MagickTrue);
+  return(status);
 }
 
 typedef struct _MSEBetaTargets
@@ -541,9 +537,7 @@ static MagickBooleanType AcquireMSEBeta(const Image *image,
   status=SIMMultiplyImage(*beta_image,-2.0/(double) reconstruct->columns/
     (double) reconstruct->rows,(const ChannelStatistics *) NULL,exception);
   *reconstruct_image=DestroyImage(*reconstruct_image);
-  if (status == MagickFalse)
-    return(MagickFalse);
-  return(MagickTrue);
+  return(status);
 }
 
 typedef struct _MSESumTargets
@@ -579,9 +573,7 @@ static MagickBooleanType AcquireMSESum(const Image *reconstruct,
   status=SIMSetImageMean(*sum_image,*channel_statistics,exception);
   *channel_statistics=(ChannelStatistics *)
     RelinquishMagickMemory(*channel_statistics);
-  if (status == MagickFalse)
-    return(MagickFalse);
-  return(MagickTrue);
+  return(status);
 }
 
 typedef struct _MSEMeanTargets
@@ -611,9 +603,7 @@ static MagickBooleanType AcquireMSEMean(Image *alpha_image,Image *beta_image,
     return(MagickFalse);
   *sum_image=DestroyImage(*sum_image);
   status=GrayscaleImage(*mean_image,AveragePixelIntensityMethod,exception);
-  if (status == MagickFalse)
-    return(MagickFalse);
-  return(MagickTrue);
+  return(status);
 }
 
 typedef struct _MSEMinimaTargets
@@ -670,9 +660,7 @@ static MagickBooleanType GetMSEMinima(const Image *image,
   if (status == MagickFalse)
     return(MagickFalse);
   status=NegateImage(*mse_image,MagickFalse,exception);
-  if (status == MagickFalse)
-    return(MagickFalse);
-  return(MagickTrue);
+  return(status);
 }
 
 static Image *MSESimilarityImage(const FrequencySimilarityRequest *request)
@@ -809,9 +797,7 @@ static MagickBooleanType AcquireNCCAlpha(const Image *image,
   status=SIMMultiplyImage(*alpha_image,(double) QuantumRange*
     (double) reconstruct->columns*(double) reconstruct->rows,
     (const ChannelStatistics *) NULL,exception);
-  if (status == MagickFalse)
-    return(MagickFalse);
-  return(MagickTrue);
+  return(status);
 }
 
 typedef struct _NCCTargetTargets
@@ -846,9 +832,7 @@ static MagickBooleanType AcquireNCCTarget(const Image *image,
     return(MagickFalse);
   status=SIMMultiplyImage(*target_image,(double) QuantumRange,
     (const ChannelStatistics *) NULL,exception);
-  if (status == MagickFalse)
-    return(MagickFalse);
-  return(MagickTrue);
+  return(status);
 }
 
 typedef struct _NCCVarianceTargets
@@ -895,9 +879,7 @@ static MagickBooleanType AcquireNCCVariance(const Image *reconstruct,
   if (*channel_statistics == (ChannelStatistics *) NULL)
     return(MagickFalse);
   status=SIMMultiplyImage(*variance_image,1.0,*channel_statistics,exception);
-  if (status == MagickFalse)
-    return(MagickFalse);
-  return(MagickTrue);
+  return(status);
 }
 
 typedef struct _NCCCorrelationTargets
@@ -1111,9 +1093,7 @@ static MagickBooleanType AcquirePhasePadded(const Image *image,
   status=SetImageExtent(*reconstruct_image,2*CastDoubleToSizeT(ceil((double)
     image->columns/2.0)),2*CastDoubleToSizeT(ceil((double) image->rows/2.0)),
     exception);
-  if (status == MagickFalse)
-    return(MagickFalse);
-  return(MagickTrue);
+  return(status);
 }
 
 typedef struct _PhaseMagnitudeTargets
