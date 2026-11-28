@@ -75,22 +75,11 @@ static inline void XFinishMirrorCommand(const XMagickCommandContext *context,
 
 static void XApplyFlopCommand(const XMagickCommandContext *context)
 {
-  Display
-    *const display = context->display;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
   /*
     Flop image scanlines.
   */
-  XApplyFlopToImage(display,windows,image,exception);
+  XApplyFlopToImage(context->display,context->windows,context->image,
+    context->exception);
   XFinishMirrorCommand(context,FlopMirrorSide);
 }
 
@@ -112,22 +101,11 @@ static void XApplyFlipToImage(Display *display,XWindows *windows,Image **image,
 
 static void XApplyFlipCommand(const XMagickCommandContext *context)
 {
-  Display
-    *const display = context->display;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
   /*
     Flip image scanlines.
   */
-  XApplyFlipToImage(display,windows,image,exception);
+  XApplyFlipToImage(context->display,context->windows,context->image,
+    context->exception);
   XFinishMirrorCommand(context,FlipMirrorSide);
 }
 
@@ -438,22 +416,11 @@ static void XApplySpiffToImage(Display *display,XWindows *windows,Image **image,
 
 static void XApplySpiffCommand(const XMagickCommandContext *context)
 {
-  Display
-    *const display = context->display;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
   /*
     Sharpen the image contrast.
   */
-  XApplySpiffToImage(display,windows,image,exception);
+  XApplySpiffToImage(context->display,context->windows,context->image,
+    context->exception);
   XRefreshCommandImage(context);
 }
 
@@ -467,22 +434,11 @@ static void XApplyDullToImage(Display *display,XWindows *windows,Image **image,
 
 static void XApplyDullCommand(const XMagickCommandContext *context)
 {
-  Display
-    *const display = context->display;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
   /*
     Dull the image contrast.
   */
-  XApplyDullToImage(display,windows,image,exception);
+  XApplyDullToImage(context->display,context->windows,context->image,
+    context->exception);
   XRefreshCommandImage(context);
 }
 
@@ -628,22 +584,11 @@ static void XApplyNormalizeToImage(Display *display,XWindows *windows,
 
 static void XApplyNormalizeCommand(const XMagickCommandContext *context)
 {
-  Display
-    *const display = context->display;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
   /*
     Perform histogram normalization on the image.
   */
-  XApplyNormalizeToImage(display,windows,image,exception);
+  XApplyNormalizeToImage(context->display,context->windows,context->image,
+    context->exception);
   XRefreshCommandImage(context);
 }
 
@@ -657,22 +602,11 @@ static void XApplyEqualizeToImage(Display *display,XWindows *windows,
 
 static void XApplyEqualizeCommand(const XMagickCommandContext *context)
 {
-  Display
-    *const display = context->display;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
   /*
     Perform histogram equalization on the image.
   */
-  XApplyEqualizeToImage(display,windows,image,exception);
+  XApplyEqualizeToImage(context->display,context->windows,context->image,
+    context->exception);
   XRefreshCommandImage(context);
 }
 
@@ -686,22 +620,11 @@ static void XApplyNegateToImage(Display *display,XWindows *windows,
 
 static void XApplyNegateCommand(const XMagickCommandContext *context)
 {
-  Display
-    *const display = context->display;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
   /*
     Negate colors in image.
   */
-  XApplyNegateToImage(display,windows,image,exception);
+  XApplyNegateToImage(context->display,context->windows,context->image,
+    context->exception);
   XRefreshCommandImage(context);
 }
 
@@ -716,22 +639,11 @@ static void XApplyGrayscaleToImage(Display *display,XWindows *windows,
 
 static void XApplyGrayscaleCommand(const XMagickCommandContext *context)
 {
-  Display
-    *const display = context->display;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
   /*
     Convert image to grayscale.
   */
-  XApplyGrayscaleToImage(display,windows,image,exception);
+  XApplyGrayscaleToImage(context->display,context->windows,context->image,
+    context->exception);
   XRefreshCommandImage(context);
 }
 
@@ -858,22 +770,14 @@ static void XApplyDespeckleToImage(Display *display,XWindows *windows,
 
 static void XApplyDespeckleCommand(const XMagickCommandContext *context)
 {
-  Display
-    *const display = context->display;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
   ExceptionInfo
     *const exception = context->exception;
 
   /*
     Despeckle image.
   */
-  XApplyDespeckleToImage(display,windows,image,exception);
+  XApplyDespeckleToImage(context->display,context->windows,context->image,
+    exception);
   CatchException(exception);
   XRefreshCommandImage(context);
 }
