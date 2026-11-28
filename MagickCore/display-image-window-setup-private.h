@@ -206,6 +206,9 @@ static void XUpdateStaticImageWindow(XWindows *windows,const XEvent event,
   Display *display,XResourceInfo *resource_info,Image *display_image,
   ExceptionInfo *exception)
 {
+  const XImageColormapTarget
+    configure_target = { display, resource_info, windows };
+
   if (windows->image.mapped != MagickFalse &&
       windows->image.stasis != MagickFalse)
     {
@@ -214,8 +217,7 @@ static void XUpdateStaticImageWindow(XWindows *windows,const XEvent event,
       */
       windows->image.window_changes.width=event.xconfigure.width;
       windows->image.window_changes.height=event.xconfigure.height;
-      (void) XConfigureImage(display,resource_info,windows,
-        display_image,exception);
+      (void) XConfigureImage(&configure_target,display_image,exception);
     }
 }
 

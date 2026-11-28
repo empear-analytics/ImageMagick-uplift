@@ -169,6 +169,9 @@ static MagickBooleanType XTrimImage(const XImageCommandInput *command_input)
     background,
     pixel;
 
+  const XImageColormapTarget
+    configure_target = { display, resource_info, windows };
+
   /*
     Trim edges from image.
   */
@@ -216,7 +219,7 @@ static MagickBooleanType XTrimImage(const XImageCommandInput *command_input)
       XSetCropGeometry(display,windows,&trim_info,image);
       windows->image.window_changes.width=(int) trim_info.width;
       windows->image.window_changes.height=(int) trim_info.height;
-      (void) XConfigureImage(display,resource_info,windows,image,exception);
+      (void) XConfigureImage(&configure_target,image,exception);
     }
   XSetCursorState(display,windows,MagickFalse);
   return(MagickTrue);

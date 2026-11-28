@@ -163,7 +163,7 @@ static void XReplaceBorderedImage(const XMagickCommandContext *context,
   windows->image.window_changes.width=(int) (*image)->columns;
   windows->image.window_changes.height=(int) (*image)->rows;
   XConfigureImageColormap(&cmap_target,*image,exception);
-  (void) XConfigureImage(display,resource_info,windows,*image,exception);
+  (void) XConfigureImage(&cmap_target,*image,exception);
 }
 
 static void XApplyAddBorderCommand(const XMagickCommandContext *context,
@@ -306,7 +306,7 @@ static void XApplyAddFrameCommand(const XMagickCommandContext *context,
   windows->image.window_changes.width=(int) (*image)->columns;
   windows->image.window_changes.height=(int) (*image)->rows;
   XConfigureImageColormap(&cmap_target,*image,exception);
-  (void) XConfigureImage(display,resource_info,windows,*image,exception);
+  (void) XConfigureImage(&cmap_target,*image,exception);
 }
 
 static void XStoreEditedComment(const XMagickCommandContext *context)
@@ -946,7 +946,7 @@ static void XApplyAddNoiseCommand(const XMagickCommandContext *context)
   if (windows->image.orphan != MagickFalse)
     return;
   XConfigureImageColormap(&cmap_target,*image,exception);
-  (void) XConfigureImage(display,resource_info,windows,*image,exception);
+  (void) XConfigureImage(&cmap_target,*image,exception);
 }
 
 static void XApplyRestoreCommand(const XMagickCommandContext *context)
@@ -988,7 +988,7 @@ static void XApplyRestoreCommand(const XMagickCommandContext *context)
       windows->image.y=0;
     }
   XConfigureImageColormap(&cmap_target,*image,exception);
-  (void) XConfigureImage(display,resource_info,windows,*image,exception);
+  (void) XConfigureImage(&cmap_target,*image,exception);
 }
 
 #endif

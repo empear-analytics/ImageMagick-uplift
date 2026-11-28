@@ -263,7 +263,7 @@ static MagickBooleanType XCompositeIntoImage(
     Update image configuration.
   */
   XConfigureImageColormap(&cmap_target,image,exception);
-  (void) XConfigureImage(display,resource_info,windows,image,exception);
+  (void) XConfigureImage(&cmap_target,image,exception);
   return(MagickTrue);
 }
 
@@ -592,10 +592,18 @@ static void XUpdateMagnifyConfiguration(XWindows *windows,Display *display,
   XResizePanWindow(display,windows,image);
 }
 
-static MagickBooleanType XConfigureImage(Display *display,
-  XResourceInfo *resource_info,XWindows *windows,Image *image,
-  ExceptionInfo *exception)
+static MagickBooleanType XConfigureImage(const XImageColormapTarget *target,
+  Image *image,ExceptionInfo *exception)
 {
+  Display
+    *const display = target->display;
+
+  XResourceInfo
+    *const resource_info = target->resource_info;
+
+  XWindows
+    *const windows = target->windows;
+
   ConfigureNotifyInput
     notify;
 
@@ -1945,8 +1953,13 @@ static MagickBooleanType XCropCopyImage(const CropContext *context,Image *image,
   context->resource_info->copy_image=crop_image;
   if (context->mode == CopyMode)
     {
-      (void) XConfigureImage(context->display,context->resource_info,
-        context->windows,image,context->exception);
+      {
+        const XImageColormapTarget
+          configure_target = { context->display, context->resource_info,
+            context->windows };
+
+        (void) XConfigureImage(&configure_target,image,context->exception);
+      }
       return(MagickTrue);
     }
   /*
@@ -1965,9 +1978,8 @@ static MagickBooleanType XCropCopyImage(const CropContext *context,Image *image,
         context->windows };
 
     XConfigureImageColormap(&cmap_target,image,context->exception);
+    (void) XConfigureImage(&cmap_target,image,context->exception);
   }
-  (void) XConfigureImage(context->display,context->resource_info,
-    context->windows,image,context->exception);
   return(MagickTrue);
 }
 
@@ -2049,8 +2061,13 @@ static MagickBooleanType XCropReconfigure(const CropContext *context,
         XSetCropGeometry(context->display,context->windows,&crop_info,image);
         context->windows->image.window_changes.width=(int) crop_info.width;
         context->windows->image.window_changes.height=(int) crop_info.height;
-        (void) XConfigureImage(context->display,context->resource_info,
-          context->windows,image,context->exception);
+        {
+          const XImageColormapTarget
+            configure_target = { context->display, context->resource_info,
+              context->windows };
+
+          (void) XConfigureImage(&configure_target,image,context->exception);
+        }
         return(MagickFalse);
       }
   return(MagickTrue);

@@ -1550,7 +1550,7 @@ static MagickBooleanType
     ExceptionInfo *),
   XColorEditImage(const XImageCacheContext *),
   XCompositeImage(const XImageColormapTarget *,Image *,ExceptionInfo *),
-  XConfigureImage(Display *,XResourceInfo *,XWindows *,Image *,ExceptionInfo *),
+  XConfigureImage(const XImageColormapTarget *,Image *,ExceptionInfo *),
   XDrawEditImage(const XImageCacheContext *),
   XMatteEditImage(Display *,XResourceInfo *,XWindows *,Image **,
     ExceptionInfo *),

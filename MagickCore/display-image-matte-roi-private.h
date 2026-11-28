@@ -497,8 +497,7 @@ static void XROIConfigureRegion(const ROIRegionInput *region_input)
   if (display_command != InfoCommand)
     {
       XConfigureImageColormap(&cmap_target,*image,exception);
-      (void) XConfigureImage(display,resource_info,windows,*image,
-        exception);
+      (void) XConfigureImage(&cmap_target,*image,exception);
     }
 }
 
