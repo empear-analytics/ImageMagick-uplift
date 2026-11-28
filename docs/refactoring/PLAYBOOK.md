@@ -26219,6 +26219,22 @@ block stood. Recipe S (whole functions, a branch inside them).
    file and the header (every literal's total unchanged), the scores of the file and of the
    header, and the wide oracle when a case reaches the function.
 
+Label-arm form (mandate, 2026-11-19; campaign A round 38): step 2's "a block with an `#else`
+that some build compiles is not taken" does not apply when the arm that builds compile holds
+nothing but case labels (`default:`, `case X:`) of the switch that holds the block: no
+statement, declaration, comment or directive. The block then moves whole, from its opening
+directive through its `#endif`, the `#else` and the compiled labels included, byte for byte,
+into the fragment: a header must hold its `#if`, `#else` and `#endif` together, because the
+preprocessor requires every file's conditionals to balance, and nothing is edited. The
+compiled labels then come from the fragment at the place they stood, so the unit has the same
+tokens in the same order, which step 5 proves with the includers compiled against each side's
+own headers (`HDRS=1`). The case is `morphology-builtin-base-private.h`'s
+`IsBaseKernelNeeded`, whose switch holds `case UndefinedKernel:` and then an `#if 0` list of
+20 `case` labels with `#else` / `default:` / `#endif`: CodeScene counts the 20 labels no build
+compiles (cc 24, *Complex Method*), and with the block in a fragment the header goes 9.34 to
+10.0 in a probe. It rests on the owner's 2026-11-20 ruling that unbuilt `#else` code may move
+verbatim into a header.
+
 **Before:** (`accelerate-histogram.c`, `ComputeEqualizeImage`)
 
 ```c
@@ -27951,3 +27967,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-28 | AMEND | HN | Step 8: (a) an exit `{ S return(R); }` whose `S` only releases objects the block does not touch, when the caller's next test has the same body; (b) `v` also written by the block's first statement, the clone its last call transforms, kept in a helper local, the helper ending `return(Last(...));` (and `return(Call(...));` with no release after the last call); (c) `NULL` or `(T *) NULL` in a guard; (d) two copies in one caller in one commit | `compare-similarity-frequency-images-private.h`'s `SIMCrossCorrelationImage` and `SIMPhaseCorrelationImage` (campaign A, W51 round 38, lane a): their FFT heads as helpers, with two Recipe E steps, clear the header's Overall Code Complexity, 9.38 flat to 10.0 in a probe | mandate (2026-11-19) |
 | 2026-11-28 | AMEND | B | Step 1, test-program caller: a changed call in a file under `tests/` that only a test program compiles may miss (d) only by constants clang folds from a contractable expression (`.text` and relocations identical with `__LINE__` pinned, the object identical with `-ffp-contract=off`) and, under `-fno-inline`, by callees no longer specialised for the caller's literal arguments and `.rodata` relocation addends; the subtest that runs the call passes | `colorspace-cie-to-rgb-private.h`'s `ConvertLuvToRGB` (campaign A, W51 round 38, lane a): `tests/validate.c`'s `ValidateLuvToRGB` passes literal Luv inputs; with them in a struct, two constants clang -O2 folds differ by 1 and 2 ulp and the objects are identical with `-ffp-contract=off`; the header goes 9.68 to 10.0 | mandate (2026-11-19) |
 | 2026-11-28 | AMEND | OH | Step 1, upstream shared form: on a header this recipe produced and one header includes, the run may be the trailing one (after a top-level item, up to the closing `extern "C"` lines), moved verbatim into a new header with its own pair that the including header names on the line directly below the carved one; same proof and bar | `colorspace-jzazbz-oklab-private.h` (campaign A, W51 round 38, lane a): its trailing `ConvertRGBToOklab` and `ConvertRGBToOklch` sit in `colorspace-convert.c`'s `RGBToGenericMethods` table beside `MagickExport` entries, so their six arguments stay; with them carved out, Recipe B on the leading `ConvertOklabToRGB` and `ConvertOklchToRGB` takes the header 9.68 to 10.0 (stub probe; the new header 9.68) | mandate (2026-11-19) |
+| 2026-11-28 | AMEND | UB | Step 2, label-arm form: a block whose compiled `#else` arm holds only case labels of the switch that holds the block moves whole (opening directive through `#endif`, the compiled labels included) into the fragment, byte for byte, since a header must keep its conditionals balanced; step 5's proof with the includers compiled against each side's headers | `morphology-builtin-base-private.h`'s `IsBaseKernelNeeded` (campaign A, W51 round 38, lane a): CodeScene counts the 20 `case` labels of its `#if 0` list (cc 24) beside the compiled `default:`; a probe 9.34 to 10.0 | mandate (2026-11-19) |
