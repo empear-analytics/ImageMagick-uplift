@@ -258,6 +258,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/display-image-composite-crop-private.h \
   MagickCore/display-image-draw-private.h \
   MagickCore/display-image-draw-undo-private.h \
+  MagickCore/display-image-key-command-private.h \
   MagickCore/display-image-apply-private.h \
   MagickCore/display-image-apply-effects-private.h \
   MagickCore/display-image-apply-filters-private.h \
@@ -914,6 +915,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/display-image-composite-crop-private.h \
   MagickCore/display-image-draw-private.h \
   MagickCore/display-image-draw-undo-private.h \
+  MagickCore/display-image-key-command-private.h \
   MagickCore/display-image-apply-private.h \
   MagickCore/display-image-apply-effects-private.h \
   MagickCore/display-image-apply-filters-private.h \
