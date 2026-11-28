@@ -281,6 +281,22 @@ typedef struct _SimilarityPixel
     similarity;
 } SimilarityPixel;
 
+static MagickBooleanType IsHigherSimilarityMetric(const MetricType metric)
+{
+  switch (metric)
+  {
+    case DotProductCorrelationErrorMetric:
+    case NormalizedCrossCorrelationErrorMetric:
+    case PeakSignalToNoiseRatioErrorMetric:
+    case PhaseCorrelationErrorMetric:
+    case StructuralSimilarityErrorMetric:
+      return(MagickTrue);
+    default:
+      break;
+  }
+  return(MagickFalse);
+}
+
 static void SetSimilarityChannel(const SimilarityPixel *pixel,
   Quantum *magick_restrict q)
 {
@@ -296,25 +312,12 @@ static void SetSimilarityChannel(const SimilarityPixel *pixel,
   const double
     similarity = pixel->similarity;
 
-  switch (metric)
-  {
-    case DotProductCorrelationErrorMetric:
-    case NormalizedCrossCorrelationErrorMetric:
-    case PeakSignalToNoiseRatioErrorMetric:
-    case PhaseCorrelationErrorMetric:
-    case StructuralSimilarityErrorMetric:
-    {
-      SetPixelChannel(similarity_image,channel,ClampToQuantum((double)
-        QuantumRange*similarity),q);
-      break;
-    }
-    default:
-    {
-      SetPixelChannel(similarity_image,channel,ClampToQuantum((double)
-        QuantumRange*(1.0-similarity)),q);
-      break;
-    }
-  }
+  if (IsHigherSimilarityMetric(metric) != MagickFalse)
+    SetPixelChannel(similarity_image,channel,ClampToQuantum((double)
+      QuantumRange*similarity),q);
+  else
+    SetPixelChannel(similarity_image,channel,ClampToQuantum((double)
+      QuantumRange*(1.0-similarity)),q);
 }
 
 typedef struct _SimilarityChannels
