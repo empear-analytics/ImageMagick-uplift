@@ -26280,6 +26280,36 @@ compiled (`HDRS=1 WIDE=1 tools/obj_identical.sh`) against each side's headers, b
 over the file and the fragment, every literal's total unchanged; the wide oracle with
 `--function CompileOpenCLKernel`.
 
+Arm form (mandate, 2026-11-19; campaign A round 38): the body of one arm of an
+`#if`/`#elif` chain whose condition is false in every campaign build moves verbatim into a
+fragment, and the chain's directive lines stay in the file. The case is `quantum-private.h`'s
+`#if (MAGICKCORE_QUANTUM_DEPTH == 8)` / `#elif ... == 16` / `== 32` / `== 64` chain: every
+campaign build (the oracle's `cand` and `cand-wide`, `omp-o2` and the `ci_linux_warnings`
+configurations) configures `--with-quantum-depth=16`, so none of them compiles the Q8, Q32
+or Q64 arm. Upstream's daily workflow does (its matrix builds Q8, Q32 and Q64 on Linux), so
+this form relaxes step 2's condition, and its "a block with an `#else` that some build
+compiles is not taken", for such an arm; it rests on the owner's 2026-11-20 ruling on
+unbuilt `#else` branches and is flagged for the owner for that reason. Conditions:
+(a) the body runs from the line after the arm's directive to the line before the chain's
+next `#elif`, `#else` or `#endif`, and holds every `#if`/`#endif` pair it opens;
+(b) the fragment holds the licence comment, saying which arm includes it, and then the body
+byte for byte, with no include guard; the file keeps the directive and names the fragment
+on the line directly after it;
+(c) one arm's body may be cut, at a boundary between top-level items, into two consecutive
+fragments, each verbatim, named on consecutive lines, when one fragment would score below
+10.0 (the Q8 arm: 9.38 as one fragment, *Code Duplication* between `ScaleQuantumToLong` and
+`ScaleQuantumToShort`);
+(d) the arm that the campaign builds compile (Q16) does not move by this form; it may move
+by Recipe OH.
+Proof, in addition to step 5: `#include` is textual, so the unit has the same tokens at every
+depth, and the commit shows it rather than assuming it: every source that includes the file,
+directly or through other headers, preprocessed and compiled against `HEAD`'s and the
+working tree's headers (both placed ahead of every `-I` path, `__LINE__` and `__FILE__`
+pinned, `-g0`) with `-DMAGICKCORE_QUANTUM_DEPTH=8`, `32` and `64` in an HDRI and a non-HDRI
+configuration, and at depth 16 in every campaign configuration, gives identical units and
+objects (where a source does not compile standalone in a configuration, its preprocessed
+unit is compared).
+
 **Before:** (`accelerate-histogram.c`, `ComputeEqualizeImage`)
 
 ```c
@@ -28014,3 +28044,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-28 | AMEND | UB | *Kernel-string form*: a run of whole top-level `STRINGIFY`/`OPENCL_*` calls in `accelerate-kernels-private.h`'s two kernel-source initialisers moves byte for byte into a guard-less fragment `accelerate-kernels-<theme>-private.h`, named by a column-0 `#include` where it stood; cuts only at parenthesis depth 0; nothing edited; the fragment scores at least the file's score before the step; proof both kernel strings byte-identical (`cmp`), `opencl-initialize.c`'s unit and object identical (`HDRS=1 WIDE=1`), wide oracle on `CompileOpenCLKernel` | `accelerate-kernels-private.h` (2.03; *Brain Method*, *Complex Method*, *Large Method*, *Excess Number of Function Arguments*, *Code Duplication*, all in OpenCL C): a stub probe of 17 fragments, one per kernel section, takes it to 10.0 with no findings, the fragments 6.61 to 10.0 (campaign A, W51 round 38, lane c) | mandate (2026-11-19) |
 | 2026-11-28 | AMEND | OH | *Mid-file conditional form, carved in its middle*: in a header of that form that one `.c` file includes, a run between two kept items, inside the same `#if` branches, moves verbatim into a new header named by an `#include` on the run's first line in the carved header; on such a header OH also takes *Primitive Obsession* and *String Heavy Function Arguments* when the probe leaves both headers at 10.0 (or at the bar with a stub-probed chain ending at 10.0 for both); proof: the `.c` file against `HEAD`'s and the working tree's headers, unit and object identical in every build that compiles it | `opencl-initialize-benchmark-private.h` (9.38; *Primitive Obsession* 45 %, *String Heavy Function Arguments* 40 %): after four Recipe IP steps the header stays at 9.68 (*Primitive Obsession* 36 %); moving the DOCTYPE run `EndDoctypeQuote` to `SkipOpenCLBenchmarkDoctype` into `opencl-initialize-doctype-private.h` gives 10.0 for both (stub probe, cs-mcp 1.5.16, `tools/ch.py`; campaign A, W51 round 38, lane c) | mandate (2026-11-19) |
 | 2026-11-28 | AMEND | S | Step 2, *a shared header with conditional members*: a header that a Recipe OH Form A step made of the original's define and typedef blocks may be the split's shared header as it stands although its struct holds `#if`/`#else`/`#endif` member lines, its define block holds a conditional, and a moving function redefines one of its macros identically; conditions: every condition names only macros the header defines above it or a macro nothing in the tree or the generated config headers defines, the header holds no function, object or `#include` and is not edited, the `-E -dM` dump of its macros and the preprocessed struct are the same in the original and both products; proof the split's `split_branch_check.py` | `resample.c` (9.68, *Excess Number of Function Arguments* on the MagickExport `ResamplePixelColor` and `ScaleResampleFilter`): every partition probed leaves the product below 9.68 except the one moving Acquire, Destroy and both families, which needs `struct _ResampleFilter` (its `#if FILTER_LUT` members) in both files; probe resample.c 10.0, product 9.68 (campaign A, W51 round 38, lane c) | mandate (2026-11-19) |
+| 2026-11-28 | AMEND | UB | *Arm form*: the body of one arm of an `#if`/`#elif` chain whose condition no campaign build selects (all configure `--with-quantum-depth=16`) moves verbatim into a guard-less fragment named on the line after the arm's directive, the directive lines staying; one arm may be cut into two consecutive verbatim fragments at a top-level boundary when one fragment would score below 10.0; the compiled arm does not move by this form; proof adds every includer's unit and object identical at depths 8, 32 and 64 (`-DMAGICKCORE_QUANTUM_DEPTH`) in an HDRI and a non-HDRI configuration and at 16 in every campaign configuration. Flagged for the owner: upstream's daily workflow compiles these arms | `quantum-private.h` (7.78, *Code Duplication* between the Q8, Q16, Q32 and Q64 `Scale*` arms, 16 functions, and *Primitive Obsession*): a stub probe on 6cfb1ab47 moving the Q8 (in two fragments), Q32 and Q64 arm bodies gives 9.68 (duplication gone) and every fragment 10.0; one Q8 fragment scores 9.38 (campaign A, W51 round 38, lane c) | mandate (2026-11-19) |
