@@ -23862,6 +23862,23 @@ placed as at `HEAD` and as in the working tree, `__LINE__`/`__FILE__` pinned; ev
 including object of an OpenMP -O2 tree identical to the parent's, debug sections stripped.
 Step 1's bar holds: the new header scores at least the carved header's score before, and
 the carved header rises or, flat, stands in a stub-probed chain whose last step raises it.
+Middle-run form (mandate (2026-11-19), added 2026-11-28 for
+`compare-similarity-metric-private.h`, please confirm): on a header that this recipe or a
+Recipe S split produced and that one header includes, the run may stand between any two
+top-level items, its items inside the header's `extern "C"` pair and outside every `#if`
+pair. It holds only `typedef`s, `static const` tables and `static inline` functions (no
+`#include`, no item with external linkage); the blank lines at its edges stay in the carved
+header. The new header holds the run verbatim in its order, wrapped in an `extern "C"` pair
+of its own, and the carved header names it on the run's own first line, a mid-file
+`#include` (owner, 2026-11-20: mid-file includes are allowed in any file under the same
+proof), so every translation unit has the same tokens in the same order (the pairs are
+empty in C; in C++ the inner pair nests in the outer one and changes no linkage). Use it
+when the items a probe shows carrying the findings (a per-pixel family with its own
+parallel region) stand between items that later steps work in place, so that neither the
+leading-run nor the trailing-run form can take them. Step 4's proof is the trailing-run
+form's: every including source's preprocessed C unit and object identical with the headers
+as at `HEAD` and as in the working tree, `__LINE__`/`__FILE__` pinned; every object of an
+OpenMP -O2 tree identical to the parent's, debug sections stripped. Step 1's bar holds.
 X11 conditional form (mandate, 2026-11-19; campaign A round 35): Form A also applies to a
 `.c` file whose include block is followed directly by `#if defined(MAGICKCORE_X11_DELEGATE)`,
 whose matching `#endif` is the file's last directive (the `widget-*.c` split products). The
@@ -28145,3 +28162,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-28 | AMEND | S | Use when, argument-count form: a file whose only findings are *Excess Number of Function Arguments* on `MagickExport` functions (no *Lines of Code* finding, no existing-file destination) may split those public functions, with the statics only each reaches, together into one new file when a stub probe shows the kept file at 10.0 and the new file at the original's score; the kept include block stays; moved functions IDENTICAL-MODULO-LAYOUT in the oracle and OpenMP builds, kept functions identical or one swapped compare | `compare.c` (campaign A, W51 round 38, lane a): `CompareImages` and `GetImageDistortion` (5 arguments each) to `compare-image.c` (9.68), compare.c 9.68 to 10.0; answers the W21 hold of the same split | mandate (2026-11-19) |
 | 2026-11-28 | NEW | FS | Forward a Status Instead of Normalising It: a `static` helper's tail `if (v == MagickFalse) return(MagickFalse); return(MagickTrue);` becomes `return(v);` when every use of the helper compares its value with `MagickFalse` at once and nothing else; evidence oracle on each helper's cases | `compare-similarity-frequency-private.h` (campaign A, W51 round 38, lane a): ten frequency-domain helpers called once each as `if (Helper(...) == MagickFalse)`; VC step 7 takes the tail only inside an extraction. Probed chain (B, FS, NF twice, CF): 8.54 to 10.0, without FS 9.38 | mandate (2026-11-19) |
 | 2026-11-28 | AMEND | NF | Step 8, dereference form: the value may be `*p`, `p` an identifier or a member access, and the object assigned may be that same `*p`; the site becomes `*p=Name(*p);` (the store is sequenced after the call, which reads the old value) | `compare-similarity-frequency-private.h`'s `PSNRSimilarityImage` and `RMSESimilarityImage` (campaign A, W51 round 38, lane a): `*request->similarity_metric=sqrt(*request->similarity_metric);` and the PSNR formula, which step 1's identifier, element or member access does not cover; the planned NF, NF, CF chain ends at 10.0 | mandate (2026-11-19) |
+| 2026-11-28 | AMEND | OH | Middle-run form: on a split or OH-product header that one header includes, a run between two top-level items inside its `extern "C"` pair (typedefs, `static const` tables, `static inline` functions) moves verbatim into a new header with its own pair, named by a mid-file `#include` on the run's first line; the trailing-run form's proof | `compare-similarity-metric-private.h` (campaign A, W51 round 38, lane a): the MEPP family (`AccumulateMEPPPixel` to `GetMEPPSimilarity`, with its own parallel region) holds the file's *Bumpy Road Ahead*, *Complex Method* and *Large Method* and stands between the FUZZ/MAE and the MSE/NCC/PA/PDC measures that later steps merge; probe 7.73 to 8.28, the new header 9.32 | mandate (2026-11-19) |
