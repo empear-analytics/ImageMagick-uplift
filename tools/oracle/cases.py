@@ -5760,6 +5760,16 @@ _XEV_MENU_ITEMS_22 = ([("View", "Restore", _XEV_VIEW, None)] +
 # never settles. Raise 5x5 fails on rose ("size must exceed bevel width"): kept, an error path.
 GAP_XEVENTS_CASES += [("xevents display menu item %s > %s" % (menu, item), _xev_menu(menu, item, items, reply, step=22),
                        ["display", img("rose")]) for menu, item, items, reply in _XEV_MENU_ITEMS_22]
+# Enhance > Contrast Stretch... and Sigmoidal Contrast..., which no case ran (2026-11-28; owner
+# 2026-11-20: cases may be added for code no case reaches): the "left out, measured" note above
+# them dates from the 20.2-pixel spacing, which pressed the item before; at 22 pixels each takes
+# its reply and display quits on q (display-image-draw-private.h XApplyContrastStretchCommand,
+# XApplySigmoidalContrastCommand).
+GAP_XEVENTS_CASES += [("xevents display menu item %s > %s" % (menu, item), _xev_menu(menu, item, items, reply, step=22),
+                       ["display", img("rose")])
+                      for menu, item, items, reply in [("Enhance", it, _XEV_ENHANCE, r) for it, r in
+                                                       (("Contrast Stretch...", "2%"),
+                                                        ("Sigmoidal Contrast...", "3x50%"))]]
 # Widgets grabbed themselves, without the @ before the grab that the image-window cases get: the
 # confirmation display asks before quitting when its resources say so (XConfirmWidget), and Help
 # > Overview's text view (XTextViewWidget), closed with its Dismiss button. Help > Browse
