@@ -24149,6 +24149,24 @@ upstream shared form: every including source's preprocessed unit and object iden
 `HEAD`'s and the working tree's headers (`HDRS=1` `tools/obj_identical.sh` in every
 `ci_linux_warnings` configuration that compiles it), and the C++ check on the MagickCore
 includers. Step 1's probe applies.
+The upstream shared mid-file form in a header with an include block, and inside a compiled
+arm (mandate, 2026-11-19; campaign A round 38): the form above also applies to an upstream
+shared header that has an include block of its own, when the run stands after kept items
+that its items follow in every unit (`quantum-private.h`'s half-float helpers and its
+`Pop*Pixel` functions stand after `QuantumState`, `GetQuantumRange`, `GetHostEndian` and the
+`Exponent*`/`Significand*` macros they name), so that naming the new header in the include
+block would change the order of the tokens. The run may also stand inside one arm of an
+`#if`/`#elif` chain that a campaign build compiles (`quantum-private.h`'s `#elif
+(MAGICKCORE_QUANTUM_DEPTH == 16)` arm): it begins and ends at boundaries between top-level
+items inside that arm and holds every `#if`/`#endif` pair it opens; the carved header names
+the new header where the run stood, inside the arm, and the new header adds no conditional of
+its own (its include guard only). On such a header the form also takes the file-level
+findings *Primitive Obsession* and *Code Duplication*, as the mid-file conditional form takes
+*Primitive Obsession*, when a stub probe of the chain leaves the carved header and every new
+header at 10.0. Proof as for the upstream shared form: every including source's preprocessed
+unit and object identical with `HEAD`'s and the working tree's headers, in every
+`ci_linux_warnings` configuration and with the OpenMP -O2 flags, and the C++ check on the
+MagickCore includers.
 X11 conditional form (mandate, 2026-11-19; campaign A round 35): Form A also applies to a
 `.c` file whose include block is followed directly by `#if defined(MAGICKCORE_X11_DELEGATE)`,
 whose matching `#endif` is the file's last directive (the `widget-*.c` split products). The
@@ -26695,6 +26713,36 @@ compiled (`HDRS=1 WIDE=1 tools/obj_identical.sh`) against each side's headers, b
 over the file and the fragment, every literal's total unchanged; the wide oracle with
 `--function CompileOpenCLKernel`.
 
+Arm form (mandate, 2026-11-19; campaign A round 38): the body of one arm of an
+`#if`/`#elif` chain whose condition is false in every campaign build moves verbatim into a
+fragment, and the chain's directive lines stay in the file. The case is `quantum-private.h`'s
+`#if (MAGICKCORE_QUANTUM_DEPTH == 8)` / `#elif ... == 16` / `== 32` / `== 64` chain: every
+campaign build (the oracle's `cand` and `cand-wide`, `omp-o2` and the `ci_linux_warnings`
+configurations) configures `--with-quantum-depth=16`, so none of them compiles the Q8, Q32
+or Q64 arm. Upstream's daily workflow does (its matrix builds Q8, Q32 and Q64 on Linux), so
+this form relaxes step 2's condition, and its "a block with an `#else` that some build
+compiles is not taken", for such an arm; it rests on the owner's 2026-11-20 ruling on
+unbuilt `#else` branches and is flagged for the owner for that reason. Conditions:
+(a) the body runs from the line after the arm's directive to the line before the chain's
+next `#elif`, `#else` or `#endif`, and holds every `#if`/`#endif` pair it opens;
+(b) the fragment holds the licence comment, saying which arm includes it, and then the body
+byte for byte, with no include guard; the file keeps the directive and names the fragment
+on the line directly after it;
+(c) one arm's body may be cut, at a boundary between top-level items, into two consecutive
+fragments, each verbatim, named on consecutive lines, when one fragment would score below
+10.0 (the Q8 arm: 9.38 as one fragment, *Code Duplication* between `ScaleQuantumToLong` and
+`ScaleQuantumToShort`);
+(d) the arm that the campaign builds compile (Q16) does not move by this form; it may move
+by Recipe OH.
+Proof, in addition to step 5: `#include` is textual, so the unit has the same tokens at every
+depth, and the commit shows it rather than assuming it: every source that includes the file,
+directly or through other headers, preprocessed and compiled against `HEAD`'s and the
+working tree's headers (both placed ahead of every `-I` path, `__LINE__` and `__FILE__`
+pinned, `-g0`) with `-DMAGICKCORE_QUANTUM_DEPTH=8`, `32` and `64` in an HDRI and a non-HDRI
+configuration, and at depth 16 in every campaign configuration, gives identical units and
+objects (where a source does not compile standalone in a configuration, its preprocessed
+unit is compared).
+
 **Before:** (`accelerate-histogram.c`, `ComputeEqualizeImage`)
 
 ```c
@@ -28447,3 +28495,5 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-28 | AMEND | OH | *Mid-file form*, carved again, trailing run: a header of that form may give up its last run (after a top-level item, to the blank line before its guard's `#endif`) into a new header of the same kind, which the `.c` file names on the line directly below the carved header's `#include`; same proof (preprocessed unit and object identical against `HEAD`'s and the working tree's headers) and bar (both products at least the carved header's score before, one above it; the `.c` file keeps its score) | `display-image-apply-private.h` (campaign A, W51 round 38, lane b): after the Recipe KV table it is 9.38 (*Overall Code Complexity*), and its magnify family (`XUpdateMagnifyInfo` to `XMoveMagnifyRightDown`) trails `XMagickCommand`; a probe of the trailing carve: both products 10.0, `display-image.c` 9.68 unchanged. The leading-run form would leave the apply header holding only the magnify family | mandate (2026-11-19) |
 | 2026-11-28 | AMEND | S | Step 2, *a shared header with conditional members*: a header that a Recipe OH Form A step made of the original's define and typedef blocks may be the split's shared header as it stands although its struct holds `#if`/`#else`/`#endif` member lines, its define block holds a conditional, and a moving function redefines one of its macros identically; conditions: every condition names only macros the header defines above it or a macro nothing in the tree or the generated config headers defines, the header holds no function, object or `#include` and is not edited, the `-E -dM` dump of its macros and the preprocessed struct are the same in the original and both products; proof the split's `split_branch_check.py` | `resample.c` (9.68, *Excess Number of Function Arguments* on the MagickExport `ResamplePixelColor` and `ScaleResampleFilter`): every partition probed leaves the product below 9.68 except the one moving Acquire, Destroy and both families, which needs `struct _ResampleFilter` (its `#if FILTER_LUT` members) in both files; probe resample.c 10.0, product 9.68 (campaign A, W51 round 38, lane c) | mandate (2026-11-19) |
 | 2026-11-28 | AMEND | LP | Step 7, *head form*: the second predicate may take the leading run `L1 ... Lk` instead of the trailing one; the first keeps `L(k+1) ... Ln` and tests `if (<Second>(x) != MagickFalse) return(MagickTrue);` before its `switch`, its tail `return(MagickFalse);` unchanged; both `static inline` in a header. *Careful* gives the argument (a value of the leading run returns `MagickTrue` at once; any other reaches the same `switch` on the unwritten parameter) and the timing duty for a per-pixel caller; checked by a script of `--split`'s checks | `colorspace-rgb-predicates-private.h`'s `IssRGBCompatibleColorspace` (campaign A, W51 round 38, lane e): nine labels, cc 10; the six RGB-model labels as `IsRGBModelColorspace` 9.68 to 10.0, no finding; the txt/sparse-color writers are reached per pixel and histogram text output once per colour (owner ruling 2026-11-28, extended the same day) | mandate (2026-11-19) |
+| 2026-11-28 | AMEND | UB | *Arm form*: the body of one arm of an `#if`/`#elif` chain whose condition no campaign build selects (all configure `--with-quantum-depth=16`) moves verbatim into a guard-less fragment named on the line after the arm's directive, the directive lines staying; one arm may be cut into two consecutive verbatim fragments at a top-level boundary when one fragment would score below 10.0; the compiled arm does not move by this form; proof adds every includer's unit and object identical at depths 8, 32 and 64 (`-DMAGICKCORE_QUANTUM_DEPTH`) in an HDRI and a non-HDRI configuration and at 16 in every campaign configuration. Flagged for the owner: upstream's daily workflow compiles these arms | `quantum-private.h` (7.78, *Code Duplication* between the Q8, Q16, Q32 and Q64 `Scale*` arms, 16 functions, and *Primitive Obsession*): a stub probe on 6cfb1ab47 moving the Q8 (in two fragments), Q32 and Q64 arm bodies gives 9.68 (duplication gone) and every fragment 10.0; one Q8 fragment scores 9.38 (campaign A, W51 round 38, lane c) | mandate (2026-11-19) |
+| 2026-11-28 | AMEND | OH | *Upstream shared mid-file form, in a header with an include block and inside a compiled arm*: the form also applies to an upstream shared header with an include block when the run stands after kept items its items follow (naming it in the include block would reorder the tokens), and a run may stand inside one arm of an `#if`/`#elif` chain a campaign build compiles, named where it stood inside the arm, the new header adding no conditional; such a carve also takes the file-level *Primitive Obsession* and *Code Duplication* when a stub probe of the chain leaves the carved header and every new header at 10.0; proof unchanged | `quantum-private.h` (9.68 after the UB arm form, *Primitive Obsession* from the per-pixel half-float and `Pop*`/`Push*Pixel` inlines that 424 sources include; Recipes IP and BP would rewrite calls in campaign B files and coders): stub probe on 6cfb1ab47, the Q16 arm's run `ScaleCharToQuantum` to `ScaleQuantumToLongLong` in one header, the half-float helpers in two, `PopCharPixel` to `PopShortPixel` in one: the file 10.0 and every new header 10.0; without a Q16 carve the file stays at 9.38 (*Code Duplication*, 2 functions) (campaign A, W51 round 38, lane c) | mandate (2026-11-19) |

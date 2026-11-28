@@ -560,6 +560,14 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/quantum-export.c \
   MagickCore/quantum-import.c \
   MagickCore/quantum-private.h \
+  MagickCore/quantum-half-pack-private.h \
+  MagickCore/quantum-half-private.h \
+  MagickCore/quantum-pop-private.h \
+  MagickCore/quantum-scale-q16-private.h \
+  MagickCore/quantum-scale-q32-private.h \
+  MagickCore/quantum-scale-q64-private.h \
+  MagickCore/quantum-scale-q8-private.h \
+  MagickCore/quantum-scale-q8-short-private.h \
   MagickCore/quantum-export-private.h \
   MagickCore/quantum-import-private.h \
   MagickCore/random.c \
@@ -1104,6 +1112,14 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/quantize-private.h \
   MagickCore/quantize-assign-private.h \
   MagickCore/quantum-private.h \
+  MagickCore/quantum-half-pack-private.h \
+  MagickCore/quantum-half-private.h \
+  MagickCore/quantum-pop-private.h \
+  MagickCore/quantum-scale-q16-private.h \
+  MagickCore/quantum-scale-q32-private.h \
+  MagickCore/quantum-scale-q64-private.h \
+  MagickCore/quantum-scale-q8-private.h \
+  MagickCore/quantum-scale-q8-short-private.h \
   MagickCore/quantum-export-private.h \
   MagickCore/quantum-import-private.h \
   MagickCore/random-private.h \
