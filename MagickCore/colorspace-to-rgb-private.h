@@ -127,7 +127,6 @@ static inline void ConvertHWBToRGB(const double hue,const double whiteness,
   n=whiteness+f*(v-whiteness);  /* linear interpolation */
   switch (i)
   {
-    case 0:
     default: r=v; g=n; b=whiteness; break;
     case 1: r=n; g=v; b=whiteness; break;
     case 2: r=whiteness; g=v; b=n; break;
