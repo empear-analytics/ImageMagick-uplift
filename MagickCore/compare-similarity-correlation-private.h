@@ -96,6 +96,38 @@ static inline void MergeCorrelationTotalsCritical(const Image *image,
   }
 }
 
+typedef struct _CorrelationRowViews
+{
+  CacheView
+    *image_view,
+    *reconstruct_view;
+
+  ssize_t
+    y;
+
+  size_t
+    columns;
+
+  ExceptionInfo
+    *exception;
+} CorrelationRowViews;
+
+static MagickBooleanType GetCorrelationRowPixels(
+  const CorrelationRowViews *views,const Quantum *magick_restrict *p,
+  const Quantum *magick_restrict *q,MagickBooleanType *status)
+{
+  (*p)=GetCacheViewVirtualPixels(views->image_view,0,views->y,views->columns,1,
+    views->exception);
+  (*q)=GetCacheViewVirtualPixels(views->reconstruct_view,0,views->y,
+    views->columns,1,views->exception);
+  if (((*p) == (const Quantum *) NULL) || ((*q) == (const Quantum *) NULL))
+    {
+      (*status)=MagickFalse;
+      return(MagickFalse);
+    }
+  return(MagickTrue);
+}
+
 static MagickBooleanType GetCorrelationTotals(const CorrelationTotals *totals,
   ExceptionInfo *exception)
 {
@@ -158,13 +190,11 @@ static MagickBooleanType GetCorrelationTotals(const CorrelationTotals *totals,
       row = { image, reconstruct_image, columns, image_statistics,
         reconstruct_statistics };
 
-    p=GetCacheViewVirtualPixels(image_view,0,y,columns,1,exception);
-    q=GetCacheViewVirtualPixels(reconstruct_view,0,y,columns,1,exception);
-    if ((p == (const Quantum *) NULL) || (q == (const Quantum *) NULL))
-      {
-        status=MagickFalse;
-        continue;
-      }
+    const CorrelationRowViews
+      views = { image_view, reconstruct_view, y, columns, exception };
+
+    if (GetCorrelationRowPixels(&views,&p,&q,&status) == MagickFalse)
+      continue;
     AccumulateCorrelationRow(&row,p,q,sums);
     MergeCorrelationTotalsCritical(image,reconstruct_image,sums,merged);
     if (image->progress_monitor != (MagickProgressMonitor) NULL)
