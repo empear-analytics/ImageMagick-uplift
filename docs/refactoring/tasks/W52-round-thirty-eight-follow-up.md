@@ -17,8 +17,8 @@ Campaign A. Round 38's lanes kept working after PR #135 was merged (main `47c348
 | `display-image-draw-private.h` | 8.03 | **10.0** | D, E and B twice, D, MT (input-struct form), IC and DC, with new oracle cases for display's Contrast Stretch and Sigmoidal Contrast (amendments `c7a3a332d`, confirmed) (lane b) |
 | `accelerate-unsharp.c` | 8.84 | **10.0** | OH carve of one kernel group's argument structs and setters into the new `accelerate-unsharp-args-private.h` (10.0; amendment `a94cc0374`, confirmed), then LM (targets form, amendment `503f185fd`, confirmed) twice, V four times, E and JN. No oracle case reaches this code: every step has guard-level evidence (refactor_guard, WIDE=1 object identity or MODULO-IDENTICAL) (lane c, W53) |
 | `morphology-builtin-base-private.h` | 9.34 | **10.0** | Recipe UB label-arm form: `IsBaseKernelNeeded`'s `#if 0` block of 20 case labels with its compiled `#else default:` arm into `morphology-builtin-base-labels-private.h` (lane a) |
-| `compare-similarity-image.c` | 9.09 | 9.68 | LP else form on `SetSimilarityChannel` (flat) and `SelectBestSimilarity` (amendments `2152c8e78`, `d8720b131`, pending); region Ir -0.06 % to 0.00 % on the 7 reaching cases. Plateau: the public `SimilarityImage` (7 arguments) remains, and Recipe S's existing-file form refuses the move because both possible destinations already call `GetSimilarityForMetric` (lane d, W53) |
-| `statistic-image.c` | 9.36 | 9.38 | DL on `GetStatisticPixel` (object identical apart from `__LINE__`). The owner has allowed the unswitch route to 9.68 (2026-11-28); that work is in progress (lane e, W53) |
+| `compare-similarity-image.c` | 9.09 | 9.68 | LP else form on `SetSimilarityChannel` (flat) and `SelectBestSimilarity` (amendments `2152c8e78`, `d8720b131`, confirmed); region Ir -0.06 % to 0.00 % on the 7 reaching cases. Plateau: the public `SimilarityImage` (7 arguments) remains, and Recipe S's existing-file form refuses the move because both possible destinations already call `GetSimilarityForMetric` (lane d, W53) |
+| `statistic-image.c` | 9.36 | 9.38 | DL on `GetStatisticPixel` (object identical apart from `__LINE__`). The owner has allowed the unswitch route to 9.68 (2026-11-28); that work continues after this PR (lane e, W53) |
 | `colorspace-to-rgb-private.h` | 9.38 | 9.68 | E on `ConvertHWBToRGB`; the last step (B on its outputs) is held on reading 1: +0.23 % Ir in `ModulateImage`'s HCL arm (lane a) |
 
 119 commits before this report update, 53 new files.
@@ -67,6 +67,8 @@ Also confirmed by the owner on 2026-11-28 ("Confirm both"):
 - Worker of an uncalled wrapper, copied temporaries' array extents (`b462199d0`).
 - `statistic-image.c` may unswitch `SetStatisticChannel`'s window loop; `gaps/94409217df` (write mask over every pixel, no statistic computed) may rise by about +0.20 %.
 
+Also confirmed by the owner on 2026-11-28 ("Yes, both"): LP step 6, else form (`2152c8e78`), and its trailing-switch form (`d8720b131`).
+
 ## Owner questions
 
-1. Please confirm Recipe LP step 6, else form (`2152c8e78`), and its trailing-switch form (`d8720b131`). A switch with one label group and a default with its own body becomes `if (Pred(e)) B else D`; in a trailing switch of a void function an inner `break;` becomes `return;`. They took `compare-similarity-image.c` from 9.09 to 9.68.
+None open.
