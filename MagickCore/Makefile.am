@@ -228,6 +228,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/compare.h \
   MagickCore/compare-private.h \
   MagickCore/compare-similarity-private.h \
+  MagickCore/compare-similarity-pixel-private.h \
   MagickCore/compare-similarity-correlation-private.h \
   MagickCore/compare-similarity-metric-private.h \
   MagickCore/compare-similarity-phase-private.h \
@@ -995,6 +996,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/colorspace-transform-srgb-private.h \
   MagickCore/compare-private.h \
   MagickCore/compare-similarity-private.h \
+  MagickCore/compare-similarity-pixel-private.h \
   MagickCore/compare-similarity-correlation-private.h \
   MagickCore/compare-similarity-metric-private.h \
   MagickCore/compare-similarity-phase-private.h \

@@ -1640,6 +1640,43 @@ is worth it.
    linkage change or a file-level macro on both sides (except under `--copy-macro`, step
    2); `--out` scores a split first. It accepts an original whose banner draws its name
    in several words (`visual-effects.c`).
+   Existing-file form (mandate, 2026-11-19; campaign A round 38): the family may move into
+   an existing `.c` file instead of a new one when that file is the one this recipe split
+   the original off (its parent), the family is one public function with the `static`
+   functions only it calls, and the public function's only finding is one no in-place
+   recipe may take (*Excess Number of Function Arguments* on a `MagickExport` signature,
+   which Recipes B, BP and IP leave alone and Recipe OH's step 1 does not carry into a
+   header). The destination must already carry the same finding on a public function of
+   its own and keep its score (a stub probe first). Its include block must hold every line
+   of the original's; a private header of the original that it lacks, one the original
+   already shares with its other split products (step 2's shared form), is added at the
+   end of the destination's include block, where the original has it, so every token of
+   the moved text names what it named, the helpers being the header's one definition in
+   each file; every configuration of `tools/ci_linux_warnings.sh --campaign-a` must stay
+   free of warnings (an unused `static` would draw one). The
+   text is appended verbatim after the destination's last function, the public function's
+   `%` banner with it (in the layout the original gives its other public banners), so no
+   function of the destination moves; no `Makefile.am`, `Makefile.in`, `Make.com` or
+   `scripts/format_c_api_docs` line changes, since no file is created. Steps 2 and 3 hold
+   unchanged. Evidence as the recipe's, with the object comparison
+   (`tools/split_branch_check.py`) for the kept functions of the original, the moved
+   functions and the destination's own functions, in the oracle and OpenMP builds: a
+   difference is allowed only in a per-image function, from a `static inline` helper
+   inlined or not (the shared form's *Careful*), or as operands of one compare swapped
+   with the jump inverted (`cmp a,b; jg` for `cmp b,a; jl`), which runs the same number of
+   instructions on every path and so leaves Ir unchanged; any other per-pixel or region
+   difference takes the timing rule. A destination that already calls the helper the moved
+   function calls is refused: a second caller can change how the helper is inlined in
+   the destination's own loops. The case is `compare-similarity.c`'s
+   `GetImageDistortion` (5 arguments) and its helper `ConvertSimilarityToDistortionValue`,
+   appended to `compare.c` (upstream's home of the function; `CompareImages` has 5
+   arguments) with `compare-similarity-private.h` added to its include block:
+   compare-similarity.c goes 9.68 to 10.0 and compare.c holds 9.68 (*Excess Number of
+   Function Arguments* on 1 to 2 functions), where a new file would score 9.68. Appending
+   to the sibling split product `compare-similarity-image.c` instead (9.09 held) gave
+   `GetSimilarityForMetric` a second caller there and changed its inlining into
+   `SimilarityImage`'s per-offset `GetSimilarityMetric` in the OpenMP build, which the
+   refusal above excludes.
 
 **Careful:**
 
@@ -28583,3 +28620,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-28 | AMEND | D | *Copies that differ in the values they assign*: copies in two or more `static` functions that must stay may open with at most two plain assignments whose lvalues agree and whose right-hand sides differ, the rest the same text; the helper takes one `const` parameter per assignment, of its lvalue's declared type, besides the copies' variables or input struct (at most four), and each copy passes its own right-hand sides; each has no side effect and reads nothing the run writes; evidence the oracle on each copy's function | `display-image-key-command-private.h` (campaign A, W51 round 38, lane b): `XApplyHalfSizeCommand`, `XApplyOriginalSizeCommand` and `XApplyDoubleSizeCommand` set the image window's `window_changes` width and height to their own sizes, then make the same `XConfigureImage` call; they stay as targets of `display-image-apply-private.h`'s command table. A probe of the chain: the header 8.03 -> 10.0 with `XResizeImageWindow`, 9.09 without it (the trio and the unreached Next/Former pair both left) | mandate (2026-11-19) |
 | 2026-11-28 | AMEND | TB | Step 7, *cast form*: in the membership form the `switch`'s expression may be `(int) p`, a cast of an unassigned parameter of an integer type, with labels that are `int` constants (literals or macros expanding to them, the X11 `XK_` key symbols); the table is `static const int` and the loop compares `T[i] == (int) p`; evidence the oracle plus an exhaustive comparison over every value of the cast | `display-image-key-command-private.h` (campaign A, W51 round 38, lane b): `IsImageWindowTranslateKey` and `IsImageWindowHorizontalKey`, four-label `switch ((int) key_symbol)` predicates that CodeScene groups with `IsImageWindowArrowKey` as *Code Duplication*; with Recipe MP after them the header goes 9.09 -> 10.0 in a probe | mandate (2026-11-19) |
 | 2026-11-28 | AMEND | MP | Step 6, *cast form, and Code Duplication*: the recipe also applies when CodeScene reports *Code Duplication* between predicates of step 1's form, whatever the function count; the predicates may be Recipe TB's cast form (`const K p`, `static const int` tables, `T[i] == (int) p`), and the shared function `IsListed<Name>(const int *list,const size_t count,const K p)` keeps the parameter's type and the cast; an exhaustive comparison over every value of the cast is added to the checks | `display-image-key-command-private.h` (campaign A, W51 round 38, lane b): after TB, `IsImageWindowTranslateKey` and `IsImageWindowHorizontalKey` are the same loop over two tables and CodeScene pairs them (9.38); the first MP step (`IsListedKeySymbol`) leaves the header at 10.0 in a probe | mandate (2026-11-19) |
+| 2026-11-28 | AMEND | S | Step 4, existing-file form: one public function whose only finding is public *Excess Number of Function Arguments*, with the statics only it calls, is appended verbatim, banner included, to the file the original was split off when that file carries the same finding and keeps its score; a missing shared private header of the original is added at the end of its include block; no build-list edits; object comparison of kept, moved and destination functions in the oracle and OpenMP builds; refused when the destination already calls the moved function's inline helper | `compare-similarity.c`'s `GetImageDistortion` (campaign A, W51 round 38, lane a): back into `compare.c` beside `CompareImages`, 9.68 to 10.0 with compare.c at 9.68, where a new file would score 9.68 | mandate (2026-11-19) |

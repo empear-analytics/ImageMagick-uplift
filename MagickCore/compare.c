@@ -79,6 +79,7 @@
 #include "MagickCore/transform.h"
 #include "MagickCore/utility.h"
 #include "MagickCore/version.h"
+#include "MagickCore/compare-similarity-private.h"
 
 
 static inline MagickBooleanType IsCompareRowMissing(const Quantum *p,
@@ -669,5 +670,101 @@ MagickExport MagickBooleanType IsImagesEqual(const Image *image,
   reconstruct_view=DestroyCacheView(reconstruct_view);
   image_view=DestroyCacheView(image_view);
   return(y < (ssize_t) rows ? MagickFalse : MagickTrue);
+}
+
+/*
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%                                                                             %
+%                                                                             %
+%                                                                             %
+%   G e t I m a g e D i s t o r t i o n                                       %
+%                                                                             %
+%                                                                             %
+%                                                                             %
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+%  GetImageDistortion() compares one or more pixel channels of an image to a
+%  reconstructed image and returns the specified distortion metric.
+%
+%  The format of the GetImageDistortion method is:
+%
+%      MagickBooleanType GetImageDistortion(const Image *image,
+%        const Image *reconstruct_image,const MetricType metric,
+%        double *distortion,ExceptionInfo *exception)
+%
+%  A description of each parameter follows:
+%
+%    o image: the image.
+%
+%    o reconstruct_image: the reconstruction image.
+%
+%    o metric: the metric.
+%
+%    o distortion: the computed distortion between the images.
+%
+%    o exception: return any errors or warnings in this structure.
+%
+*/
+static void ConvertSimilarityToDistortionValue(const MetricType metric,
+  double *distortion)
+{
+  switch (metric)
+  {
+    case DotProductCorrelationErrorMetric:
+    case NormalizedCrossCorrelationErrorMetric:
+    case PhaseCorrelationErrorMetric:
+    case StructuralSimilarityErrorMetric:
+    {
+      *distortion=(1.0-(*distortion))/2.0;
+      break;
+    }
+    default: break;
+  }
+}
+
+MagickExport MagickBooleanType GetImageDistortion(Image *image,
+  const Image *reconstruct_image,const MetricType metric,double *distortion,
+  ExceptionInfo *exception)
+{
+#define CompareMetricNotSupportedException  "metric not supported"
+
+  double
+    *channel_similarity;
+
+  const SimilarityImages
+    images = { image, reconstruct_image };
+
+  MagickBooleanType
+    status = MagickTrue;
+
+  size_t
+    length;
+
+  assert(image != (Image *) NULL);
+  assert(image->signature == MagickCoreSignature);
+  assert(reconstruct_image != (const Image *) NULL);
+  assert(reconstruct_image->signature == MagickCoreSignature);
+  assert(distortion != (double *) NULL);
+  if (IsEventLogging() != MagickFalse)
+    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",image->filename);
+  /*
+    Get image distortion.
+  */
+  *distortion=0.0;
+  length=MaxPixelChannels+1UL;
+  channel_similarity=(double *) AcquireQuantumMemory(length,
+    sizeof(*channel_similarity));
+  if (channel_similarity == (double *) NULL)
+    ThrowFatalException(ResourceLimitFatalError,"MemoryAllocationFailed");
+  (void) memset(channel_similarity,0,length*sizeof(*channel_similarity));
+  status=GetSimilarityForMetric(&images,metric,channel_similarity,exception);
+  *distortion=channel_similarity[CompositePixelChannel];
+  ConvertSimilarityToDistortionValue(metric,distortion);
+  channel_similarity=(double *) RelinquishMagickMemory(channel_similarity);
+  if (fabs(*distortion) < MagickEpsilon)
+    *distortion=0.0;
+  (void) FormatImageProperty(image,"distortion","%.*g",GetMagickPrecision(),
+    *distortion);
+  return(status);
 }
 
