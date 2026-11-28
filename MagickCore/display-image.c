@@ -130,6 +130,7 @@
 #include "MagickCore/display-image-apply-private.h"
 #include "MagickCore/display-image-magnify-private.h"
 
+#include "MagickCore/display-image-matte-edit-private.h"
 #include "MagickCore/display-image-matte-roi-private.h"
 #include "MagickCore/display-image-matte-private.h"
 
