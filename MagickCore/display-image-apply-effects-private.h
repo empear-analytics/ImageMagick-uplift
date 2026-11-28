@@ -120,8 +120,13 @@ static void XApplyCompositeCommand(const XMagickCommandContext *context)
   /*
     Composite image.
   */
-  status=XCompositeImage(context->display,context->resource_info,
-    context->windows,*context->image,context->exception);
+  {
+    const XImageColormapTarget
+      target = { context->display, context->resource_info,
+        context->windows };
+
+    status=XCompositeImage(&target,*context->image,context->exception);
+  }
   XNoticeEditFailure(context,status,"Unable to composite X image");
 }
 
