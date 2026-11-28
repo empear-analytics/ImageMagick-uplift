@@ -1181,6 +1181,40 @@ caller's own label ran: the moved labels now select it in the helper's `switch`,
 level down, through `default:`, which no remaining label of the caller's `switch`
 shadows.
 
+**Copies that differ in the values they assign** (mandate (2026-11-19), added 2026-11-28,
+please confirm). Copies that stand in two or more `static` functions of one file which
+must stay (their callers name them, as a table of function pointers does) may open with
+a run of at most two plain assignments `L1=E1;` and `L2=E2;` whose lvalues are the same
+text in every copy and whose right-hand sides differ, followed by statements that are the
+same text in every copy (D's renaming applies to them). The right-hand sides are then the
+differing values, two of them, against the rule of one. Conditions, checked by reading:
+
+- each `Ei` has no side effect: no call, assignment, increment or decrement, and no
+  `volatile` object;
+- no `Ei` reads an object that `L1` or `L2` designates (in particular `E2` does not read
+  what `L1=E1;` wrote), so each value is fixed before the run starts;
+- the helper's parameters are the copies' variables (or the input struct they are bound
+  from, under *taking an input struct* below) and one parameter per assignment, `const`
+  and of the exact declared type of its `Li`, at most four parameters in all;
+- the helper's body is a copy, `Ei` replaced by its parameter, nothing else changed, and
+  each copy becomes the call, passing its own `E1` and `E2` in order, each written as the
+  copy wrote it; a binding of the caller that only the replaced statements read goes, as
+  above, and one that an `Ei` reads stays.
+
+Why it is the same: a call evaluates its arguments before the body runs (C11 6.5.2.2p10)
+and converts each to its parameter's type as if by assignment (6.5.2.2p7), the conversion
+`Li=Ei` made; the `Ei` have no side effect and read nothing the run writes, so the values
+computed at the call are those each had at its place in the run, in whatever order the
+arguments are evaluated. The body then makes the same assignments of the same values and
+runs the same statements on the same objects. Evidence: the oracle on each copy's function
+(`casemap.py`; the wide catalogue for X11 code); a script checks that each removed copy is
+the helper's body with that copy's `E1` and `E2` substituted, and the message lists them.
+First use: `display-image-key-command-private.h`'s `XApplyHalfSizeCommand`,
+`XApplyOriginalSizeCommand` and `XApplyDoubleSizeCommand` (campaign A, W51 round 38, lane
+b), which set `windows->image.window_changes.width` and `.height` to their own sizes and
+then make the same `XConfigureImage` call, as the targets of `display-image-apply-private.h`'s
+command table; the helper `XResizeImageWindow(context,width,height)`.
+
 **Careful:**
 
 - Why identical object code is proof: `obj_identical.sh` compiles the file as
@@ -28205,3 +28239,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-28 | AMEND | MA | Step 8, *precomputed levels form*: copies in one loop body that are `if`-`else` chains whose every test opens with the same side-effect-free conjunct `C` (reading nothing the loop writes) may get a new levels struct (a flag for `C`, the role (d) operands) filled before the loop by a new `static` function, one `const` local per copy; the new function takes the struct, binds the operands to `const` locals, returns first when the flag is `MagickFalse` and runs the chain with `C` dropped | `accelerate-contrast-stretch.c` (campaign A, W51 round 38, lane b): `BuildStretchMap`'s four channel chains (`SetStretchMapValue`, `GetStretchChannelLevels`); 7.67 -> 8.24, a step of a chain ending at 10.0 | mandate (2026-11-19) |
 | 2026-11-28 | AMEND | KV | *N-signature form*: the table groups may call functions of more than two signatures, and a group may assign the call's result to an object the chain passes on by pointer; one pointer member per signature, exactly one set per element, a `static void` runner tests them in order and makes the group's call text; kept groups gather unchanged into the innermost helper's `switch`, which stays as the fallback (a parameter no kept group reads is dropped); step 6's pairing is scripted; step 8's coverage may be read per callee, and elements and runner branches no case runs are listed as checked by the reading | `display-image-apply-private.h` (campaign A, W51 round 38, lane b): `XMagickCommand` and its 16 SD helpers dispatch 86 labels, 82 of them to one command each of six signatures (`run`, `run_color`, `run_flags`, `run_quantize`, `next_image`, `new_image`); CodeScene counts the look-alike helpers as *Code Duplication* (14 functions). A probe of the table: 7.55 -> 9.38, only *Overall Code Complexity* left, which a carve of the magnify family clears (both products 10.0) | mandate (2026-11-19) |
 | 2026-11-28 | AMEND | OH | *Mid-file form*, carved again, trailing run: a header of that form may give up its last run (after a top-level item, to the blank line before its guard's `#endif`) into a new header of the same kind, which the `.c` file names on the line directly below the carved header's `#include`; same proof (preprocessed unit and object identical against `HEAD`'s and the working tree's headers) and bar (both products at least the carved header's score before, one above it; the `.c` file keeps its score) | `display-image-apply-private.h` (campaign A, W51 round 38, lane b): after the Recipe KV table it is 9.38 (*Overall Code Complexity*), and its magnify family (`XUpdateMagnifyInfo` to `XMoveMagnifyRightDown`) trails `XMagickCommand`; a probe of the trailing carve: both products 10.0, `display-image.c` 9.68 unchanged. The leading-run form would leave the apply header holding only the magnify family | mandate (2026-11-19) |
+| 2026-11-28 | AMEND | D | *Copies that differ in the values they assign*: copies in two or more `static` functions that must stay may open with at most two plain assignments whose lvalues agree and whose right-hand sides differ, the rest the same text; the helper takes one `const` parameter per assignment, of its lvalue's declared type, besides the copies' variables or input struct (at most four), and each copy passes its own right-hand sides; each has no side effect and reads nothing the run writes; evidence the oracle on each copy's function | `display-image-key-command-private.h` (campaign A, W51 round 38, lane b): `XApplyHalfSizeCommand`, `XApplyOriginalSizeCommand` and `XApplyDoubleSizeCommand` set the image window's `window_changes` width and height to their own sizes, then make the same `XConfigureImage` call; they stay as targets of `display-image-apply-private.h`'s command table. A probe of the chain: the header 8.03 -> 10.0 with `XResizeImageWindow`, 9.09 without it (the trio and the unreached Next/Former pair both left) | mandate (2026-11-19) |
