@@ -1235,6 +1235,23 @@ command table; the helper `XResizeImageWindow(context,width,height)`.
 - The proof holds for this build. Code in a preprocessor branch it does not compile
   stays untouched, as everywhere.
 
+**A by-value result, const form, and a discarded result** (mandate (2026-11-19), added
+2026-11-28; please confirm). When each copy is a plain local's declaration without an
+initialiser directly followed by the block, the block's single output is that local (filled
+by a call that receives its address, `ParsePageGeometry(...,&page_geometry,...)`), and nothing
+writes the local after the block, the helper declares the local, runs the block and returns
+the local by value, and each copy becomes one declaration `const T v = Helper(...);`, its
+later reads unchanged (an `&v` after it only as an argument to a pointer-to-`const`
+parameter). The callee must write every member before the block ends (checked by reading:
+`ParsePageGeometry` starts with `SetPageGeometryDefaults`, which sets the whole
+`RectangleInfo`), so the copy the caller receives holds the bytes its own local held. And
+when the helper returns one variable (the value form above) that some copies' callers read
+after the block and others do not, a copy whose caller does not read it calls `(void)
+Helper(...);`, and its declaration of the variable goes when nothing else names it (`flags`
+in `display-image-apply-filters-private.h`'s `XShadeImage`, `XEmbossImage`, `XWaveImage` and
+`XSegmentImage`, read after the block only by `XVignetteImage`): the variable held a value
+nothing read. Evidence as for the recipe (the oracle on every copy's function).
+
 **Evidence level:** oracle; or, for a function no case reaches, the identical object
 file of *Unreached functions*, or its *Object code that differs only in the caller*
 (`tools/reuse_check.py` and `tools/obj_modulo.sh`).
@@ -7875,6 +7892,24 @@ statements, never declarations. No other recipe moves a variable.
 6. Run `sh tools/obj_same_code.sh <file>`. It must print `SAME CODE`: every function's
    machine code is unchanged, and the strings and data are the same, though the compiler
    may lay them out in another order.
+
+*Dialog reply buffers and command structs* (mandate (2026-11-19), added 2026-11-28;
+please confirm). In a function of Recipe DC's step 5 shape (a `static char` reply buffer, a
+`const` command struct whose initialiser holds only string literals, the buffer's name, a
+function designator and enumeration constants, and the runner's call passing `&command`),
+both declarations may move. The buffer moves although the dialog writes it (step 2's
+never-written test is waived for it): its only use is its name in the struct's initialiser,
+and the dialog widget and the compute reach it only through the struct's pointer. The struct
+moves on the automatic form's terms (a struct instead of an array), written `static const`.
+Each moves to directly above its function, the buffer first, renamed `<command>_<name>`
+(the command's name in lower case with underscores, the name kept when it already begins
+with it) and `<command>_command`, every copy of the file in one commit (several buffers share
+a name, so step 4 renames them all alike). The buffer keeps its storage duration, its
+initialiser, its single instance and the value it keeps from one command to the next; the
+struct holds the same constant values on every entry, and the runner keeps no copy of its
+pointer past the call. The wrappers lose the stores that built the struct, so their code
+differs; the evidence is the automatic form's: the oracle on every function (the wide
+catalogue for X11 code), `refactor_guard.py` (literals unchanged) and step 5's warnings.
 
 **Before:**
 
@@ -24130,6 +24165,24 @@ the `.c` file compiled against the headers of `HEAD` and of the working tree, wi
 candidate's flags, `__LINE__` and `__FILE__` pinned, preprocessed unit and object both
 identical; both products reach the carved header's score before the step and one rises
 above it; the `.c` file keeps its score.
+Trailing run into the next header (mandate (2026-11-19), added 2026-11-28; please
+confirm). When the `.c` file names another header of the mid-file form directly below the
+carved header's `#include` (only blank lines between the two lines), the carved header's
+last run, taken as the trailing-run form takes it, may move verbatim into that existing
+header instead of a new one: to directly after its include guard's `#define` and the blank
+line after it, followed by one blank line. The translation unit keeps the same tokens in
+the same order, and no `#include` line changes. The header comments that name each
+header's first and last items are updated (comments only). Step 4's proof is the
+trailing-run form's: the `.c` file compiled against the headers of `HEAD` and of the working
+tree, wide candidate's flags, `__LINE__` and `__FILE__` pinned, preprocessed unit and object
+both identical. The bar: the carved header keeps at least its score; the receiving header
+may fall only when the move is the first step of a chain stub-probed before the move whose
+last step raises the receiving header above its score before the move (rule 2 and the owner's
+ruling of 2026-11-25: the commit takes `--no-verify` and names the probe and the end score).
+Use it when a function must join a later header's family before a recipe there can take it:
+`display-image-draw-private.h`'s `XApplyReduceNoiseToImage`, the callee of
+`display-image-apply-filters-private.h`'s `XApplyReduceNoiseCommand`, must see the types that
+Recipe DC's compute form defines in the filters header.
 Nested placement (mandate (2026-11-19), please confirm). When the `.c` file's `#include` of
 the new header would lower the `.c` file's score, the carved header names the new header
 instead, on the line directly after its include guard's `#define` and the blank line after
@@ -26713,6 +26766,57 @@ dispatch by a table and leave the dispatched functions' bodies alone.
    reached: an unreached copy does not take this recipe).
 8. No timing: dialog commands run once per user command (owner 2026-11-18 evening).
 
+**Compute form** (mandate (2026-11-19), added 2026-11-28; please confirm). The copies may
+also be dialog commands whose bodies are, in this order: the dialog (its result kept in a
+local or discarded), the empty-reply `return`, optionally `(void)
+XMagickCommand(&command_context,ApplyCommand);`, the callee's call, optionally
+`CatchException(exception);`, the cursor reset, the orphan `return`, optionally the two
+`window_changes` stores of the image's size, and the refresh tail; whose callees open with
+`XSetCursorState(display,windows,MagickTrue); XCheckRefreshWindows(display,windows);` and
+either end with the replace block (`if (new != (Image *) NULL) { *image=DestroyImage(*image);
+*image=new; }`) of the one image they create, or create none (they change `*image` in place
+and their call's result is discarded); commands that already run through this recipe's runner
+are copies of the same body. In one commit for every copy of the file (rule 1):
+(a) a reply struct typed above the method type, `XDialogReply { char *text; int status;
+MagickStatusType *flags; }`, and the method type becomes `Image *(*)(const
+XMagickCommandContext *,const XDialogReply *)`;
+(b) the command struct gains three `MagickBooleanType` members after `apply`:
+`apply_first`, `catch_exception` and `resize_window`, each `MagickTrue` in exactly the copies
+that held the matching optional statement (checked by reading, one table row per copy in the
+message);
+(c) each callee becomes a compute: the cursor and refresh calls and the replace block leave
+it; it returns the image it creates, or `(Image *) NULL` after its in-place call (unchanged,
+still `(void)`); its parameters become `context` and `reply`; the buffer reads as
+`reply->text`, the dialog's result as `reply->status`, a store `*flags=...` as
+`*reply->flags=...`, the context bindings as `*context->image` and `context->exception`
+(Recipe IC step 5's member and dereferenced forms); a local the copy declared only to pass it
+to the callee (`modulate_factors`) becomes a local of the compute; the compute may be renamed
+`X<Name>Image`;
+(d) `static void XReplaceImage(Image **image,Image *new_image)`, holding the replace block with
+`new_image` for the image created, goes above the runner;
+(e) the runner sets `reply.text` from the request's buffer, `reply.flags=flags;` and
+`reply.status=` the dialog's result, then: the empty-reply `return`; `if
+(command->apply_first != MagickFalse)` the apply command; the cursor and refresh calls;
+`XReplaceImage(image,command->apply(context,&reply));`; `if (command->catch_exception !=
+MagickFalse) CatchException(exception);`; the cursor reset; the orphan `return`; `if
+(command->resize_window != MagickFalse)` the two stores in braces; and the refresh tail, with
+`command_context` and `cmap_target` built as the copies built them;
+(f) each copy keeps its name and parameters and takes step 5's body, the three members in its
+initialiser; a copy without a `flags` parameter passes `(MagickStatusType *) NULL`, and its
+compute never names `reply->flags`.
+Step 7's checks apply, the oracle on every copy (wide catalogue); `--calls` shows the moved
+calls (each copy's dialog, cursor, refresh, catch and tail calls into the runner, the callees'
+cursor, refresh and `DestroyImage` calls into the runner and `XReplaceImage`). Why it is the
+same: each command makes the same calls in the same order on the same values. The dialog's
+result is stored for every command, a store with no other effect; the empty test, the apply
+command where the copy had it, the cursor and refresh calls the callee made first, the
+compute's parse and filter call on the same `*image` and buffer, the replace when an image
+came back (an in-place callee created none and returns `NULL`, so nothing is replaced, as
+nothing was), the exception catch only where the copy had it, the size stores only where it
+had them, and the same tail. `*reply->flags` is the dispatcher's `*flags`; it is `NULL` only
+for copies that never wrote it. The apply command and the compute reach `*image` through the
+same pointer, so a replacement the apply command makes is seen as before.
+
 **Before:** (`display-image-apply-effects-private.h`, one of eight)
 
 ```c
@@ -28274,3 +28378,7 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-28 | AMEND | D | *Copies that differ in the values they assign*: copies in two or more `static` functions that must stay may open with at most two plain assignments whose lvalues agree and whose right-hand sides differ, the rest the same text; the helper takes one `const` parameter per assignment, of its lvalue's declared type, besides the copies' variables or input struct (at most four), and each copy passes its own right-hand sides; each has no side effect and reads nothing the run writes; evidence the oracle on each copy's function | `display-image-key-command-private.h` (campaign A, W51 round 38, lane b): `XApplyHalfSizeCommand`, `XApplyOriginalSizeCommand` and `XApplyDoubleSizeCommand` set the image window's `window_changes` width and height to their own sizes, then make the same `XConfigureImage` call; they stay as targets of `display-image-apply-private.h`'s command table. A probe of the chain: the header 8.03 -> 10.0 with `XResizeImageWindow`, 9.09 without it (the trio and the unreached Next/Former pair both left) | mandate (2026-11-19) |
 | 2026-11-28 | AMEND | TB | Step 7, *cast form*: in the membership form the `switch`'s expression may be `(int) p`, a cast of an unassigned parameter of an integer type, with labels that are `int` constants (literals or macros expanding to them, the X11 `XK_` key symbols); the table is `static const int` and the loop compares `T[i] == (int) p`; evidence the oracle plus an exhaustive comparison over every value of the cast | `display-image-key-command-private.h` (campaign A, W51 round 38, lane b): `IsImageWindowTranslateKey` and `IsImageWindowHorizontalKey`, four-label `switch ((int) key_symbol)` predicates that CodeScene groups with `IsImageWindowArrowKey` as *Code Duplication*; with Recipe MP after them the header goes 9.09 -> 10.0 in a probe | mandate (2026-11-19) |
 | 2026-11-28 | AMEND | MP | Step 6, *cast form, and Code Duplication*: the recipe also applies when CodeScene reports *Code Duplication* between predicates of step 1's form, whatever the function count; the predicates may be Recipe TB's cast form (`const K p`, `static const int` tables, `T[i] == (int) p`), and the shared function `IsListed<Name>(const int *list,const size_t count,const K p)` keeps the parameter's type and the cast; an exhaustive comparison over every value of the cast is added to the checks | `display-image-key-command-private.h` (campaign A, W51 round 38, lane b): after TB, `IsImageWindowTranslateKey` and `IsImageWindowHorizontalKey` are the same loop over two tables and CodeScene pairs them (9.38); the first MP step (`IsListedKeySymbol`) leaves the header at 10.0 in a probe | mandate (2026-11-19) |
+| 2026-11-28 | AMEND | OH | *Mid-file form*, carved again, trailing run into the next header: when the `.c` file names another mid-file header directly below the carved one (only blank lines between), the carved header's last run may move verbatim to directly after that header's guard `#define` and blank line; same proof (preprocessed unit and object identical); the carved header keeps its score, and the receiving one may fall only as the first step of a stub-probed chain that raises it (`--no-verify`, probe and end score named) | `display-image-apply-filters-private.h` (campaign A, W51 round 38, lane b): `XApplyReduceNoiseToImage`, the trailing item of `display-image-draw-private.h`, must see the types of Recipe DC's compute form; probed chain 8.03, 7.55 (the move), 8.03, 8.03, 8.03, 10.0; `display-image-draw-private.h` 8.03 unchanged | mandate (2026-11-19) |
+| 2026-11-28 | AMEND | DC | *Compute form*: copies with optional `XMagickCommand(ApplyCommand)`, `CatchException` and `window_changes` statements, and callees that end in a replace block or change the image in place, take one runner: a reply struct (`text`, `status`, `flags`), three `MagickBooleanType` members in the command struct, callees as computes returning the new image or `NULL`, `XReplaceImage` above the runner, copies without `flags` passing `NULL`; one commit for every copy | `display-image-apply-filters-private.h` (campaign A, W51 round 38, lane b): twenty commands (eight already on the runner), *Code Duplication* in 37 functions; probed chain ends at 10.0 | mandate (2026-11-19) |
+| 2026-11-28 | AMEND | D | *A by-value result, const form, and a discarded result*: a block whose single output is a plain local filled through its address may return it by value, each copy becoming `const T v = Helper(...);` (the callee writes every member, checked by reading); a copy whose caller does not read the returned variable calls `(void) Helper(...);` and drops its declaration | `display-image-apply-filters-private.h` (campaign A, W51 round 38, lane b): `XReplyPageGeometry` (Raise, Roll) and `XParseSigmaGeometry` (Shade, Emboss, Wave, Segment, Vignette); a probe with `page_geometry=XReplyPageGeometry(...)` keeps *Code Duplication* (9.09), the const form 10.0 at the chain's end | mandate (2026-11-19) |
+| 2026-11-28 | AMEND | F | *Dialog reply buffers and command structs*: in Recipe DC's step 5 shape the `static char` reply buffer (written by the dialog, named only in the struct's initialiser) and the `const` command struct (constants only) move to file scope directly above their function, renamed `<command>_<name>` and `<command>_command`, every copy in one commit; evidence the oracle, as for the automatic form | `display-image-apply-filters-private.h` (campaign A, W51 round 38, lane b): the last step of the chain, 8.03 -> 10.0; a probe keeping the buffers and structs local stays at 8.03 | mandate (2026-11-19) |
