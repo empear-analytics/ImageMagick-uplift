@@ -24274,6 +24274,23 @@ run that documents a function outside the run (a kept external definition, or a 
 of a later run) moves, unchanged, to directly above that function, as step 1 moves an
 external function's banner. Step 4's proof is `WIDE=1` `pp_identical.sh` and
 `obj_identical.sh` (the `.c` file changes, so both tools see the change), both `IDENTICAL`.
+Mid-file form in an OpenCL file, for *Code Duplication* (mandate (2026-11-19), added 2026-11-28
+for `accelerate-unsharp.c`; please confirm). Under the owner's 2026-11-20 ruling that mid-file
+includes are allowed in any file, the kept opener of the form may also be the
+`#if defined(MAGICKCORE_OPENCL_SUPPORT)` line (and the blank line after it) of an `accelerate-*.c`
+file whose matching `#endif` is the file's last directive; the header adds no conditional of its own
+(its one include stands inside the file's). The form then also takes a *Code Duplication* pair that
+no recipe of the catalogue may clear, when the pair's copies differ in more than one value (Recipe D
+refuses them: `SetUnsharpRowArgs` and `SetUnsharpMaskArgs` share their first seven
+`SetOpenCLKernelArg` calls but differ in a cast, a local-memory size and their tail arguments), and
+the run is a whole family of the file that the copy's caller alone uses: the argument structs and
+setters of one kernel group, moved together, not one copy picked out of its family. The pair is then
+two files apart. The carve does not clear the copies; the commit says so and names the pair. Step
+1's bar holds (the new header scores at least the file's score before, and the file rises or, flat,
+stands in a stub-probed chain whose last step raises it). Step 4's proof: `WIDE=1`
+`pp_identical.sh` and `obj_identical.sh` `IDENTICAL`, the same in each `ci_linux_warnings`
+configuration tree that compiles the file standalone, and `NOTHING COMPILED` in the narrow build
+before and after.
 In a stub-probed chain of several headers out of one file, a header's bar (step 1) is the
 file's score before the chain's first step, not the score an earlier header of the same
 chain already raised it to (the owner's 2026-11-17 reading: products "at or above the
@@ -28608,3 +28625,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-28 | AMEND | TB | Step 7, *cast form*: in the membership form the `switch`'s expression may be `(int) p`, a cast of an unassigned parameter of an integer type, with labels that are `int` constants (literals or macros expanding to them, the X11 `XK_` key symbols); the table is `static const int` and the loop compares `T[i] == (int) p`; evidence the oracle plus an exhaustive comparison over every value of the cast | `display-image-key-command-private.h` (campaign A, W51 round 38, lane b): `IsImageWindowTranslateKey` and `IsImageWindowHorizontalKey`, four-label `switch ((int) key_symbol)` predicates that CodeScene groups with `IsImageWindowArrowKey` as *Code Duplication*; with Recipe MP after them the header goes 9.09 -> 10.0 in a probe | mandate (2026-11-19) |
 | 2026-11-28 | AMEND | MP | Step 6, *cast form, and Code Duplication*: the recipe also applies when CodeScene reports *Code Duplication* between predicates of step 1's form, whatever the function count; the predicates may be Recipe TB's cast form (`const K p`, `static const int` tables, `T[i] == (int) p`), and the shared function `IsListed<Name>(const int *list,const size_t count,const K p)` keeps the parameter's type and the cast; an exhaustive comparison over every value of the cast is added to the checks | `display-image-key-command-private.h` (campaign A, W51 round 38, lane b): after TB, `IsImageWindowTranslateKey` and `IsImageWindowHorizontalKey` are the same loop over two tables and CodeScene pairs them (9.38); the first MP step (`IsListedKeySymbol`) leaves the header at 10.0 in a probe | mandate (2026-11-19) |
 | 2026-11-28 | AMEND | LM | Step 8, *targets form*: a chosen local whose address is taken, besides as call arguments, only in the initialiser of a `const` targets struct of pointer members that the function passes only as `&t` to calls keeping no copy may be gathered (the initialiser names `&r.m`); a constant declarator initialiser takes step 4 (the statement `r.m=c;` after the declarations); a later E, V or I step passing `&r` reads the targets struct as V step 2's exception for an address passed only to calls that keep no copy | `accelerate-unsharp.c` (campaign A, W53 lane c): `ComputeUnsharpMaskImage` (cc 13, 132 lines) and `ComputeUnsharpMaskImageSingle` (85 lines) hand `&device`, `&queue`, `&filteredImage`, `&imageBuffer` and `&filteredImageBuffer` to `AcquireAccelerateBuffers` through `AccelerateBufferTargets`; gathered, the probed chain ends at 10.0 from 8.84 | mandate (2026-11-19) |
+| 2026-11-28 | AMEND | OH | *Mid-file form in an OpenCL file, for Code Duplication*: the kept opener may be an `accelerate-*.c` file's whole-file `#if defined(MAGICKCORE_OPENCL_SUPPORT)` (owner 2026-11-20: mid-file includes in any file), and the form takes a *Code Duplication* pair whose copies differ in more than one value (D refuses them) when the run is a whole family that the copy's caller alone uses (one kernel group's argument structs and setters), not one copy picked out; the commit names the pair, which the carve leaves two files apart; proof `WIDE=1` pp and object `IDENTICAL`, `NOTHING COMPILED` narrow | `accelerate-unsharp.c` (campaign A, W53 lane c): any helper added to the file switches on *Code Duplication* between `SetUnsharpRowArgs` and `SetUnsharpMaskArgs` (8.84 to 8.31 with one trivial helper); with the two-pass group's setters in `accelerate-unsharp-args-private.h` (10.0) the probed chain ends at 10.0 | mandate (2026-11-19) |
