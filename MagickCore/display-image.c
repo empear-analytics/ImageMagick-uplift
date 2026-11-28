@@ -108,6 +108,13 @@
 #include "MagickCore/xwindow-private.h"
 #if defined(MAGICKCORE_X11_DELEGATE)
 
+#include "MagickCore/display-image-declarations-private.h"
+#include "MagickCore/display-image-annotate-menu-private.h"
+#include "MagickCore/display-image-annotate-text-private.h"
+#include "MagickCore/display-image-annotate-key-private.h"
+#include "MagickCore/display-image-annotate-pointer-private.h"
+#include "MagickCore/display-image-annotate-track-private.h"
+#include "MagickCore/display-image-annotate-event-private.h"
 #include "MagickCore/display-image-annotate-chop-private.h"
 #include "MagickCore/display-image-annotate-private.h"
 
@@ -115,6 +122,7 @@
 #include "MagickCore/display-image-crop-private.h"
 
 #include "MagickCore/display-image-draw-undo-private.h"
+#include "MagickCore/display-image-key-command-private.h"
 #include "MagickCore/display-image-draw-private.h"
 
 #include "MagickCore/display-image-apply-filters-private.h"
@@ -122,6 +130,8 @@
 #include "MagickCore/display-image-apply-private.h"
 #include "MagickCore/display-image-magnify-private.h"
 
+#include "MagickCore/display-image-matte-edit-private.h"
+#include "MagickCore/display-image-open-paste-private.h"
 #include "MagickCore/display-image-matte-roi-private.h"
 #include "MagickCore/display-image-matte-private.h"
 

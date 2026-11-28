@@ -26,31 +26,7 @@ static MagickBooleanType IsBaseKernelNeeded(const KernelInfoType type)
     return(MagickFalse); /* A pre-generated kernel is not needed */
   switch(type) {
     case UndefinedKernel:  /* not reached: answered above; a label for MSVC C4065 */
-#if 0
-    /* set to 1 to do a compile-time check that we haven't missed anything */
-    case UnityKernel:
-    case GaussianKernel:
-    case DoGKernel:
-    case LoGKernel:
-    case BlurKernel:
-    case CometKernel:
-    case BinomialKernel:
-    case DiamondKernel:
-    case SquareKernel:
-    case RectangleKernel:
-    case OctagonKernel:
-    case DiskKernel:
-    case PlusKernel:
-    case CrossKernel:
-    case RingKernel:
-    case PeaksKernel:
-    case ChebyshevKernel:
-    case ManhattanKernel:
-    case OctagonalKernel:
-    case EuclideanKernel:
-#else
-    default:
-#endif
+#include "MagickCore/morphology-builtin-base-labels-private.h"
       return(MagickTrue);
   }
 }

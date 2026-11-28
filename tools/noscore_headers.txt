@@ -20,6 +20,7 @@ MagickCore/blob-info-private.h 01070d79f80193346cc4b83331fb09237c3dbdc3  # macro
 MagickCore/blob-private.h 7e08e6884804d639e534a980bb2c9c071a6faa7c  # enums, macros and declarations
 MagickCore/coder-private.h 228dd338c5b9319afb4d23af8df8cb113eab55b8  # declarations only
 MagickCore/configure-private.h 25a0dace172e9a8ef83f18039c2c942301996f85  # declarations only
+MagickCore/display-image-declarations-private.h 3f185c9b6e7756fcd99f78414feba1f0843f2209  # typedefs, defines, static const tables, structs and forward declarations (display-image.c's declaration block), no function
 MagickCore/display-private.h 26fb158c606bb08f20c8b521c091646f8a849935  # declarations only
 MagickCore/distribute-cache-private.h 4b602a4508276e878e58c84ad60029deb03f0ed5  # a struct and declarations
 MagickCore/exception-private.h b65d9ac7a3fbd7bbe6e817cb899fe6dc8f597f9f  # Throw*Exception statement macros and declarations
@@ -34,6 +35,7 @@ MagickCore/matrix-private.h 9ae018f27da6ea8c9dc4897fdb622d4ace1d0596  # declarat
 MagickCore/mime-private.h 22f913a538b498ba177cc7eea8b2969f76c39113  # an enum and declarations
 MagickCore/module-private.h 33399b5a22bc3aeeed1f941ad12fad86dcc81829  # declarations only
 MagickCore/monitor-private.h 490149ef77ba41533261fb546176ff70877b3b9c  # declarations only
+MagickCore/morphology-builtin-base-labels-private.h b5b9a692bf2dfc0ee7ef3d7ce86fe482f8e2f9bf  # Recipe UB fragment (label-arm form): the case labels of an #if 0 block of IsBaseKernelNeeded's switch and its #else default:, no function
 MagickCore/morphology-private.h 86e6ff05982b27f4f9a44be15a0b361ae3c162a2  # declarations only
 MagickCore/opencl-private.h 3142689ede806483fc5aa3e706622def96f89c3d  # structs, typedefs of OpenCL entry points, macros and declarations
 MagickCore/option-private.h a7e73d8e7dce2bb2267cc8c473e0919fbfab515e  # declarations only

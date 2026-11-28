@@ -87,227 +87,22 @@ Include declarations.
 #include "MagickCore/accelerate-blur-private.h"
 #if defined(MAGICKCORE_OPENCL_SUPPORT)
 
-/*
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%     A c c e l e r a t e U n s h a r p M a s k I m a g e                     %
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-*/
+#include "MagickCore/accelerate-unsharp-args-private.h"
 
-typedef struct _UnsharpColumnArgs
-{
-  cl_kernel
-    unsharpMaskBlurColumnKernel;
-
-  cl_mem
-    imageBuffer;
-
-  cl_mem
-    tempImageBuffer;
-
-  cl_uint
-    number_channels;
-
-  cl_int
-    channel_mask;
-
-  cl_uint
-    imageColumns;
-
-  cl_uint
-    imageRows;
-
-  int
-    chunkSize;
-
-  cl_uint
-    kernelWidth;
-
-  cl_mem
-    imageKernelBuffer;
-
-  float
-    fGain;
-
-  float
-    fThreshold;
-
-  cl_mem
-    filteredImageBuffer;
-} UnsharpColumnArgs;
-
-static cl_int SetUnsharpColumnArgs(const UnsharpColumnArgs *args)
-{
-  const cl_kernel
-    unsharpMaskBlurColumnKernel = args->unsharpMaskBlurColumnKernel;
-
-  const cl_mem
-    imageBuffer = args->imageBuffer;
-
-  const cl_mem
-    tempImageBuffer = args->tempImageBuffer;
-
-  const cl_uint
-    number_channels = args->number_channels;
-
-  const cl_int
-    channel_mask = args->channel_mask;
-
-  const cl_uint
-    imageColumns = args->imageColumns;
-
-  const cl_uint
-    imageRows = args->imageRows;
-
-  const int
-    chunkSize = args->chunkSize;
-
-  const cl_uint
-    kernelWidth = args->kernelWidth;
-
-  const cl_mem
-    imageKernelBuffer = args->imageKernelBuffer;
-
-  const float
-    fGain = args->fGain;
-
-  const float
-    fThreshold = args->fThreshold;
-
-  const cl_mem
-    filteredImageBuffer = args->filteredImageBuffer;
-
-  cl_int
-    status;
-
-  size_t
-    i;
-
-  i=0;
-  status =SetOpenCLKernelArg(unsharpMaskBlurColumnKernel,i++,sizeof(cl_mem),(void *)&imageBuffer);
-  status|=SetOpenCLKernelArg(unsharpMaskBlurColumnKernel,i++,sizeof(cl_mem),(void *)&tempImageBuffer);
-  status|=SetOpenCLKernelArg(unsharpMaskBlurColumnKernel,i++,sizeof(cl_uint),&number_channels);
-  status|=SetOpenCLKernelArg(unsharpMaskBlurColumnKernel,i++,sizeof(cl_int),&channel_mask);
-  status|=SetOpenCLKernelArg(unsharpMaskBlurColumnKernel,i++,sizeof(cl_uint),(void *)&imageColumns);
-  status|=SetOpenCLKernelArg(unsharpMaskBlurColumnKernel,i++,sizeof(cl_uint),(void *)&imageRows);
-  status|=SetOpenCLKernelArg(unsharpMaskBlurColumnKernel,i++,(chunkSize+kernelWidth-1)*sizeof(cl_float4),NULL);
-  status|=SetOpenCLKernelArg(unsharpMaskBlurColumnKernel,i++,kernelWidth*sizeof(float),NULL);
-  status|=SetOpenCLKernelArg(unsharpMaskBlurColumnKernel,i++,sizeof(cl_mem),(void *)&imageKernelBuffer);
-  status|=SetOpenCLKernelArg(unsharpMaskBlurColumnKernel,i++,sizeof(cl_uint),(void *)&kernelWidth);
-  status|=SetOpenCLKernelArg(unsharpMaskBlurColumnKernel,i++,sizeof(float),(void *)&fGain);
-  status|=SetOpenCLKernelArg(unsharpMaskBlurColumnKernel,i++,sizeof(float),(void *)&fThreshold);
-  status|=SetOpenCLKernelArg(unsharpMaskBlurColumnKernel,i++,sizeof(cl_mem),(void *)&filteredImageBuffer);
-  return(status);
-}
-
-typedef struct _UnsharpRowArgs
-{
-  cl_kernel
-    blurRowKernel;
-
-  cl_mem
-    imageBuffer;
-
-  cl_uint
-    number_channels;
-
-  cl_int
-    channel_mask;
-
-  cl_mem
-    imageKernelBuffer;
-
-  cl_uint
-    kernelWidth;
-
-  cl_uint
-    imageColumns;
-
-  cl_uint
-    imageRows;
-
-  int
-    chunkSize;
-
-  cl_mem
-    tempImageBuffer;
-} UnsharpRowArgs;
-
-static cl_int SetUnsharpRowArgs(const UnsharpRowArgs *args)
-{
-  const cl_kernel
-    blurRowKernel = args->blurRowKernel;
-
-  const cl_mem
-    imageBuffer = args->imageBuffer;
-
-  const cl_uint
-    number_channels = args->number_channels;
-
-  const cl_int
-    channel_mask = args->channel_mask;
-
-  const cl_mem
-    imageKernelBuffer = args->imageKernelBuffer;
-
-  const cl_uint
-    kernelWidth = args->kernelWidth;
-
-  const cl_uint
-    imageColumns = args->imageColumns;
-
-  const cl_uint
-    imageRows = args->imageRows;
-
-  const int
-    chunkSize = args->chunkSize;
-
-  const cl_mem
-    tempImageBuffer = args->tempImageBuffer;
-
-  cl_int
-    status;
-
-  size_t
-    i;
-
-  i=0;
-  status =SetOpenCLKernelArg(blurRowKernel,i++,sizeof(cl_mem),(void *)&imageBuffer);
-  status|=SetOpenCLKernelArg(blurRowKernel,i++,sizeof(cl_uint),&number_channels);
-  status|=SetOpenCLKernelArg(blurRowKernel,i++,sizeof(cl_int),&channel_mask);
-  status|=SetOpenCLKernelArg(blurRowKernel,i++,sizeof(cl_mem),(void *)&imageKernelBuffer);
-  status|=SetOpenCLKernelArg(blurRowKernel,i++,sizeof(cl_uint),(void *)&kernelWidth);
-  status|=SetOpenCLKernelArg(blurRowKernel,i++,sizeof(cl_uint),(void *)&imageColumns);
-  status|=SetOpenCLKernelArg(blurRowKernel,i++,sizeof(cl_uint),(void *)&imageRows);
-  status|=SetOpenCLKernelArg(blurRowKernel,i++,sizeof(cl_float4)*(chunkSize+kernelWidth),(void *) NULL);
-  status|=SetOpenCLKernelArg(blurRowKernel,i++,sizeof(cl_mem),(void *)&tempImageBuffer);
-  return(status);
-}
-
-static Image *ComputeUnsharpMaskImage(const Image *image,MagickCLEnv clEnv,
-  const AccelerateUnsharpRequest *request,ExceptionInfo *exception)
+typedef struct _UnsharpResources
 {
   cl_command_queue
     queue;
 
-  cl_int
-    channel_mask=get32BitChannelValue(image->channel_mask),
-    status;
-
   cl_kernel
-    blurRowKernel=NULL,
-    unsharpMaskBlurColumnKernel=NULL;
+    blurRowKernel,
+    unsharpMaskBlurColumnKernel;
 
   cl_mem
     filteredImageBuffer,
     imageBuffer,
-    imageKernelBuffer=NULL,
-    tempImageBuffer=NULL;
+    imageKernelBuffer,
+    tempImageBuffer;
 
   cl_uint
     imageColumns,
@@ -326,132 +121,190 @@ static Image *ComputeUnsharpMaskImage(const Image *image,MagickCLEnv clEnv,
     chunkSize;
 
   MagickBooleanType
-    outputReady=MagickFalse;
+    outputReady;
 
   MagickCLDevice
     device;
+} UnsharpResources;
+
+static void ReleaseUnsharpResources(UnsharpResources *r)
+{
+  ReleaseOpenCLBuffer(r->imageBuffer);
+  ReleaseOpenCLBuffer(r->filteredImageBuffer);
+  ReleaseOpenCLBuffer(r->tempImageBuffer);
+  ReleaseOpenCLBuffer(r->imageKernelBuffer);
+  ReleaseKernel(r->blurRowKernel);
+  ReleaseKernel(r->unsharpMaskBlurColumnKernel);
+  ReleaseAccelerateQueue(r->device,r->queue);
+  r->filteredImage=DestroyUnfinishedImage(r->outputReady,r->filteredImage);
+}
+
+static MagickBooleanType AcquireUnsharpBlurResources(const Image *image,
+  UnsharpResources *r,ExceptionInfo *exception)
+{
+  size_t
+    length;
+
+  length=image->columns*image->rows;
+  r->tempImageBuffer=CreateOpenCLBuffer(r->device,CL_MEM_READ_WRITE,length*
+    sizeof(cl_float4),NULL);
+  if (r->tempImageBuffer == (cl_mem) NULL)
+  {
+    (void) OpenCLThrowMagickException(r->device,exception,GetMagickModule(),
+      ResourceLimitWarning,"CreateOpenCLBuffer failed.",".");
+    return(MagickFalse);
+  }
+
+  r->blurRowKernel=AcquireOpenCLKernel(r->device,"BlurRow");
+  if (r->blurRowKernel == (cl_kernel) NULL)
+  {
+    (void) OpenCLThrowMagickException(r->device,exception,GetMagickModule(),
+      ResourceLimitWarning,"AcquireOpenCLKernel failed.",".");
+    return(MagickFalse);
+  }
+
+  r->unsharpMaskBlurColumnKernel=AcquireOpenCLKernel(r->device,
+    "UnsharpMaskBlurColumn");
+  if (r->unsharpMaskBlurColumnKernel == (cl_kernel) NULL)
+  {
+    (void) OpenCLThrowMagickException(r->device,exception,GetMagickModule(),
+      ResourceLimitWarning,"AcquireOpenCLKernel failed.",".");
+    return(MagickFalse);
+  }
+  return(MagickTrue);
+}
+
+static MagickBooleanType RunUnsharpRowPass(const Image *image,
+  const cl_int channel_mask,UnsharpResources *r,ExceptionInfo *exception)
+{
+  cl_int
+    status;
 
   size_t
     gsize[2],
-    length,
     lsize[2];
 
-  const AccelerateBufferTargets
-    targets = { &device, &queue, &filteredImage, &imageBuffer,
-      &filteredImageBuffer };
+  r->number_channels=(cl_uint) image->number_channels;
+  r->imageColumns=(cl_uint) image->columns;
+  r->imageRows=(cl_uint) image->rows;
 
-  const BlurKernelGeometry geometry = { request->radius, request->sigma };
-
-  queue=NULL;
-  filteredImage=NULL;
-  imageBuffer=NULL;
-  filteredImageBuffer=NULL;
-
-  if (AcquireAccelerateBuffers(clEnv,image,exception,&targets) == MagickFalse)
-    goto cleanup;
-
-  imageKernelBuffer=createKernelInfo(device,&geometry,&kernelWidth,exception);
-
-  length=image->columns*image->rows;
-  tempImageBuffer=CreateOpenCLBuffer(device,CL_MEM_READ_WRITE,length*
-    sizeof(cl_float4),NULL);
-  if (tempImageBuffer == (cl_mem) NULL)
-  {
-    (void) OpenCLThrowMagickException(device,exception,GetMagickModule(),
-      ResourceLimitWarning,"CreateOpenCLBuffer failed.",".");
-    goto cleanup;
-  }
-
-  blurRowKernel=AcquireOpenCLKernel(device,"BlurRow");
-  if (blurRowKernel == (cl_kernel) NULL)
-  {
-    (void) OpenCLThrowMagickException(device,exception,GetMagickModule(),
-      ResourceLimitWarning,"AcquireOpenCLKernel failed.",".");
-    goto cleanup;
-  }
-
-  unsharpMaskBlurColumnKernel=AcquireOpenCLKernel(device,
-    "UnsharpMaskBlurColumn");
-  if (unsharpMaskBlurColumnKernel == (cl_kernel) NULL)
-  {
-    (void) OpenCLThrowMagickException(device,exception,GetMagickModule(),
-      ResourceLimitWarning,"AcquireOpenCLKernel failed.",".");
-    goto cleanup;
-  }
-
-  number_channels=(cl_uint) image->number_channels;
-  imageColumns=(cl_uint) image->columns;
-  imageRows=(cl_uint) image->rows;
-
-  chunkSize = 256;
+  r->chunkSize = 256;
 
   {
-    const UnsharpRowArgs args = { blurRowKernel, imageBuffer, number_channels,
-      channel_mask, imageKernelBuffer, kernelWidth, imageColumns, imageRows,
-      chunkSize, tempImageBuffer };
+    const UnsharpRowArgs args = { r->blurRowKernel, r->imageBuffer,
+      r->number_channels, channel_mask, r->imageKernelBuffer, r->kernelWidth,
+      r->imageColumns, r->imageRows, r->chunkSize, r->tempImageBuffer };
 
     status=SetUnsharpRowArgs(&args);
   }
   if (status != CL_SUCCESS)
   {
-    (void) OpenCLThrowMagickException(device,exception,GetMagickModule(),
+    (void) OpenCLThrowMagickException(r->device,exception,GetMagickModule(),
       ResourceLimitWarning,"clEnv->library->clSetKernelArg failed.",".");
-    goto cleanup;
+    return(MagickFalse);
   }
 
-  gsize[0]=chunkSize*((image->columns+chunkSize-1)/chunkSize);
+  gsize[0]=r->chunkSize*((image->columns+r->chunkSize-1)/r->chunkSize);
   gsize[1]=image->rows;
-  lsize[0]=chunkSize;
+  lsize[0]=r->chunkSize;
   lsize[1]=1;
   {
-    const OpenCLKernelLaunch enqueue = { queue, blurRowKernel, 2,
-      (const size_t *) NULL, gsize, lsize, image, filteredImage, MagickFalse };
+    const OpenCLKernelLaunch enqueue = { r->queue, r->blurRowKernel, 2,
+      (const size_t *) NULL, gsize, lsize, image, r->filteredImage,
+      MagickFalse };
 
-    outputReady=EnqueueOpenCLKernel(&enqueue,exception);
+    r->outputReady=EnqueueOpenCLKernel(&enqueue,exception);
   }
+  return(MagickTrue);
+}
 
-  chunkSize=256;
-  fGain=(float) request->gain;
-  fThreshold=(float) request->threshold;
+static MagickBooleanType RunUnsharpColumnPass(const Image *image,
+  const cl_int channel_mask,UnsharpResources *r,ExceptionInfo *exception)
+{
+  cl_int
+    status;
+
+  size_t
+    gsize[2],
+    lsize[2];
 
   {
-    const UnsharpColumnArgs args = { unsharpMaskBlurColumnKernel, imageBuffer,
-      tempImageBuffer, number_channels, channel_mask, imageColumns, imageRows,
-      chunkSize, kernelWidth, imageKernelBuffer, fGain, fThreshold,
-      filteredImageBuffer };
+    const UnsharpColumnArgs args = { r->unsharpMaskBlurColumnKernel,
+      r->imageBuffer, r->tempImageBuffer, r->number_channels, channel_mask,
+      r->imageColumns, r->imageRows, r->chunkSize, r->kernelWidth,
+      r->imageKernelBuffer, r->fGain, r->fThreshold, r->filteredImageBuffer };
 
     status=SetUnsharpColumnArgs(&args);
   }
   if (status != CL_SUCCESS)
   {
-    (void) OpenCLThrowMagickException(device,exception,GetMagickModule(),
+    (void) OpenCLThrowMagickException(r->device,exception,GetMagickModule(),
       ResourceLimitWarning,"clEnv->library->clSetKernelArg failed.",".");
-    goto cleanup;
+    return(MagickFalse);
   }
 
   gsize[0]=image->columns;
-  gsize[1]=chunkSize*((image->rows+chunkSize-1)/chunkSize);
+  gsize[1]=r->chunkSize*((image->rows+r->chunkSize-1)/r->chunkSize);
   lsize[0]=1;
-  lsize[1]=chunkSize;
+  lsize[1]=r->chunkSize;
   {
-    const OpenCLKernelLaunch enqueue = { queue, unsharpMaskBlurColumnKernel, 2,
-      (const size_t *) NULL, gsize, lsize, image, filteredImage, MagickFalse };
+    const OpenCLKernelLaunch enqueue = { r->queue,
+      r->unsharpMaskBlurColumnKernel, 2, (const size_t *) NULL, gsize, lsize,
+      image, r->filteredImage, MagickFalse };
 
-    outputReady=EnqueueOpenCLKernel(&enqueue,exception);
+    r->outputReady=EnqueueOpenCLKernel(&enqueue,exception);
   }
+  return(MagickTrue);
+}
+
+static Image *ComputeUnsharpMaskImage(const Image *image,MagickCLEnv clEnv,
+  const AccelerateUnsharpRequest *request,ExceptionInfo *exception)
+{
+  cl_int
+    channel_mask=get32BitChannelValue(image->channel_mask);
+
+  UnsharpResources
+    r;
+
+  const AccelerateBufferTargets
+    targets = { &r.device, &r.queue, &r.filteredImage, &r.imageBuffer,
+      &r.filteredImageBuffer };
+
+  const BlurKernelGeometry geometry = { request->radius, request->sigma };
+
+  r.blurRowKernel=NULL;
+  r.unsharpMaskBlurColumnKernel=NULL;
+  r.imageKernelBuffer=NULL;
+  r.tempImageBuffer=NULL;
+  r.outputReady=MagickFalse;
+  r.queue=NULL;
+  r.filteredImage=NULL;
+  r.imageBuffer=NULL;
+  r.filteredImageBuffer=NULL;
+
+  if (AcquireAccelerateBuffers(clEnv,image,exception,&targets) == MagickFalse)
+    goto cleanup;
+
+  r.imageKernelBuffer=createKernelInfo(r.device,&geometry,&r.kernelWidth,
+    exception);
+
+  if (AcquireUnsharpBlurResources(image,&r,exception) == MagickFalse)
+    goto cleanup;
+
+  if (RunUnsharpRowPass(image,channel_mask,&r,exception) == MagickFalse)
+    goto cleanup;
+
+  r.chunkSize=256;
+  r.fGain=(float) request->gain;
+  r.fThreshold=(float) request->threshold;
+
+  (void) RunUnsharpColumnPass(image,channel_mask,&r,exception);
 
 cleanup:
 
-  ReleaseOpenCLBuffer(imageBuffer);
-  ReleaseOpenCLBuffer(filteredImageBuffer);
-  ReleaseOpenCLBuffer(tempImageBuffer);
-  ReleaseOpenCLBuffer(imageKernelBuffer);
-  ReleaseKernel(blurRowKernel);
-  ReleaseKernel(unsharpMaskBlurColumnKernel);
-  ReleaseAccelerateQueue(device,queue);
-  filteredImage=DestroyUnfinishedImage(outputReady,filteredImage);
+  ReleaseUnsharpResources(&r);
 
-  return(filteredImage);
+  return(r.filteredImage);
 }
 
 typedef struct _UnsharpMaskArgs
@@ -546,24 +399,18 @@ static cl_int SetUnsharpMaskArgs(const UnsharpMaskArgs *args)
   return(status);
 }
 
-static Image *ComputeUnsharpMaskImageSingle(const Image *image,
-  MagickCLEnv clEnv,const AccelerateUnsharpRequest *request,
-  ExceptionInfo *exception)
+typedef struct _UnsharpMaskResources
 {
   cl_command_queue
     queue;
 
-  cl_int
-    channel_mask=get32BitChannelValue(image->channel_mask),
-    status;
-
   cl_kernel
-    unsharpMaskKernel=NULL;
+    unsharpMaskKernel;
 
   cl_mem
     filteredImageBuffer,
     imageBuffer,
-    imageKernelBuffer=NULL;
+    imageKernelBuffer;
 
   cl_uint
     imageColumns,
@@ -579,57 +426,52 @@ static Image *ComputeUnsharpMaskImageSingle(const Image *image,
     *filteredImage;
 
   MagickBooleanType
-    outputReady=MagickFalse;
+    outputReady;
 
   MagickCLDevice
     device;
+
+  const AccelerateUnsharpRequest
+    *request;
+} UnsharpMaskResources;
+
+static MagickBooleanType RunUnsharpMaskPass(const Image *image,
+  const cl_int channel_mask,UnsharpMaskResources *r,ExceptionInfo *exception)
+{
+  cl_int
+    status;
 
   size_t
     gsize[2],
     lsize[2];
 
-  const AccelerateBufferTargets
-    targets = { &device, &queue, &filteredImage, &imageBuffer,
-      &filteredImageBuffer };
-
-  const BlurKernelGeometry geometry = { request->radius, request->sigma };
-
-  queue=NULL;
-  filteredImage=NULL;
-  imageBuffer=NULL;
-  filteredImageBuffer=NULL;
-
-  if (AcquireAccelerateBuffers(clEnv,image,exception,&targets) == MagickFalse)
-    goto cleanup;
-
-  imageKernelBuffer=createKernelInfo(device,&geometry,&kernelWidth,exception);
-
-  unsharpMaskKernel=AcquireOpenCLKernel(device,"UnsharpMask");
-  if (unsharpMaskKernel == NULL)
+  r->unsharpMaskKernel=AcquireOpenCLKernel(r->device,"UnsharpMask");
+  if (r->unsharpMaskKernel == NULL)
   {
-    (void) OpenCLThrowMagickException(device,exception,GetMagickModule(),
+    (void) OpenCLThrowMagickException(r->device,exception,GetMagickModule(),
       ResourceLimitWarning,"AcquireOpenCLKernel failed.",".");
-    goto cleanup;
+    return(MagickFalse);
   }
 
-  imageColumns=(cl_uint) image->columns;
-  imageRows=(cl_uint) image->rows;
-  number_channels=(cl_uint) image->number_channels;
-  fGain=(float) request->gain;
-  fThreshold=(float) request->threshold;
+  r->imageColumns=(cl_uint) image->columns;
+  r->imageRows=(cl_uint) image->rows;
+  r->number_channels=(cl_uint) image->number_channels;
+  r->fGain=(float) r->request->gain;
+  r->fThreshold=(float) r->request->threshold;
 
   {
-    const UnsharpMaskArgs args = { unsharpMaskKernel, imageBuffer,
-      number_channels, channel_mask, imageKernelBuffer, kernelWidth,
-      imageColumns, imageRows, fGain, fThreshold, filteredImageBuffer };
+    const UnsharpMaskArgs args = { r->unsharpMaskKernel, r->imageBuffer,
+      r->number_channels, channel_mask, r->imageKernelBuffer, r->kernelWidth,
+      r->imageColumns, r->imageRows, r->fGain, r->fThreshold,
+      r->filteredImageBuffer };
 
     status=SetUnsharpMaskArgs(&args);
   }
   if (status != CL_SUCCESS)
   {
-    (void) OpenCLThrowMagickException(device,exception,GetMagickModule(),
+    (void) OpenCLThrowMagickException(r->device,exception,GetMagickModule(),
       ResourceLimitWarning,"SetOpenCLKernelArg failed.",".");
-    goto cleanup;
+    return(MagickFalse);
   }
 
   gsize[0]=((image->columns + 7) / 8)*8;
@@ -637,23 +479,72 @@ static Image *ComputeUnsharpMaskImageSingle(const Image *image,
   lsize[0]=8;
   lsize[1]=32;
   {
-    const OpenCLKernelLaunch enqueue = { queue, unsharpMaskKernel, 2,
-      (const size_t *) NULL, gsize, lsize, image, filteredImage, MagickFalse };
+    const OpenCLKernelLaunch enqueue = { r->queue, r->unsharpMaskKernel, 2,
+      (const size_t *) NULL, gsize, lsize, image, r->filteredImage,
+      MagickFalse };
 
-    outputReady=EnqueueOpenCLKernel(&enqueue,exception);
+    r->outputReady=EnqueueOpenCLKernel(&enqueue,exception);
   }
+  return(MagickTrue);
+}
+
+static Image *ComputeUnsharpMaskImageSingle(const Image *image,
+  MagickCLEnv clEnv,const AccelerateUnsharpRequest *request,
+  ExceptionInfo *exception)
+{
+  cl_int
+    channel_mask=get32BitChannelValue(image->channel_mask);
+
+  UnsharpMaskResources
+    r;
+
+  const AccelerateBufferTargets
+    targets = { &r.device, &r.queue, &r.filteredImage, &r.imageBuffer,
+      &r.filteredImageBuffer };
+
+  const BlurKernelGeometry geometry = { request->radius, request->sigma };
+
+  r.request=request;
+  r.unsharpMaskKernel=NULL;
+  r.imageKernelBuffer=NULL;
+  r.outputReady=MagickFalse;
+  r.queue=NULL;
+  r.filteredImage=NULL;
+  r.imageBuffer=NULL;
+  r.filteredImageBuffer=NULL;
+
+  if (AcquireAccelerateBuffers(clEnv,image,exception,&targets) == MagickFalse)
+    goto cleanup;
+
+  r.imageKernelBuffer=createKernelInfo(r.device,&geometry,&r.kernelWidth,
+    exception);
+
+  if (RunUnsharpMaskPass(image,channel_mask,&r,exception) == MagickFalse)
+    goto cleanup;
 
 cleanup:
 
-  ReleaseOpenCLBuffer(imageBuffer);
-  ReleaseOpenCLBuffer(filteredImageBuffer);
-  ReleaseOpenCLBuffer(imageKernelBuffer);
-  ReleaseKernel(unsharpMaskKernel);
-  ReleaseAccelerateQueue(device,queue);
-  filteredImage=DestroyUnfinishedImage(outputReady,filteredImage);
+  ReleaseOpenCLBuffer(r.imageBuffer);
+  ReleaseOpenCLBuffer(r.filteredImageBuffer);
+  ReleaseOpenCLBuffer(r.imageKernelBuffer);
+  ReleaseKernel(r.unsharpMaskKernel);
+  ReleaseAccelerateQueue(r.device,r.queue);
+  r.filteredImage=DestroyUnfinishedImage(r.outputReady,r.filteredImage);
 
-  return(filteredImage);
+  return(r.filteredImage);
 }
+
+/*
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%                                                                             %
+%                                                                             %
+%                                                                             %
+%     A c c e l e r a t e U n s h a r p M a s k I m a g e                     %
+%                                                                             %
+%                                                                             %
+%                                                                             %
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+*/
 
 MagickPrivate Image *AccelerateUnsharpMaskImage(const Image *image,
   const AccelerateUnsharpRequest *request,ExceptionInfo *exception)

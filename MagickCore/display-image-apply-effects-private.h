@@ -48,8 +48,13 @@ static void XApplyAnnotateCommand(const XMagickCommandContext *context)
   /*
     Annotate the image with text.
   */
-  status=XAnnotateEditImage(context->display,context->resource_info,
-    context->windows,*context->image,context->exception);
+  {
+    const XImageCommandInput
+      command_input = { context->display, context->resource_info,
+        context->windows, *context->image, context->exception };
+
+    status=XAnnotateEditImage(&command_input);
+  }
   XNoticeEditFailure(context,status,"Unable to annotate X image");
 }
 

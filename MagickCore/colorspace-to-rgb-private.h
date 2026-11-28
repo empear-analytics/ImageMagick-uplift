@@ -92,6 +92,17 @@ static inline void ConvertHSVToRGB(const double hue,const double saturation,
   }
 }
 
+static inline double GetHWBHueFraction(const double hue,const ssize_t i)
+{
+  double
+    f;
+
+  f=6.0*hue-(double) i;
+  if ((i & 0x01) != 0)
+    f=1.0-f;
+  return(f);
+}
+
 static inline void ConvertHWBToRGB(const double hue,const double whiteness,
   const double blackness,double *red,double *green,double *blue)
 {
@@ -121,13 +132,10 @@ static inline void ConvertHWBToRGB(const double hue,const double whiteness,
       return;
     }
   i=CastDoubleToSsizeT(floor(6.0*hue));
-  f=6.0*hue-(double) i;
-  if ((i & 0x01) != 0)
-    f=1.0-f;
+  f=GetHWBHueFraction(hue,i);
   n=whiteness+f*(v-whiteness);  /* linear interpolation */
   switch (i)
   {
-    case 0:
     default: r=v; g=n; b=whiteness; break;
     case 1: r=n; g=v; b=whiteness; break;
     case 2: r=whiteness; g=v; b=n; break;

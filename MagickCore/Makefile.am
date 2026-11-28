@@ -109,6 +109,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/accelerate-histogram-private.h \
   MagickCore/accelerate-recreate-buffer-private.h \
   MagickCore/accelerate-recreate-release-private.h \
+  MagickCore/accelerate-unsharp-args-private.h \
   MagickCore/accelerate-core-private.h \
   MagickCore/animate.c \
   MagickCore/animate-window.c \
@@ -228,6 +229,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/compare.h \
   MagickCore/compare-private.h \
   MagickCore/compare-similarity-private.h \
+  MagickCore/compare-similarity-pixel-private.h \
   MagickCore/compare-similarity-correlation-private.h \
   MagickCore/compare-similarity-metric-private.h \
   MagickCore/compare-similarity-phase-private.h \
@@ -279,16 +281,26 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/display-private.h \
   MagickCore/display-image-annotate-private.h \
   MagickCore/display-image-annotate-chop-private.h \
+  MagickCore/display-image-annotate-event-private.h \
+  MagickCore/display-image-annotate-key-private.h \
+  MagickCore/display-image-annotate-menu-private.h \
+  MagickCore/display-image-annotate-pointer-private.h \
+  MagickCore/display-image-annotate-text-private.h \
+  MagickCore/display-image-annotate-track-private.h \
+  MagickCore/display-image-declarations-private.h \
   MagickCore/display-image-crop-private.h \
   MagickCore/display-image-composite-crop-private.h \
   MagickCore/display-image-draw-private.h \
   MagickCore/display-image-draw-undo-private.h \
+  MagickCore/display-image-key-command-private.h \
   MagickCore/display-image-apply-private.h \
   MagickCore/display-image-apply-effects-private.h \
   MagickCore/display-image-apply-filters-private.h \
   MagickCore/display-image-magnify-private.h \
   MagickCore/display-image-matte-private.h \
   MagickCore/display-image-matte-roi-private.h \
+  MagickCore/display-image-matte-edit-private.h \
+  MagickCore/display-image-open-paste-private.h \
   MagickCore/display-image-save-private.h \
   MagickCore/display-image-screen-button-private.h \
   MagickCore/display-image-screen-configure-private.h \
@@ -483,6 +495,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/morphology-builtin-shape-private.h \
   MagickCore/morphology-builtin-type-private.h \
   MagickCore/morphology-builtin-base-private.h \
+  MagickCore/morphology-builtin-base-labels-private.h \
   MagickCore/morphology-primitive-walk-private.h \
   MagickCore/morphology-primitive-direct-private.h \
   MagickCore/morphology-primitive-direct-row-private.h \
@@ -560,6 +573,14 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/quantum-export.c \
   MagickCore/quantum-import.c \
   MagickCore/quantum-private.h \
+  MagickCore/quantum-half-pack-private.h \
+  MagickCore/quantum-half-private.h \
+  MagickCore/quantum-pop-private.h \
+  MagickCore/quantum-scale-q16-private.h \
+  MagickCore/quantum-scale-q32-private.h \
+  MagickCore/quantum-scale-q64-private.h \
+  MagickCore/quantum-scale-q8-private.h \
+  MagickCore/quantum-scale-q8-short-private.h \
   MagickCore/quantum-export-private.h \
   MagickCore/quantum-import-private.h \
   MagickCore/random.c \
@@ -728,7 +749,38 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/xwindow-annotate.c \
   MagickCore/xwindow-info.c \
   MagickCore/xwindow-free.c \
+  MagickCore/xwindow-image-closest-color-private.h \
+  MagickCore/xwindow-image-color-ramp-private.h \
+  MagickCore/xwindow-image-colormap-create-private.h \
+  MagickCore/xwindow-image-colormap-define-private.h \
+  MagickCore/xwindow-image-dither-maps-private.h \
+  MagickCore/xwindow-image-dither-private.h \
+  MagickCore/xwindow-image-lsb-bitmap-private.h \
+  MagickCore/xwindow-image-lsb-colormapped-private.h \
+  MagickCore/xwindow-image-lsb-colormapped-rows-private.h \
+  MagickCore/xwindow-image-lsb-continuous-private.h \
+  MagickCore/xwindow-image-lsb-first-private.h \
+  MagickCore/xwindow-image-lsb-predicates-private.h \
+  MagickCore/xwindow-image-lsb-rgba-rows-private.h \
+  MagickCore/xwindow-image-magnify-bit-planes-private.h \
+  MagickCore/xwindow-image-magnify-bit-rows-private.h \
+  MagickCore/xwindow-image-magnify-bytes-private.h \
+  MagickCore/xwindow-image-magnify-pixels-private.h \
+  MagickCore/xwindow-image-magnify-window-private.h \
+  MagickCore/xwindow-image-mask-multiplier-private.h \
+  MagickCore/xwindow-image-msb-colormapped-private.h \
+  MagickCore/xwindow-image-msb-continuous-private.h \
+  MagickCore/xwindow-image-msb-continuous-rows-private.h \
+  MagickCore/xwindow-image-msb-first-private.h \
+  MagickCore/xwindow-image-msb-rgba-rows-private.h \
+  MagickCore/xwindow-image-pixmap-diversity-private.h \
   MagickCore/xwindow-image-private.h \
+  MagickCore/xwindow-image-resource-class-private.h \
+  MagickCore/xwindow-image-shared-colors-private.h \
+  MagickCore/xwindow-image-shared-ximage-private.h \
+  MagickCore/xwindow-image-window-convert-private.h \
+  MagickCore/xwindow-image-window-matte-private.h \
+  MagickCore/xwindow-image-window-ximage-private.h \
   MagickCore/xwindow-pixel.c \
   MagickCore/xwindow-text.c \
   MagickCore/xwindow-visual.c \
@@ -878,6 +930,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/accelerate-histogram-private.h \
   MagickCore/accelerate-recreate-buffer-private.h \
   MagickCore/accelerate-recreate-release-private.h \
+  MagickCore/accelerate-unsharp-args-private.h \
   MagickCore/accelerate-core-private.h \
   MagickCore/animate-private.h \
   MagickCore/animate-window-command-private.h \
@@ -947,6 +1000,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/colorspace-transform-srgb-private.h \
   MagickCore/compare-private.h \
   MagickCore/compare-similarity-private.h \
+  MagickCore/compare-similarity-pixel-private.h \
   MagickCore/compare-similarity-correlation-private.h \
   MagickCore/compare-similarity-metric-private.h \
   MagickCore/compare-similarity-phase-private.h \
@@ -975,16 +1029,26 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/display-private.h \
   MagickCore/display-image-annotate-private.h \
   MagickCore/display-image-annotate-chop-private.h \
+  MagickCore/display-image-annotate-event-private.h \
+  MagickCore/display-image-annotate-key-private.h \
+  MagickCore/display-image-annotate-menu-private.h \
+  MagickCore/display-image-annotate-pointer-private.h \
+  MagickCore/display-image-annotate-text-private.h \
+  MagickCore/display-image-annotate-track-private.h \
+  MagickCore/display-image-declarations-private.h \
   MagickCore/display-image-crop-private.h \
   MagickCore/display-image-composite-crop-private.h \
   MagickCore/display-image-draw-private.h \
   MagickCore/display-image-draw-undo-private.h \
+  MagickCore/display-image-key-command-private.h \
   MagickCore/display-image-apply-private.h \
   MagickCore/display-image-apply-effects-private.h \
   MagickCore/display-image-apply-filters-private.h \
   MagickCore/display-image-magnify-private.h \
   MagickCore/display-image-matte-private.h \
   MagickCore/display-image-matte-roi-private.h \
+  MagickCore/display-image-matte-edit-private.h \
+  MagickCore/display-image-open-paste-private.h \
   MagickCore/display-image-save-private.h \
   MagickCore/display-image-screen-button-private.h \
   MagickCore/display-image-screen-configure-private.h \
@@ -1079,6 +1143,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/morphology-builtin-shape-private.h \
   MagickCore/morphology-builtin-type-private.h \
   MagickCore/morphology-builtin-base-private.h \
+  MagickCore/morphology-builtin-base-labels-private.h \
   MagickCore/morphology-primitive-walk-private.h \
   MagickCore/morphology-primitive-direct-private.h \
   MagickCore/morphology-primitive-direct-row-private.h \
@@ -1104,6 +1169,14 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/quantize-private.h \
   MagickCore/quantize-assign-private.h \
   MagickCore/quantum-private.h \
+  MagickCore/quantum-half-pack-private.h \
+  MagickCore/quantum-half-private.h \
+  MagickCore/quantum-pop-private.h \
+  MagickCore/quantum-scale-q16-private.h \
+  MagickCore/quantum-scale-q32-private.h \
+  MagickCore/quantum-scale-q64-private.h \
+  MagickCore/quantum-scale-q8-private.h \
+  MagickCore/quantum-scale-q8-short-private.h \
   MagickCore/quantum-export-private.h \
   MagickCore/quantum-import-private.h \
   MagickCore/random-private.h \
@@ -1162,7 +1235,38 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/xml-tree-text-private.h \
   MagickCore/xml-tree-declarations-private.h \
   MagickCore/xml-tree-markup-private.h \
+  MagickCore/xwindow-image-closest-color-private.h \
+  MagickCore/xwindow-image-color-ramp-private.h \
+  MagickCore/xwindow-image-colormap-create-private.h \
+  MagickCore/xwindow-image-colormap-define-private.h \
+  MagickCore/xwindow-image-dither-maps-private.h \
+  MagickCore/xwindow-image-dither-private.h \
+  MagickCore/xwindow-image-lsb-bitmap-private.h \
+  MagickCore/xwindow-image-lsb-colormapped-private.h \
+  MagickCore/xwindow-image-lsb-colormapped-rows-private.h \
+  MagickCore/xwindow-image-lsb-continuous-private.h \
+  MagickCore/xwindow-image-lsb-first-private.h \
+  MagickCore/xwindow-image-lsb-predicates-private.h \
+  MagickCore/xwindow-image-lsb-rgba-rows-private.h \
+  MagickCore/xwindow-image-magnify-bit-planes-private.h \
+  MagickCore/xwindow-image-magnify-bit-rows-private.h \
+  MagickCore/xwindow-image-magnify-bytes-private.h \
+  MagickCore/xwindow-image-magnify-pixels-private.h \
+  MagickCore/xwindow-image-magnify-window-private.h \
+  MagickCore/xwindow-image-mask-multiplier-private.h \
+  MagickCore/xwindow-image-msb-colormapped-private.h \
+  MagickCore/xwindow-image-msb-continuous-private.h \
+  MagickCore/xwindow-image-msb-continuous-rows-private.h \
+  MagickCore/xwindow-image-msb-first-private.h \
+  MagickCore/xwindow-image-msb-rgba-rows-private.h \
+  MagickCore/xwindow-image-pixmap-diversity-private.h \
   MagickCore/xwindow-image-private.h \
+  MagickCore/xwindow-image-resource-class-private.h \
+  MagickCore/xwindow-image-shared-colors-private.h \
+  MagickCore/xwindow-image-shared-ximage-private.h \
+  MagickCore/xwindow-image-window-convert-private.h \
+  MagickCore/xwindow-image-window-matte-private.h \
+  MagickCore/xwindow-image-window-ximage-private.h \
   MagickCore/xwindow-import-private.h \
   MagickCore/xwindow-import-image-window-private.h \
   MagickCore/xwindow-private.h
