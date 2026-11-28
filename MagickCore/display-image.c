@@ -108,6 +108,7 @@
 #include "MagickCore/xwindow-private.h"
 #if defined(MAGICKCORE_X11_DELEGATE)
 
+#include "MagickCore/display-image-declarations-private.h"
 #include "MagickCore/display-image-annotate-chop-private.h"
 #include "MagickCore/display-image-annotate-private.h"
 
