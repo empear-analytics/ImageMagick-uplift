@@ -1544,6 +1544,31 @@ is worth it.
    `GetSimilarityForMetric` a second caller there and changed its inlining into
    `SimilarityImage`'s per-offset `GetSimilarityMetric` in the OpenMP build, which the
    refusal above excludes.
+   Argument-count form (mandate, 2026-11-19; campaign A round 38): the recipe may also be
+   used when the original has no *Lines of Code in a Single File* finding and its only
+   findings are *Excess Number of Function Arguments* on `MagickExport` functions, which no
+   in-place recipe may take (as above), and the existing-file form has no destination (the
+   original is the parent, or the parent would gain a second caller of an inline helper).
+   The family is those public functions, each with the `static` functions only it
+   reaches and the types only they use, moved together into one new file by steps 1 to 4
+   (`tools/split_source.py` with every such function as a root), so that the grouping is
+   by public argument count, as `visual-effects-polaroid.c`'s (owner, 2026-11-16). It is
+   taken only when a stub probe shows the kept file at 10.0 and the new file at the
+   original's score (the gate's rule for split products); the new file is then a plateau
+   held by those signatures and is recorded as one. The kept part's include block stays
+   as it is, a line only the family needed included (every configuration of
+   `tools/ci_linux_warnings.sh --campaign-a` free of warnings). Evidence as the recipe's:
+   `tools/split_branch_check.py` prints IDENTICAL-MODULO-LAYOUT for the moved functions in
+   the oracle and the OpenMP builds, and the kept functions are identical or differ only
+   as the existing-file form allows (one compare's operands swapped with the jump
+   inverted), so no region or per-pixel instruction count changes. The case is
+   `compare.c` after the existing-file step above (9.68: `CompareImages` and
+   `GetImageDistortion`, 5 arguments each, and nothing else): both, with
+   `CompareImages`' highlight helpers and its OpenMP region `HighlightCompareRows` and
+   `GetImageDistortion`'s `ConvertSimilarityToDistortionValue`, move to
+   `compare-image.c` (9.68), and `compare.c` keeps `IsImagesEqual` at 10.0. The W21
+   round held the same split (`w21b-compare-split-held`) because *Use when* was not met;
+   this form answers that hold.
 
 **Careful:**
 
@@ -28006,3 +28031,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-28 | AMEND | OH | Step 1, upstream shared form: on a header this recipe produced and one header includes, the run may be the trailing one (after a top-level item, up to the closing `extern "C"` lines), moved verbatim into a new header with its own pair that the including header names on the line directly below the carved one; same proof and bar | `colorspace-jzazbz-oklab-private.h` (campaign A, W51 round 38, lane a): its trailing `ConvertRGBToOklab` and `ConvertRGBToOklch` sit in `colorspace-convert.c`'s `RGBToGenericMethods` table beside `MagickExport` entries, so their six arguments stay; with them carved out, Recipe B on the leading `ConvertOklabToRGB` and `ConvertOklchToRGB` takes the header 9.68 to 10.0 (stub probe; the new header 9.68) | mandate (2026-11-19) |
 | 2026-11-28 | AMEND | UB | Step 2, label-arm form: a block whose compiled `#else` arm holds only case labels of the switch that holds the block moves whole (opening directive through `#endif`, the compiled labels included) into the fragment, byte for byte, since a header must keep its conditionals balanced; step 5's proof with the includers compiled against each side's headers | `morphology-builtin-base-private.h`'s `IsBaseKernelNeeded` (campaign A, W51 round 38, lane a): CodeScene counts the 20 `case` labels of its `#if 0` list (cc 24) beside the compiled `default:`; a probe 9.34 to 10.0 | mandate (2026-11-19) |
 | 2026-11-28 | AMEND | S | Step 4, existing-file form: one public function whose only finding is public *Excess Number of Function Arguments*, with the statics only it calls, is appended verbatim, banner included, to the file the original was split off when that file carries the same finding and keeps its score; a missing shared private header of the original is added at the end of its include block; no build-list edits; object comparison of kept, moved and destination functions in the oracle and OpenMP builds; refused when the destination already calls the moved function's inline helper | `compare-similarity.c`'s `GetImageDistortion` (campaign A, W51 round 38, lane a): back into `compare.c` beside `CompareImages`, 9.68 to 10.0 with compare.c at 9.68, where a new file would score 9.68 | mandate (2026-11-19) |
+| 2026-11-28 | AMEND | S | Use when, argument-count form: a file whose only findings are *Excess Number of Function Arguments* on `MagickExport` functions (no *Lines of Code* finding, no existing-file destination) may split those public functions, with the statics only each reaches, together into one new file when a stub probe shows the kept file at 10.0 and the new file at the original's score; the kept include block stays; moved functions IDENTICAL-MODULO-LAYOUT in the oracle and OpenMP builds, kept functions identical or one swapped compare | `compare.c` (campaign A, W51 round 38, lane a): `CompareImages` and `GetImageDistortion` (5 arguments each) to `compare-image.c` (9.68), compare.c 9.68 to 10.0; answers the W21 hold of the same split | mandate (2026-11-19) |
