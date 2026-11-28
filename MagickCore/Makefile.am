@@ -745,7 +745,38 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/xwindow-annotate.c \
   MagickCore/xwindow-info.c \
   MagickCore/xwindow-free.c \
+  MagickCore/xwindow-image-closest-color-private.h \
+  MagickCore/xwindow-image-color-ramp-private.h \
+  MagickCore/xwindow-image-colormap-create-private.h \
+  MagickCore/xwindow-image-colormap-define-private.h \
+  MagickCore/xwindow-image-dither-maps-private.h \
+  MagickCore/xwindow-image-dither-private.h \
+  MagickCore/xwindow-image-lsb-bitmap-private.h \
+  MagickCore/xwindow-image-lsb-colormapped-private.h \
+  MagickCore/xwindow-image-lsb-colormapped-rows-private.h \
+  MagickCore/xwindow-image-lsb-continuous-private.h \
+  MagickCore/xwindow-image-lsb-first-private.h \
+  MagickCore/xwindow-image-lsb-predicates-private.h \
+  MagickCore/xwindow-image-lsb-rgba-rows-private.h \
+  MagickCore/xwindow-image-magnify-bit-planes-private.h \
+  MagickCore/xwindow-image-magnify-bit-rows-private.h \
+  MagickCore/xwindow-image-magnify-bytes-private.h \
+  MagickCore/xwindow-image-magnify-pixels-private.h \
+  MagickCore/xwindow-image-magnify-window-private.h \
+  MagickCore/xwindow-image-mask-multiplier-private.h \
+  MagickCore/xwindow-image-msb-colormapped-private.h \
+  MagickCore/xwindow-image-msb-continuous-private.h \
+  MagickCore/xwindow-image-msb-continuous-rows-private.h \
+  MagickCore/xwindow-image-msb-first-private.h \
+  MagickCore/xwindow-image-msb-rgba-rows-private.h \
+  MagickCore/xwindow-image-pixmap-diversity-private.h \
   MagickCore/xwindow-image-private.h \
+  MagickCore/xwindow-image-resource-class-private.h \
+  MagickCore/xwindow-image-shared-colors-private.h \
+  MagickCore/xwindow-image-shared-ximage-private.h \
+  MagickCore/xwindow-image-window-convert-private.h \
+  MagickCore/xwindow-image-window-matte-private.h \
+  MagickCore/xwindow-image-window-ximage-private.h \
   MagickCore/xwindow-pixel.c \
   MagickCore/xwindow-text.c \
   MagickCore/xwindow-visual.c \
@@ -1196,7 +1227,38 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/xml-tree-text-private.h \
   MagickCore/xml-tree-declarations-private.h \
   MagickCore/xml-tree-markup-private.h \
+  MagickCore/xwindow-image-closest-color-private.h \
+  MagickCore/xwindow-image-color-ramp-private.h \
+  MagickCore/xwindow-image-colormap-create-private.h \
+  MagickCore/xwindow-image-colormap-define-private.h \
+  MagickCore/xwindow-image-dither-maps-private.h \
+  MagickCore/xwindow-image-dither-private.h \
+  MagickCore/xwindow-image-lsb-bitmap-private.h \
+  MagickCore/xwindow-image-lsb-colormapped-private.h \
+  MagickCore/xwindow-image-lsb-colormapped-rows-private.h \
+  MagickCore/xwindow-image-lsb-continuous-private.h \
+  MagickCore/xwindow-image-lsb-first-private.h \
+  MagickCore/xwindow-image-lsb-predicates-private.h \
+  MagickCore/xwindow-image-lsb-rgba-rows-private.h \
+  MagickCore/xwindow-image-magnify-bit-planes-private.h \
+  MagickCore/xwindow-image-magnify-bit-rows-private.h \
+  MagickCore/xwindow-image-magnify-bytes-private.h \
+  MagickCore/xwindow-image-magnify-pixels-private.h \
+  MagickCore/xwindow-image-magnify-window-private.h \
+  MagickCore/xwindow-image-mask-multiplier-private.h \
+  MagickCore/xwindow-image-msb-colormapped-private.h \
+  MagickCore/xwindow-image-msb-continuous-private.h \
+  MagickCore/xwindow-image-msb-continuous-rows-private.h \
+  MagickCore/xwindow-image-msb-first-private.h \
+  MagickCore/xwindow-image-msb-rgba-rows-private.h \
+  MagickCore/xwindow-image-pixmap-diversity-private.h \
   MagickCore/xwindow-image-private.h \
+  MagickCore/xwindow-image-resource-class-private.h \
+  MagickCore/xwindow-image-shared-colors-private.h \
+  MagickCore/xwindow-image-shared-ximage-private.h \
+  MagickCore/xwindow-image-window-convert-private.h \
+  MagickCore/xwindow-image-window-matte-private.h \
+  MagickCore/xwindow-image-window-ximage-private.h \
   MagickCore/xwindow-import-private.h \
   MagickCore/xwindow-import-image-window-private.h \
   MagickCore/xwindow-private.h
