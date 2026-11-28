@@ -191,6 +191,8 @@ static void
 
 
 
+#include "MagickCore/xwindow-image-closest-color-private.h"
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -231,58 +233,6 @@ static void
 %    o color: Specifies the desired RGB value to find in the colors array.
 %
 */
-static int XClosestColor(const XColor *colors,const unsigned int number_colors,
-  XColor *color)
-{
-  double
-    distance,
-    min_distance;
-
-  int
-    i,
-    j;
-
-  PixelInfo
-    pixel;
-
-  min_distance=3.0*((double) QuantumRange+1.0)*((double)
-    QuantumRange+1.0);
-  j=0;
-  for (i=0; i < (int) number_colors; i++)
-  {
-    pixel.red=colors[i].red-(double) color->red;
-    distance=pixel.red*pixel.red;
-    if (distance > min_distance)
-      continue;
-    pixel.green=colors[i].green-(double) color->green;
-    distance+=pixel.green*pixel.green;
-    if (distance > min_distance)
-      continue;
-    pixel.blue=colors[i].blue-(double) color->blue;
-    distance+=pixel.blue*pixel.blue;
-    if (distance > min_distance)
-      continue;
-    min_distance=distance;
-    color->pixel=colors[i].pixel;
-    j=i;
-  }
-  return(j);
-}
-
-static unsigned int XQueryColormap(Display *display,const Colormap colormap,
-  XColor *colors,unsigned int number_colors)
-{
-  int
-    i;
-
-  for (i=0; i < (int) number_colors; i++)
-    colors[i].pixel=(size_t) i;
-  if (number_colors > 256)
-    number_colors=256;
-  (void) XQueryColors(display,colormap,colors,(int) number_colors);
-  return(number_colors);
-}
-
 MagickPrivate void XBestPixel(const XBestPixelTarget *target,XColor *colors,
   unsigned int number_colors,XColor *color)
 {
