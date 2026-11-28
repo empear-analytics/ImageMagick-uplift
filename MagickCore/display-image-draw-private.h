@@ -134,7 +134,8 @@ static void XApplyFlipCommand(const XMagickCommandContext *context)
   (void) XConfigureImage(display,resource_info,windows,*image,exception);
 }
 
-static void XApplyRotateRightCommand(const XMagickCommandContext *context)
+static void XRunRotateCommand(const XMagickCommandContext *context,
+  const double degrees)
 {
   Display
     *const display = context->display;
@@ -154,80 +155,37 @@ static void XApplyRotateRightCommand(const XMagickCommandContext *context)
   MagickStatusType
     status;
 
-  /*
-    Rotate image 90 degrees clockwise.
-  */
-  status=XRotateImage(display,resource_info,windows,90.0,image,exception);
+  status=XRotateImage(display,resource_info,windows,degrees,image,exception);
   if (status == MagickFalse)
     {
       XNoticeWidget(display,windows,"Unable to rotate X image",
         (*image)->filename);
       return;
     }
+}
+
+static void XApplyRotateRightCommand(const XMagickCommandContext *context)
+{
+  /*
+    Rotate image 90 degrees clockwise.
+  */
+  XRunRotateCommand(context,90.0);
 }
 
 static void XApplyRotateLeftCommand(const XMagickCommandContext *context)
 {
-  Display
-    *const display = context->display;
-
-  XResourceInfo
-    *const resource_info = context->resource_info;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
-  MagickStatusType
-    status;
-
   /*
     Rotate image 90 degrees counter-clockwise.
   */
-  status=XRotateImage(display,resource_info,windows,-90.0,image,exception);
-  if (status == MagickFalse)
-    {
-      XNoticeWidget(display,windows,"Unable to rotate X image",
-        (*image)->filename);
-      return;
-    }
+  XRunRotateCommand(context,-90.0);
 }
 
 static void XApplyRotateCommand(const XMagickCommandContext *context)
 {
-  Display
-    *const display = context->display;
-
-  XResourceInfo
-    *const resource_info = context->resource_info;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
-  MagickStatusType
-    status;
-
   /*
     Rotate image.
   */
-  status=XRotateImage(display,resource_info,windows,0.0,image,exception);
-  if (status == MagickFalse)
-    {
-      XNoticeWidget(display,windows,"Unable to rotate X image",
-        (*image)->filename);
-      return;
-    }
+  XRunRotateCommand(context,0.0);
 }
 
 static void XApplyTrimCommand(const XMagickCommandContext *context)
