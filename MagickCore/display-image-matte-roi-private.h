@@ -1045,6 +1045,14 @@ static void XROIPointerPress(const ROIContext *context,
   (*state)|=ExitState;
 }
 
+static void XROIShowHelp(const ROIContext *context)
+{
+  const XHelpView view = { context->display, context->resource_info,
+    context->windows, MagickFalse };
+
+  XTextViewHelp(&view,"Help Viewer - Region of Interest",ImageROIHelp);
+}
+
 static void XROIPointerKey(const ROIContext *context,
   const ROITargets *targets)
 {
@@ -1082,12 +1090,7 @@ static void XROIPointerKey(const ROIContext *context,
     case XK_F1:
     case XK_Help:
     {
-      {
-        const XHelpView view = { context->display, context->resource_info,
-          context->windows, MagickFalse };
-
-        XTextViewHelp(&view,"Help Viewer - Region of Interest",ImageROIHelp);
-      }
+      XROIShowHelp(context);
       break;
     }
     default:
