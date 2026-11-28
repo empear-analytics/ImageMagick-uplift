@@ -1726,157 +1726,7 @@ MagickPrivate MagickBooleanType XMakeImage(Display *display,
 
 #include "MagickCore/xwindow-image-lsb-first-private.h"
 
-/*
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%                                                                             %
-%                                                                             %
-%                                                                             %
-+   X M a k e I m a g e M S B F i r s t                                       %
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%
-%  XMakeImageMSBFirst() initializes the pixel data of an X11 Image.  The X
-%  image pixels are copied in most-significant bit and byte first order.  The
-%  server's scanline pad is also respected. Rather than using one or two
-%  general cases, many special cases are found here to help speed up the image
-%  conversion.
-%
-%  The format of the XMakeImageMSBFirst method is:
-%
-%      XMakeImageMSBFirst(resource_info,window,image,ximage,matte_image,
-%        ExceptionInfo *exception)
-%
-%  A description of each parameter follows:
-%
-%    o resource_info: Specifies a pointer to a X11 XResourceInfo structure.
-%
-%    o window: Specifies a pointer to a XWindowInfo structure.
-%
-%    o image: the image.
-%
-%    o ximage: Specifies a pointer to a XImage structure;  returned from
-%      XCreateImage.
-%
-%    o matte_image: Specifies a pointer to a XImage structure;  returned from
-%      XCreateImage.
-%
-%    o exception: return any errors or warnings in this structure.
-%
-*/
-static inline MagickBooleanType IsImmutableAlphaImage(const XWindowInfo *window,
-  const Image *image)
-{
-  return(((window->immutable != MagickFalse) &&
-    (image->storage_class == DirectClass) &&
-    (image->alpha_trait != UndefinedPixelTrait)) ? MagickTrue : MagickFalse);
-}
-
-static unsigned char *XPackGammaABGRRowMSB(const Image *canvas,const Quantum *p,
-  unsigned char *q)
-{
-  int
-    x;
-
-  for (x=(int) canvas->columns-1; x >= 0; x--)
-  {
-    *q++=0;
-    *q++=ScaleQuantumToChar(XBlueGamma(
-      GetPixelBlue(canvas,p)));
-    *q++=ScaleQuantumToChar(XGreenGamma(
-      GetPixelGreen(canvas,p)));
-    *q++=ScaleQuantumToChar(XRedGamma(
-      GetPixelRed(canvas,p)));
-    p+=(ptrdiff_t) GetPixelChannels(canvas);
-  }
-  return(q);
-}
-
-static unsigned char *XPackABGRRowMSB(const Image *canvas,const Quantum *p,
-  unsigned char *q)
-{
-  int
-    x;
-
-  for (x=(int) canvas->columns-1; x >= 0; x--)
-  {
-    *q++=0;
-    *q++=ScaleQuantumToChar((Quantum) GetPixelBlue(canvas,p));
-    *q++=ScaleQuantumToChar((Quantum) GetPixelGreen(canvas,p));
-    *q++=ScaleQuantumToChar((Quantum) GetPixelRed(canvas,p));
-    p+=(ptrdiff_t) GetPixelChannels(canvas);
-  }
-  return(q);
-}
-
-static unsigned char *XPackColormapped2BitRowMSB(const Image *canvas,
-  const unsigned long *pixels,const Quantum *p,unsigned char *q)
-{
-  int
-    x;
-
-  unsigned int
-    nibble;
-
-  unsigned long
-    pixel;
-
-  nibble=0;
-  for (x=0; x < (int) canvas->columns; x++)
-  {
-    pixel=pixels[(ssize_t)
-      GetPixelIndex(canvas,p)] & 0xf;
-    switch (nibble)
-    {
-      case 0:
-      {
-        *q=(unsigned char) (pixel << 6);
-        nibble++;
-        break;
-      }
-      case 1:
-      {
-        *q|=(unsigned char) (pixel << 4);
-        nibble++;
-        break;
-      }
-      case 2:
-      {
-        *q|=(unsigned char) (pixel << 2);
-        nibble++;
-        break;
-      }
-      case 3:
-      {
-        *q|=(unsigned char) pixel;
-        q++;
-        nibble=0;
-        break;
-      }
-    }
-    p+=(ptrdiff_t) GetPixelChannels(canvas);
-  }
-  return(q);
-}
-
-static unsigned char *XPackColormapped8BitRowMSB(const Image *canvas,
-  const unsigned long *pixels,const Quantum *p,unsigned char *q)
-{
-  int
-    x;
-
-  unsigned long
-    pixel;
-
-  for (x=0; x < (int) canvas->columns; x++)
-  {
-    pixel=pixels[(ssize_t) GetPixelIndex(canvas,p)];
-    *q++=(unsigned char) pixel;
-    p+=(ptrdiff_t) GetPixelChannels(canvas);
-  }
-  return(q);
-}
+#include "MagickCore/xwindow-image-msb-rgba-rows-private.h"
 
 static unsigned char *XPackContinuous2BitRowMSB(const Image *canvas,
   XStandardColormap *map_info,const Quantum *p,unsigned char *q)
@@ -2742,6 +2592,45 @@ static void XPackCanvasMSB(const MakeImageContext *make_context,
     canvas=DestroyImage(canvas);
 }
 
+/*
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%                                                                             %
+%                                                                             %
+%                                                                             %
++   X M a k e I m a g e M S B F i r s t                                       %
+%                                                                             %
+%                                                                             %
+%                                                                             %
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+%  XMakeImageMSBFirst() initializes the pixel data of an X11 Image.  The X
+%  image pixels are copied in most-significant bit and byte first order.  The
+%  server's scanline pad is also respected. Rather than using one or two
+%  general cases, many special cases are found here to help speed up the image
+%  conversion.
+%
+%  The format of the XMakeImageMSBFirst method is:
+%
+%      XMakeImageMSBFirst(resource_info,window,image,ximage,matte_image,
+%        ExceptionInfo *exception)
+%
+%  A description of each parameter follows:
+%
+%    o resource_info: Specifies a pointer to a X11 XResourceInfo structure.
+%
+%    o window: Specifies a pointer to a XWindowInfo structure.
+%
+%    o image: the image.
+%
+%    o ximage: Specifies a pointer to a XImage structure;  returned from
+%      XCreateImage.
+%
+%    o matte_image: Specifies a pointer to a XImage structure;  returned from
+%      XCreateImage.
+%
+%    o exception: return any errors or warnings in this structure.
+%
+*/
 static void XMakeImageMSBFirst(const MakeImageContext *make_context,
   Image *image,XImage *ximage,XImage *matte_image)
 {
