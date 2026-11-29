@@ -28488,10 +28488,14 @@ the opposite direction.
    that reaches the function or `F`, by `--function` with both names.
 7. Ir rule. Every step runs per pixel: the operation's inclusive Ir (callgrind, one
    thread, the OpenMP -O2 HDRI build) on every reaching case, base and candidate per case
-   in the message; a case above +0.01 % stops the step, except a case the owner named for
-   that step (2026-11-28, "Confirm both": `gaps/94409217df`, where every pixel takes the
-   write-mask copy path, about +0.20 % for step 2 on `SetStatisticChannel`; the other
-   cases and the other steps keep the 0.01 % cap).
+   in the message; a case above +0.01 % over the step's parent stops the step, except as
+   the owner ruled for `statistic-image.c`'s chain (2026-11-28, "Confirm both", PR #136,
+   and 2026-11-29, "Yes, accept it", PR #137): `gaps/94409217df`, where every pixel takes
+   the write-mask copy path, may end the chain (steps 2 to 5) up to about +0.37 % over the
+   chain's base Ir (measured +0.368 % in W54); any other case may rise over the step's
+   parent by more than 0.01 % only when every such case ends the chain below its base Ir;
+   every other reaching case ends the chain at or below its base Ir. The messages give
+   these figures. Any other use of the recipe keeps the 0.01 % cap per step.
 8. Rule 2. Step 2 lowers the file (two copied loops: *Bumpy Road Ahead*, *Deep, Nested
    Complexity*, *Large Method*). The chain is stub-probed to its end first; a commit that
    lowers the file takes `--no-verify` and names the probe and the end score.
@@ -28587,6 +28591,8 @@ recipe was written. Stub probe of the chain (W54 lane e): 9.38, 8.38 (step 2), 8
 `gaps/94409217df` rises +0.198 % at step 2 and +0.195 % more at step 3 (+0.368 % in all),
 and the N step rises up to +0.30 % over step 3 on 35 cases; the chain is held for the
 owner. Added by Claude Code (Claude Opus 5.5) under the mandate of 2026-11-19.
+The owner accepted the chain at its measured cost on 2026-11-29 ("Yes, accept it", PR
+#137), and step 7 was amended to state that ruling.
 
 ---
 
@@ -29235,3 +29241,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-28 | AMEND | OH | Middle-run form: on a split or OH-product header that one header includes, a run between two top-level items inside its `extern "C"` pair (typedefs, `static const` tables, `static inline` functions) moves verbatim into a new header with its own pair, named by a mid-file `#include` on the run's first line; the trailing-run form's proof | `compare-similarity-metric-private.h` (campaign A, W51 round 38, lane a): the MEPP family (`AccumulateMEPPPixel` to `GetMEPPSimilarity`, with its own parallel region) holds the file's *Bumpy Road Ahead*, *Complex Method* and *Large Method* and stands between the FUZZ/MAE and the MSE/NCC/PA/PDC measures that later steps merge; probe 7.73 to 8.28, the new header 9.32 | mandate (2026-11-19) |
 | 2026-11-28 | AMEND | B | Step 5, *included typedef and the caller's own struct*: the shared-typedef form may take a typedef that an earlier step of this recipe declared in an included private header (`XImageColormapTarget`), when the group has its members' names and exact types; a caller already holding a `const` local of that typedef, initialised with exactly the group's argument expressions, may pass `&local`, when the initialiser holds only plain identifiers nothing assigns up to the call, or when the local is the one declaration of a block-form compound statement directly above the call holding one other call, the changed call moving into it, and its member accesses read a struct behind a pointer-to-`const` parameter that nothing in the caller assigns and the other call cannot reach | `display-image-composite-crop-private.h` (campaign A, W51 round 38, lane b): `XConfigureImage` (34 calls in 18 display headers, 4 in its own, 20 of them directly after `XConfigureImageColormap(&cmap_target,...)` with the same `display, resource_info, windows`) takes `XImageColormapTarget`; a probe filling a new five-member struct in block form at each call drops `display-image-annotate-chop-private.h` and `display-image-tile-load-private.h` to 9.6 and 9.59 (Large Method) and `display-image-annotate-private.h` to 9.38 (Lines of Code; also 9.38 with a new `XImageColormapTarget` block there); with the callers' own structs every caller header keeps its score | mandate (2026-11-19) |
 | 2026-11-28 | NEW | UL | Unswitch a Per-Pixel Loop on a Loop-Invariant Predicate: a window loop whose body starts `if (Pred(x) != MagickFalse) { S; continue; }`, `x` written nowhere, becomes `if (Pred(x) != MagickFalse) { L1 } else { L2 }`; then, in one commit, a callee switching on `x` splits along `Pred`'s label set (the moved groups' last group takes `default:`), each arm calling its own half, and writes only one arm reads sink into it; then Recipe N on an arm | `statistic-image.c`'s `SetStatisticChannel` and `GetStatisticPixel` (campaign A, W54 lane e): stub-probed chain 9.38, 8.38, 8.64, 9.68; the owner's ruling of 2026-11-28 ("Confirm both", PR #136) allowing the unswitch and about +0.20 % Ir on `gaps/94409217df` was granted before this recipe; the chain measures +0.368 % on that case and its N step up to +0.30 % over its parent on 35 cases, held for the owner | mandate (2026-11-19) |
+| 2026-11-29 | AMEND | UL | Step 7, the owner's ruling on `statistic-image.c`'s chain: `gaps/94409217df` may end the chain (steps 2 to 5) up to about +0.37 % over the chain's base Ir, not only about +0.20 % at step 2; any other case may rise over the step's parent by more than 0.01 % only when every such case ends the chain below its base Ir; every other reaching case ends the chain at or below base; other uses keep the 0.01 % cap per step | `statistic-image.c`'s `SetStatisticChannel` and `GetStatisticPixel` (campaign A, W54 lane e): the chain V1, S1, S1M (stub probe 9.38, 8.38, 8.64, 9.68) measured `gaps/94409217df` +0.368 % over base at its end and the Recipe N step up to +0.304 % over its parent on 35 cases, each ending the chain below base; owner, 2026-11-29, answering PR #137: "Yes, accept it" | owner |
