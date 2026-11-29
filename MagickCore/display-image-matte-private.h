@@ -1324,6 +1324,16 @@ static const ModeType
     RotateDismissCommand
   };
 
+static void XNormalizeDegrees(const double degrees,double *normalized_degrees,
+  unsigned int *rotations)
+{
+  *normalized_degrees=degrees;
+  while (*normalized_degrees < -45.0)
+    *normalized_degrees+=360.0;
+  for (*rotations=0; *normalized_degrees > 45.0; (*rotations)++)
+    *normalized_degrees-=90.0;
+}
+
 static MagickBooleanType XRotateImage(Display *display,
   XResourceInfo *resource_info,XWindows *windows,double degrees,Image **image,
   ExceptionInfo *exception)
@@ -1378,11 +1388,7 @@ static MagickBooleanType XRotateImage(Display *display,
   /*
     Rotate image.
   */
-  normalized_degrees=degrees;
-  while (normalized_degrees < -45.0)
-    normalized_degrees+=360.0;
-  for (rotations=0; normalized_degrees > 45.0; rotations++)
-    normalized_degrees-=90.0;
+  XNormalizeDegrees(degrees,&normalized_degrees,&rotations);
   {
     const RotateApplyInput
       apply = { display, resource_info, windows, image, exception, degrees,
