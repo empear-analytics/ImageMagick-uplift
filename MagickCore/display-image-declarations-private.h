@@ -1555,7 +1555,7 @@ static MagickBooleanType
   XMatteEditImage(Display *,XResourceInfo *,XWindows *,Image **,
     ExceptionInfo *),
   XPasteImage(const XImageColormapTarget *,Image *,ExceptionInfo *),
-  XPrintImage(Display *,XResourceInfo *,XWindows *,Image *,ExceptionInfo *),
+  XPrintImage(const XImageColormapTarget *,Image *,ExceptionInfo *),
   XRotateImage(const XImageColormapTarget *,double,Image **,ExceptionInfo *),
   XROIImage(const XImageColormapTarget *,Image **,ExceptionInfo *),
   XSaveImage(const XImageCommandInput *),

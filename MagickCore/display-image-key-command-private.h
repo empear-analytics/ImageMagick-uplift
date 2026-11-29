@@ -682,10 +682,13 @@ static void XApplyPrintCommand(const XMagickCommandContext *context)
   MagickStatusType
     status;
 
+  const XImageColormapTarget
+    target = { display, resource_info, windows };
+
   /*
     Print image.
   */
-  status=XPrintImage(display,resource_info,windows,*image,exception);
+  status=XPrintImage(&target,*image,exception);
   if (status == MagickFalse)
     {
       char
