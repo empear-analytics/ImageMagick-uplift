@@ -233,6 +233,15 @@ static void XHandleConfigureNotify(const DisplayEventContext *context,
     }
 }
 
+static void XLogExpose(XResourceInfo *resource_info,XEvent *event)
+{
+  if (resource_info->debug != MagickFalse)
+    (void) LogMagickEvent(X11Event,GetMagickModule(),
+      "Expose: 0x%lx %dx%d+%d+%d",(*event).xexpose.window,
+      (*event).xexpose.width,(*event).xexpose.height,(*event).xexpose.x,
+      (*event).xexpose.y);
+}
+
 static void XHandleExpose(const DisplayEventContext *context,
   const DisplayEventTargets *targets)
 {
@@ -257,11 +266,7 @@ static void XHandleExpose(const DisplayEventContext *context,
   time_t
     *const timer = targets->timer;
 
-  if (resource_info->debug != MagickFalse)
-    (void) LogMagickEvent(X11Event,GetMagickModule(),
-      "Expose: 0x%lx %dx%d+%d+%d",(*event).xexpose.window,
-      (*event).xexpose.width,(*event).xexpose.height,(*event).xexpose.x,
-      (*event).xexpose.y);
+  XLogExpose(resource_info,event);
   /*
     Refresh windows that are now exposed.
   */
