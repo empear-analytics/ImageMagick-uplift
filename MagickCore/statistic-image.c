@@ -599,27 +599,36 @@ static void SetStatisticChannel(const StatisticChannel *statistic,
   sum=0.0;
   sum_squared=0.0;
   ResetPixelList(pixel_list[id]);
-  for (v=0; v < (ssize_t) MagickMax(height,1); v++)
-  {
-    for (u=0; u < (ssize_t) MagickMax(width,1); u++)
+  if (IsPixelListStatistic(type) != MagickFalse)
     {
-      if (IsPixelListStatistic(type) != MagickFalse)
+      for (v=0; v < (ssize_t) MagickMax(height,1); v++)
+      {
+        for (u=0; u < (ssize_t) MagickMax(width,1); u++)
         {
           InsertPixelList(pixels[i],pixel_list[id]);
           pixels+=(ptrdiff_t) GetPixelChannels(image);
-          continue;
         }
-      area++;
-      if ((double) pixels[i] < minimum)
-        minimum=(double) pixels[i];
-      if ((double) pixels[i] > maximum)
-        maximum=(double) pixels[i];
-      sum+=(double) pixels[i];
-      sum_squared+=(double) pixels[i]*(double) pixels[i];
-      pixels+=(ptrdiff_t) GetPixelChannels(image);
+        pixels+=(ptrdiff_t) GetPixelChannels(image)*image->columns;
+      }
     }
-    pixels+=(ptrdiff_t) GetPixelChannels(image)*image->columns;
-  }
+  else
+    {
+      for (v=0; v < (ssize_t) MagickMax(height,1); v++)
+      {
+        for (u=0; u < (ssize_t) MagickMax(width,1); u++)
+        {
+          area++;
+          if ((double) pixels[i] < minimum)
+            minimum=(double) pixels[i];
+          if ((double) pixels[i] > maximum)
+            maximum=(double) pixels[i];
+          sum+=(double) pixels[i];
+          sum_squared+=(double) pixels[i]*(double) pixels[i];
+          pixels+=(ptrdiff_t) GetPixelChannels(image);
+        }
+        pixels+=(ptrdiff_t) GetPixelChannels(image)*image->columns;
+      }
+    }
   pixel=GetStatisticPixel(type,pixel_list,id,area,minimum,maximum,sum,
     sum_squared);
   SetPixelChannel(statistic_image,channel,pixel,q);
