@@ -221,6 +221,19 @@ static void XUpdateStaticImageWindow(XWindows *windows,const XEvent event,
     }
 }
 
+static void XPositionTransientWindows(Display *display,XWindows *windows,
+  const XEvent event)
+{
+  if (event.xconfigure.send_event != 0)
+    {
+      /*
+        Position the transient windows relative of the Image window.
+      */
+      XPositionCommandAndWidget(display,windows,event);
+      XPositionMagnifyAndPan(display,windows,event);
+    }
+}
+
 static void XConfigureImageWindow(const DisplayEventContext *context,
   const XEvent event,Image *display_image,const XPoint vid_info)
 {
@@ -239,14 +252,7 @@ static void XConfigureImageWindow(const DisplayEventContext *context,
   /*
     Image window has a new configuration.
   */
-  if (event.xconfigure.send_event != 0)
-    {
-      /*
-        Position the transient windows relative of the Image window.
-      */
-      XPositionCommandAndWidget(display,windows,event);
-      XPositionMagnifyAndPan(display,windows,event);
-    }
+  XPositionTransientWindows(display,windows,event);
   if ((event.xconfigure.width == (int) windows->image.width) &&
       (event.xconfigure.height == (int) windows->image.height))
     return;
