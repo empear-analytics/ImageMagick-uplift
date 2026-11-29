@@ -206,7 +206,7 @@ static MagickStatusType XDrawElementImage(const DrawEditContext *context,
     Update image colormap and return to image drawing.
   */
   XConfigureImageColormap(&cmap_target,*image,exception);
-  (void) XConfigureImage(display,resource_info,windows,*image,exception);
+  (void) XConfigureImage(&cmap_target,*image,exception);
   return(status);
 }
 
@@ -888,7 +888,7 @@ static void XUndoImageCache(const XImageCacheContext *cache_context,
   if (windows->image.orphan != MagickFalse)
     return;
   XConfigureImageColormap(&cmap_target,*image,exception);
-  (void) XConfigureImage(display,resource_info,windows,*image,exception);
+  (void) XConfigureImage(&cmap_target,*image,exception);
 }
 
 static void XShowImageCacheInfo(const XImageCacheContext *cache_context,
@@ -961,7 +961,7 @@ static void XRedoOrShowImageCache(const XImageCacheContext *cache_context,
       if (windows->image.orphan != MagickFalse)
         return;
       XConfigureImageColormap(&cmap_target,*image,exception);
-      (void) XConfigureImage(display,resource_info,windows,*image,exception);
+      (void) XConfigureImage(&cmap_target,*image,exception);
       return;
     }
   if (command != InfoCommand)

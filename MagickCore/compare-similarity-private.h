@@ -337,8 +337,7 @@ static void MergeSSIMSimilarity(const Image *image,
     PixelTrait traits = GetPixelChannelTraits(image,channel);
     PixelTrait reconstruct_traits = GetPixelChannelTraits(reconstruct_image,
       channel);
-    if (((traits & UpdatePixelTrait) == 0) ||
-        ((reconstruct_traits & UpdatePixelTrait) == 0))
+    if (IsChannelSkipped(traits,reconstruct_traits) != MagickFalse)
       continue;
     similarity[j]+=channel_similarity[j];
   }
@@ -375,6 +374,139 @@ static inline double GetSSIMConstant(const Image *image,
   if (artifact != (const char *) NULL)
     c=pow(StringToDouble(artifact,(char **) NULL)*SSIML,2.0);
   return(c);
+}
+
+typedef struct _SSIMRowInputs
+{
+  CacheView
+    *image_view,
+    *reconstruct_view;
+
+  KernelInfo
+    *kernel_info;
+
+  const Image
+    *image,
+    *reconstruct_image;
+
+  size_t
+    columns;
+
+  ssize_t
+    y;
+
+  double
+    c1,
+    c2;
+
+  ExceptionInfo
+    *exception;
+} SSIMRowInputs;
+
+static inline void AccumulateSSIMPixel(const SSIMRowInputs *row,
+  const SSIMWindow *window,double *channel_similarity)
+{
+  const Image
+    *const image = row->image,
+    *const reconstruct_image = row->reconstruct_image;
+
+  const double
+    c1 = row->c1,
+    c2 = row->c2;
+
+  double
+    x_pixel_mu[MaxPixelChannels+1] = { 0.0 },
+    x_pixel_sigma_squared[MaxPixelChannels+1] = { 0.0 },
+    xy_sigma[MaxPixelChannels+1] = { 0.0 },
+    y_pixel_mu[MaxPixelChannels+1] = { 0.0 },
+    y_pixel_sigma_squared[MaxPixelChannels+1] = { 0.0 };
+
+  SSIMTapTargets
+    sums;
+
+  sums.x_pixel_mu=(&x_pixel_mu);
+  sums.x_pixel_sigma_squared=(&x_pixel_sigma_squared);
+  sums.y_pixel_mu=(&y_pixel_mu);
+  sums.y_pixel_sigma_squared=(&y_pixel_sigma_squared);
+  sums.xy_sigma=(&xy_sigma);
+  SumSSIMWindow(window,&sums);
+  {
+    const SSIMChannelInputs channel_inputs = { image, reconstruct_image,
+      x_pixel_mu, x_pixel_sigma_squared, xy_sigma, y_pixel_mu,
+      y_pixel_sigma_squared, c1, c2 };
+
+    AccumulateSSIMChannels(&channel_inputs,channel_similarity);
+  }
+}
+
+static magick_attribute((__always_inline__)) inline MagickBooleanType
+  AccumulateSSIMRow(const SSIMRowInputs *row,double *channel_area,
+  double *channel_similarity,MagickBooleanType *status)
+{
+  CacheView
+    *const image_view = row->image_view,
+    *const reconstruct_view = row->reconstruct_view;
+
+  KernelInfo
+    *const kernel_info = row->kernel_info;
+
+  const Image
+    *const image = row->image,
+    *const reconstruct_image = row->reconstruct_image;
+
+  const size_t
+    columns = row->columns;
+
+  const ssize_t
+    y = row->y;
+
+  ExceptionInfo
+    *const exception = row->exception;
+
+  const Quantum
+    *magick_restrict p,
+    *magick_restrict q;
+
+  ssize_t
+    x;
+
+  if ((*status) == MagickFalse)
+    return(MagickFalse);
+  p=GetCacheViewVirtualPixels(image_view,-((ssize_t) kernel_info->width/2L),y-
+    ((ssize_t) kernel_info->height/2L),columns+kernel_info->width,
+    kernel_info->height,exception);
+  q=GetCacheViewVirtualPixels(reconstruct_view,-((ssize_t) kernel_info->width/
+    2L),y-((ssize_t) kernel_info->height/2L),columns+kernel_info->width,
+    kernel_info->height,exception);
+  if ((p == (const Quantum *) NULL) || (q == (const Quantum *) NULL))
+    {
+      (*status)=MagickFalse;
+      return(MagickFalse);
+    }
+  for (x=0; x < (ssize_t) columns; x++)
+  {
+    SSIMWindow
+      window;
+
+    if ((GetPixelReadMask(image,p) <= (QuantumRange/2)) ||
+        (GetPixelReadMask(reconstruct_image,q) <= (QuantumRange/2)))
+      {
+        p+=(ptrdiff_t) GetPixelChannels(image);
+        q+=(ptrdiff_t) GetPixelChannels(reconstruct_image);
+        continue;
+      }
+    window.kernel_info=kernel_info;
+    window.image=image;
+    window.reconstruct_image=reconstruct_image;
+    window.p=p;
+    window.q=q;
+    window.columns=columns;
+    AccumulateSSIMPixel(row,&window,channel_similarity);
+    p+=(ptrdiff_t) GetPixelChannels(image);
+    q+=(ptrdiff_t) GetPixelChannels(reconstruct_image);
+    (*channel_area)++;
+  }
+  return(MagickTrue);
 }
 
 static inline MagickBooleanType GetSSIMSimularity(const Image *image,
@@ -424,75 +556,16 @@ static inline MagickBooleanType GetSSIMSimularity(const Image *image,
 #endif
   for (y=0; y < (ssize_t) rows; y++)
   {
-    const Quantum
-      *magick_restrict p,
-      *magick_restrict q;
-
     double
       channel_area = 0.0,
       channel_similarity[MaxPixelChannels+1] = { 0.0 };
 
-    ssize_t
-      x;
+    const SSIMRowInputs row = { image_view, reconstruct_view, kernel_info,
+      image, reconstruct_image, columns, y, c1, c2, exception };
 
-    if (status == MagickFalse)
+    if (AccumulateSSIMRow(&row,&channel_area,channel_similarity,&status) ==
+        MagickFalse)
       continue;
-    p=GetCacheViewVirtualPixels(image_view,-((ssize_t) kernel_info->width/2L),y-
-      ((ssize_t) kernel_info->height/2L),columns+kernel_info->width,
-      kernel_info->height,exception);
-    q=GetCacheViewVirtualPixels(reconstruct_view,-((ssize_t) kernel_info->width/
-      2L),y-((ssize_t) kernel_info->height/2L),columns+kernel_info->width,
-      kernel_info->height,exception);
-    if ((p == (const Quantum *) NULL) || (q == (const Quantum *) NULL))
-      {
-        status=MagickFalse;
-        continue;
-      }
-    for (x=0; x < (ssize_t) columns; x++)
-    {
-      double
-        x_pixel_mu[MaxPixelChannels+1] = { 0.0 },
-        x_pixel_sigma_squared[MaxPixelChannels+1] = { 0.0 },
-        xy_sigma[MaxPixelChannels+1] = { 0.0 },
-        y_pixel_mu[MaxPixelChannels+1] = { 0.0 },
-        y_pixel_sigma_squared[MaxPixelChannels+1] = { 0.0 };
-
-      SSIMTapTargets
-        sums;
-
-      SSIMWindow
-        window;
-
-      if ((GetPixelReadMask(image,p) <= (QuantumRange/2)) ||
-          (GetPixelReadMask(reconstruct_image,q) <= (QuantumRange/2)))
-        {
-          p+=(ptrdiff_t) GetPixelChannels(image);
-          q+=(ptrdiff_t) GetPixelChannels(reconstruct_image);
-          continue;
-        }
-      window.kernel_info=kernel_info;
-      window.image=image;
-      window.reconstruct_image=reconstruct_image;
-      window.p=p;
-      window.q=q;
-      window.columns=columns;
-      sums.x_pixel_mu=(&x_pixel_mu);
-      sums.x_pixel_sigma_squared=(&x_pixel_sigma_squared);
-      sums.y_pixel_mu=(&y_pixel_mu);
-      sums.y_pixel_sigma_squared=(&y_pixel_sigma_squared);
-      sums.xy_sigma=(&xy_sigma);
-      SumSSIMWindow(&window,&sums);
-      {
-        const SSIMChannelInputs channel_inputs = { image, reconstruct_image,
-          x_pixel_mu, x_pixel_sigma_squared, xy_sigma, y_pixel_mu,
-          y_pixel_sigma_squared, c1, c2 };
-
-        AccumulateSSIMChannels(&channel_inputs,channel_similarity);
-      }
-      p+=(ptrdiff_t) GetPixelChannels(image);
-      q+=(ptrdiff_t) GetPixelChannels(reconstruct_image);
-      channel_area++;
-    }
 #if defined(MAGICKCORE_OPENMP_SUPPORT)
     #pragma omp critical (MagickCore_GetSSIMSimularity)
 #endif

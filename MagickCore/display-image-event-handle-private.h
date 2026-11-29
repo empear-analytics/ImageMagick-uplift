@@ -121,6 +121,9 @@ static void XHandleClientMessage(const DisplayEventContext *context,
   XGCValues
     *const context_values = targets->context_values;
 
+  const XImageColormapTarget
+    configure_target = { display, resource_info, windows };
+
   if (resource_info->debug != MagickFalse)
     (void) LogMagickEvent(X11Event,GetMagickModule(),
       "Client Message: 0x%lx 0x%lx %d 0x%lx",(*event).xclient.window,
@@ -157,8 +160,7 @@ static void XHandleClientMessage(const DisplayEventContext *context,
       */
       windows->image.window_changes.width=windows->image.ximage->width;
       windows->image.window_changes.height=windows->image.ximage->height;
-      (void) XConfigureImage(display,resource_info,windows,
-        (*display_image),exception);
+      (void) XConfigureImage(&configure_target,(*display_image),exception);
     }
 }
 

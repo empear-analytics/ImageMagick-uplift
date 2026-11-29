@@ -72,6 +72,7 @@ $call Make colorspace-transform-image.c
 $call Make colorspace-convert.c
 $call Make colorspace-generic-rgb.c
 $call Make compare.c
+$call Make compare-image.c
 $call Make compare-similarity.c
 $call Make compare-similarity-image.c
 $call Make composite.c

@@ -174,7 +174,7 @@ static MagickBooleanType XAnnotateRenderLines(const AnnotateContext *context,
     Update image configuration.
   */
   XConfigureImageColormap(&cmap_target,image,exception);
-  (void) XConfigureImage(display,resource_info,windows,image,exception);
+  (void) XConfigureImage(&cmap_target,image,exception);
   return(MagickTrue);
 }
 
@@ -1110,7 +1110,7 @@ static MagickBooleanType XChopApply(const ChopEventInput *input,Image **image,
     Update image configuration.
   */
   XConfigureImageColormap(&cmap_target,*image,exception);
-  (void) XConfigureImage(display,resource_info,windows,*image,exception);
+  (void) XConfigureImage(&cmap_target,*image,exception);
   return(MagickTrue);
 }
 

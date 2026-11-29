@@ -337,6 +337,9 @@ static DisplayCommand XTrimImageWindowEdge(const ImageWindowKeyInput *input,
   RectangleInfo
     crop_info;
 
+  const XImageColormapTarget
+    configure_target = { display, resource_info, windows };
+
   /*
     Trim one pixel from edge of image.
   */
@@ -364,8 +367,7 @@ static DisplayCommand XTrimImageWindowEdge(const ImageWindowKeyInput *input,
   windows->image.window_changes.width=(int) crop_info.width;
   windows->image.window_changes.height=(int) crop_info.height;
   (void) XSetWindowBackgroundPixmap(display,windows->image.id,None);
-  (void) XConfigureImage(display,resource_info,windows,*image,
-    exception);
+  (void) XConfigureImage(&configure_target,*image,exception);
   return(NullCommand);
 }
 
@@ -738,13 +740,22 @@ static Image *XApplyVisualDirectoryCommand(const XMagickCommandContext *context)
   return(nexus);
 }
 
+static void XRunCropCommand(const XMagickCommandContext *context,
+  const ClipboardMode mode)
+{
+  const XImageColormapTarget
+    target = { context->display, context->resource_info,
+      context->windows };
+
+  (void) XCropImage(&target,*context->image,mode,context->exception);
+}
+
 static void XApplyCutCommand(const XMagickCommandContext *context)
 {
   /*
     Cut image.
   */
-  (void) XCropImage(context->display,context->resource_info,context->windows,
-    *context->image,CutMode,context->exception);
+  XRunCropCommand(context,CutMode);
 }
 
 static void XApplyCopyCommand(const XMagickCommandContext *context)
@@ -752,8 +763,7 @@ static void XApplyCopyCommand(const XMagickCommandContext *context)
   /*
     Copy image.
   */
-  (void) XCropImage(context->display,context->resource_info,context->windows,
-    *context->image,CopyMode,context->exception);
+  XRunCropCommand(context,CopyMode);
 }
 
 static void
@@ -791,9 +801,12 @@ static void XResizeImageWindow(const XMagickCommandContext *context,
   ExceptionInfo
     *const exception = context->exception;
 
+  const XImageColormapTarget
+    configure_target = { display, resource_info, windows };
+
   windows->image.window_changes.width=width;
   windows->image.window_changes.height=height;
-  (void) XConfigureImage(display,resource_info,windows,*image,exception);
+  (void) XConfigureImage(&configure_target,*image,exception);
 }
 
 static void XApplyHalfSizeCommand(const XMagickCommandContext *context)
@@ -833,8 +846,14 @@ static void XApplyDoubleSizeCommand(const XMagickCommandContext *context)
 
 static void XApplyRefreshCommand(const XMagickCommandContext *context)
 {
-  (void) XConfigureImage(context->display,context->resource_info,
-    context->windows,*context->image,context->exception);
+  {
+    const XImageColormapTarget
+      configure_target = { context->display, context->resource_info,
+        context->windows };
+
+    (void) XConfigureImage(&configure_target,*context->image,
+      context->exception);
+  }
 }
 
 static void XApplyCropCommand(const XMagickCommandContext *context)
@@ -842,8 +861,7 @@ static void XApplyCropCommand(const XMagickCommandContext *context)
   /*
     Crop image.
   */
-  (void) XCropImage(context->display,context->resource_info,context->windows,
-    *context->image,CropMode,context->exception);
+  XRunCropCommand(context,CropMode);
 }
 
 static void XApplyChopCommand(const XMagickCommandContext *context)

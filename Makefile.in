@@ -436,14 +436,14 @@ am__MagickCore_libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la_SOURC
 	MagickCore/color-private.h MagickCore/color-parse-private.h MagickCore/colormap.c \
 	MagickCore/colormap.h MagickCore/colormap-private.h \
 	MagickCore/colorspace.c MagickCore/colorspace-transform.c MagickCore/colorspace-transform-image.c MagickCore/colorspace-convert.c MagickCore/colorspace-generic-rgb.c MagickCore/colorspace.h \
-	MagickCore/colorspace-private.h MagickCore/colorspace-rgb-predicates-private.h MagickCore/colorspace-lab-compatible-private.h MagickCore/colorspace-predicates-private.h MagickCore/colorspace-illuminant-xyz-private.h MagickCore/colorspace-xyz-to-rgb-private.h MagickCore/colorspace-hcl-plain-to-rgb-private.h MagickCore/colorspace-hcl-to-rgb-private.h MagickCore/colorspace-hsb-hsi-to-rgb-private.h MagickCore/colorspace-to-rgb-private.h MagickCore/colorspace-lab-to-rgb-private.h MagickCore/colorspace-lchab-to-rgb-private.h MagickCore/colorspace-luv-lms-to-rgb-private.h MagickCore/colorspace-lchuv-lms-to-rgb-private.h MagickCore/colorspace-cie-to-rgb-private.h MagickCore/colorspace-rgb-xyz-cat02-private.h MagickCore/colorspace-rgb-to-xyz-cmy-private.h MagickCore/colorspace-rgb-to-cmy-private.h MagickCore/colorspace-rgb-to-hcl-hsb-private.h MagickCore/colorspace-rgb-to-xyz-private.h MagickCore/colorspace-rgb-to-hue-private.h MagickCore/colorspace-rgb-to-hsv-private.h MagickCore/colorspace-rgb-to-lab-private.h MagickCore/colorspace-rgb-to-lchab-private.h MagickCore/colorspace-rgb-to-lchuv-private.h MagickCore/colorspace-rgb-to-cie-private.h MagickCore/colorspace-rgb-to-cie-entries-private.h MagickCore/colorspace-xyz-to-jzazbz-private.h MagickCore/colorspace-rgb-to-jzazbz-private.h MagickCore/colorspace-jzazbz-to-xyz-private.h MagickCore/colorspace-jzazbz-private.h MagickCore/colorspace-jzazbz-oklab-private.h MagickCore/colorspace-rgb-to-oklab-private.h MagickCore/colorspace-rgb-to-ycc-private.h MagickCore/colorspace-rgb-to-luma-private.h MagickCore/colorspace-conversions-private.h MagickCore/colorspace-transform-srgb-private.h MagickCore/compare.c MagickCore/compare-similarity.c MagickCore/compare-similarity-image.c \n	MagickCore/compare.h MagickCore/compare-private.h MagickCore/compare-similarity-private.h MagickCore/compare-similarity-pixel-private.h MagickCore/compare-similarity-correlation-private.h MagickCore/compare-similarity-metric-private.h MagickCore/compare-similarity-phase-private.h MagickCore/compare-similarity-frequency-private.h MagickCore/compare-similarity-frequency-images-private.h \n	MagickCore/composite.c MagickCore/composite-image.c MagickCore/composite.h \n	MagickCore/composite-channel-blend-private.h MagickCore/composite-channel-mix-private.h MagickCore/composite-channel-groups-private.h MagickCore/composite-channel-private.h MagickCore/composite-image-blend-private.h MagickCore/composite-image-over-private.h MagickCore/composite-image-virtual-private.h MagickCore/composite-image-alpha-coverage-private.h MagickCore/composite-image-alpha-private.h MagickCore/composite-image-coverage-private.h MagickCore/composite-private.h MagickCore/composite-row-private.h MagickCore/compress.c MagickCore/compress-lzw.c \n	MagickCore/compress.h MagickCore/configure.c MagickCore/configure-paths.c \
+	MagickCore/colorspace-private.h MagickCore/colorspace-rgb-predicates-private.h MagickCore/colorspace-lab-compatible-private.h MagickCore/colorspace-predicates-private.h MagickCore/colorspace-illuminant-xyz-private.h MagickCore/colorspace-xyz-to-rgb-private.h MagickCore/colorspace-hcl-plain-to-rgb-private.h MagickCore/colorspace-hcl-to-rgb-private.h MagickCore/colorspace-hsb-hsi-to-rgb-private.h MagickCore/colorspace-to-rgb-private.h MagickCore/colorspace-lab-to-rgb-private.h MagickCore/colorspace-lchab-to-rgb-private.h MagickCore/colorspace-luv-lms-to-rgb-private.h MagickCore/colorspace-lchuv-lms-to-rgb-private.h MagickCore/colorspace-cie-to-rgb-private.h MagickCore/colorspace-rgb-xyz-cat02-private.h MagickCore/colorspace-rgb-to-xyz-cmy-private.h MagickCore/colorspace-rgb-to-cmy-private.h MagickCore/colorspace-rgb-to-hcl-hsb-private.h MagickCore/colorspace-rgb-to-xyz-private.h MagickCore/colorspace-rgb-to-hue-private.h MagickCore/colorspace-rgb-to-hsv-private.h MagickCore/colorspace-rgb-to-lab-private.h MagickCore/colorspace-rgb-to-lchab-private.h MagickCore/colorspace-rgb-to-lchuv-private.h MagickCore/colorspace-rgb-to-cie-private.h MagickCore/colorspace-rgb-to-cie-entries-private.h MagickCore/colorspace-xyz-to-jzazbz-private.h MagickCore/colorspace-rgb-to-jzazbz-private.h MagickCore/colorspace-jzazbz-to-xyz-private.h MagickCore/colorspace-jzazbz-private.h MagickCore/colorspace-jzazbz-oklab-private.h MagickCore/colorspace-rgb-to-oklab-private.h MagickCore/colorspace-rgb-to-ycc-private.h MagickCore/colorspace-rgb-to-luma-private.h MagickCore/colorspace-conversions-private.h MagickCore/colorspace-transform-srgb-private.h MagickCore/compare.c MagickCore/compare-image.c MagickCore/compare-similarity.c MagickCore/compare-similarity-image.c \n	MagickCore/compare.h MagickCore/compare-private.h MagickCore/compare-similarity-private.h MagickCore/compare-similarity-pixel-private.h MagickCore/compare-similarity-correlation-private.h MagickCore/compare-similarity-metric-private.h MagickCore/compare-similarity-mepp-private.h MagickCore/compare-similarity-phase-private.h MagickCore/compare-similarity-frequency-private.h MagickCore/compare-similarity-frequency-images-private.h \n	MagickCore/composite.c MagickCore/composite-image.c MagickCore/composite.h \n	MagickCore/composite-channel-blend-private.h MagickCore/composite-channel-mix-private.h MagickCore/composite-channel-groups-private.h MagickCore/composite-channel-private.h MagickCore/composite-image-blend-private.h MagickCore/composite-image-over-private.h MagickCore/composite-image-virtual-private.h MagickCore/composite-image-alpha-coverage-private.h MagickCore/composite-image-alpha-private.h MagickCore/composite-image-coverage-private.h MagickCore/composite-pixel-blend-private.h MagickCore/composite-pixel-over-private.h MagickCore/composite-private.h MagickCore/composite-row-private.h MagickCore/compress.c MagickCore/compress-lzw.c \n	MagickCore/compress.h MagickCore/configure.c MagickCore/configure-paths.c \
 	MagickCore/configure.h MagickCore/constitute.c MagickCore/constitute-codec.c MagickCore/constitute-encode.c MagickCore/constitute-write.c MagickCore/constitute-pixels.c \
 	MagickCore/constitute.h MagickCore/constitute-pixels-private.h MagickCore/constitute-codec-private.h MagickCore/decorate.c MagickCore/decorate-raise.c \
 	MagickCore/decorate.h MagickCore/delegate.c MagickCore/delegate-invoke.c \
 	MagickCore/delegate.h MagickCore/delegate-private.h MagickCore/delegate-invoke-private.h MagickCore/delegate-property-private.h \
 	MagickCore/deprecate.c MagickCore/deprecate.h \
 	MagickCore/display.c MagickCore/display-image.c MagickCore/display.h \
-	MagickCore/display-private.h MagickCore/display-image-annotate-private.h MagickCore/display-image-annotate-chop-private.h MagickCore/display-image-annotate-event-private.h MagickCore/display-image-annotate-key-private.h MagickCore/display-image-annotate-menu-private.h MagickCore/display-image-annotate-pointer-private.h MagickCore/display-image-annotate-text-private.h MagickCore/display-image-annotate-track-private.h MagickCore/display-image-declarations-private.h MagickCore/display-image-crop-private.h MagickCore/display-image-composite-crop-private.h MagickCore/display-image-draw-private.h MagickCore/display-image-draw-undo-private.h MagickCore/display-image-key-command-private.h MagickCore/display-image-apply-private.h MagickCore/display-image-apply-effects-private.h MagickCore/display-image-apply-filters-private.h MagickCore/display-image-magnify-private.h MagickCore/display-image-matte-private.h MagickCore/display-image-matte-roi-private.h MagickCore/display-image-matte-edit-private.h MagickCore/display-image-open-paste-private.h MagickCore/display-image-save-private.h MagickCore/display-image-screen-button-private.h MagickCore/display-image-screen-configure-private.h MagickCore/display-image-screen-event-private.h MagickCore/display-image-tile-command-private.h MagickCore/display-image-tile-load-private.h MagickCore/display-image-tile-private.h MagickCore/display-image-translate-private.h MagickCore/display-image-window-private.h MagickCore/display-image-window-setup-private.h MagickCore/display-image-event-handle-private.h MagickCore/display-image-event-private.h MagickCore/display-image-event-windows-private.h MagickCore/distort.c MagickCore/distort-sparse.c MagickCore/distort-affine.c MagickCore/distort-resize.c \
+	MagickCore/display-private.h MagickCore/display-image-annotate-private.h MagickCore/display-image-annotate-chop-private.h MagickCore/display-image-annotate-event-private.h MagickCore/display-image-annotate-key-private.h MagickCore/display-image-annotate-menu-private.h MagickCore/display-image-annotate-pointer-private.h MagickCore/display-image-annotate-text-private.h MagickCore/display-image-annotate-track-private.h MagickCore/display-image-declarations-private.h MagickCore/display-image-crop-private.h MagickCore/display-image-composite-private.h MagickCore/display-image-configure-private.h MagickCore/display-image-crop-button-private.h MagickCore/display-image-crop-key-private.h MagickCore/display-image-crop-pointer-private.h MagickCore/display-image-composite-crop-private.h MagickCore/display-image-draw-private.h MagickCore/display-image-draw-undo-private.h MagickCore/display-image-key-command-private.h MagickCore/display-image-apply-private.h MagickCore/display-image-apply-effects-private.h MagickCore/display-image-apply-filters-private.h MagickCore/display-image-magnify-private.h MagickCore/display-image-matte-private.h MagickCore/display-image-matte-roi-private.h MagickCore/display-image-matte-edit-private.h MagickCore/display-image-open-paste-private.h MagickCore/display-image-save-private.h MagickCore/display-image-screen-button-private.h MagickCore/display-image-screen-configure-private.h MagickCore/display-image-screen-event-private.h MagickCore/display-image-tile-command-private.h MagickCore/display-image-tile-load-private.h MagickCore/display-image-tile-private.h MagickCore/display-image-translate-private.h MagickCore/display-image-window-private.h MagickCore/display-image-window-setup-private.h MagickCore/display-image-event-handle-private.h MagickCore/display-image-event-private.h MagickCore/display-image-event-windows-private.h MagickCore/distort.c MagickCore/distort-sparse.c MagickCore/distort-affine.c MagickCore/distort-resize.c \
 	MagickCore/distort.h MagickCore/distort-linear-private.h MagickCore/distort-private.h MagickCore/distort-map-private.h MagickCore/distribute-cache.c \
 	MagickCore/distribute-cache.h \
 	MagickCore/distribute-cache-private.h MagickCore/draw.c MagickCore/draw-primitive.c MagickCore/draw-info.c MagickCore/draw-gradient.c MagickCore/draw-affine.c \
@@ -663,6 +663,7 @@ am__objects_1 = MagickCore/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFF
 	MagickCore/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-colorspace-convert.lo \
 	MagickCore/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-colorspace-generic-rgb.lo \
 	MagickCore/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-compare.lo \
+	MagickCore/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-compare-image.lo \
 	MagickCore/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-compare-similarity.lo \
 	MagickCore/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-compare-similarity-image.lo \
 	MagickCore/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-composite.lo \
@@ -2491,6 +2492,7 @@ am__depfiles_remade = ./$(DEPDIR)/dummy.Po \
 	MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-colorspace-convert.Plo \
 	MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-colorspace-generic-rgb.Plo \
 	MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-compare.Plo \
+	MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-compare-image.Plo \
 	MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-compare-similarity.Plo \
 	MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-compare-similarity-image.Plo \
 	MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-composite.Plo \
@@ -5902,6 +5904,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/colorspace-conversions-private.h \
   MagickCore/colorspace-transform-srgb-private.h \
   MagickCore/compare.c \
+  MagickCore/compare-image.c \
   MagickCore/compare-similarity.c \
   MagickCore/compare-similarity-image.c \
   MagickCore/compare.h \
@@ -5910,6 +5913,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/compare-similarity-pixel-private.h \
   MagickCore/compare-similarity-correlation-private.h \
   MagickCore/compare-similarity-metric-private.h \
+  MagickCore/compare-similarity-mepp-private.h \
   MagickCore/compare-similarity-phase-private.h \
   MagickCore/compare-similarity-frequency-private.h \
   MagickCore/compare-similarity-frequency-images-private.h \
@@ -5926,6 +5930,8 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/composite-image-alpha-coverage-private.h \
   MagickCore/composite-image-alpha-private.h \
   MagickCore/composite-image-coverage-private.h \
+  MagickCore/composite-pixel-blend-private.h \
+  MagickCore/composite-pixel-over-private.h \
   MagickCore/composite-private.h \
   MagickCore/composite-row-private.h \
   MagickCore/compress.c \
@@ -5967,6 +5973,11 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/display-image-annotate-track-private.h \
   MagickCore/display-image-declarations-private.h \
   MagickCore/display-image-crop-private.h \
+  MagickCore/display-image-composite-private.h \
+  MagickCore/display-image-configure-private.h \
+  MagickCore/display-image-crop-button-private.h \
+  MagickCore/display-image-crop-key-private.h \
+  MagickCore/display-image-crop-pointer-private.h \
   MagickCore/display-image-composite-crop-private.h \
   MagickCore/display-image-draw-private.h \
   MagickCore/display-image-draw-undo-private.h \
@@ -6676,6 +6687,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/compare-similarity-pixel-private.h \
   MagickCore/compare-similarity-correlation-private.h \
   MagickCore/compare-similarity-metric-private.h \
+  MagickCore/compare-similarity-mepp-private.h \
   MagickCore/compare-similarity-phase-private.h \
   MagickCore/compare-similarity-frequency-private.h \
   MagickCore/compare-similarity-frequency-images-private.h \
@@ -6689,6 +6701,8 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/composite-image-alpha-coverage-private.h \
   MagickCore/composite-image-alpha-private.h \
   MagickCore/composite-image-coverage-private.h \
+  MagickCore/composite-pixel-blend-private.h \
+  MagickCore/composite-pixel-over-private.h \
   MagickCore/composite-private.h \
   MagickCore/composite-row-private.h \
   MagickCore/configure-private.h \
@@ -6710,6 +6724,11 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/display-image-annotate-track-private.h \
   MagickCore/display-image-declarations-private.h \
   MagickCore/display-image-crop-private.h \
+  MagickCore/display-image-composite-private.h \
+  MagickCore/display-image-configure-private.h \
+  MagickCore/display-image-crop-button-private.h \
+  MagickCore/display-image-crop-key-private.h \
+  MagickCore/display-image-crop-pointer-private.h \
   MagickCore/display-image-composite-crop-private.h \
   MagickCore/display-image-draw-private.h \
   MagickCore/display-image-draw-undo-private.h \
@@ -8063,6 +8082,9 @@ MagickCore/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-colorspac
 	MagickCore/$(am__dirstamp) \
 	MagickCore/$(DEPDIR)/$(am__dirstamp)
 MagickCore/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-compare.lo:  \
+	MagickCore/$(am__dirstamp) \
+	MagickCore/$(DEPDIR)/$(am__dirstamp)
+MagickCore/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-compare-image.lo:  \
 	MagickCore/$(am__dirstamp) \
 	MagickCore/$(DEPDIR)/$(am__dirstamp)
 MagickCore/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-compare-similarity.lo:  \
@@ -10219,6 +10241,7 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-colorspace-convert.Plo@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-colorspace-generic-rgb.Plo@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-compare.Plo@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-compare-image.Plo@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-compare-similarity.Plo@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-compare-similarity-image.Plo@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-composite.Plo@am__quote@ # am--include-marker
@@ -11144,6 +11167,13 @@ MagickCore/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-compare.l
 @AMDEP_TRUE@@am__fastdepCC_FALSE@	$(AM_V_CC)source='MagickCore/compare.c' object='MagickCore/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-compare.lo' libtool=yes @AMDEPBACKSLASH@
 @AMDEP_TRUE@@am__fastdepCC_FALSE@	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) @AMDEPBACKSLASH@
 @am__fastdepCC_FALSE@	$(AM_V_CC@am__nodep@)$(LIBTOOL) $(AM_V_lt) --tag=CC $(AM_LIBTOOLFLAGS) $(LIBTOOLFLAGS) --mode=compile $(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(MagickCore_libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la_CPPFLAGS) $(CPPFLAGS) $(AM_CFLAGS) $(CFLAGS) -c -o MagickCore/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-compare.lo `test -f 'MagickCore/compare.c' || echo '$(srcdir)/'`MagickCore/compare.c
+
+MagickCore/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-compare-image.lo: MagickCore/compare-image.c
+@am__fastdepCC_TRUE@	$(AM_V_CC)$(LIBTOOL) $(AM_V_lt) --tag=CC $(AM_LIBTOOLFLAGS) $(LIBTOOLFLAGS) --mode=compile $(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(MagickCore_libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la_CPPFLAGS) $(CPPFLAGS) $(AM_CFLAGS) $(CFLAGS) -MT MagickCore/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-compare-image.lo -MD -MP -MF MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-compare-image.Tpo -c -o MagickCore/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-compare-image.lo `test -f 'MagickCore/compare-image.c' || echo '$(srcdir)/'`MagickCore/compare-image.c
+@am__fastdepCC_TRUE@	$(AM_V_at)$(am__mv) MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-compare-image.Tpo MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-compare-image.Plo
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	$(AM_V_CC)source='MagickCore/compare-image.c' object='MagickCore/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-compare-image.lo' libtool=yes @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCC_FALSE@	$(AM_V_CC@am__nodep@)$(LIBTOOL) $(AM_V_lt) --tag=CC $(AM_LIBTOOLFLAGS) $(LIBTOOLFLAGS) --mode=compile $(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(MagickCore_libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la_CPPFLAGS) $(CPPFLAGS) $(AM_CFLAGS) $(CFLAGS) -c -o MagickCore/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-compare-image.lo `test -f 'MagickCore/compare-image.c' || echo '$(srcdir)/'`MagickCore/compare-image.c
 
 MagickCore/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-compare-similarity.lo: MagickCore/compare-similarity.c
 @am__fastdepCC_TRUE@	$(AM_V_CC)$(LIBTOOL) $(AM_V_lt) --tag=CC $(AM_LIBTOOLFLAGS) $(LIBTOOLFLAGS) --mode=compile $(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(MagickCore_libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la_CPPFLAGS) $(CPPFLAGS) $(AM_CFLAGS) $(CFLAGS) -MT MagickCore/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-compare-similarity.lo -MD -MP -MF MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-compare-similarity.Tpo -c -o MagickCore/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-compare-similarity.lo `test -f 'MagickCore/compare-similarity.c' || echo '$(srcdir)/'`MagickCore/compare-similarity.c
@@ -16413,6 +16443,7 @@ distclean: distclean-am
 	-rm -f MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-colorspace-convert.Plo
 	-rm -f MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-colorspace-generic-rgb.Plo
 	-rm -f MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-compare.Plo
+	-rm -f MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-compare-image.Plo
 	-rm -f MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-compare-similarity.Plo
 	-rm -f MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-compare-similarity-image.Plo
 	-rm -f MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-composite.Plo
@@ -17111,6 +17142,7 @@ maintainer-clean: maintainer-clean-am
 	-rm -f MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-colorspace-convert.Plo
 	-rm -f MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-colorspace-generic-rgb.Plo
 	-rm -f MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-compare.Plo
+	-rm -f MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-compare-image.Plo
 	-rm -f MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-compare-similarity.Plo
 	-rm -f MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-compare-similarity-image.Plo
 	-rm -f MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-composite.Plo

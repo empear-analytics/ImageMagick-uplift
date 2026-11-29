@@ -196,7 +196,7 @@ static void XApplyShearCommand(const XMagickCommandContext *context,char *color)
   windows->image.window_changes.width=(int) (*image)->columns;
   windows->image.window_changes.height=(int) (*image)->rows;
   XConfigureImageColormap(&cmap_target,*image,exception);
-  (void) XConfigureImage(display,resource_info,windows,*image,exception);
+  (void) XConfigureImage(&cmap_target,*image,exception);
 }
 
 static void XApplyCropAndScale(char *image_geometry,
@@ -230,7 +230,7 @@ static void XApplyCropAndScale(char *image_geometry,
   windows->image.x=0;
   windows->image.y=0;
   XConfigureImageColormap(&cmap_target,*image,exception);
-  (void) XConfigureImage(display,resource_info,windows,*image,exception);
+  (void) XConfigureImage(&cmap_target,*image,exception);
 }
 
 static void XApplyApplyCommand(const XMagickCommandContext *context)

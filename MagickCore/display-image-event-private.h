@@ -509,6 +509,9 @@ static MagickStatusType XMakeDisplayXImages(const DisplayEventContext *context,
     height,
     width;
 
+  const XImageColormapTarget
+    configure_target = { display, resource_info, windows };
+
   windows->image.x=0;
   windows->image.y=0;
   windows->magnify.shape=MagickFalse;
@@ -542,7 +545,7 @@ static MagickStatusType XMakeDisplayXImages(const DisplayEventContext *context,
     (void) XMapRaised(display,windows->pan.id);
   windows->image.window_changes.width=(int) display_image->columns;
   windows->image.window_changes.height=(int) display_image->rows;
-  (void) XConfigureImage(display,resource_info,windows,display_image,exception);
+  (void) XConfigureImage(&configure_target,display_image,exception);
   (void) XWithdrawWindow(display,windows->info.id,windows->info.screen);
   (void) XSync(display,MagickFalse);
   return(status);
