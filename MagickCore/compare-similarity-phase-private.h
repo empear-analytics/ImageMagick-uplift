@@ -321,9 +321,6 @@ static inline MagickBooleanType GetPHASESimilarity(const Image *image,
   MagickBooleanType
     status = MagickTrue;
 
-  PHASEEdgeSurfaces
-    edges;
-
   size_t
     columns = 0,
     rows = 0;
@@ -331,13 +328,14 @@ static inline MagickBooleanType GetPHASESimilarity(const Image *image,
   ssize_t
     y;
 
+  const PHASEEdgeSurfaces
+    edges = { &edge_image, &edge_reconstruct };
+
   /*
     Compute a Pearson-correlation similarity between two Laplacian-of-
     Gaussian edge surfaces.
   */
   SetImageCompareBounds(image,reconstruct_image,&columns,&rows);
-  edges.edge_image=(&edge_image);
-  edges.edge_reconstruct=(&edge_reconstruct);
   if (AcquirePHASEEdges(image,reconstruct_image,exception,&edges) ==
       MagickFalse)
     return(MagickFalse);
