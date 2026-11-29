@@ -20,7 +20,7 @@ MagickCore/blob-info-private.h 01070d79f80193346cc4b83331fb09237c3dbdc3  # macro
 MagickCore/blob-private.h 7e08e6884804d639e534a980bb2c9c071a6faa7c  # enums, macros and declarations
 MagickCore/coder-private.h 228dd338c5b9319afb4d23af8df8cb113eab55b8  # declarations only
 MagickCore/configure-private.h 25a0dace172e9a8ef83f18039c2c942301996f85  # declarations only
-MagickCore/display-image-declarations-private.h e4dd4b8e9c1c31e7bb6b9d7b56ccf6783055f03b  # typedefs, defines, static const tables, structs and forward declarations (display-image.c's declaration block), no function
+MagickCore/display-image-declarations-private.h 9ab0cfe051ffe8db397455fe195c1766fca022cd  # typedefs, defines, static const tables, structs and forward declarations (display-image.c's declaration block), no function
 MagickCore/display-private.h 26fb158c606bb08f20c8b521c091646f8a849935  # declarations only
 MagickCore/distribute-cache-private.h 4b602a4508276e878e58c84ad60029deb03f0ed5  # a struct and declarations
 MagickCore/exception-private.h b65d9ac7a3fbd7bbe6e817cb899fe6dc8f597f9f  # Throw*Exception statement macros and declarations

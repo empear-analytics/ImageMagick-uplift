@@ -1384,10 +1384,23 @@ static Cursor XMakeMatteCursor(Display *display,XResourceInfo *resource_info,
   return(cursor);
 }
 
-static MagickBooleanType XMatteEditImage(Display *display,
-  XResourceInfo *resource_info,XWindows *windows,Image **image,
-  ExceptionInfo *exception)
+static MagickBooleanType XMatteEditImage(const XImageCacheContext *edit)
 {
+  Display
+    *const display = edit->display;
+
+  XResourceInfo
+    *const resource_info = edit->resource_info;
+
+  XWindows
+    *const windows = edit->windows;
+
+  Image
+    **const image = edit->image;
+
+  ExceptionInfo
+    *const exception = edit->exception;
+
   const char
     *const MatteEditMenu[] =
     {
