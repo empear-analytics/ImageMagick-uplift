@@ -450,6 +450,14 @@ static void XSelectRotateDirection(const RotateCommandInput *input,int id,
   *direction=XSelectChopDirection(id,input->DirectionCommands,*direction);
 }
 
+static void XShowRotateHelp(Display *display,XResourceInfo *resource_info,
+  XWindows *windows)
+{
+  const XHelpView view = { display, resource_info, windows, MagickFalse };
+
+  XTextViewHelp(&view,"Help Viewer - Image Rotation",ImageRotateHelp);
+}
+
 static void XRotateCommand(const RotateCommandInput *input,
   ModeType *direction,size_t *state)
 {
@@ -502,11 +510,7 @@ static void XRotateCommand(const RotateCommandInput *input,
     }
     case RotateHelpCommand:
     {
-      {
-        const XHelpView view = { display, resource_info, windows, MagickFalse };
-
-        XTextViewHelp(&view,"Help Viewer - Image Rotation",ImageRotateHelp);
-      }
+      XShowRotateHelp(display,resource_info,windows);
       break;
     }
     case RotateDismissCommand:
