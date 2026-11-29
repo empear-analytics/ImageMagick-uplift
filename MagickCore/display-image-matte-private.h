@@ -1357,10 +1357,18 @@ static void XNormalizeDegrees(const double degrees,double *normalized_degrees,
     *normalized_degrees-=90.0;
 }
 
-static MagickBooleanType XRotateImage(Display *display,
-  XResourceInfo *resource_info,XWindows *windows,double degrees,Image **image,
-  ExceptionInfo *exception)
+static MagickBooleanType XRotateImage(const XImageColormapTarget *target,
+  double degrees,Image **image,ExceptionInfo *exception)
 {
+  Display
+    *const display = target->display;
+
+  XResourceInfo
+    *const resource_info = target->resource_info;
+
+  XWindows
+    *const windows = target->windows;
+
   const char
     *const RotateMenu[] =
     {
