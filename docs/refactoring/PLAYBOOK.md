@@ -2334,6 +2334,37 @@ merges code, not parameters.
    library caller and every other includer keep (d) as written. The test program may then
    compute a floating-point value that differs in its last bits, inside the subtest's
    tolerance; the library's code does not change.
+   *Function-pointer table adapter* (mandate (2026-11-19), added 2026-11-29 for
+   `colorspace-lchab-to-rgb-private.h`'s `ConvertLCHabToRGB`, please confirm). A `static
+   inline` function of a private header (the header form above) that one file also names
+   as an entry of a function-pointer table or of a struct initialiser, where the pointer
+   type cannot take the struct because another entry of that type keeps the old parameter
+   list (`enhance-color.c`'s `ModulateLCHMethod`, whose `convert_from_rgb` entry
+   `ConvertRGBToLCHab` keeps its seven arguments), may be bundled on five conditions.
+   (a) That file gains one `static inline` adapter named `<Function>Entry`, placed directly
+   above the first function that names it, with the old parameter list, names and types,
+   whose body is step 5's `const` declaration of the struct initialised from its own
+   parameters (member for member, as the old calls passed them), a blank line and the one
+   call `<Function>(...,&name);`, the other arguments its remaining parameters in order.
+   The entry names the adapter instead of the function; nothing else in the table
+   changes. `refactor_guard.py --calls` then shows `+1` for the function and for the
+   adapter's name in that file, and nothing else: the entry's bare mention passes to the
+   adapter, which calls the function once. (b) No statement compares the entry's pointer
+   with an address or keeps it outside the table: `git grep -w <Function>` lists only the
+   definition, the direct calls, the entry and `methods.h`'s renaming. (c) Every direct
+   call changes by steps 4 to 7 in the same commit (a test-program caller as above).
+   (d) Objects: in an OpenMP `-O2` tree (`tools/omp_compare.sh build`), every object whose
+   dependency files name the header is identical after `objcopy --strip-debug`, except the
+   table's file and the files with a changed call. Those, compiled at the tree's flags with
+   `__LINE__` pinned against each side's own headers, keep their functions, the adapter
+   replacing the old out-of-line copy of the function with identical code, and every other
+   function the same instruction multiset; none is new or gone. (e) Callgrind (one thread,
+   `setarch -R`, that tree) on every case that reaches the entry or a function whose
+   instruction sequence differs: the inclusive Ir of each such function at most +0.01 %
+   (the owner's ruling of 2026-11-19); and the oracle on the bundled function and each
+   reached caller. The table's file keeps its score, and the adapter's own *Excess Number
+   of Function Arguments* stands there only then; the message gives that finding before
+   and after.
 2. Declare a `typedef struct _Name { ... } Name;` under *Typedef declarations* near the
    top of the file, one member per parameter in the group, with the parameter's type and
    name.
@@ -2533,6 +2564,14 @@ static inline void CopyPixels(const MagnifyPixels *magnify,
   writes is read once, into the bound local, outside the region; the region writes
   through the local exactly as it wrote through the parameter, so a `#pragma omp
   atomic` statement on it (`(*progress)++;`) keeps its text.
+- A table adapter (step 1) receives the values the pointer call passes and hands them on
+  unchanged: its struct holds its own parameters, filled directly before its one call
+  with nothing between, so the function reads the values it read as parameters before.
+  The table holds the adapter's address instead of the function's, which only a pointer
+  comparison could tell apart (condition (b)). Inlined into the adapter, the function's
+  body becomes the code the table reaches, identical to the old out-of-line copy
+  (condition (d)); a body too large to inline (GCC emitting an `.isra` clone and a tail
+  jump) fails (d) and holds the step.
 
 **Evidence level:** oracle, with `refactor_guard.py --calls` (no call may appear or
 vanish), and steps 4 to 7 checked by reading; or, for a function no case reaches, guard
@@ -28621,6 +28660,228 @@ The owner accepted the chain at its measured cost on 2026-11-29 ("Yes, accept it
 
 ---
 
+## Recipe ER - Write an Equality Chain over Consecutive Enumerators as a Range Test
+
+**Use when:** CodeScene reports *Complex Conditional* on a predicate whose condition tests
+one parameter for equality with enumeration constants joined by `||`, and those constants
+are a run of consecutive enumerators of one enumeration with no gap:
+`colorspace-predicates-private.h`'s `IsHueCompatibleColorspace` (`HCLColorspace`,
+`HCLpColorspace`, `HSBColorspace`, `HSIColorspace`, `HSLColorspace`, `HSVColorspace`, the
+values 4 to 9 of `colorspace.h`'s `ColorspaceType`; five complex conditional expressions),
+which is inlined into the per-pixel `IsFuzzyEquivalencePixelInfo` and
+`ConcatenateColorComponent`.
+
+**Not covered by:** Recipe EL, which writes the chain as a `switch` label set: the compiler
+lowers a label set differently, so objects change, and round 34 measured EL on these
+predicates at +0.07 to +2.9 % Ir. Recipe GD, which writes one guard per operand: also a new
+instruction sequence (+0.18 % inclusive Ir in `OpaquePaintImage` on an HSL image with
+`-fuzz`, measured by the round 39 probe on 8aa22cbe4); its 2026-11-19 amendment accepts a range conjunction only
+when the code already holds one. Recipe EM, which builds a table and a lookup loop, refused
+for per-pixel callers. Recipes EC, LP, SP and P, which name or split the chain and keep its
+operands. None of them shortens the chain to one conjunction.
+
+**How:**
+
+1. The function is `static` (`static inline` in a header) and returns `MagickBooleanType`.
+   Its condition `C` is, parentheses, line breaks and spaces aside, `(n == L1) || (n == L2)
+   || ... || (n == Lk)`, `k` at least 3, where `n` is a parameter of an enumeration type
+   `T` (not an integer type) and every `Li` an enumerator of `T`. `C` stands alone as the
+   controlling expression of an `if` (or of `return((C) ? ...)`); no `#if` inside the
+   function.
+2. Read `T`'s declaration. The constants `L1` to `Lk`, taken in any order, must be `k`
+   enumerators that follow one another in it without a gap, none after the first carrying
+   an explicit `= value` (so each is the one before plus one). Call the lowest `Lmin` and the highest
+   `Lmax` by their declaration order.
+3. Replace `C` by `(n >= Lmin) && (n <= Lmax)`, and nothing else. The function's name,
+   parameter, returns and comments stay. One function per commit.
+4. Equivalence: `TYPE=T ENUM=<header declaring T> sh tools/exhaustive_int_predicate.sh
+   <file> <Function>` compares the committed and the new function on all 2^32 `int`
+   values converted to `T`, with `T` copied from its header, and must print `EQUIVALENT`.
+5. Objects: in an OpenMP `-O2` tree (`tools/omp_compare.sh build`), rebuild every object
+   whose dependency file names the header after the step and compare it with the parent's,
+   debug sections stripped (`objcopy --strip-debug`); in the oracle's build, `HDRS=1 sh
+   tools/obj_identical.sh <file>` on every file that calls the predicate. All must be
+   identical. An object that differs stops the step unless step 6 passes for it.
+6. Only for objects that differ: Recipe EL step 4's measurement (the changed functions'
+   Ir at one thread, `setarch -R`, parent against step), under the Ir allowance in force.
+7. The oracle: `--function` for every function that calls the predicate (it is inlined, so
+   the case map names the callers, not always the predicate), and the whole catalogue
+   before the branch is pushed; `ci_linux_warnings.sh` on every file that calls it;
+   `refactor_guard.py` and `--calls` clean.
+
+**Before:**
+
+```c
+static inline MagickBooleanType IsHueCompatibleColorspace(
+  const ColorspaceType colorspace)
+{
+  if ((colorspace == HCLColorspace) || (colorspace == HCLpColorspace) ||
+      (colorspace == HSBColorspace) || (colorspace == HSIColorspace) ||
+      (colorspace == HSLColorspace) || (colorspace == HSVColorspace))
+    return(MagickTrue);
+  return(MagickFalse);
+}
+```
+
+**After:**
+
+```c
+static inline MagickBooleanType IsHueCompatibleColorspace(
+  const ColorspaceType colorspace)
+{
+  if ((colorspace >= HCLColorspace) && (colorspace <= HSVColorspace))
+    return(MagickTrue);
+  return(MagickFalse);
+}
+```
+
+**Careful:**
+
+- Why the behaviour is the same. Step 2 makes the run's values `v`, `v+1`, ..., `v+k-1`
+  (C11 6.7.2.2p3: an enumerator without `=` is the previous one plus one), so `n` equals
+  one of them exactly when `v <= n <= v+k-1`, which is the conjunction. Both comparisons
+  convert `n` and the constants as the `==` did (C11 6.5.8p3, the usual arithmetic
+  conversions on the enumeration's compatible integer type), so a value outside the named
+  constants, a negative one included, gives the same answer from both forms, which step 4
+  checks for every 32-bit value. The operands have no side effects, so the chain's short
+  circuit order is not observable.
+- The step relies on the order of the enumeration's declaration. For a public enumeration
+  (`colorspace.h` is installed) that order is part of the ABI and cannot change without a
+  new major version; for a private one, a later insertion inside the run would silently
+  change the predicate, so the recipe is refused for a private enumeration whose run is
+  not commented as fixed.
+- An enumerator that is an alias (`= OtherEnumerator`) or carries an explicit value inside
+  the run breaks the "plus one" chain: step 2 refuses it, even when the values happen to be
+  consecutive.
+- `refactor_guard.py` counts no enumeration constant, so the dropped middle enumerators
+  do not show; step 2's reading and step 4 are the proof.
+
+**Evidence level:** oracle on the calling functions (step 7), with step 4 printing
+`EQUIVALENT` and step 5's objects identical (an OpenMP `-O2` tree and the oracle's build),
+and step 6's Ir for any object that differs; guard, with steps 4 and 5, when no case
+reaches a calling function.
+
+**Provenance:** 2026-11-29, from `colorspace-predicates-private.h`'s
+`IsHueCompatibleColorspace` (campaign A, W56 round 39, lane b): the file's only finding,
+*Complex Conditional*, which W47 and W48 left as speed-bound under EL and GD. A probe of the
+range test: 9.24 to 10.0 (tools/ch.py, cs-mcp 1.5.16); the 211 objects of an OpenMP `-O2`
+tree that include the header are identical after the change, and the oracle's build gives
+`IDENTICAL` for `color-tuple.c`, `pixel-fuzzy.c` and `quantize-kmeans.c`, the only callers;
+the exhaustive check prints `EQUIVALENT`, and a planted bound (`<= HWBColorspace`) prints
+`DIFFERENT at 10` and `DIFFERENT` objects. Added by Claude Code (Claude Opus 5.5) under the
+mandate of 2026-11-19.
+
+---
+
+## Recipe NT - Nest the Tests of a Conjunction Guarding a Block
+
+**Use when:** CodeScene reports *Complex Conditional* on an `if` whose controlling expression
+is a chain of three or more operands joined by `&&` only, and whose body does more than
+return a constant, so that no guard form can take it: `colorspace-rgb-to-luma-private.h`'s
+`ConvertRGBToCMYK`, whose `if ((fabs((double) red) < MagickEpsilon) && (fabs((double) green)
+< MagickEpsilon) && (fabs((double) blue) < MagickEpsilon))` guards
+`{ pixel->black=(MagickRealType) QuantumRange; return; }` (the file's only finding), inlined
+into the per-pixel `ConformPixelColorspace` and `sRGBToCMYK`.
+
+**Not covered by:** Recipe CN, which combines an `if` holding one `if` into one conjunction
+(the opposite direction; its *Careful* leaves a chain that reaches *Complex Conditional* to
+rule 2). Recipe GC, whose body must be `return(T);` followed by the function's last
+`return(F);`: here the body assigns before it returns, and the statements after it are the
+function's work. Recipe G, which inverts the whole condition into an early exit around the
+rest of the function and keeps it one expression. Recipe P, which moves the chain (or its
+leading operands) into a predicate: the chain stays whole there, and a predicate written as
+guards (P then GC) changes `pixel.c`'s object by one instruction, which then needs Ir
+evidence. Recipe SG, which spreads an enclosing guard over tests inside it. None of them
+removes the conjunction without changing what the compiler sees.
+
+**How:**
+
+1. Find `if (A1 && A2 && ... && An) S`, `n` three or more, outside every OpenMP region and
+   with no `#` line in it: the controlling expression is a chain of `&&` only, each operand
+   in its own parentheses, with no `||`, no `?:` and no assignment or increment at its top
+   level. The `if` has no `else`. `S` is any statement (a compound statement keeps its
+   braces).
+2. Replace it by `if (A1)` `if (A2)` ... `if (An) S`, one `if` per operand in the operands'
+   order, each operand's text copied character for character (its outer parentheses become
+   the `if`'s), each `if` on its own line indented two columns more than the one before;
+   `S` unchanged, re-indented under the last `if`. Nothing else in the function changes.
+3. One chain per commit. Score the file with `tools/ch.py --review`: the step is kept only
+   when *Complex Conditional* leaves the function and no *Bumpy Road Ahead*, *Deep, Nested
+   Complexity* or other finding arrives in its place (rule 2 judges a step that leaves the
+   score flat).
+4. Check `tools/refactor_guard.py <file>` and `--calls`: nothing changes (every operand and
+   every call stays, once each).
+5. Objects: for a `.c` file, `sh tools/obj_identical.sh <file>` (or `WIDE=1` / `BUILD=` as
+   that tool says) must print `IDENTICAL`. For a header, in an OpenMP `-O2` tree
+   (`tools/omp_compare.sh build`), rebuild every object whose dependency file names the
+   header after the step and compare it with the parent's, debug sections stripped
+   (`objcopy --strip-debug`), and in the oracle's build run `HDRS=1 sh
+   tools/obj_identical.sh <file>` on every file that calls the function. All must be
+   identical; an object that differs reverts the step (the proof below rests on the
+   compiler seeing the same program).
+6. The oracle: `--function` for the function and, when it is inlined, for every function
+   that calls it (the case map names the callers); `ci_linux_warnings.sh` on the changed
+   `.c` file or on the files that include the changed header.
+
+**Before:**
+
+```c
+  if ((fabs((double) red) < MagickEpsilon) &&
+      (fabs((double) green) < MagickEpsilon) &&
+      (fabs((double) blue) < MagickEpsilon))
+    {
+      pixel->black=(MagickRealType) QuantumRange;
+      return;
+    }
+```
+
+**After:**
+
+```c
+  if (fabs((double) red) < MagickEpsilon)
+    if (fabs((double) green) < MagickEpsilon)
+      if (fabs((double) blue) < MagickEpsilon)
+        {
+          pixel->black=(MagickRealType) QuantumRange;
+          return;
+        }
+```
+
+**Careful:**
+
+- Why the behaviour is the same. `&&` evaluates `A1` first and each later operand only when
+  every operand before it was non-zero; the nested `if`s evaluate `A1` and each later test
+  only when the `if`s around it held, in the same order. `S` runs exactly when every operand
+  is non-zero, in both forms, and each operand is evaluated at most once, under the same
+  condition, so a call or a floating-point comparison (a NaN makes it false in both forms)
+  behaves alike. With no `else`, no path runs anything when an operand is zero. This is
+  Recipe CN's argument read backwards, and C defines `&&` this way, so the two forms are the
+  same program; step 5 checks that the compiler agrees.
+- An `else` on the original `if` cannot move: in the nested form it would bind to the
+  innermost `if` and run when only the last operand failed. Step 1 refuses it.
+- An operand holding `||` or `?:` at its top level is not a plain conjunct; step 1 refuses
+  it (the operand's own parentheses already keep an inner `||` whole, but the recipe does
+  not rely on that).
+- The nesting adds `n - 1` levels. Where the `if` already sits deep, or `S` holds nesting
+  of its own, *Deep, Nested Complexity* or *Bumpy Road Ahead* may arrive; step 3's review
+  catches it, and the step is then reverted.
+- Recipe CN undoes this step. A later CN step on the same `if`s brings the finding back;
+  do not apply CN to a chain this recipe made.
+
+**Evidence level:** oracle on the function and its calling functions (step 6), with step 5's
+objects identical; guard, with step 4 and step 5, when no case reaches them.
+
+**Provenance:** 2026-11-29, from `colorspace-rgb-to-luma-private.h`'s `ConvertRGBToCMYK`
+(campaign A, W56 round 39, lane b): its three-operand black test is the file's only finding,
+*Complex Conditional*. GC refuses the body (it assigns before returning), and P then GC
+changes `pixel.c`'s object (the round 39 probe). A probe of the nested form: 9.68 to 10.0
+(tools/ch.py, cs-mcp 1.5.16); the 211 objects of an OpenMP `-O2` tree whose dependency files
+name the header are identical after the change, and the oracle's build gives `IDENTICAL`
+(`HDRS=1`) for `pixel.c`, `colorspace.c` and `colorspace-transform-image.c`. Added by Claude
+Code (Claude Opus 5.5) under the mandate of 2026-11-19.
+
+---
+
 ## Catalogue changes
 
 | Date | Type | Recipe | Change | Evidence | Decided by |
@@ -29269,3 +29530,6 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-28 | AMEND | B | Step 5, *included typedef and the caller's own struct*: the shared-typedef form may take a typedef that an earlier step of this recipe declared in an included private header (`XImageColormapTarget`), when the group has its members' names and exact types; a caller already holding a `const` local of that typedef, initialised with exactly the group's argument expressions, may pass `&local`, when the initialiser holds only plain identifiers nothing assigns up to the call, or when the local is the one declaration of a block-form compound statement directly above the call holding one other call, the changed call moving into it, and its member accesses read a struct behind a pointer-to-`const` parameter that nothing in the caller assigns and the other call cannot reach | `display-image-composite-crop-private.h` (campaign A, W51 round 38, lane b): `XConfigureImage` (34 calls in 18 display headers, 4 in its own, 20 of them directly after `XConfigureImageColormap(&cmap_target,...)` with the same `display, resource_info, windows`) takes `XImageColormapTarget`; a probe filling a new five-member struct in block form at each call drops `display-image-annotate-chop-private.h` and `display-image-tile-load-private.h` to 9.6 and 9.59 (Large Method) and `display-image-annotate-private.h` to 9.38 (Lines of Code; also 9.38 with a new `XImageColormapTarget` block there); with the callers' own structs every caller header keeps its score | mandate (2026-11-19) |
 | 2026-11-28 | NEW | UL | Unswitch a Per-Pixel Loop on a Loop-Invariant Predicate: a window loop whose body starts `if (Pred(x) != MagickFalse) { S; continue; }`, `x` written nowhere, becomes `if (Pred(x) != MagickFalse) { L1 } else { L2 }`; then, in one commit, a callee switching on `x` splits along `Pred`'s label set (the moved groups' last group takes `default:`), each arm calling its own half, and writes only one arm reads sink into it; then Recipe N on an arm | `statistic-image.c`'s `SetStatisticChannel` and `GetStatisticPixel` (campaign A, W54 lane e): stub-probed chain 9.38, 8.38, 8.64, 9.68; the owner's ruling of 2026-11-28 ("Confirm both", PR #136) allowing the unswitch and about +0.20 % Ir on `gaps/94409217df` was granted before this recipe; the chain measures +0.368 % on that case and its N step up to +0.30 % over its parent on 35 cases, held for the owner | mandate (2026-11-19) |
 | 2026-11-29 | AMEND | UL | Step 7, the owner's ruling on `statistic-image.c`'s chain: `gaps/94409217df` may end the chain (steps 2 to 5) up to about +0.37 % over the chain's base Ir, not only about +0.20 % at step 2; any other case may rise over the step's parent by more than 0.01 % only when every such case ends the chain below its base Ir; every other reaching case ends the chain at or below base; other uses keep the 0.01 % cap per step | `statistic-image.c`'s `SetStatisticChannel` and `GetStatisticPixel` (campaign A, W54 lane e): the chain V1, S1, S1M (stub probe 9.38, 8.38, 8.64, 9.68) measured `gaps/94409217df` +0.368 % over base at its end and the Recipe N step up to +0.304 % over its parent on 35 cases, each ending the chain below base; owner, 2026-11-29, answering PR #137: "Yes, accept it" | owner |
+| 2026-11-29 | NEW | ER | Write an Equality Chain over Consecutive Enumerators as a Range Test: a predicate's disjunction of `(n == Li)` tests over `k` enumerators that follow one another in their enumeration's declaration with no explicit value after the first becomes `(n >= Lmin) && (n <= Lmax)`; proof `exhaustive_int_predicate.sh` (new TYPE/ENUM form) printing `EQUIVALENT` and every including object of an OpenMP `-O2` tree and every caller in the oracle's build identical, else EL step 4's Ir | `colorspace-predicates-private.h`'s `IsHueCompatibleColorspace` (campaign A, W56 round 39, lane b): six consecutive `ColorspaceType` enumerators (4 to 9), the file's only finding; EL (+0.07 to +2.9 % Ir, round 34) and GD (+0.18 %) are speed-bound; probe 9.24 to 10.0, 211 OpenMP objects and the three callers' oracle-build objects identical | mandate (2026-11-19) |
+| 2026-11-29 | NEW | NT | Nest the Tests of a Conjunction Guarding a Block: `if (A1 && ... && An) S`, `n` three or more, no `else`, `S` any statement, becomes `if (A1)` ... `if (An) S`, one `if` per operand in order (the reverse of CN); kept only when *Complex Conditional* leaves and no nesting finding arrives; proof every including object of an OpenMP `-O2` tree and every caller in the oracle's build identical (`obj_identical.sh` for a `.c` file) | `colorspace-rgb-to-luma-private.h`'s `ConvertRGBToCMYK` (campaign A, W56 round 39, lane b): the three-operand black test, the file's only finding; GC refuses a body that assigns, P then GC changes `pixel.c`'s object; probe 9.68 to 10.0, 211 OpenMP objects and `pixel.c`, `colorspace.c`, `colorspace-transform-image.c` (`HDRS=1`) identical | mandate (2026-11-19) |
+| 2026-11-29 | AMEND | B | Step 1, *function-pointer table adapter*: a `static inline` header function that one file also names as an entry of a function-pointer table, whose type another entry holds to the old parameter list, may be bundled when that file gains a `static inline` adapter `<Function>Entry` with the old parameter list that fills the struct from its parameters and makes the one call, the entry naming the adapter; no pointer comparison; every direct call changes in the same commit; proof every including object of an OpenMP `-O2` tree identical but the table's and the callers' files, whose functions keep their instruction multisets with `__LINE__` pinned (the adapter's code that of the old out-of-line copy), callgrind inclusive Ir at most +0.01 % on every case reaching the entry or a function whose sequence differs, the table's file keeping its score | `colorspace-lchab-to-rgb-private.h`'s `ConvertLCHabToRGB` (campaign A, W56 round 39, lane b): its seven arguments are the file's only finding, and it is the `convert_to_rgb` entry of `enhance-color.c`'s `ModulateLCHab` conversion, whose `ModulateLCHMethod` type `ConvertRGBToLCHab` holds; the round 39 probe that split the type measured `ModulateImage` +0.1625 %; with the adapter the header goes 9.68 to 10.0, `enhance-color.c` stays 9.68, and `ModulateImage`'s inclusive Ir is unchanged on the 4 `ModulateLCHab` cases | mandate (2026-11-19) |

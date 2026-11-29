@@ -232,11 +232,20 @@ typedef struct _RGBToGenericMethod
       const IlluminantType,double *,double *,double *);
 } RGBToGenericMethod;
 
+static inline void ConvertRGBToCMYEntry(const double red,const double green,
+  const double blue,double *cyan,double *magenta,double *yellow)
+{
+  const CMYTarget
+    target = { cyan, magenta, yellow };
+
+  ConvertRGBToCMY(red,green,blue,&target);
+}
+
 static const RGBToGenericMethod
   RGBToGenericMethods[] =
   {
     { Adobe98Colorspace, ConvertRGBToAdobe98, NULL },
-    { CMYColorspace, ConvertRGBToCMY, NULL },
+    { CMYColorspace, ConvertRGBToCMYEntry, NULL },
     { DisplayP3Colorspace, ConvertRGBToDisplayP3, NULL },
     { HCLColorspace, ConvertRGBToHCL, NULL },
     { HCLpColorspace, ConvertRGBToHCLp, NULL },

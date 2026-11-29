@@ -848,20 +848,40 @@ static inline void ModulateLCHSpace(const ModulateLCHConversion *conversion,
   convert_to_rgb(luma,chroma,hue,illuminant,red,green,blue);
 }
 
+static inline void ConvertLCHabToRGBEntry(const double luma,
+  const double chroma,const double hue,const IlluminantType illuminant,
+  double *red,double *green,double *blue)
+{
+  const LabRGBTarget
+    target = { illuminant, red, green, blue };
+
+  ConvertLCHabToRGB(luma,chroma,hue,&target);
+}
+
 static inline void ModulateLCHab(const ModulateInfo *modulate_info,
   double *red,double *green,double *blue)
 {
   const ModulateLCHConversion
-    conversion = { modulate_info,ConvertRGBToLCHab,ConvertLCHabToRGB };
+    conversion = { modulate_info,ConvertRGBToLCHab,ConvertLCHabToRGBEntry };
 
   ModulateLCHSpace(&conversion,red,green,blue);
+}
+
+static inline void ConvertLCHuvToRGBEntry(const double luma,
+  const double chroma,const double hue,const IlluminantType illuminant,
+  double *red,double *green,double *blue)
+{
+  const LabRGBTarget
+    target = { illuminant, red, green, blue };
+
+  ConvertLCHuvToRGB(luma,chroma,hue,&target);
 }
 
 static inline void ModulateLCHuv(const ModulateInfo *modulate_info,
   double *red,double *green,double *blue)
 {
   const ModulateLCHConversion
-    conversion = { modulate_info,ConvertRGBToLCHuv,ConvertLCHuvToRGB };
+    conversion = { modulate_info,ConvertRGBToLCHuv,ConvertLCHuvToRGBEntry };
 
   ModulateLCHSpace(&conversion,red,green,blue);
 }

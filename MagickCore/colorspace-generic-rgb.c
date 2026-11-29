@@ -285,17 +285,26 @@ static void ConvertLabThroughLuvToRGB(const GenericToRGBInput *input)
     case LCHColorspace:
     case LCHabColorspace:
     {
-      ConvertLCHabToRGB(X,Y,Z,illuminant,R,G,B);
+      const LabRGBTarget
+        target = { illuminant, R, G, B };
+
+      ConvertLCHabToRGB(X,Y,Z,&target);
       break;
     }
     case LCHuvColorspace:
     {
-      ConvertLCHuvToRGB(X,Y,Z,illuminant,R,G,B);
+      const LabRGBTarget
+        target = { illuminant, R, G, B };
+
+      ConvertLCHuvToRGB(X,Y,Z,&target);
       break;
     }
     case LMSColorspace:
     {
-      ConvertLMSToRGB(X,Y,Z,R,G,B);
+      const IlluminantRGBTarget
+        rgb = { R, G, B };
+
+      ConvertLMSToRGB(X,Y,Z,&rgb);
       break;
     }
     case LuvColorspace:
