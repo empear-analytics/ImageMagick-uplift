@@ -2334,6 +2334,37 @@ merges code, not parameters.
    library caller and every other includer keep (d) as written. The test program may then
    compute a floating-point value that differs in its last bits, inside the subtest's
    tolerance; the library's code does not change.
+   *Function-pointer table adapter* (mandate (2026-11-19), added 2026-11-29 for
+   `colorspace-lchab-to-rgb-private.h`'s `ConvertLCHabToRGB`, please confirm). A `static
+   inline` function of a private header (the header form above) that one file also names
+   as an entry of a function-pointer table or of a struct initialiser, where the pointer
+   type cannot take the struct because another entry of that type keeps the old parameter
+   list (`enhance-color.c`'s `ModulateLCHMethod`, whose `convert_from_rgb` entry
+   `ConvertRGBToLCHab` keeps its seven arguments), may be bundled on five conditions.
+   (a) That file gains one `static inline` adapter named `<Function>Entry`, placed directly
+   above the first function that names it, with the old parameter list, names and types,
+   whose body is step 5's `const` declaration of the struct initialised from its own
+   parameters (member for member, as the old calls passed them), a blank line and the one
+   call `<Function>(...,&name);`, the other arguments its remaining parameters in order.
+   The entry names the adapter instead of the function; nothing else in the table
+   changes. `refactor_guard.py --calls` then shows `+1` for the function and for the
+   adapter's name in that file, and nothing else: the entry's bare mention passes to the
+   adapter, which calls the function once. (b) No statement compares the entry's pointer
+   with an address or keeps it outside the table: `git grep -w <Function>` lists only the
+   definition, the direct calls, the entry and `methods.h`'s renaming. (c) Every direct
+   call changes by steps 4 to 7 in the same commit (a test-program caller as above).
+   (d) Objects: in an OpenMP `-O2` tree (`tools/omp_compare.sh build`), every object whose
+   dependency files name the header is identical after `objcopy --strip-debug`, except the
+   table's file and the files with a changed call. Those, compiled at the tree's flags with
+   `__LINE__` pinned against each side's own headers, keep their functions, the adapter
+   replacing the old out-of-line copy of the function with identical code, and every other
+   function the same instruction multiset; none is new or gone. (e) Callgrind (one thread,
+   `setarch -R`, that tree) on every case that reaches the entry or a function whose
+   instruction sequence differs: the inclusive Ir of each such function at most +0.01 %
+   (the owner's ruling of 2026-11-19); and the oracle on the bundled function and each
+   reached caller. The table's file keeps its score, and the adapter's own *Excess Number
+   of Function Arguments* stands there only then; the message gives that finding before
+   and after.
 2. Declare a `typedef struct _Name { ... } Name;` under *Typedef declarations* near the
    top of the file, one member per parameter in the group, with the parameter's type and
    name.
@@ -2533,6 +2564,14 @@ static inline void CopyPixels(const MagnifyPixels *magnify,
   writes is read once, into the bound local, outside the region; the region writes
   through the local exactly as it wrote through the parameter, so a `#pragma omp
   atomic` statement on it (`(*progress)++;`) keeps its text.
+- A table adapter (step 1) receives the values the pointer call passes and hands them on
+  unchanged: its struct holds its own parameters, filled directly before its one call
+  with nothing between, so the function reads the values it read as parameters before.
+  The table holds the adapter's address instead of the function's, which only a pointer
+  comparison could tell apart (condition (b)). Inlined into the adapter, the function's
+  body becomes the code the table reaches, identical to the old out-of-line copy
+  (condition (d)); a body too large to inline (GCC emitting an `.isra` clone and a tail
+  jump) fails (d) and holds the step.
 
 **Evidence level:** oracle, with `refactor_guard.py --calls` (no call may appear or
 vanish), and steps 4 to 7 checked by reading; or, for a function no case reaches, guard
@@ -29493,3 +29532,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-29 | AMEND | UL | Step 7, the owner's ruling on `statistic-image.c`'s chain: `gaps/94409217df` may end the chain (steps 2 to 5) up to about +0.37 % over the chain's base Ir, not only about +0.20 % at step 2; any other case may rise over the step's parent by more than 0.01 % only when every such case ends the chain below its base Ir; every other reaching case ends the chain at or below base; other uses keep the 0.01 % cap per step | `statistic-image.c`'s `SetStatisticChannel` and `GetStatisticPixel` (campaign A, W54 lane e): the chain V1, S1, S1M (stub probe 9.38, 8.38, 8.64, 9.68) measured `gaps/94409217df` +0.368 % over base at its end and the Recipe N step up to +0.304 % over its parent on 35 cases, each ending the chain below base; owner, 2026-11-29, answering PR #137: "Yes, accept it" | owner |
 | 2026-11-29 | NEW | ER | Write an Equality Chain over Consecutive Enumerators as a Range Test: a predicate's disjunction of `(n == Li)` tests over `k` enumerators that follow one another in their enumeration's declaration with no explicit value after the first becomes `(n >= Lmin) && (n <= Lmax)`; proof `exhaustive_int_predicate.sh` (new TYPE/ENUM form) printing `EQUIVALENT` and every including object of an OpenMP `-O2` tree and every caller in the oracle's build identical, else EL step 4's Ir | `colorspace-predicates-private.h`'s `IsHueCompatibleColorspace` (campaign A, W56 round 39, lane b): six consecutive `ColorspaceType` enumerators (4 to 9), the file's only finding; EL (+0.07 to +2.9 % Ir, round 34) and GD (+0.18 %) are speed-bound; probe 9.24 to 10.0, 211 OpenMP objects and the three callers' oracle-build objects identical | mandate (2026-11-19) |
 | 2026-11-29 | NEW | NT | Nest the Tests of a Conjunction Guarding a Block: `if (A1 && ... && An) S`, `n` three or more, no `else`, `S` any statement, becomes `if (A1)` ... `if (An) S`, one `if` per operand in order (the reverse of CN); kept only when *Complex Conditional* leaves and no nesting finding arrives; proof every including object of an OpenMP `-O2` tree and every caller in the oracle's build identical (`obj_identical.sh` for a `.c` file) | `colorspace-rgb-to-luma-private.h`'s `ConvertRGBToCMYK` (campaign A, W56 round 39, lane b): the three-operand black test, the file's only finding; GC refuses a body that assigns, P then GC changes `pixel.c`'s object; probe 9.68 to 10.0, 211 OpenMP objects and `pixel.c`, `colorspace.c`, `colorspace-transform-image.c` (`HDRS=1`) identical | mandate (2026-11-19) |
+| 2026-11-29 | AMEND | B | Step 1, *function-pointer table adapter*: a `static inline` header function that one file also names as an entry of a function-pointer table, whose type another entry holds to the old parameter list, may be bundled when that file gains a `static inline` adapter `<Function>Entry` with the old parameter list that fills the struct from its parameters and makes the one call, the entry naming the adapter; no pointer comparison; every direct call changes in the same commit; proof every including object of an OpenMP `-O2` tree identical but the table's and the callers' files, whose functions keep their instruction multisets with `__LINE__` pinned (the adapter's code that of the old out-of-line copy), callgrind inclusive Ir at most +0.01 % on every case reaching the entry or a function whose sequence differs, the table's file keeping its score | `colorspace-lchab-to-rgb-private.h`'s `ConvertLCHabToRGB` (campaign A, W56 round 39, lane b): its seven arguments are the file's only finding, and it is the `convert_to_rgb` entry of `enhance-color.c`'s `ModulateLCHab` conversion, whose `ModulateLCHMethod` type `ConvertRGBToLCHab` holds; the round 39 probe that split the type measured `ModulateImage` +0.1625 %; with the adapter the header goes 9.68 to 10.0, `enhance-color.c` stays 9.68, and `ModulateImage`'s inclusive Ir is unchanged on the 4 `ModulateLCHab` cases | mandate (2026-11-19) |
