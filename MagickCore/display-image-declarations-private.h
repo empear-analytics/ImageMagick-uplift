@@ -1564,7 +1564,7 @@ static void
   XDrawPanRectangle(Display *,XWindows *),
   XImageCache(const XImageCacheContext *,const DisplayCommand),
   XMagnifyImage(Display *,XWindows *,XEvent *,ExceptionInfo *),
-  XMakePanImage(Display *,XResourceInfo *,XWindows *,Image *,ExceptionInfo *),
+  XMakePanImage(const XImageColormapTarget *,Image *,ExceptionInfo *),
   XPanImage(Display *,XWindows *,XEvent *,ExceptionInfo *),
   XMagnifyWindowCommand(const MagnifyWindowInput *,const MagickStatusType,
     const KeySym),

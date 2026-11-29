@@ -487,8 +487,10 @@ static void XHandleMapNotify(const DisplayEventContext *context,
     }
   if ((*event).xmap.window == windows->pan.id)
     {
-      XMakePanImage(display,resource_info,windows,(*display_image),
-        exception);
+      const XImageColormapTarget
+        pan_target = { display, resource_info, windows };
+
+      XMakePanImage(&pan_target,(*display_image),exception);
       windows->pan.mapped=MagickTrue;
       return;
     }
