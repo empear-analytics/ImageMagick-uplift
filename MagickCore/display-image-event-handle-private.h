@@ -539,6 +539,13 @@ static void XRecordUnmappedWindow(const DisplayEventContext *context,
     }
 }
 
+static void XLogUnmapNotify(XResourceInfo *resource_info,XEvent *event)
+{
+  if (resource_info->debug != MagickFalse)
+    (void) LogMagickEvent(X11Event,GetMagickModule(),
+      "Unmap Notify: 0x%lx",(*event).xunmap.window);
+}
+
 static void XHandleUnmapNotify(const DisplayEventContext *context,
   const DisplayEventTargets *targets)
 {
@@ -551,9 +558,7 @@ static void XHandleUnmapNotify(const DisplayEventContext *context,
   XEvent
     *const event = targets->event;
 
-  if (resource_info->debug != MagickFalse)
-    (void) LogMagickEvent(X11Event,GetMagickModule(),
-      "Unmap Notify: 0x%lx",(*event).xunmap.window);
+  XLogUnmapNotify(resource_info,event);
   if ((*event).xunmap.window == windows->backdrop.id)
     {
       windows->backdrop.mapped=MagickFalse;
