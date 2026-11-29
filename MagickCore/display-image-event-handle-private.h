@@ -582,6 +582,14 @@ static void XHandleUnmapNotify(const DisplayEventContext *context,
   XRecordUnmappedWindow(context,targets);
 }
 
+static void XLogPropertyNotify(XResourceInfo *resource_info,XEvent *event)
+{
+  if (resource_info->debug != MagickFalse)
+    (void) LogMagickEvent(X11Event,GetMagickModule(),
+      "Property Notify: 0x%lx 0x%lx %d",(*event).xproperty.window,
+      (*event).xproperty.atom,(*event).xproperty.state);
+}
+
 static void XHandlePropertyNotify(const DisplayEventContext *context,
   const DisplayEventTargets *targets)
 {
@@ -620,10 +628,7 @@ static void XHandlePropertyNotify(const DisplayEventContext *context,
     after,
     length;
 
-  if (resource_info->debug != MagickFalse)
-    (void) LogMagickEvent(X11Event,GetMagickModule(),
-      "Property Notify: 0x%lx 0x%lx %d",(*event).xproperty.window,
-      (*event).xproperty.atom,(*event).xproperty.state);
+  XLogPropertyNotify(resource_info,event);
   if ((*event).xproperty.atom != windows->im_remote_command)
     return;
   /*
