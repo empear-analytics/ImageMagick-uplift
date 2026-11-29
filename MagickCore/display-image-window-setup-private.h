@@ -267,6 +267,20 @@ static void XConfigureImageWindow(const DisplayEventContext *context,
   XUpdatePanWindow(display,windows,event);
 }
 
+static unsigned int XMagnifySize(const XEvent event)
+{
+  unsigned int
+    magnify;
+
+  magnify=1;
+  while ((int) magnify <= event.xconfigure.width)
+    magnify<<=1;
+  while ((int) magnify <= event.xconfigure.height)
+    magnify<<=1;
+  magnify>>=1;
+  return(magnify);
+}
+
 static MagickStatusType XConfigureMagnifyWindow(
   const DisplayEventContext *context,const XEvent event,Image *display_image,
   MagickStatusType status)
@@ -296,12 +310,7 @@ static MagickStatusType XConfigureMagnifyWindow(
   windows->magnify.height=(unsigned int) event.xconfigure.height;
   if (windows->magnify.mapped == MagickFalse)
     return(status);
-  magnify=1;
-  while ((int) magnify <= event.xconfigure.width)
-    magnify<<=1;
-  while ((int) magnify <= event.xconfigure.height)
-    magnify<<=1;
-  magnify>>=1;
+  magnify=XMagnifySize(event);
   if (((int) magnify != event.xconfigure.width) ||
       ((int) magnify != event.xconfigure.height))
     {
