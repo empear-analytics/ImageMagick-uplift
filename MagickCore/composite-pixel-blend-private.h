@@ -13,8 +13,8 @@
   See the License for the specific language governing permissions and
   limitations under the License.
 
-  MagickCore private alpha composite plus and blend methods for pixel
-  infos; included by composite-private.h only.
+  MagickCore private alpha composite plus method for pixel infos;
+  included by composite-private.h only.
 */
 #ifndef MAGICKCORE_COMPOSITE_PIXEL_BLEND_PRIVATE_H
 #define MAGICKCORE_COMPOSITE_PIXEL_BLEND_PRIVATE_H
@@ -44,27 +44,6 @@ static inline void CompositePixelInfoPlus(const PixelInfo *p,
   composite->blue=gamma*(Sa*p->blue+Da*q->blue);
   if (q->colorspace == CMYKColorspace)
     composite->black=gamma*(Sa*p->black+Da*q->black);
-}
-
-static inline void CompositePixelInfoAreaBlend(const PixelInfo *p,
-  const double alpha,const PixelInfo *q,const double beta,const double area,
-  PixelInfo *composite)
-{
-  /*
-    Blend pixel colors p and q by the amount given and area.
-  */
-  CompositePixelInfoPlus(p,(double) (1.0-area)*alpha,q,(double) (area*beta),
-    composite);
-}
-
-static inline void CompositePixelInfoBlend(const PixelInfo *p,
-  const double alpha,const PixelInfo *q,const double beta,PixelInfo *composite)
-{
-  /*
-    Blend pixel colors p and q by the amount given.
-  */
-  CompositePixelInfoPlus(p,(double) (alpha*p->alpha),q,(double) (beta*q->alpha),
-    composite);
 }
 
 #if defined(__cplusplus) || defined(c_plusplus)
