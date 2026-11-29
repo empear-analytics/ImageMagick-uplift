@@ -1058,6 +1058,21 @@ static const ModeType
     PasteDismissCommand
   };
 
+static void XMapPasteCommand(Display *display,XWindows *windows,
+  const char *const *PasteMenu)
+{
+  (void) CloneString(&windows->command.name,"Paste");
+  windows->command.data=1;
+  (void) XCommandWidget(display,windows,PasteMenu,(XEvent *) NULL);
+  (void) XMapRaised(display,windows->command.id);
+  {
+    const XClientReason
+      reason = { windows->im_update_widget, CurrentTime };
+
+    XClientMessage(display,windows->image.id,windows->im_protocols,&reason);
+  }
+}
+
 static MagickBooleanType XPasteImage(Display *display,
   XResourceInfo *resource_info,XWindows *windows,Image *image,
   ExceptionInfo *exception)
@@ -1108,16 +1123,7 @@ static MagickBooleanType XPasteImage(Display *display,
   /*
     Map Command widget.
   */
-  (void) CloneString(&windows->command.name,"Paste");
-  windows->command.data=1;
-  (void) XCommandWidget(display,windows,PasteMenu,(XEvent *) NULL);
-  (void) XMapRaised(display,windows->command.id);
-  {
-    const XClientReason
-      reason = { windows->im_update_widget, CurrentTime };
-
-    XClientMessage(display,windows->image.id,windows->im_protocols,&reason);
-  }
+  XMapPasteCommand(display,windows,PasteMenu);
   /*
     Track pointer until button 1 is pressed.
   */
