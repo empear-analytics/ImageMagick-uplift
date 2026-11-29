@@ -15,12 +15,19 @@
 
   MagickCore private methods of display-image.c: the transform, enhance,
   effect and quit command appliers, from XApplyFlopCommand to
-  XApplyReduceNoiseToImage; included by that file only.
+  XApplyQuantizeCommand; included by that file only.
 */
 #ifndef MAGICKCORE_DISPLAY_IMAGE_DRAW_PRIVATE_H
 #define MAGICKCORE_DISPLAY_IMAGE_DRAW_PRIVATE_H
 
-static void XApplyFlopCommand(const XMagickCommandContext *context)
+typedef enum
+{
+  FlopMirrorSide,
+  FlipMirrorSide
+} XMirrorSide;
+
+static inline void XFinishMirrorCommand(const XMagickCommandContext *context,
+  const XMirrorSide side)
 {
   Display
     *const display = context->display;
@@ -45,28 +52,38 @@ static void XApplyFlopCommand(const XMagickCommandContext *context)
     height,
     width;
 
-  /*
-    Flop image scanlines.
-  */
-  XApplyFlopToImage(display,windows,image,exception);
+  const XImageColormapTarget
+    configure_target = { display, resource_info, windows };
+
   CatchException(exception);
   XSetCursorState(display,windows,MagickFalse);
   if (windows->image.crop_geometry != (char *) NULL)
     {
       /*
-        Flop crop geometry.
+        Flop or flip crop geometry.
       */
       width=(unsigned int) (*image)->columns;
       height=(unsigned int) (*image)->rows;
       (void) XParseGeometry(windows->image.crop_geometry,&x,&y,
         &width,&height);
       (void) FormatLocaleString(windows->image.crop_geometry,
-        MagickPathExtent,"%ux%u%+d%+d",width,height,(int) (*image)->columns-
-        (int) width-x,y);
+        MagickPathExtent,"%ux%u%+d%+d",width,height,((side == FlopMirrorSide) ?
+        (int) (*image)->columns-(int) width-x : x),((side == FlopMirrorSide) ?
+        y : (int) (*image)->rows-(int) height-y));
     }
   if (windows->image.orphan != MagickFalse)
     return;
-  (void) XConfigureImage(display,resource_info,windows,*image,exception);
+  (void) XConfigureImage(&configure_target,*image,exception);
+}
+
+static void XApplyFlopCommand(const XMagickCommandContext *context)
+{
+  /*
+    Flop image scanlines.
+  */
+  XApplyFlopToImage(context->display,context->windows,context->image,
+    context->exception);
+  XFinishMirrorCommand(context,FlopMirrorSide);
 }
 
 static void XApplyFlipToImage(Display *display,XWindows *windows,Image **image,
@@ -87,6 +104,17 @@ static void XApplyFlipToImage(Display *display,XWindows *windows,Image **image,
 
 static void XApplyFlipCommand(const XMagickCommandContext *context)
 {
+  /*
+    Flip image scanlines.
+  */
+  XApplyFlipToImage(context->display,context->windows,context->image,
+    context->exception);
+  XFinishMirrorCommand(context,FlipMirrorSide);
+}
+
+static void XRunRotateCommand(const XMagickCommandContext *context,
+  const double degrees)
+{
   Display
     *const display = context->display;
 
@@ -102,132 +130,40 @@ static void XApplyFlipCommand(const XMagickCommandContext *context)
   ExceptionInfo
     *const exception = context->exception;
 
-  int
-    x,
-    y;
+  MagickStatusType
+    status;
 
-  unsigned int
-    height,
-    width;
-
-  /*
-    Flip image scanlines.
-  */
-  XApplyFlipToImage(display,windows,image,exception);
-  CatchException(exception);
-  XSetCursorState(display,windows,MagickFalse);
-  if (windows->image.crop_geometry != (char *) NULL)
+  status=XRotateImage(display,resource_info,windows,degrees,image,exception);
+  if (status == MagickFalse)
     {
-      /*
-        Flip crop geometry.
-      */
-      width=(unsigned int) (*image)->columns;
-      height=(unsigned int) (*image)->rows;
-      (void) XParseGeometry(windows->image.crop_geometry,&x,&y,
-        &width,&height);
-      (void) FormatLocaleString(windows->image.crop_geometry,
-        MagickPathExtent,"%ux%u%+d%+d",width,height,x,(int) (*image)->rows-
-        (int) height-y);
+      XNoticeWidget(display,windows,"Unable to rotate X image",
+        (*image)->filename);
+      return;
     }
-  if (windows->image.orphan != MagickFalse)
-    return;
-  (void) XConfigureImage(display,resource_info,windows,*image,exception);
 }
 
 static void XApplyRotateRightCommand(const XMagickCommandContext *context)
 {
-  Display
-    *const display = context->display;
-
-  XResourceInfo
-    *const resource_info = context->resource_info;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
-  MagickStatusType
-    status;
-
   /*
     Rotate image 90 degrees clockwise.
   */
-  status=XRotateImage(display,resource_info,windows,90.0,image,exception);
-  if (status == MagickFalse)
-    {
-      XNoticeWidget(display,windows,"Unable to rotate X image",
-        (*image)->filename);
-      return;
-    }
+  XRunRotateCommand(context,90.0);
 }
 
 static void XApplyRotateLeftCommand(const XMagickCommandContext *context)
 {
-  Display
-    *const display = context->display;
-
-  XResourceInfo
-    *const resource_info = context->resource_info;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
-  MagickStatusType
-    status;
-
   /*
     Rotate image 90 degrees counter-clockwise.
   */
-  status=XRotateImage(display,resource_info,windows,-90.0,image,exception);
-  if (status == MagickFalse)
-    {
-      XNoticeWidget(display,windows,"Unable to rotate X image",
-        (*image)->filename);
-      return;
-    }
+  XRunRotateCommand(context,-90.0);
 }
 
 static void XApplyRotateCommand(const XMagickCommandContext *context)
 {
-  Display
-    *const display = context->display;
-
-  XResourceInfo
-    *const resource_info = context->resource_info;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
-  MagickStatusType
-    status;
-
   /*
     Rotate image.
   */
-  status=XRotateImage(display,resource_info,windows,0.0,image,exception);
-  if (status == MagickFalse)
-    {
-      XNoticeWidget(display,windows,"Unable to rotate X image",
-        (*image)->filename);
-      return;
-    }
+  XRunRotateCommand(context,0.0);
 }
 
 static void XApplyTrimCommand(const XMagickCommandContext *context)
@@ -270,7 +206,12 @@ static void XApplyTrimCommand(const XMagickCommandContext *context)
   /*
     Trim image.
   */
-  status=XTrimImage(display,resource_info,windows,*image,exception);
+  {
+    const XImageCommandInput
+      command_input = { display, resource_info, windows, *image, exception };
+
+    status=XTrimImage(&command_input);
+  }
   if (status == MagickFalse)
     {
       XNoticeWidget(display,windows,"Unable to trim X image",
@@ -279,8 +220,66 @@ static void XApplyTrimCommand(const XMagickCommandContext *context)
     }
 }
 
+static void XRefreshCommandImage(const XMagickCommandContext *context)
+{
+  Display
+    *const display = context->display;
+
+  XResourceInfo
+    *const resource_info = context->resource_info;
+
+  XWindows
+    *const windows = context->windows;
+
+  Image
+    **const image = context->image;
+
+  ExceptionInfo
+    *const exception = context->exception;
+
+  const XImageColormapTarget
+    cmap_target = { display, resource_info, windows };
+
+  XSetCursorState(display,windows,MagickFalse);
+  if (windows->image.orphan != MagickFalse)
+    return;
+  XConfigureImageColormap(&cmap_target,*image,exception);
+  (void) XConfigureImage(&cmap_target,*image,exception);
+}
+
+typedef void
+  (*XReplyApplyMethod)(const XMagickCommandContext *,char *);
+
+typedef struct _XReplyCommand
+{
+  XDialogRequest
+    request;
+
+  XReplyApplyMethod
+    apply;
+} XReplyCommand;
+
+static void XRunReplyCommand(const XMagickCommandContext *context,
+  const XReplyCommand *command)
+{
+  Display
+    *const display = context->display;
+
+  XWindows
+    *const windows = context->windows;
+
+  char
+    *const reply = command->request.reply;
+
+  (void) XDialogWidget(display,windows,&command->request);
+  if (*reply == '\0')
+    return;
+  command->apply(context,reply);
+  XRefreshCommandImage(context);
+}
+
 static void XApplySaturationToImage(const XMagickCommandContext *context,
-  char *modulate_factors,char *saturation_percent)
+  char *saturation_percent)
 {
   Display
     *const display = context->display;
@@ -293,6 +292,9 @@ static void XApplySaturationToImage(const XMagickCommandContext *context,
 
   ExceptionInfo
     *const exception = context->exception;
+
+  char
+    modulate_factors[MagickPathExtent];
 
   XSetCursorState(display,windows,MagickTrue);
   XCheckRefreshWindows(display,windows);
@@ -304,56 +306,22 @@ static void XApplySaturationToImage(const XMagickCommandContext *context,
 
 static void XApplySaturationCommand(const XMagickCommandContext *context)
 {
-  Display
-    *const display = context->display;
-
-  XResourceInfo
-    *const resource_info = context->resource_info;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
-  char
-    modulate_factors[MagickPathExtent];
-
   static char
     saturation_percent[MagickPathExtent] = "110";
 
-  const XImageColormapTarget
-    cmap_target = { display, resource_info, windows };
+  const XReplyCommand
+    command = { { "Apply", "Enter percent change in color saturation (0-200):",
+      saturation_percent }, XApplySaturationToImage };
 
   /*
     Query user for percent saturation change.
-  */
-  {
-    const XDialogRequest
-      dialog_request = { "Apply",
-        "Enter percent change in color saturation (0-200):",
-        saturation_percent };
-
-    (void) XDialogWidget(display,windows,&dialog_request);
-  }
-  if (*saturation_percent == '\0')
-    return;
-  /*
     Vary color saturation.
   */
-  XApplySaturationToImage(context,modulate_factors,saturation_percent);
-  XSetCursorState(display,windows,MagickFalse);
-  if (windows->image.orphan != MagickFalse)
-    return;
-  XConfigureImageColormap(&cmap_target,*image,exception);
-  (void) XConfigureImage(display,resource_info,windows,*image,exception);
+  XRunReplyCommand(context,&command);
 }
 
 static void XApplyBrightnessToImage(const XMagickCommandContext *context,
-  char *modulate_factors,char *brightness_percent)
+  char *brightness_percent)
 {
   Display
     *const display = context->display;
@@ -366,6 +334,9 @@ static void XApplyBrightnessToImage(const XMagickCommandContext *context,
 
   ExceptionInfo
     *const exception = context->exception;
+
+  char
+    modulate_factors[MagickPathExtent];
 
   XSetCursorState(display,windows,MagickTrue);
   XCheckRefreshWindows(display,windows);
@@ -376,52 +347,18 @@ static void XApplyBrightnessToImage(const XMagickCommandContext *context,
 
 static void XApplyBrightnessCommand(const XMagickCommandContext *context)
 {
-  Display
-    *const display = context->display;
-
-  XResourceInfo
-    *const resource_info = context->resource_info;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
-  char
-    modulate_factors[MagickPathExtent];
-
   static char
     brightness_percent[MagickPathExtent] = "110";
 
-  const XImageColormapTarget
-    cmap_target = { display, resource_info, windows };
+  const XReplyCommand
+    command = { { "Apply", "Enter percent change in color brightness (0-200):",
+      brightness_percent }, XApplyBrightnessToImage };
 
   /*
     Query user for percent brightness change.
-  */
-  {
-    const XDialogRequest
-      dialog_request = { "Apply",
-        "Enter percent change in color brightness (0-200):",
-        brightness_percent };
-
-    (void) XDialogWidget(display,windows,&dialog_request);
-  }
-  if (*brightness_percent == '\0')
-    return;
-  /*
     Vary the color brightness.
   */
-  XApplyBrightnessToImage(context,modulate_factors,brightness_percent);
-  XSetCursorState(display,windows,MagickFalse);
-  if (windows->image.orphan != MagickFalse)
-    return;
-  XConfigureImageColormap(&cmap_target,*image,exception);
-  (void) XConfigureImage(display,resource_info,windows,*image,exception);
+  XRunReplyCommand(context,&command);
 }
 
 static void XApplyGammaToImage(const XMagickCommandContext *context,
@@ -446,47 +383,18 @@ static void XApplyGammaToImage(const XMagickCommandContext *context,
 
 static void XApplyGammaCommand(const XMagickCommandContext *context)
 {
-  Display
-    *const display = context->display;
-
-  XResourceInfo
-    *const resource_info = context->resource_info;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
   static char
     factor[MagickPathExtent] = "1.6";
 
-  const XImageColormapTarget
-    cmap_target = { display, resource_info, windows };
+  const XReplyCommand
+    command = { { "Gamma", "Enter gamma value (e.g. 1.2):", factor },
+      XApplyGammaToImage };
 
   /*
     Query user for gamma value.
-  */
-  {
-    const XDialogRequest
-      dialog_request = { "Gamma", "Enter gamma value (e.g. 1.2):", factor };
-
-    (void) XDialogWidget(display,windows,&dialog_request);
-  }
-  if (*factor == '\0')
-    return;
-  /*
     Gamma correct image.
   */
-  XApplyGammaToImage(context,factor);
-  XSetCursorState(display,windows,MagickFalse);
-  if (windows->image.orphan != MagickFalse)
-    return;
-  XConfigureImageColormap(&cmap_target,*image,exception);
-  (void) XConfigureImage(display,resource_info,windows,*image,exception);
+  XRunReplyCommand(context,&command);
 }
 
 static void XApplySpiffToImage(Display *display,XWindows *windows,Image **image,
@@ -499,33 +407,12 @@ static void XApplySpiffToImage(Display *display,XWindows *windows,Image **image,
 
 static void XApplySpiffCommand(const XMagickCommandContext *context)
 {
-  Display
-    *const display = context->display;
-
-  XResourceInfo
-    *const resource_info = context->resource_info;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
-  const XImageColormapTarget
-    cmap_target = { display, resource_info, windows };
-
   /*
     Sharpen the image contrast.
   */
-  XApplySpiffToImage(display,windows,image,exception);
-  XSetCursorState(display,windows,MagickFalse);
-  if (windows->image.orphan != MagickFalse)
-    return;
-  XConfigureImageColormap(&cmap_target,*image,exception);
-  (void) XConfigureImage(display,resource_info,windows,*image,exception);
+  XApplySpiffToImage(context->display,context->windows,context->image,
+    context->exception);
+  XRefreshCommandImage(context);
 }
 
 static void XApplyDullToImage(Display *display,XWindows *windows,Image **image,
@@ -538,42 +425,19 @@ static void XApplyDullToImage(Display *display,XWindows *windows,Image **image,
 
 static void XApplyDullCommand(const XMagickCommandContext *context)
 {
-  Display
-    *const display = context->display;
-
-  XResourceInfo
-    *const resource_info = context->resource_info;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
-  const XImageColormapTarget
-    cmap_target = { display, resource_info, windows };
-
   /*
     Dull the image contrast.
   */
-  XApplyDullToImage(display,windows,image,exception);
-  XSetCursorState(display,windows,MagickFalse);
-  if (windows->image.orphan != MagickFalse)
-    return;
-  XConfigureImageColormap(&cmap_target,*image,exception);
-  (void) XConfigureImage(display,resource_info,windows,*image,exception);
+  XApplyDullToImage(context->display,context->windows,context->image,
+    context->exception);
+  XRefreshCommandImage(context);
 }
 
-static void XApplyContrastStretchCommand(const XMagickCommandContext *context)
+static void XApplyContrastStretchToImage(
+  const XMagickCommandContext *context,char *levels)
 {
   Display
     *const display = context->display;
-
-  XResourceInfo
-    *const resource_info = context->resource_info;
 
   XWindows
     *const windows = context->windows;
@@ -594,27 +458,6 @@ static void XApplyContrastStretchCommand(const XMagickCommandContext *context)
     black_point,
     white_point;
 
-  static char
-    levels[MagickPathExtent] = "1%";
-
-  const XImageColormapTarget
-    cmap_target = { display, resource_info, windows };
-
-  /*
-    Query user for gamma value.
-  */
-  {
-    const XDialogRequest
-      dialog_request = { "Contrast Stretch", "Enter black and white points:",
-        levels };
-
-    (void) XDialogWidget(display,windows,&dialog_request);
-  }
-  if (*levels == '\0')
-    return;
-  /*
-    Contrast stretch image.
-  */
   XSetCursorState(display,windows,MagickTrue);
   XCheckRefreshWindows(display,windows);
   flags=ParseGeometry(levels,&geometry_info);
@@ -628,20 +471,29 @@ static void XApplyContrastStretchCommand(const XMagickCommandContext *context)
   white_point=(double) (*image)->columns*(*image)->rows-white_point;
   (void) ContrastStretchImage(*image,black_point,white_point,
     exception);
-  XSetCursorState(display,windows,MagickFalse);
-  if (windows->image.orphan != MagickFalse)
-    return;
-  XConfigureImageColormap(&cmap_target,*image,exception);
-  (void) XConfigureImage(display,resource_info,windows,*image,exception);
 }
 
-static void XApplySigmoidalContrastCommand(const XMagickCommandContext *context)
+static void XApplyContrastStretchCommand(const XMagickCommandContext *context)
+{
+  static char
+    levels[MagickPathExtent] = "1%";
+
+  const XReplyCommand
+    command = { { "Contrast Stretch", "Enter black and white points:", levels },
+      XApplyContrastStretchToImage };
+
+  /*
+    Query user for gamma value.
+    Contrast stretch image.
+  */
+  XRunReplyCommand(context,&command);
+}
+
+static void XApplySigmoidalContrastToImage(
+  const XMagickCommandContext *context,char *levels)
 {
   Display
     *const display = context->display;
-
-  XResourceInfo
-    *const resource_info = context->resource_info;
 
   XWindows
     *const windows = context->windows;
@@ -658,27 +510,6 @@ static void XApplySigmoidalContrastCommand(const XMagickCommandContext *context)
   MagickStatusType
     flags;
 
-  static char
-    levels[MagickPathExtent] = "3x50%";
-
-  const XImageColormapTarget
-    cmap_target = { display, resource_info, windows };
-
-  /*
-    Query user for gamma value.
-  */
-  {
-    const XDialogRequest
-      dialog_request = { "Sigmoidal Contrast", "Enter contrast and midpoint:",
-        levels };
-
-    (void) XDialogWidget(display,windows,&dialog_request);
-  }
-  if (*levels == '\0')
-    return;
-  /*
-    Contrast stretch image.
-  */
   XSetCursorState(display,windows,MagickTrue);
   XCheckRefreshWindows(display,windows);
   flags=ParseGeometry(levels,&geometry_info);
@@ -688,11 +519,22 @@ static void XApplySigmoidalContrastCommand(const XMagickCommandContext *context)
     geometry_info.sigma=1.0*(double) QuantumRange*geometry_info.sigma/100.0;
   (void) SigmoidalContrastImage(*image,MagickTrue,geometry_info.rho,
     geometry_info.sigma,exception);
-  XSetCursorState(display,windows,MagickFalse);
-  if (windows->image.orphan != MagickFalse)
-    return;
-  XConfigureImageColormap(&cmap_target,*image,exception);
-  (void) XConfigureImage(display,resource_info,windows,*image,exception);
+}
+
+static void XApplySigmoidalContrastCommand(const XMagickCommandContext *context)
+{
+  static char
+    levels[MagickPathExtent] = "3x50%";
+
+  const XReplyCommand
+    command = { { "Sigmoidal Contrast", "Enter contrast and midpoint:", levels
+      }, XApplySigmoidalContrastToImage };
+
+  /*
+    Query user for gamma value.
+    Contrast stretch image.
+  */
+  XRunReplyCommand(context,&command);
 }
 
 static void XApplyNormalizeToImage(Display *display,XWindows *windows,
@@ -705,33 +547,12 @@ static void XApplyNormalizeToImage(Display *display,XWindows *windows,
 
 static void XApplyNormalizeCommand(const XMagickCommandContext *context)
 {
-  Display
-    *const display = context->display;
-
-  XResourceInfo
-    *const resource_info = context->resource_info;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
-  const XImageColormapTarget
-    cmap_target = { display, resource_info, windows };
-
   /*
     Perform histogram normalization on the image.
   */
-  XApplyNormalizeToImage(display,windows,image,exception);
-  XSetCursorState(display,windows,MagickFalse);
-  if (windows->image.orphan != MagickFalse)
-    return;
-  XConfigureImageColormap(&cmap_target,*image,exception);
-  (void) XConfigureImage(display,resource_info,windows,*image,exception);
+  XApplyNormalizeToImage(context->display,context->windows,context->image,
+    context->exception);
+  XRefreshCommandImage(context);
 }
 
 static void XApplyEqualizeToImage(Display *display,XWindows *windows,
@@ -744,33 +565,12 @@ static void XApplyEqualizeToImage(Display *display,XWindows *windows,
 
 static void XApplyEqualizeCommand(const XMagickCommandContext *context)
 {
-  Display
-    *const display = context->display;
-
-  XResourceInfo
-    *const resource_info = context->resource_info;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
-  const XImageColormapTarget
-    cmap_target = { display, resource_info, windows };
-
   /*
     Perform histogram equalization on the image.
   */
-  XApplyEqualizeToImage(display,windows,image,exception);
-  XSetCursorState(display,windows,MagickFalse);
-  if (windows->image.orphan != MagickFalse)
-    return;
-  XConfigureImageColormap(&cmap_target,*image,exception);
-  (void) XConfigureImage(display,resource_info,windows,*image,exception);
+  XApplyEqualizeToImage(context->display,context->windows,context->image,
+    context->exception);
+  XRefreshCommandImage(context);
 }
 
 static void XApplyNegateToImage(Display *display,XWindows *windows,
@@ -783,33 +583,12 @@ static void XApplyNegateToImage(Display *display,XWindows *windows,
 
 static void XApplyNegateCommand(const XMagickCommandContext *context)
 {
-  Display
-    *const display = context->display;
-
-  XResourceInfo
-    *const resource_info = context->resource_info;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
-  const XImageColormapTarget
-    cmap_target = { display, resource_info, windows };
-
   /*
     Negate colors in image.
   */
-  XApplyNegateToImage(display,windows,image,exception);
-  XSetCursorState(display,windows,MagickFalse);
-  if (windows->image.orphan != MagickFalse)
-    return;
-  XConfigureImageColormap(&cmap_target,*image,exception);
-  (void) XConfigureImage(display,resource_info,windows,*image,exception);
+  XApplyNegateToImage(context->display,context->windows,context->image,
+    context->exception);
+  XRefreshCommandImage(context);
 }
 
 static void XApplyGrayscaleToImage(Display *display,XWindows *windows,
@@ -823,33 +602,12 @@ static void XApplyGrayscaleToImage(Display *display,XWindows *windows,
 
 static void XApplyGrayscaleCommand(const XMagickCommandContext *context)
 {
-  Display
-    *const display = context->display;
-
-  XResourceInfo
-    *const resource_info = context->resource_info;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
-  const XImageColormapTarget
-    cmap_target = { display, resource_info, windows };
-
   /*
     Convert image to grayscale.
   */
-  XApplyGrayscaleToImage(display,windows,image,exception);
-  XSetCursorState(display,windows,MagickFalse);
-  if (windows->image.orphan != MagickFalse)
-    return;
-  XConfigureImageColormap(&cmap_target,*image,exception);
-  (void) XConfigureImage(display,resource_info,windows,*image,exception);
+  XApplyGrayscaleToImage(context->display,context->windows,context->image,
+    context->exception);
+  XRefreshCommandImage(context);
 }
 
 static void XApplyResizeCommand(const XMagickCommandContext *context)
@@ -883,6 +641,9 @@ static void XApplyResizeCommand(const XMagickCommandContext *context)
     x,
     y;
 
+  const XImageColormapTarget
+    configure_target = { display, resource_info, windows };
+
   /*
     Resize image.
   */
@@ -906,7 +667,7 @@ static void XApplyResizeCommand(const XMagickCommandContext *context)
   (void) ParseMetaGeometry(geometry,&x,&y,&width,&height);
   windows->image.window_changes.width=(int) width;
   windows->image.window_changes.height=(int) height;
-  (void) XConfigureImage(display,resource_info,windows,*image,exception);
+  (void) XConfigureImage(&configure_target,*image,exception);
 }
 
 static void XQuitDisplayProgram(XResourceInfo *resource_info,Display *display,
@@ -975,34 +736,16 @@ static void XApplyDespeckleToImage(Display *display,XWindows *windows,
 
 static void XApplyDespeckleCommand(const XMagickCommandContext *context)
 {
-  Display
-    *const display = context->display;
-
-  XResourceInfo
-    *const resource_info = context->resource_info;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
   ExceptionInfo
     *const exception = context->exception;
-
-  const XImageColormapTarget
-    cmap_target = { display, resource_info, windows };
 
   /*
     Despeckle image.
   */
-  XApplyDespeckleToImage(display,windows,image,exception);
+  XApplyDespeckleToImage(context->display,context->windows,context->image,
+    exception);
   CatchException(exception);
-  XSetCursorState(display,windows,MagickFalse);
-  if (windows->image.orphan != MagickFalse)
-    return;
-  XConfigureImageColormap(&cmap_target,*image,exception);
-  (void) XConfigureImage(display,resource_info,windows,*image,exception);
+  XRefreshCommandImage(context);
 }
 
 static void XApplyMapCommand(const XMagickCommandContext *context,
@@ -1058,7 +801,7 @@ static void XApplyMapCommand(const XMagickCommandContext *context,
   if (windows->image.orphan != MagickFalse)
     return;
   XConfigureImageColormap(&cmap_target,*image,exception);
-  (void) XConfigureImage(display,resource_info,windows,*image,exception);
+  (void) XConfigureImage(&cmap_target,*image,exception);
 }
 
 static void XApplyQuantizeCommand(const XMagickCommandContext *context,
@@ -1112,40 +855,7 @@ static void XApplyQuantizeCommand(const XMagickCommandContext *context,
   if (windows->image.orphan != MagickFalse)
     return;
   XConfigureImageColormap(&cmap_target,*image,exception);
-  (void) XConfigureImage(display,resource_info,windows,*image,exception);
-}
-
-static void XApplyReduceNoiseToImage(const XMagickCommandContext *context,
-  MagickStatusType *flags,char *radius)
-{
-  Display
-    *const display = context->display;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
-  GeometryInfo
-    geometry_info;
-
-  Image
-    *noise_image;
-
-  XSetCursorState(display,windows,MagickTrue);
-  XCheckRefreshWindows(display,windows);
-  *flags=ParseGeometry(radius,&geometry_info);
-  noise_image=StatisticImage(*image,NonpeakStatistic,(size_t)
-    geometry_info.rho,(size_t) geometry_info.rho,exception);
-  if (noise_image != (Image *) NULL)
-    {
-      *image=DestroyImage(*image);
-      *image=noise_image;
-    }
+  (void) XConfigureImage(&cmap_target,*image,exception);
 }
 
 #endif

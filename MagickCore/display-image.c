@@ -108,22 +108,44 @@
 #include "MagickCore/xwindow-private.h"
 #if defined(MAGICKCORE_X11_DELEGATE)
 
+#include "MagickCore/display-image-declarations-private.h"
+#include "MagickCore/display-image-annotate-menu-private.h"
+#include "MagickCore/display-image-annotate-text-private.h"
+#include "MagickCore/display-image-annotate-key-private.h"
+#include "MagickCore/display-image-annotate-pointer-private.h"
+#include "MagickCore/display-image-annotate-track-private.h"
+#include "MagickCore/display-image-annotate-event-private.h"
 #include "MagickCore/display-image-annotate-chop-private.h"
 #include "MagickCore/display-image-annotate-private.h"
 
+#include "MagickCore/display-image-composite-private.h"
+#include "MagickCore/display-image-configure-private.h"
+#include "MagickCore/display-image-crop-button-private.h"
+#include "MagickCore/display-image-crop-key-private.h"
+#include "MagickCore/display-image-crop-pointer-private.h"
 #include "MagickCore/display-image-composite-crop-private.h"
 #include "MagickCore/display-image-crop-private.h"
 
 #include "MagickCore/display-image-draw-undo-private.h"
+#include "MagickCore/display-image-key-command-private.h"
 #include "MagickCore/display-image-draw-private.h"
 
 #include "MagickCore/display-image-apply-filters-private.h"
 #include "MagickCore/display-image-apply-effects-private.h"
 #include "MagickCore/display-image-apply-private.h"
+#include "MagickCore/display-image-magnify-private.h"
 
+#include "MagickCore/display-image-matte-edit-private.h"
+#include "MagickCore/display-image-open-paste-private.h"
 #include "MagickCore/display-image-matte-roi-private.h"
 #include "MagickCore/display-image-matte-private.h"
 
+#include "MagickCore/display-image-save-private.h"
+#include "MagickCore/display-image-screen-button-private.h"
+#include "MagickCore/display-image-screen-configure-private.h"
+#include "MagickCore/display-image-screen-event-private.h"
+#include "MagickCore/display-image-tile-load-private.h"
+#include "MagickCore/display-image-tile-command-private.h"
 #include "MagickCore/display-image-tile-private.h"
 
 
@@ -415,6 +437,8 @@ static DisplayCommand
     HelpCommands
   };
 
+#include "MagickCore/display-image-event-handle-private.h"
+#include "MagickCore/display-image-event-windows-private.h"
 #include "MagickCore/display-image-event-private.h"
 
 

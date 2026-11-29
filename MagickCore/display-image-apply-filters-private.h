@@ -14,15 +14,26 @@
   limitations under the License.
 
   MagickCore private methods of display-image.c: the dialog-command runner and
-  the filter, effect and F/X command appliers, from XRunDialogCommand to
+  the filter, effect and F/X command appliers, from XDialogReply to
   XApplyCharcoalDrawCommand; included by that file only.
 */
 #ifndef MAGICKCORE_DISPLAY_IMAGE_APPLY_FILTERS_PRIVATE_H
 #define MAGICKCORE_DISPLAY_IMAGE_APPLY_FILTERS_PRIVATE_H
 
-typedef void
-  (*XDialogApplyMethod)(const XMagickCommandContext *,MagickStatusType *,
-    char *);
+typedef struct _XDialogReply
+{
+  char
+    *text;
+
+  int
+    status;
+
+  MagickStatusType
+    *flags;
+} XDialogReply;
+
+typedef Image
+  *(*XDialogApplyMethod)(const XMagickCommandContext *,const XDialogReply *);
 
 typedef struct _XDialogCommand
 {
@@ -31,7 +42,32 @@ typedef struct _XDialogCommand
 
   XDialogApplyMethod
     apply;
+
+  MagickBooleanType
+    apply_first,
+    catch_exception,
+    resize_window;
 } XDialogCommand;
+
+static Image *XReduceNoiseImage(const XMagickCommandContext *context,
+  const XDialogReply *reply)
+{
+  GeometryInfo
+    geometry_info;
+
+  *reply->flags=ParseGeometry(reply->text,&geometry_info);
+  return(StatisticImage(*context->image,NonpeakStatistic,(size_t)
+    geometry_info.rho,(size_t) geometry_info.rho,context->exception));
+}
+
+static void XReplaceImage(Image **image,Image *new_image)
+{
+  if (new_image != (Image *) NULL)
+    {
+      *image=DestroyImage(*image);
+      *image=new_image;
+    }
+}
 
 static void XRunDialogCommand(const XMagickCommandContext *context,
   const XDialogCommand *command,MagickStatusType *flags)
@@ -51,8 +87,11 @@ static void XRunDialogCommand(const XMagickCommandContext *context,
   ExceptionInfo
     *const exception = context->exception;
 
-  char
-    *const reply = command->request.reply;
+  XDialogReply
+    reply;
+
+  const XImageCacheContext
+    command_context = { display, resource_info, windows, image, exception };
 
   const XImageColormapTarget
     cmap_target = { display, resource_info, windows };
@@ -60,1344 +99,616 @@ static void XRunDialogCommand(const XMagickCommandContext *context,
   /*
     Query user for the command's argument, then apply the command.
   */
-  (void) XDialogWidget(display,windows,&command->request);
-  if (*reply == '\0')
+  reply.text=command->request.reply;
+  reply.flags=flags;
+  reply.status=XDialogWidget(display,windows,&command->request);
+  if (*reply.text == '\0')
     return;
-  command->apply(context,flags,reply);
-  CatchException(exception);
+  if (command->apply_first != MagickFalse)
+    (void) XMagickCommand(&command_context,ApplyCommand);
+  XSetCursorState(display,windows,MagickTrue);
+  XCheckRefreshWindows(display,windows);
+  XReplaceImage(image,command->apply(context,&reply));
+  if (command->catch_exception != MagickFalse)
+    CatchException(exception);
   XSetCursorState(display,windows,MagickFalse);
   if (windows->image.orphan != MagickFalse)
     return;
+  if (command->resize_window != MagickFalse)
+    {
+      windows->image.window_changes.width=(int) (*image)->columns;
+      windows->image.window_changes.height=(int) (*image)->rows;
+    }
   XConfigureImageColormap(&cmap_target,*image,exception);
-  (void) XConfigureImage(display,resource_info,windows,*image,exception);
+  (void) XConfigureImage(&cmap_target,*image,exception);
 }
+
+static MagickStatusType XParseSigmaGeometry(const char *text,
+  GeometryInfo *geometry_info)
+{
+  MagickStatusType
+    flags;
+
+  flags=ParseGeometry(text,geometry_info);
+  if ((flags & SigmaValue) == 0)
+    geometry_info->sigma=1.0;
+  return(flags);
+}
+
+static RectangleInfo XReplyPageGeometry(const XMagickCommandContext *context,
+  const XDialogReply *reply)
+{
+  RectangleInfo
+    page_geometry;
+
+  (void) ParsePageGeometry(*context->image,reply->text,&page_geometry,
+    context->exception);
+  return(page_geometry);
+}
+
+static char
+  reduce_noise_radius[MagickPathExtent] = "0";
+
+static const XDialogCommand
+  reduce_noise_command = { { "Reduce Noise",
+    "Enter the noise radius:", reduce_noise_radius },
+    XReduceNoiseImage, MagickFalse, MagickTrue, MagickFalse };
 
 static void XApplyReduceNoiseCommand(const XMagickCommandContext *context,
   MagickStatusType *flags)
 {
-  static char
-    radius[MagickPathExtent] = "0";
-
-  const XDialogCommand
-    command = { { "Reduce Noise", "Enter the noise radius:", radius },
-      XApplyReduceNoiseToImage };
-
   /*
     Query user for noise radius.
     Reduce noise in the image.
   */
-  XRunDialogCommand(context,&command,flags);
+  XRunDialogCommand(context,&reduce_noise_command,flags);
 }
 
-static void XApplySharpenToImage(const XMagickCommandContext *context,
-  MagickStatusType *flags,char *radius)
+static Image *XSharpenImage(const XMagickCommandContext *context,
+  const XDialogReply *reply)
 {
-  Display
-    *const display = context->display;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
   GeometryInfo
     geometry_info;
 
-  Image
-    *sharp_image;
-
-  XSetCursorState(display,windows,MagickTrue);
-  XCheckRefreshWindows(display,windows);
-  *flags=ParseGeometry(radius,&geometry_info);
-  sharp_image=SharpenImage(*image,geometry_info.rho,geometry_info.sigma,
-    exception);
-  if (sharp_image != (Image *) NULL)
-    {
-      *image=DestroyImage(*image);
-      *image=sharp_image;
-    }
+  *reply->flags=ParseGeometry(reply->text,&geometry_info);
+  return(SharpenImage(*context->image,geometry_info.rho,geometry_info.sigma,
+    context->exception));
 }
+
+static char
+  sharpen_radius[MagickPathExtent] = "0.0x1.0";
+
+static const XDialogCommand
+  sharpen_command = { { "Sharpen",
+    "Enter the sharpen radius and standard deviation:", sharpen_radius },
+    XSharpenImage, MagickFalse, MagickTrue, MagickFalse };
 
 static void XApplySharpenCommand(const XMagickCommandContext *context,
   MagickStatusType *flags)
 {
-  static char
-    radius[MagickPathExtent] = "0.0x1.0";
-
-  const XDialogCommand
-    command = { { "Sharpen", "Enter the sharpen radius and standard deviation:",
-      radius }, XApplySharpenToImage };
-
   /*
     Query user for sharpen radius.
     Sharpen image scanlines.
   */
-  XRunDialogCommand(context,&command,flags);
+  XRunDialogCommand(context,&sharpen_command,flags);
 }
 
-static void XApplyBlurToImage(const XMagickCommandContext *context,
-  MagickStatusType *flags,char *radius)
+static Image *XBlurImage(const XMagickCommandContext *context,
+  const XDialogReply *reply)
 {
-  Display
-    *const display = context->display;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
   GeometryInfo
     geometry_info;
 
-  Image
-    *blur_image;
-
-  XSetCursorState(display,windows,MagickTrue);
-  XCheckRefreshWindows(display,windows);
-  *flags=ParseGeometry(radius,&geometry_info);
-  blur_image=BlurImage(*image,geometry_info.rho,geometry_info.sigma,
-    exception);
-  if (blur_image != (Image *) NULL)
-    {
-      *image=DestroyImage(*image);
-      *image=blur_image;
-    }
+  *reply->flags=ParseGeometry(reply->text,&geometry_info);
+  return(BlurImage(*context->image,geometry_info.rho,geometry_info.sigma,
+    context->exception));
 }
+
+static char
+  blur_radius[MagickPathExtent] = "0.0x1.0";
+
+static const XDialogCommand
+  blur_command = { { "Blur",
+    "Enter the blur radius and standard deviation:", blur_radius },
+    XBlurImage, MagickFalse, MagickTrue, MagickFalse };
 
 static void XApplyBlurCommand(const XMagickCommandContext *context,
   MagickStatusType *flags)
 {
-  static char
-    radius[MagickPathExtent] = "0.0x1.0";
-
-  const XDialogCommand
-    command = { { "Blur", "Enter the blur radius and standard deviation:",
-      radius }, XApplyBlurToImage };
-
   /*
     Query user for blur radius.
     Blur an image.
   */
-  XRunDialogCommand(context,&command,flags);
+  XRunDialogCommand(context,&blur_command,flags);
 }
 
-static void XApplyThresholdToImage(const XMagickCommandContext *context,
-  char *factor)
+static Image *XThresholdImage(const XMagickCommandContext *context,
+  const XDialogReply *reply)
 {
-  Display
-    *const display = context->display;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
   double
     threshold;
 
-  XSetCursorState(display,windows,MagickTrue);
-  XCheckRefreshWindows(display,windows);
-  threshold=StringToDoubleInterval(factor,(double) QuantumRange+1.0);
-  (void) BilevelImage(*image,threshold,exception);
+  threshold=StringToDoubleInterval(reply->text,(double) QuantumRange+1.0);
+  (void) BilevelImage(*context->image,threshold,context->exception);
+  return((Image *) NULL);
 }
+
+static char
+  threshold_factor[MagickPathExtent] = "128";
+
+static const XDialogCommand
+  threshold_command = { { "Threshold",
+    "Enter threshold value:", threshold_factor },
+    XThresholdImage, MagickFalse, MagickFalse, MagickFalse };
 
 static void XApplyThresholdCommand(const XMagickCommandContext *context)
 {
-  Display
-    *const display = context->display;
-
-  XResourceInfo
-    *const resource_info = context->resource_info;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
-  static char
-    factor[MagickPathExtent] = "128";
-
-  const XImageColormapTarget
-    cmap_target = { display, resource_info, windows };
-
   /*
     Query user for threshold value.
-  */
-  {
-    const XDialogRequest
-      dialog_request = { "Threshold", "Enter threshold value:", factor };
-
-    (void) XDialogWidget(display,windows,&dialog_request);
-  }
-  if (*factor == '\0')
-    return;
-  /*
     Gamma correct image.
   */
-  XApplyThresholdToImage(context,factor);
-  XSetCursorState(display,windows,MagickFalse);
-  if (windows->image.orphan != MagickFalse)
-    return;
-  XConfigureImageColormap(&cmap_target,*image,exception);
-  (void) XConfigureImage(display,resource_info,windows,*image,exception);
+  XRunDialogCommand(context,&threshold_command,(MagickStatusType *) NULL);
 }
 
-static void XApplyEdgeDetectToImage(const XMagickCommandContext *context,
-  MagickStatusType *flags,char *radius)
+static Image *XEdgeDetectImage(const XMagickCommandContext *context,
+  const XDialogReply *reply)
 {
-  Display
-    *const display = context->display;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
   GeometryInfo
     geometry_info;
 
-  Image
-    *edge_image;
-
-  XSetCursorState(display,windows,MagickTrue);
-  XCheckRefreshWindows(display,windows);
-  *flags=ParseGeometry(radius,&geometry_info);
-  edge_image=EdgeImage(*image,geometry_info.rho,exception);
-  if (edge_image != (Image *) NULL)
-    {
-      *image=DestroyImage(*image);
-      *image=edge_image;
-    }
+  *reply->flags=ParseGeometry(reply->text,&geometry_info);
+  return(EdgeImage(*context->image,geometry_info.rho,context->exception));
 }
+
+static char
+  edge_detect_radius[MagickPathExtent] = "0";
+
+static const XDialogCommand
+  edge_detect_command = { { "Detect Edges",
+    "Enter the edge detect radius:", edge_detect_radius },
+    XEdgeDetectImage, MagickFalse, MagickTrue, MagickFalse };
 
 static void XApplyEdgeDetectCommand(const XMagickCommandContext *context,
   MagickStatusType *flags)
 {
-  static char
-    radius[MagickPathExtent] = "0";
-
-  const XDialogCommand
-    command = { { "Detect Edges", "Enter the edge detect radius:", radius },
-      XApplyEdgeDetectToImage };
-
   /*
     Query user for edge factor.
     Detect edge in image.
   */
-  XRunDialogCommand(context,&command,flags);
+  XRunDialogCommand(context,&edge_detect_command,flags);
 }
 
-static void XApplySpreadToImage(const XMagickCommandContext *context,
-  MagickStatusType *flags,char *amount)
+static Image *XSpreadImage(const XMagickCommandContext *context,
+  const XDialogReply *reply)
 {
-  Display
-    *const display = context->display;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
   GeometryInfo
     geometry_info;
 
-  Image
-    *spread_image;
-
-  XSetCursorState(display,windows,MagickTrue);
-  XCheckRefreshWindows(display,windows);
-  *flags=ParseGeometry(amount,&geometry_info);
-  spread_image=EdgeImage(*image,geometry_info.rho,exception);
-  if (spread_image != (Image *) NULL)
-    {
-      *image=DestroyImage(*image);
-      *image=spread_image;
-    }
+  *reply->flags=ParseGeometry(reply->text,&geometry_info);
+  return(EdgeImage(*context->image,geometry_info.rho,context->exception));
 }
+
+static char
+  spread_amount[MagickPathExtent] = "2";
+
+static const XDialogCommand
+  spread_command = { { "Spread",
+    "Enter the displacement amount:", spread_amount },
+    XSpreadImage, MagickFalse, MagickTrue, MagickFalse };
 
 static void XApplySpreadCommand(const XMagickCommandContext *context,
   MagickStatusType *flags)
 {
-  static char
-    amount[MagickPathExtent] = "2";
-
-  const XDialogCommand
-    command = { { "Spread", "Enter the displacement amount:", amount },
-      XApplySpreadToImage };
-
   /*
     Query user for spread amount.
     Displace image pixels by a random amount.
   */
-  XRunDialogCommand(context,&command,flags);
+  XRunDialogCommand(context,&spread_command,flags);
 }
 
-static void XApplyShadeToImage(const XMagickCommandContext *context,
-  char *geometry,int status)
+static Image *XShadeImage(const XMagickCommandContext *context,
+  const XDialogReply *reply)
 {
-  Display
-    *const display = context->display;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
   GeometryInfo
     geometry_info;
 
-  MagickStatusType
-    flags;
-
-  Image
-    *shade_image;
-
-  XSetCursorState(display,windows,MagickTrue);
-  XCheckRefreshWindows(display,windows);
-  flags=ParseGeometry(geometry,&geometry_info);
-  if ((flags & SigmaValue) == 0)
-    geometry_info.sigma=1.0;
-  shade_image=ShadeImage(*image,(MagickBooleanType) (status != 0),
-    geometry_info.rho,geometry_info.sigma,exception);
-  if (shade_image != (Image *) NULL)
-    {
-      *image=DestroyImage(*image);
-      *image=shade_image;
-    }
+  (void) XParseSigmaGeometry(reply->text,&geometry_info);
+  return(ShadeImage(*context->image,(MagickBooleanType) (reply->status != 0),
+    geometry_info.rho,geometry_info.sigma,context->exception));
 }
+
+static char
+  shade_geometry[MagickPathExtent] = "30x30";
+
+static const XDialogCommand
+  shade_command = { { "Shade",
+    "Enter the azimuth and elevation of the light source:", shade_geometry },
+    XShadeImage, MagickFalse, MagickTrue, MagickFalse };
 
 static void XApplyShadeCommand(const XMagickCommandContext *context)
 {
-  Display
-    *const display = context->display;
-
-  XResourceInfo
-    *const resource_info = context->resource_info;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
-  int
-    status;
-
-  static char
-    geometry[MagickPathExtent] = "30x30";
-
-  const XImageColormapTarget
-    cmap_target = { display, resource_info, windows };
-
   /*
     Query user for the shade geometry.
-  */
-  {
-    const XDialogRequest
-      dialog_request = { "Shade",
-        "Enter the azimuth and elevation of the light source:", geometry };
-
-    status=XDialogWidget(display,windows,&dialog_request);
-  }
-  if (*geometry == '\0')
-    return;
-  /*
     Shade image pixels.
   */
-  XApplyShadeToImage(context,geometry,status);
-  CatchException(exception);
-  XSetCursorState(display,windows,MagickFalse);
-  if (windows->image.orphan != MagickFalse)
-    return;
-  XConfigureImageColormap(&cmap_target,*image,exception);
-  (void) XConfigureImage(display,resource_info,windows,*image,exception);
+  XRunDialogCommand(context,&shade_command,(MagickStatusType *) NULL);
 }
 
-static void XApplyRaiseToImage(const XMagickCommandContext *context,
-  char *bevel_width)
+static Image *XRaiseImage(const XMagickCommandContext *context,
+  const XDialogReply *reply)
 {
-  Display
-    *const display = context->display;
+  const RectangleInfo
+    page_geometry = XReplyPageGeometry(context,reply);
 
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
-  RectangleInfo
-    page_geometry;
-
-  XSetCursorState(display,windows,MagickTrue);
-  XCheckRefreshWindows(display,windows);
-  (void) ParsePageGeometry(*image,bevel_width,&page_geometry,
-    exception);
-  (void) RaiseImage(*image,&page_geometry,MagickTrue,exception);
+  (void) RaiseImage(*context->image,&page_geometry,MagickTrue,
+    context->exception);
+  return((Image *) NULL);
 }
+
+static char
+  raise_bevel_width[MagickPathExtent] = "10";
+
+static const XDialogCommand
+  raise_command = { { "Raise", "Bevel width:", raise_bevel_width },
+    XRaiseImage, MagickTrue, MagickFalse, MagickFalse };
 
 static void XApplyRaiseCommand(const XMagickCommandContext *context)
 {
-  Display
-    *const display = context->display;
-
-  XResourceInfo
-    *const resource_info = context->resource_info;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
-  static char
-    bevel_width[MagickPathExtent] = "10";
-
-  const XImageCacheContext
-    command_context = { display, resource_info, windows, image, exception };
-
-  const XImageColormapTarget
-    cmap_target = { display, resource_info, windows };
-
   /*
     Query user for bevel width.
-  */
-  {
-    const XDialogRequest
-      dialog_request = { "Raise", "Bevel width:", bevel_width };
-
-    (void) XDialogWidget(display,windows,&dialog_request);
-  }
-  if (*bevel_width == '\0')
-    return;
-  /*
     Raise an image.
   */
-  (void) XMagickCommand(&command_context,ApplyCommand);
-  XApplyRaiseToImage(context,bevel_width);
-  XSetCursorState(display,windows,MagickFalse);
-  if (windows->image.orphan != MagickFalse)
-    return;
-  XConfigureImageColormap(&cmap_target,*image,exception);
-  (void) XConfigureImage(display,resource_info,windows,*image,exception);
+  XRunDialogCommand(context,&raise_command,(MagickStatusType *) NULL);
 }
 
-static void XApplySegmentToImage(const XMagickCommandContext *context,
-  char *threshold)
+static Image *XSegmentImage(const XMagickCommandContext *context,
+  const XDialogReply *reply)
 {
-  Display
-    *const display = context->display;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
   GeometryInfo
     geometry_info;
 
-  MagickStatusType
-    flags;
-
-  XSetCursorState(display,windows,MagickTrue);
-  XCheckRefreshWindows(display,windows);
-  flags=ParseGeometry(threshold,&geometry_info);
-  if ((flags & SigmaValue) == 0)
-    geometry_info.sigma=1.0;
-  (void) SegmentImage(*image,sRGBColorspace,MagickFalse,geometry_info.rho,
-    geometry_info.sigma,exception);
+  (void) XParseSigmaGeometry(reply->text,&geometry_info);
+  (void) SegmentImage(*context->image,sRGBColorspace,MagickFalse,
+    geometry_info.rho,geometry_info.sigma,context->exception);
+  return((Image *) NULL);
 }
+
+static char
+  segment_threshold[MagickPathExtent] = "1.0x1.5";
+
+static const XDialogCommand
+  segment_command = { { "Segment", "Smooth threshold:", segment_threshold },
+    XSegmentImage, MagickFalse, MagickFalse, MagickFalse };
 
 static void XApplySegmentCommand(const XMagickCommandContext *context)
 {
-  Display
-    *const display = context->display;
-
-  XResourceInfo
-    *const resource_info = context->resource_info;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
-  static char
-    threshold[MagickPathExtent] = "1.0x1.5";
-
-  const XImageColormapTarget
-    cmap_target = { display, resource_info, windows };
-
   /*
     Query user for smoothing threshold.
-  */
-  {
-    const XDialogRequest
-      dialog_request = { "Segment", "Smooth threshold:", threshold };
-
-    (void) XDialogWidget(display,windows,&dialog_request);
-  }
-  if (*threshold == '\0')
-    return;
-  /*
     Segment an image.
   */
-  XApplySegmentToImage(context,threshold);
-  XSetCursorState(display,windows,MagickFalse);
-  if (windows->image.orphan != MagickFalse)
-    return;
-  XConfigureImageColormap(&cmap_target,*image,exception);
-  (void) XConfigureImage(display,resource_info,windows,*image,exception);
+  XRunDialogCommand(context,&segment_command,(MagickStatusType *) NULL);
 }
 
-static void XApplySepiaToneToImage(const XMagickCommandContext *context,
-  char *factor)
+static Image *XSepiaToneImage(const XMagickCommandContext *context,
+  const XDialogReply *reply)
 {
-  Display
-    *const display = context->display;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
   double
     threshold;
 
-  Image
-    *sepia_image;
-
-  XSetCursorState(display,windows,MagickTrue);
-  XCheckRefreshWindows(display,windows);
-  threshold=StringToDoubleInterval(factor,(double) QuantumRange+1.0);
-  sepia_image=SepiaToneImage(*image,threshold,exception);
-  if (sepia_image != (Image *) NULL)
-    {
-      *image=DestroyImage(*image);
-      *image=sepia_image;
-    }
+  threshold=StringToDoubleInterval(reply->text,(double) QuantumRange+1.0);
+  return(SepiaToneImage(*context->image,threshold,context->exception));
 }
+
+static char
+  sepia_tone_factor[MagickPathExtent] = "80%";
+
+static const XDialogCommand
+  sepia_tone_command = { { "Sepia Tone",
+    "Enter the sepia tone factor (0 - 99.9%):", sepia_tone_factor },
+    XSepiaToneImage, MagickFalse, MagickTrue, MagickFalse };
 
 static void XApplySepiaToneCommand(const XMagickCommandContext *context)
 {
-  Display
-    *const display = context->display;
-
-  XResourceInfo
-    *const resource_info = context->resource_info;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
-  static char
-    factor[MagickPathExtent] = "80%";
-
-  const XImageColormapTarget
-    cmap_target = { display, resource_info, windows };
-
   /*
     Query user for sepia-tone factor.
-  */
-  {
-    const XDialogRequest
-      dialog_request = { "Sepia Tone",
-        "Enter the sepia tone factor (0 - 99.9%):", factor };
-
-    (void) XDialogWidget(display,windows,&dialog_request);
-  }
-  if (*factor == '\0')
-    return;
-  /*
     Sepia tone image pixels.
   */
-  XApplySepiaToneToImage(context,factor);
-  CatchException(exception);
-  XSetCursorState(display,windows,MagickFalse);
-  if (windows->image.orphan != MagickFalse)
-    return;
-  XConfigureImageColormap(&cmap_target,*image,exception);
-  (void) XConfigureImage(display,resource_info,windows,*image,exception);
+  XRunDialogCommand(context,&sepia_tone_command,(MagickStatusType *) NULL);
 }
 
-static void XApplySolarizeToImage(const XMagickCommandContext *context,
-  char *factor)
+static Image *XSolarizeImage(const XMagickCommandContext *context,
+  const XDialogReply *reply)
 {
-  Display
-    *const display = context->display;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
   double
     threshold;
 
-  XSetCursorState(display,windows,MagickTrue);
-  XCheckRefreshWindows(display,windows);
-  threshold=StringToDoubleInterval(factor,(double) QuantumRange+1.0);
-  (void) SolarizeImage(*image,threshold,exception);
+  threshold=StringToDoubleInterval(reply->text,(double) QuantumRange+1.0);
+  (void) SolarizeImage(*context->image,threshold,context->exception);
+  return((Image *) NULL);
 }
+
+static char
+  solarize_factor[MagickPathExtent] = "60%";
+
+static const XDialogCommand
+  solarize_command = { { "Solarize",
+    "Enter the solarize factor (0 - 99.9%):", solarize_factor },
+    XSolarizeImage, MagickFalse, MagickFalse, MagickFalse };
 
 static void XApplySolarizeCommand(const XMagickCommandContext *context)
 {
-  Display
-    *const display = context->display;
-
-  XResourceInfo
-    *const resource_info = context->resource_info;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
-  static char
-    factor[MagickPathExtent] = "60%";
-
-  const XImageColormapTarget
-    cmap_target = { display, resource_info, windows };
-
   /*
     Query user for solarize factor.
-  */
-  {
-    const XDialogRequest
-      dialog_request = { "Solarize", "Enter the solarize factor (0 - 99.9%):",
-        factor };
-
-    (void) XDialogWidget(display,windows,&dialog_request);
-  }
-  if (*factor == '\0')
-    return;
-  /*
     Solarize image pixels.
   */
-  XApplySolarizeToImage(context,factor);
-  XSetCursorState(display,windows,MagickFalse);
-  if (windows->image.orphan != MagickFalse)
-    return;
-  XConfigureImageColormap(&cmap_target,*image,exception);
-  (void) XConfigureImage(display,resource_info,windows,*image,exception);
+  XRunDialogCommand(context,&solarize_command,(MagickStatusType *) NULL);
 }
 
-static void XApplySwirlToImage(const XMagickCommandContext *context,
-  MagickStatusType *flags,char *degrees)
+static Image *XSwirlImage(const XMagickCommandContext *context,
+  const XDialogReply *reply)
 {
-  Display
-    *const display = context->display;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
   GeometryInfo
     geometry_info;
 
-  Image
-    *swirl_image;
-
-  XSetCursorState(display,windows,MagickTrue);
-  XCheckRefreshWindows(display,windows);
-  *flags=ParseGeometry(degrees,&geometry_info);
-  swirl_image=SwirlImage(*image,geometry_info.rho,(*image)->interpolate,
-    exception);
-  if (swirl_image != (Image *) NULL)
-    {
-      *image=DestroyImage(*image);
-      *image=swirl_image;
-    }
+  *reply->flags=ParseGeometry(reply->text,&geometry_info);
+  return(SwirlImage(*context->image,geometry_info.rho,
+    (*context->image)->interpolate,context->exception));
 }
+
+static char
+  swirl_degrees[MagickPathExtent] = "60";
+
+static const XDialogCommand
+  swirl_command = { { "Swirl", "Enter the swirl angle:", swirl_degrees },
+    XSwirlImage, MagickFalse, MagickTrue, MagickFalse };
 
 static void XApplySwirlCommand(const XMagickCommandContext *context,
   MagickStatusType *flags)
 {
-  static char
-    degrees[MagickPathExtent] = "60";
-
-  const XDialogCommand
-    command = { { "Swirl", "Enter the swirl angle:", degrees },
-      XApplySwirlToImage };
-
   /*
     Query user for swirl angle.
     Swirl image pixels about the center.
   */
-  XRunDialogCommand(context,&command,flags);
+  XRunDialogCommand(context,&swirl_command,flags);
 }
 
-static void XApplyImplodeToImage(const XMagickCommandContext *context,
-  MagickStatusType *flags,char *factor)
+static Image *XImplodeImage(const XMagickCommandContext *context,
+  const XDialogReply *reply)
 {
-  Display
-    *const display = context->display;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
   GeometryInfo
     geometry_info;
 
-  Image
-    *implode_image;
-
-  XSetCursorState(display,windows,MagickTrue);
-  XCheckRefreshWindows(display,windows);
-  *flags=ParseGeometry(factor,&geometry_info);
-  implode_image=ImplodeImage(*image,geometry_info.rho,(*image)->interpolate,
-    exception);
-  if (implode_image != (Image *) NULL)
-    {
-      *image=DestroyImage(*image);
-      *image=implode_image;
-    }
+  *reply->flags=ParseGeometry(reply->text,&geometry_info);
+  return(ImplodeImage(*context->image,geometry_info.rho,
+    (*context->image)->interpolate,context->exception));
 }
+
+static char
+  implode_factor[MagickPathExtent] = "0.3";
+
+static const XDialogCommand
+  implode_command = { { "Implode",
+    "Enter the implosion/explosion factor (-1.0 - 1.0):", implode_factor },
+    XImplodeImage, MagickFalse, MagickTrue, MagickFalse };
 
 static void XApplyImplodeCommand(const XMagickCommandContext *context,
   MagickStatusType *flags)
 {
-  static char
-    factor[MagickPathExtent] = "0.3";
-
-  const XDialogCommand
-    command = { { "Implode",
-      "Enter the implosion/explosion factor (-1.0 - 1.0):", factor },
-      XApplyImplodeToImage };
-
   /*
     Query user for implode factor.
     Implode image pixels about the center.
   */
-  XRunDialogCommand(context,&command,flags);
+  XRunDialogCommand(context,&implode_command,flags);
 }
 
-static void XApplyVignetteToImage(const XMagickCommandContext *context,
-  char *geometry)
+static Image *XVignetteImage(const XMagickCommandContext *context,
+  const XDialogReply *reply)
 {
-  Display
-    *const display = context->display;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
   GeometryInfo
     geometry_info;
 
   MagickStatusType
     flags;
 
-  Image
-    *vignette_image;
-
-  XSetCursorState(display,windows,MagickTrue);
-  XCheckRefreshWindows(display,windows);
-  flags=ParseGeometry(geometry,&geometry_info);
-  if ((flags & SigmaValue) == 0)
-    geometry_info.sigma=1.0;
+  flags=XParseSigmaGeometry(reply->text,&geometry_info);
   if ((flags & XiValue) == 0)
-    geometry_info.xi=0.1*(*image)->columns;
+    geometry_info.xi=0.1*(*context->image)->columns;
   if ((flags & PsiValue) == 0)
-    geometry_info.psi=0.1*(*image)->rows;
-  vignette_image=VignetteImage(*image,geometry_info.rho,0.0,(ssize_t)
+    geometry_info.psi=0.1*(*context->image)->rows;
+  return(VignetteImage(*context->image,geometry_info.rho,0.0,(ssize_t)
     ceil(geometry_info.xi-0.5),(ssize_t) ceil(geometry_info.psi-0.5),
-    exception);
-  if (vignette_image != (Image *) NULL)
-    {
-      *image=DestroyImage(*image);
-      *image=vignette_image;
-    }
+    context->exception));
 }
+
+static char
+  vignette_geometry[MagickPathExtent] = "0x20";
+
+static const XDialogCommand
+  vignette_command = { { "Vignette",
+    "Enter the radius, sigma, and x and y offsets:", vignette_geometry },
+    XVignetteImage, MagickFalse, MagickTrue, MagickFalse };
 
 static void XApplyVignetteCommand(const XMagickCommandContext *context)
 {
-  Display
-    *const display = context->display;
-
-  XResourceInfo
-    *const resource_info = context->resource_info;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
-  static char
-    geometry[MagickPathExtent] = "0x20";
-
-  const XImageColormapTarget
-    cmap_target = { display, resource_info, windows };
-
   /*
     Query user for the vignette geometry.
-  */
-  {
-    const XDialogRequest
-      dialog_request = { "Vignette",
-        "Enter the radius, sigma, and x and y offsets:", geometry };
-
-    (void) XDialogWidget(display,windows,&dialog_request);
-  }
-  if (*geometry == '\0')
-    return;
-  /*
     Soften the edges of the image in vignette style
   */
-  XApplyVignetteToImage(context,geometry);
-  CatchException(exception);
-  XSetCursorState(display,windows,MagickFalse);
-  if (windows->image.orphan != MagickFalse)
-    return;
-  XConfigureImageColormap(&cmap_target,*image,exception);
-  (void) XConfigureImage(display,resource_info,windows,*image,exception);
+  XRunDialogCommand(context,&vignette_command,(MagickStatusType *) NULL);
 }
 
-static void XApplyRollToImage(const XMagickCommandContext *context,
-  char *geometry)
+static Image *XRollImage(const XMagickCommandContext *context,
+  const XDialogReply *reply)
 {
-  Display
-    *const display = context->display;
+  const RectangleInfo
+    page_geometry = XReplyPageGeometry(context,reply);
 
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
-  RectangleInfo
-    page_geometry;
-
-  Image
-    *roll_image;
-
-  XSetCursorState(display,windows,MagickTrue);
-  XCheckRefreshWindows(display,windows);
-  (void) ParsePageGeometry(*image,geometry,&page_geometry,
-    exception);
-  roll_image=RollImage(*image,page_geometry.x,page_geometry.y,
-    exception);
-  if (roll_image != (Image *) NULL)
-    {
-      *image=DestroyImage(*image);
-      *image=roll_image;
-    }
+  return(RollImage(*context->image,page_geometry.x,page_geometry.y,
+    context->exception));
 }
+
+static char
+  roll_geometry[MagickPathExtent] = "+2+2";
+
+static const XDialogCommand
+  roll_command = { { "Roll", "Enter roll geometry:", roll_geometry },
+    XRollImage, MagickTrue, MagickTrue, MagickTrue };
 
 static void XApplyRollCommand(const XMagickCommandContext *context)
 {
-  Display
-    *const display = context->display;
-
-  XResourceInfo
-    *const resource_info = context->resource_info;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
-  static char
-    geometry[MagickPathExtent] = "+2+2";
-
-  const XImageCacheContext
-    command_context = { display, resource_info, windows, image, exception };
-
-  const XImageColormapTarget
-    cmap_target = { display, resource_info, windows };
-
   /*
     Query user for the roll geometry.
-  */
-  {
-    const XDialogRequest
-      dialog_request = { "Roll", "Enter roll geometry:", geometry };
-
-    (void) XDialogWidget(display,windows,&dialog_request);
-  }
-  if (*geometry == '\0')
-    return;
-  /*
     Roll image.
   */
-  (void) XMagickCommand(&command_context,ApplyCommand);
-  XApplyRollToImage(context,geometry);
-  CatchException(exception);
-  XSetCursorState(display,windows,MagickFalse);
-  if (windows->image.orphan != MagickFalse)
-    return;
-  windows->image.window_changes.width=(int) (*image)->columns;
-  windows->image.window_changes.height=(int) (*image)->rows;
-  XConfigureImageColormap(&cmap_target,*image,exception);
-  (void) XConfigureImage(display,resource_info,windows,*image,exception);
+  XRunDialogCommand(context,&roll_command,(MagickStatusType *) NULL);
 }
 
-static void XApplyHueToImage(const XMagickCommandContext *context,
-  char *modulate_factors,char *hue_percent)
+static Image *XHueImage(const XMagickCommandContext *context,
+  const XDialogReply *reply)
 {
-  Display
-    *const display = context->display;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
-  XSetCursorState(display,windows,MagickTrue);
-  XCheckRefreshWindows(display,windows);
-  (void) CopyMagickString(modulate_factors,"100.0/100.0/",MagickPathExtent);
-  (void) ConcatenateMagickString(modulate_factors,hue_percent,
-    MagickPathExtent);
-  (void) ModulateImage(*image,modulate_factors,exception);
-}
-
-static void XApplyHueCommand(const XMagickCommandContext *context)
-{
-  Display
-    *const display = context->display;
-
-  XResourceInfo
-    *const resource_info = context->resource_info;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
   char
     modulate_factors[MagickPathExtent];
 
-  static char
-    hue_percent[MagickPathExtent] = "110";
-
-  const XImageColormapTarget
-    cmap_target = { display, resource_info, windows };
-
-  /*
-    Query user for percent hue change.
-  */
-  {
-    const XDialogRequest
-      dialog_request = { "Apply", "Enter percent change in image hue (0-200):",
-        hue_percent };
-
-    (void) XDialogWidget(display,windows,&dialog_request);
-  }
-  if (*hue_percent == '\0')
-    return;
-  /*
-    Vary the image hue.
-  */
-  XApplyHueToImage(context,modulate_factors,hue_percent);
-  XSetCursorState(display,windows,MagickFalse);
-  if (windows->image.orphan != MagickFalse)
-    return;
-  XConfigureImageColormap(&cmap_target,*image,exception);
-  (void) XConfigureImage(display,resource_info,windows,*image,exception);
+  (void) CopyMagickString(modulate_factors,"100.0/100.0/",MagickPathExtent);
+  (void) ConcatenateMagickString(modulate_factors,reply->text,
+    MagickPathExtent);
+  (void) ModulateImage(*context->image,modulate_factors,context->exception);
+  return((Image *) NULL);
 }
 
-static void XApplyEmbossToImage(const XMagickCommandContext *context,
-  char *radius)
+static char
+  hue_percent[MagickPathExtent] = "110";
+
+static const XDialogCommand
+  hue_command = { { "Apply",
+    "Enter percent change in image hue (0-200):", hue_percent },
+    XHueImage, MagickFalse, MagickFalse, MagickFalse };
+
+static void XApplyHueCommand(const XMagickCommandContext *context)
 {
-  Display
-    *const display = context->display;
+  /*
+    Query user for percent hue change.
+    Vary the image hue.
+  */
+  XRunDialogCommand(context,&hue_command,(MagickStatusType *) NULL);
+}
 
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
+static Image *XEmbossImage(const XMagickCommandContext *context,
+  const XDialogReply *reply)
+{
   GeometryInfo
     geometry_info;
 
-  MagickStatusType
-    flags;
-
-  Image
-    *emboss_image;
-
-  XSetCursorState(display,windows,MagickTrue);
-  XCheckRefreshWindows(display,windows);
-  flags=ParseGeometry(radius,&geometry_info);
-  if ((flags & SigmaValue) == 0)
-    geometry_info.sigma=1.0;
-  emboss_image=EmbossImage(*image,geometry_info.rho,geometry_info.sigma,
-    exception);
-  if (emboss_image != (Image *) NULL)
-    {
-      *image=DestroyImage(*image);
-      *image=emboss_image;
-    }
+  (void) XParseSigmaGeometry(reply->text,&geometry_info);
+  return(EmbossImage(*context->image,geometry_info.rho,geometry_info.sigma,
+    context->exception));
 }
+
+static char
+  emboss_radius[MagickPathExtent] = "0.0x1.0";
+
+static const XDialogCommand
+  emboss_command = { { "Emboss",
+    "Enter the emboss radius and standard deviation:", emboss_radius },
+    XEmbossImage, MagickFalse, MagickTrue, MagickFalse };
 
 static void XApplyEmbossCommand(const XMagickCommandContext *context)
 {
-  Display
-    *const display = context->display;
-
-  XResourceInfo
-    *const resource_info = context->resource_info;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
-  static char
-    radius[MagickPathExtent] = "0.0x1.0";
-
-  const XImageColormapTarget
-    cmap_target = { display, resource_info, windows };
-
   /*
     Query user for emboss radius.
-  */
-  {
-    const XDialogRequest
-      dialog_request = { "Emboss",
-        "Enter the emboss radius and standard deviation:", radius };
-
-    (void) XDialogWidget(display,windows,&dialog_request);
-  }
-  if (*radius == '\0')
-    return;
-  /*
     Reduce noise in the image.
   */
-  XApplyEmbossToImage(context,radius);
-  CatchException(exception);
-  XSetCursorState(display,windows,MagickFalse);
-  if (windows->image.orphan != MagickFalse)
-    return;
-  XConfigureImageColormap(&cmap_target,*image,exception);
-  (void) XConfigureImage(display,resource_info,windows,*image,exception);
+  XRunDialogCommand(context,&emboss_command,(MagickStatusType *) NULL);
 }
 
-static void XApplyWaveToImage(const XMagickCommandContext *context,
-  char *geometry)
+static Image *XWaveImage(const XMagickCommandContext *context,
+  const XDialogReply *reply)
 {
-  Display
-    *const display = context->display;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
   GeometryInfo
     geometry_info;
 
-  MagickStatusType
-    flags;
-
-  Image
-    *wave_image;
-
-  XSetCursorState(display,windows,MagickTrue);
-  XCheckRefreshWindows(display,windows);
-  flags=ParseGeometry(geometry,&geometry_info);
-  if ((flags & SigmaValue) == 0)
-    geometry_info.sigma=1.0;
-  wave_image=WaveImage(*image,geometry_info.rho,geometry_info.sigma,
-    (*image)->interpolate,exception);
-  if (wave_image != (Image *) NULL)
-    {
-      *image=DestroyImage(*image);
-      *image=wave_image;
-    }
+  (void) XParseSigmaGeometry(reply->text,&geometry_info);
+  return(WaveImage(*context->image,geometry_info.rho,geometry_info.sigma,
+    (*context->image)->interpolate,context->exception));
 }
+
+static char
+  wave_geometry[MagickPathExtent] = "25x150";
+
+static const XDialogCommand
+  wave_command = { { "Wave",
+    "Enter the amplitude and length of the wave:", wave_geometry },
+    XWaveImage, MagickFalse, MagickTrue, MagickFalse };
 
 static void XApplyWaveCommand(const XMagickCommandContext *context)
 {
-  Display
-    *const display = context->display;
-
-  XResourceInfo
-    *const resource_info = context->resource_info;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
-  static char
-    geometry[MagickPathExtent] = "25x150";
-
-  const XImageColormapTarget
-    cmap_target = { display, resource_info, windows };
-
   /*
     Query user for the wave geometry.
-  */
-  {
-    const XDialogRequest
-      dialog_request = { "Wave", "Enter the amplitude and length of the wave:",
-        geometry };
-
-    (void) XDialogWidget(display,windows,&dialog_request);
-  }
-  if (*geometry == '\0')
-    return;
-  /*
     Alter an image along a sine wave.
   */
-  XApplyWaveToImage(context,geometry);
-  CatchException(exception);
-  XSetCursorState(display,windows,MagickFalse);
-  if (windows->image.orphan != MagickFalse)
-    return;
-  XConfigureImageColormap(&cmap_target,*image,exception);
-  (void) XConfigureImage(display,resource_info,windows,*image,exception);
+  XRunDialogCommand(context,&wave_command,(MagickStatusType *) NULL);
 }
 
-static void XApplyOilPaintToImage(const XMagickCommandContext *context,
-  MagickStatusType *flags,char *radius)
+static Image *XOilPaintImage(const XMagickCommandContext *context,
+  const XDialogReply *reply)
 {
-  Display
-    *const display = context->display;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
   GeometryInfo
     geometry_info;
 
-  Image
-    *paint_image;
-
-  XSetCursorState(display,windows,MagickTrue);
-  XCheckRefreshWindows(display,windows);
-  *flags=ParseGeometry(radius,&geometry_info);
-  paint_image=OilPaintImage(*image,geometry_info.rho,geometry_info.sigma,
-    exception);
-  if (paint_image != (Image *) NULL)
-    {
-      *image=DestroyImage(*image);
-      *image=paint_image;
-    }
+  *reply->flags=ParseGeometry(reply->text,&geometry_info);
+  return(OilPaintImage(*context->image,geometry_info.rho,geometry_info.sigma,
+    context->exception));
 }
+
+static char
+  oil_paint_radius[MagickPathExtent] = "0";
+
+static const XDialogCommand
+  oil_paint_command = { { "Oil Paint",
+    "Enter the mask radius:", oil_paint_radius },
+    XOilPaintImage, MagickFalse, MagickTrue, MagickFalse };
 
 static void XApplyOilPaintCommand(const XMagickCommandContext *context,
   MagickStatusType *flags)
 {
-  static char
-    radius[MagickPathExtent] = "0";
-
-  const XDialogCommand
-    command = { { "Oil Paint", "Enter the mask radius:", radius },
-      XApplyOilPaintToImage };
-
   /*
     Query user for circular neighborhood radius.
     OilPaint image scanlines.
   */
-  XRunDialogCommand(context,&command,flags);
+  XRunDialogCommand(context,&oil_paint_command,flags);
 }
 
-static void XApplyCharcoalDrawToImage(const XMagickCommandContext *context,
-  char *radius)
+static Image *XCharcoalDrawImage(const XMagickCommandContext *context,
+  const XDialogReply *reply)
 {
-  Display
-    *const display = context->display;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
   GeometryInfo
     geometry_info;
 
   MagickStatusType
     flags;
 
-  Image
-    *charcoal_image;
-
-  XSetCursorState(display,windows,MagickTrue);
-  XCheckRefreshWindows(display,windows);
-  flags=ParseGeometry(radius,&geometry_info);
+  flags=ParseGeometry(reply->text,&geometry_info);
   if ((flags & SigmaValue) == 0)
     geometry_info.sigma=geometry_info.rho;
-  charcoal_image=CharcoalImage(*image,geometry_info.rho,geometry_info.sigma,
-    exception);
-  if (charcoal_image != (Image *) NULL)
-    {
-      *image=DestroyImage(*image);
-      *image=charcoal_image;
-    }
+  return(CharcoalImage(*context->image,geometry_info.rho,geometry_info.sigma,
+    context->exception));
 }
+
+static char
+  charcoal_draw_radius[MagickPathExtent] = "0x1";
+
+static const XDialogCommand
+  charcoal_draw_command = { { "Charcoal Draw",
+    "Enter the charcoal radius and sigma:", charcoal_draw_radius },
+    XCharcoalDrawImage, MagickTrue, MagickTrue, MagickFalse };
 
 static void XApplyCharcoalDrawCommand(const XMagickCommandContext *context)
 {
-  Display
-    *const display = context->display;
-
-  XResourceInfo
-    *const resource_info = context->resource_info;
-
-  XWindows
-    *const windows = context->windows;
-
-  Image
-    **const image = context->image;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
-  static char
-    radius[MagickPathExtent] = "0x1";
-
-  const XImageCacheContext
-    command_context = { display, resource_info, windows, image, exception };
-
-  const XImageColormapTarget
-    cmap_target = { display, resource_info, windows };
-
   /*
     Query user for charcoal radius.
-  */
-  {
-    const XDialogRequest
-      dialog_request = { "Charcoal Draw",
-        "Enter the charcoal radius and sigma:", radius };
-
-    (void) XDialogWidget(display,windows,&dialog_request);
-  }
-  if (*radius == '\0')
-    return;
-  /*
     Charcoal the image.
   */
-  (void) XMagickCommand(&command_context,ApplyCommand);
-  XApplyCharcoalDrawToImage(context,radius);
-  CatchException(exception);
-  XSetCursorState(display,windows,MagickFalse);
-  if (windows->image.orphan != MagickFalse)
-    return;
-  XConfigureImageColormap(&cmap_target,*image,exception);
-  (void) XConfigureImage(display,resource_info,windows,*image,exception);
+  XRunDialogCommand(context,&charcoal_draw_command,(MagickStatusType *) NULL);
 }
 
 #endif
