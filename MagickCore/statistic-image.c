@@ -556,6 +556,62 @@ typedef struct _StatisticChannel
     channel;
 } StatisticChannel;
 
+static Quantum GetMomentWindowStatistic(const StatisticChannel *statistic,
+  const Quantum *magick_restrict pixels)
+{
+  const Image
+    *const image = statistic->image;
+
+  const StatisticType
+    type = statistic->type;
+
+  const size_t
+    width = statistic->width,
+    height = statistic->height;
+
+  const ssize_t
+    i = statistic->i;
+
+  double
+    area,
+    maximum,
+    minimum,
+    sum,
+    sum_squared;
+
+  Quantum
+    pixel;
+
+  ssize_t
+    u;
+
+  ssize_t
+    v;
+
+  area=0.0;
+  minimum=pixels[i];
+  maximum=pixels[i];
+  sum=0.0;
+  sum_squared=0.0;
+  for (v=0; v < (ssize_t) MagickMax(height,1); v++)
+  {
+    for (u=0; u < (ssize_t) MagickMax(width,1); u++)
+    {
+      area++;
+      if ((double) pixels[i] < minimum)
+        minimum=(double) pixels[i];
+      if ((double) pixels[i] > maximum)
+        maximum=(double) pixels[i];
+      sum+=(double) pixels[i];
+      sum_squared+=(double) pixels[i]*(double) pixels[i];
+      pixels+=(ptrdiff_t) GetPixelChannels(image);
+    }
+    pixels+=(ptrdiff_t) GetPixelChannels(image)*image->columns;
+  }
+  pixel=GetMomentStatistic(type,area,minimum,maximum,sum,sum_squared);
+  return(pixel);
+}
+
 static void SetStatisticChannel(const StatisticChannel *statistic,
   Quantum *magick_restrict q)
 {
@@ -585,13 +641,6 @@ static void SetStatisticChannel(const StatisticChannel *statistic,
   const PixelChannel
     channel = statistic->channel;
 
-  double
-    area,
-    maximum,
-    minimum,
-    sum,
-    sum_squared;
-
   Quantum
     pixel;
 
@@ -620,29 +669,7 @@ static void SetStatisticChannel(const StatisticChannel *statistic,
       pixel=GetPixelListStatistic(type,pixel_list[id]);
     }
   else
-    {
-      area=0.0;
-      minimum=pixels[i];
-      maximum=pixels[i];
-      sum=0.0;
-      sum_squared=0.0;
-      for (v=0; v < (ssize_t) MagickMax(height,1); v++)
-      {
-        for (u=0; u < (ssize_t) MagickMax(width,1); u++)
-        {
-          area++;
-          if ((double) pixels[i] < minimum)
-            minimum=(double) pixels[i];
-          if ((double) pixels[i] > maximum)
-            maximum=(double) pixels[i];
-          sum+=(double) pixels[i];
-          sum_squared+=(double) pixels[i]*(double) pixels[i];
-          pixels+=(ptrdiff_t) GetPixelChannels(image);
-        }
-        pixels+=(ptrdiff_t) GetPixelChannels(image)*image->columns;
-      }
-      pixel=GetMomentStatistic(type,area,minimum,maximum,sum,sum_squared);
-    }
+    pixel=GetMomentWindowStatistic(statistic,pixels);
   SetPixelChannel(statistic_image,channel,pixel,q);
 }
 
