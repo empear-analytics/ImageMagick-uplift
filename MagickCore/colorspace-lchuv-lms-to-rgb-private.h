@@ -57,7 +57,7 @@ static inline void ConvertLMSToXYZ(const double L,const double M,const double S,
 }
 
 static inline void ConvertLMSToRGB(const double L,const double M,
-  const double S,double *red,double *green,double *blue)
+  const double S,const IlluminantRGBTarget *target)
 {
   double
     X,
@@ -65,7 +65,7 @@ static inline void ConvertLMSToRGB(const double L,const double M,
     Z;
 
   const IlluminantRGBTarget
-    rgb = { red, green, blue };
+    rgb = { target->red, target->green, target->blue };
 
   const IlluminantXYZTarget
     xyz = { (&X), (&Y), (&Z) };
