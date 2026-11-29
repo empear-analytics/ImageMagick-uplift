@@ -28421,6 +28421,181 @@ Recipe CF on the pair 10.0 with no finding; the same chain without this recipe s
 
 ---
 
+## Recipe UL - Unswitch a Per-Pixel Loop on a Loop-Invariant Predicate
+
+**Use when:** CodeScene reports *Complex Method* on a dispatcher that a per-pixel function
+calls after a window loop, and the loop's body begins with a test of a loop-invariant
+predicate that splits the work into two families: `statistic-image.c`'s
+`SetStatisticChannel`, whose window loop starts with `if (IsPixelListStatistic(type) !=
+MagickFalse) { InsertPixelList(...); ...; continue; }` and then accumulates the moments,
+and whose `GetStatisticPixel` (cc 11, eight parameters) then switches on `type` over both
+families. Splitting the dispatcher in place (Recipe SD, or a predicate split) adds a second
+dispatch per channel-pixel (+0.46 % Ir on every moment statistic); with one loop per family,
+each family's loop calls its own half directly, and the second dispatch never exists.
+
+**Not covered by:** Recipe SD, which splits a selection at its `default` and leaves one
+call site, so the moved groups are reached through two switches; Recipes LP and EC, which
+name a label set as a predicate and move no loop; Recipes E and N, which extract a block and
+copy none; Recipe SN, which sinks integer constant writes within one compound statement and
+does not move a write into a selection's arm; Recipes MT, TH and FL, which merge twin loops,
+the opposite direction.
+
+**How:**
+
+1. The loop. `L` is a loop statement (with its nested loops) of a `static` function, not
+   in a `#pragma omp` region's text, holding no label, `goto`, `#` line or `break` of `L`.
+   The first statement of its innermost body is `if (C) { S; continue; }`, where `C` is
+   `Pred(x) != MagickFalse`, `Pred` a `static inline` function of this file whose value
+   depends only on its argument (no global read, no write, no call but of such
+   functions), and `x` a parameter or a `const` local that nothing in the function writes
+   after its declaration. `S` contains no `continue`, `break` or `return`.
+2. Unswitch (its own commit). Replace `L` by `if (C)` `{ L1 }` `else` `{ L2 }` at `L`'s
+   place. `L1` is `L` with its innermost body reduced to `S` (the `continue;` and the
+   statements after the `if`, which the `continue` always skipped, are dropped); `L2` is
+   `L` with the `if (C) { ... }` statement deleted. Everything else in both copies (the
+   loop heads, the statements after the innermost loop) is `L`'s text, indented as an
+   arm's body. Nothing outside `L` changes.
+3. Callee split (one commit with step 4; the split alone measured +0.17 % Ir on every
+   moment statistic). When the statement after the `if`/`else` is
+   `v=F(x,...);`, `F` a `static` function called only there whose body is `T v; switch (x)
+   { groups } return(v);` with no group falling through, and `Pred` is a label-set
+   predicate (`x == A || x == B || ...`, Recipe LP's form) whose labels are exactly the
+   labels of some groups `G` of `F`, none carrying `default`: cut `G`, in order, into a new
+   `static` function directly above `F`, of the same form, taking `x` and the parameters
+   `G` reads, with `default:` added to the labels of its last group; `F` keeps the other
+   groups (its `default` group included), drops the parameters they do not read, and is
+   renamed for its family. The call becomes the last statement of each arm, the new
+   function's in the `C` arm, `F`'s in the other, each passing its own parameters, the
+   same argument expressions as before; two parameters `a` and `k` that the moved groups
+   read only as `a[k]` become one parameter of `a[k]`'s type, named `a`, which the call
+   passes as `a[k]` and the groups read as `a` (measured: with `pixel_list,id` kept the
+   step rose +0.024 % on the moment statistics).
+4. Sink (in step 3's commit). Writes `w=e;` standing before the `if`/`else` in its compound
+   statement, to locals that, after step 3, only one arm and nothing after the
+   `if`/`else` reads, move unchanged and in their order to the top of that arm. `e` has no
+   call, assignment or increment, and every crossed statement (checked by reading, the
+   bodies of the `static` callees it reaches included) names no `w`, writes nothing `e`
+   reads (`pixels[i]`, the image's pixels, against `ResetPixelList`, which writes only
+   the pixel list), and holds no label, `goto` or `#pragma`.
+5. An arm, now writing every local it reads before reading it but for the caller's
+   values it receives, may then move into its own function under Recipe N (or E), in a
+   commit of its own.
+6. Checks per commit: the build with the release flags (`-DNDEBUG -Wall -Wextra
+   -Wunused-parameter -Wshadow -Wunreachable-code`) clean, `tools/ci_linux_warnings.sh
+   --campaign-a` (its C4702 scan: step 2 leaves no statement after a `continue`) and
+   `tools/cxx_warnings.sh`; `refactor_guard.py` (literals) and `--calls` (step 3 with
+   `--renamed F=<new name>`), any `WARN` named in the message; the oracle on every case
+   that reaches the function or `F`, by `--function` with both names.
+7. Ir rule. Every step runs per pixel: the operation's inclusive Ir (callgrind, one
+   thread, the OpenMP -O2 HDRI build) on every reaching case, base and candidate per case
+   in the message; a case above +0.01 % over the step's parent stops the step, except as
+   the owner ruled for `statistic-image.c`'s chain (2026-11-28, "Confirm both", PR #136,
+   and 2026-11-29, "Yes, accept it", PR #137): `gaps/94409217df`, where every pixel takes
+   the write-mask copy path, may end the chain (steps 2 to 5) up to about +0.37 % over the
+   chain's base Ir (measured +0.368 % in W54); any other case may rise over the step's
+   parent by more than 0.01 % only when every such case ends the chain below its base Ir;
+   every other reaching case ends the chain at or below its base Ir. The messages give
+   these figures. Any other use of the recipe keeps the 0.01 % cap per step.
+8. Rule 2. Step 2 lowers the file (two copied loops: *Bumpy Road Ahead*, *Deep, Nested
+   Complexity*, *Large Method*). The chain is stub-probed to its end first; a commit that
+   lowers the file takes `--no-verify` and names the probe and the end score.
+
+**Before:**
+
+```c
+  ResetPixelList(pixel_list[id]);
+  for (v=0; v < (ssize_t) MagickMax(height,1); v++)
+  {
+    for (u=0; u < (ssize_t) MagickMax(width,1); u++)
+    {
+      if (IsPixelListStatistic(type) != MagickFalse)
+        {
+          InsertPixelList(pixels[i],pixel_list[id]);
+          pixels+=(ptrdiff_t) GetPixelChannels(image);
+          continue;
+        }
+      area++;
+      ...
+      pixels+=(ptrdiff_t) GetPixelChannels(image);
+    }
+    pixels+=(ptrdiff_t) GetPixelChannels(image)*image->columns;
+  }
+  pixel=GetStatisticPixel(type,pixel_list,id,area,minimum,maximum,sum,
+    sum_squared);
+```
+
+**After:** (steps 2 to 4)
+
+```c
+  ResetPixelList(pixel_list[id]);
+  if (IsPixelListStatistic(type) != MagickFalse)
+    {
+      for (v=0; v < (ssize_t) MagickMax(height,1); v++)
+      {
+        for (u=0; u < (ssize_t) MagickMax(width,1); u++)
+        {
+          InsertPixelList(pixels[i],pixel_list[id]);
+          pixels+=(ptrdiff_t) GetPixelChannels(image);
+        }
+        pixels+=(ptrdiff_t) GetPixelChannels(image)*image->columns;
+      }
+      pixel=GetPixelListStatistic(type,pixel_list[id]);
+    }
+  else
+    {
+      area=0.0;
+      ...
+      for (v=0; v < (ssize_t) MagickMax(height,1); v++)
+      {
+        ...
+      }
+      pixel=GetMomentStatistic(type,area,minimum,maximum,sum,sum_squared);
+    }
+```
+
+with `GetPixelListStatistic` holding the Median, Mode and Nonpeak groups (`case
+NonpeakStatistic: default:`) and `GetMomentStatistic` the others.
+
+**Careful:**
+
+- Why the behaviour is the same. `C` reads only `x`, which nothing writes, through a
+  function with no effect, so it has one value in every iteration of `L`. When it is true,
+  each iteration of `L` ran `S` and the `continue` skipped the rest: `L1` runs `S` and
+  nothing else, with the same loop heads and tails. When it is false, the `if` did
+  nothing: `L2` runs the rest. `C` is now evaluated once instead of once per iteration,
+  which nobody can observe.
+- Step 3: in the `C` arm `x` is one of `G`'s labels, so `F` ran that group, and the new
+  function runs the same group with the same arguments; its added `default:` is never
+  reached by any other value. In the other arm `x` is none of `G`'s labels, so `F` ran
+  another group or `default`, which it still holds. No dispatch is added: each arm calls
+  one switch, as the single call did. `a[k]` read at the call is the element each group
+  read once, and nothing between writes `a` or `k`.
+- Step 4: no crossed statement reads or writes a moved local, or writes what its
+  initialiser reads, so it holds the same value at the arm's first statement; the other
+  arm never read it. A pixel-list write and a pixel-cache read do not alias: the list's
+  nodes are its own allocation.
+- Code size grows by one loop; the function is usually inlined into its caller, so the
+  Ir rule measures the caller's whole region, also on cases that never run `L` (the
+  write-mask copy path), where only layout and register allocation change.
+
+**Evidence level:** oracle (every case reaching the function and `F`), with the release
+flags and the C4702 scan clean and the Ir table of step 7 in each message.
+
+**Provenance:** 2026-11-28, from `statistic-image.c`'s `SetStatisticChannel` and
+`GetStatisticPixel` (campaign A, W54 lane e). Round W53 measured the unswitch alone at -3 to
+-7 % Ir on 112 of 113 reaching cases and +0.198 % on `gaps/94409217df`; the owner allowed
+that case about +0.20 % on 2026-11-28 ("Confirm both", PR #136), granted before this
+recipe was written. Stub probe of the chain (W54 lane e): 9.38, 8.38 (step 2), 8.64
+(steps 3 and 4 in one commit), 9.68 (Recipe N on the moment arm alone). Measured on the
+113 reaching cases, the chain ends 0.0006 to 6.7 % below the base on 112 of them, but
+`gaps/94409217df` rises +0.198 % at step 2 and +0.195 % more at step 3 (+0.368 % in all),
+and the N step rises up to +0.30 % over step 3 on 35 cases; the chain is held for the
+owner. Added by Claude Code (Claude Opus 5.5) under the mandate of 2026-11-19.
+The owner accepted the chain at its measured cost on 2026-11-29 ("Yes, accept it", PR
+#137), and step 7 was amended to state that ruling.
+
+---
+
 ## Catalogue changes
 
 | Date | Type | Recipe | Change | Evidence | Decided by |
@@ -29065,3 +29240,5 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-28 | AMEND | NF | Step 8, dereference form: the value may be `*p`, `p` an identifier or a member access, and the object assigned may be that same `*p`; the site becomes `*p=Name(*p);` (the store is sequenced after the call, which reads the old value) | `compare-similarity-frequency-private.h`'s `PSNRSimilarityImage` and `RMSESimilarityImage` (campaign A, W51 round 38, lane a): `*request->similarity_metric=sqrt(*request->similarity_metric);` and the PSNR formula, which step 1's identifier, element or member access does not cover; the planned NF, NF, CF chain ends at 10.0 | mandate (2026-11-19) |
 | 2026-11-28 | AMEND | OH | Middle-run form: on a split or OH-product header that one header includes, a run between two top-level items inside its `extern "C"` pair (typedefs, `static const` tables, `static inline` functions) moves verbatim into a new header with its own pair, named by a mid-file `#include` on the run's first line; the trailing-run form's proof | `compare-similarity-metric-private.h` (campaign A, W51 round 38, lane a): the MEPP family (`AccumulateMEPPPixel` to `GetMEPPSimilarity`, with its own parallel region) holds the file's *Bumpy Road Ahead*, *Complex Method* and *Large Method* and stands between the FUZZ/MAE and the MSE/NCC/PA/PDC measures that later steps merge; probe 7.73 to 8.28, the new header 9.32 | mandate (2026-11-19) |
 | 2026-11-28 | AMEND | B | Step 5, *included typedef and the caller's own struct*: the shared-typedef form may take a typedef that an earlier step of this recipe declared in an included private header (`XImageColormapTarget`), when the group has its members' names and exact types; a caller already holding a `const` local of that typedef, initialised with exactly the group's argument expressions, may pass `&local`, when the initialiser holds only plain identifiers nothing assigns up to the call, or when the local is the one declaration of a block-form compound statement directly above the call holding one other call, the changed call moving into it, and its member accesses read a struct behind a pointer-to-`const` parameter that nothing in the caller assigns and the other call cannot reach | `display-image-composite-crop-private.h` (campaign A, W51 round 38, lane b): `XConfigureImage` (34 calls in 18 display headers, 4 in its own, 20 of them directly after `XConfigureImageColormap(&cmap_target,...)` with the same `display, resource_info, windows`) takes `XImageColormapTarget`; a probe filling a new five-member struct in block form at each call drops `display-image-annotate-chop-private.h` and `display-image-tile-load-private.h` to 9.6 and 9.59 (Large Method) and `display-image-annotate-private.h` to 9.38 (Lines of Code; also 9.38 with a new `XImageColormapTarget` block there); with the callers' own structs every caller header keeps its score | mandate (2026-11-19) |
+| 2026-11-28 | NEW | UL | Unswitch a Per-Pixel Loop on a Loop-Invariant Predicate: a window loop whose body starts `if (Pred(x) != MagickFalse) { S; continue; }`, `x` written nowhere, becomes `if (Pred(x) != MagickFalse) { L1 } else { L2 }`; then, in one commit, a callee switching on `x` splits along `Pred`'s label set (the moved groups' last group takes `default:`), each arm calling its own half, and writes only one arm reads sink into it; then Recipe N on an arm | `statistic-image.c`'s `SetStatisticChannel` and `GetStatisticPixel` (campaign A, W54 lane e): stub-probed chain 9.38, 8.38, 8.64, 9.68; the owner's ruling of 2026-11-28 ("Confirm both", PR #136) allowing the unswitch and about +0.20 % Ir on `gaps/94409217df` was granted before this recipe; the chain measures +0.368 % on that case and its N step up to +0.30 % over its parent on 35 cases, held for the owner | mandate (2026-11-19) |
+| 2026-11-29 | AMEND | UL | Step 7, the owner's ruling on `statistic-image.c`'s chain: `gaps/94409217df` may end the chain (steps 2 to 5) up to about +0.37 % over the chain's base Ir, not only about +0.20 % at step 2; any other case may rise over the step's parent by more than 0.01 % only when every such case ends the chain below its base Ir; every other reaching case ends the chain at or below base; other uses keep the 0.01 % cap per step | `statistic-image.c`'s `SetStatisticChannel` and `GetStatisticPixel` (campaign A, W54 lane e): the chain V1, S1, S1M (stub probe 9.38, 8.38, 8.64, 9.68) measured `gaps/94409217df` +0.368 % over base at its end and the Recipe N step up to +0.304 % over its parent on 35 cases, each ending the chain below base; owner, 2026-11-29, answering PR #137: "Yes, accept it" | owner |
