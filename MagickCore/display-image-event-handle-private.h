@@ -433,6 +433,13 @@ static void XRecordMappedWindow(const DisplayEventContext *context,
     }
 }
 
+static void XLogMapNotify(XResourceInfo *resource_info,XEvent *event)
+{
+  if (resource_info->debug != MagickFalse)
+    (void) LogMagickEvent(X11Event,GetMagickModule(),"Map Notify: 0x%lx",
+      (*event).xmap.window);
+}
+
 static void XHandleMapNotify(const DisplayEventContext *context,
   const DisplayEventTargets *targets)
 {
@@ -457,9 +464,7 @@ static void XHandleMapNotify(const DisplayEventContext *context,
   XEvent
     *const event = targets->event;
 
-  if (resource_info->debug != MagickFalse)
-    (void) LogMagickEvent(X11Event,GetMagickModule(),"Map Notify: 0x%lx",
-      (*event).xmap.window);
+  XLogMapNotify(resource_info,event);
   if ((*event).xmap.window == windows->backdrop.id)
     {
       (void) XSetInputFocus(display,(*event).xmap.window,RevertToParent,
