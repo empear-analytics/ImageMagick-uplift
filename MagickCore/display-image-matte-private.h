@@ -119,6 +119,18 @@ static void XROISelectRegion(const ROIContext *context,const ROITargets *targets
   } while (((*state) & ExitState) == 0);
 }
 
+static void XMapROICommand(Display *display,XWindows *windows)
+{
+  (void) CloneString(&windows->command.name,"ROI");
+  windows->command.data=0;
+  (void) XCommandWidget(display,windows,ROIMenu,(XEvent *) NULL);
+  (void) XMapRaised(display,windows->command.id);
+  {
+    const XClientReason reason = { windows->im_update_widget, CurrentTime };
+
+    XClientMessage(display,windows->image.id,windows->im_protocols,&reason);
+  }
+}
 
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -193,15 +205,7 @@ static MagickBooleanType XROIImage(Display *display,
   /*
     Map Command widget.
   */
-  (void) CloneString(&windows->command.name,"ROI");
-  windows->command.data=0;
-  (void) XCommandWidget(display,windows,ROIMenu,(XEvent *) NULL);
-  (void) XMapRaised(display,windows->command.id);
-  {
-    const XClientReason reason = { windows->im_update_widget, CurrentTime };
-
-    XClientMessage(display,windows->image.id,windows->im_protocols,&reason);
-  }
+  XMapROICommand(display,windows);
   /*
     Track pointer until button 1 is pressed.
   */
