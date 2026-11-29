@@ -1155,6 +1155,23 @@ static MagickBooleanType XPasteImage(Display *display,
   }
 }
 
+static MagickStatusType XWritePrintImage(ImageInfo *image_info,
+  Image *print_image,ExceptionInfo *exception)
+{
+  char
+    filename[MagickPathExtent];
+
+  MagickStatusType
+    status;
+
+  (void) AcquireUniqueFilename(filename);
+  (void) FormatLocaleString(print_image->filename,MagickPathExtent,"print:%s",
+    filename);
+  status=WriteImage(image_info,print_image,exception);
+  (void) RelinquishUniqueFileResource(filename);
+  return(status);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -1193,7 +1210,6 @@ static MagickBooleanType XPrintImage(Display *display,
   ExceptionInfo *exception)
 {
   char
-    filename[MagickPathExtent],
     geometry[MagickPathExtent];
 
   const char
@@ -1257,11 +1273,7 @@ static MagickBooleanType XPrintImage(Display *display,
   /*
     Print image.
   */
-  (void) AcquireUniqueFilename(filename);
-  (void) FormatLocaleString(print_image->filename,MagickPathExtent,"print:%s",
-    filename);
-  status=WriteImage(image_info,print_image,exception);
-  (void) RelinquishUniqueFileResource(filename);
+  status=XWritePrintImage(image_info,print_image,exception);
   print_image=DestroyImage(print_image);
   image_info=DestroyImageInfo(image_info);
   XSetCursorState(display,windows,MagickFalse);
