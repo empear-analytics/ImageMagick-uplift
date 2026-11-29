@@ -46,13 +46,13 @@ static inline void ConvertRGBToCMYK(PixelInfo *pixel)
       green=QuantumScale*DecodePixelGamma(pixel->green);
       blue=QuantumScale*DecodePixelGamma(pixel->blue);
     }
-  if ((fabs((double) red) < MagickEpsilon) &&
-      (fabs((double) green) < MagickEpsilon) &&
-      (fabs((double) blue) < MagickEpsilon))
-    {
-      pixel->black=(MagickRealType) QuantumRange;
-      return;
-    }
+  if (fabs((double) red) < MagickEpsilon)
+    if (fabs((double) green) < MagickEpsilon)
+      if (fabs((double) blue) < MagickEpsilon)
+        {
+          pixel->black=(MagickRealType) QuantumRange;
+          return;
+        }
   cyan=(MagickRealType) (1.0-red);
   magenta=(MagickRealType) (1.0-green);
   yellow=(MagickRealType) (1.0-blue);
