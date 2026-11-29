@@ -1021,6 +1021,15 @@ static MagickBooleanType XMatteWritePixels(const MatteCommandInput *input,
   return(MagickTrue);
 }
 
+static void XClearMattePixel(const MatteCommandInput *input,XWindows *windows,
+  int x_offset,int y_offset)
+{
+  (void) XClearArea(input->display,windows->image.id,x_offset,y_offset,1,1,
+    MagickTrue);
+  XPutPixel(windows->image.ximage,x_offset,y_offset,
+    windows->pixel_info->background_color.pixel);
+}
+
 static MagickBooleanType XMatteUpdatePixels(const MatteCommandInput *input,
   int x_offset,int y_offset,size_t *state)
 {
@@ -1043,10 +1052,7 @@ static MagickBooleanType XMatteUpdatePixels(const MatteCommandInput *input,
       /*
         Matte edit is relative to image configuration.
       */
-      (void) XClearArea(input->display,windows->image.id,x_offset,y_offset,1,1,
-        MagickTrue);
-      XPutPixel(windows->image.ximage,x_offset,y_offset,
-        windows->pixel_info->background_color.pixel);
+      XClearMattePixel(input,windows,x_offset,y_offset);
       width=(unsigned int) (*image)->columns;
       height=(unsigned int) (*image)->rows;
       x=0;
