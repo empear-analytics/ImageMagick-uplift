@@ -469,6 +469,18 @@ static void XMatteReplace(const MatteEditPixelInput *pixel_input)
   }
 }
 
+static void XResetRowAlpha(Image **image,Quantum *q,const char *matte)
+{
+  int
+    x;
+
+  for (x=0; x < (int) (*image)->columns; x++)
+  {
+    SetPixelAlpha(*image,(Quantum) StringToLong(matte),q);
+    q+=(ptrdiff_t) GetPixelChannels(*image);
+  }
+}
+
 static void XMatteReset(const MatteEditPixelInput *pixel_input)
 {
   Image
@@ -484,7 +496,6 @@ static void XMatteReset(const MatteEditPixelInput *pixel_input)
     *const exception = pixel_input->exception;
 
   int
-    x,
     y;
 
   Quantum
@@ -496,11 +507,7 @@ static void XMatteReset(const MatteEditPixelInput *pixel_input)
       (*image)->columns,1,exception);
     if (q == (Quantum *) NULL)
       break;
-    for (x=0; x < (int) (*image)->columns; x++)
-    {
-      SetPixelAlpha(*image,(Quantum) StringToLong(matte),q);
-      q+=(ptrdiff_t) GetPixelChannels(*image);
-    }
+    XResetRowAlpha(image,q,matte);
     if (SyncCacheViewAuthenticPixels(image_view,exception) == MagickFalse)
       break;
   }
