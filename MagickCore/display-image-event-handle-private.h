@@ -30,6 +30,14 @@ static time_t XGetDisplayTimer(const Image *display_image)
   return(GetMagickTime()+(time_t) (delay == 0 ? 1 : delay)+1);
 }
 
+static void XLogButtonPress(XResourceInfo *resource_info,XEvent *event)
+{
+  if (resource_info->debug != MagickFalse)
+    (void) LogMagickEvent(X11Event,GetMagickModule(),
+      "Button Press: 0x%lx %u +%d+%d",(*event).xbutton.window,
+      (*event).xbutton.button,(*event).xbutton.x,(*event).xbutton.y);
+}
+
 static void XHandleButtonPress(const DisplayEventContext *context,
   const DisplayEventTargets *targets)
 {
@@ -51,10 +59,7 @@ static void XHandleButtonPress(const DisplayEventContext *context,
   time_t
     *const timer = targets->timer;
 
-  if (resource_info->debug != MagickFalse)
-    (void) LogMagickEvent(X11Event,GetMagickModule(),
-      "Button Press: 0x%lx %u +%d+%d",(*event).xbutton.window,
-      (*event).xbutton.button,(*event).xbutton.x,(*event).xbutton.y);
+  XLogButtonPress(resource_info,event);
   if (((*event).xbutton.button == Button3) &&
       ((*event).xbutton.state & Mod1Mask))
     {
