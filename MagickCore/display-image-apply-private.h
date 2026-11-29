@@ -277,10 +277,13 @@ static void XApplyRegionOfInterestCommand(const XMagickCommandContext *context)
   ExceptionInfo
     *const exception = context->exception;
 
+  const XImageColormapTarget
+    target = { display, resource_info, windows };
+
   /*
     Apply an image processing technique to a region of interest.
   */
-  (void) XROIImage(display,resource_info,windows,image,exception);
+  (void) XROIImage(&target,image,exception);
 }
 
 static void XApplySessionCommands(const XMagickCommandContext *context,

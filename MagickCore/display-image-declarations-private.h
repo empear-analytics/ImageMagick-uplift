@@ -1558,7 +1558,7 @@ static MagickBooleanType
   XPrintImage(Display *,XResourceInfo *,XWindows *,Image *,ExceptionInfo *),
   XRotateImage(Display *,XResourceInfo *,XWindows *,double,Image **,
     ExceptionInfo *),
-  XROIImage(Display *,XResourceInfo *,XWindows *,Image **,ExceptionInfo *),
+  XROIImage(const XImageColormapTarget *,Image **,ExceptionInfo *),
   XSaveImage(const XImageCommandInput *),
   XTrimImage(const XImageCommandInput *);
 static void
