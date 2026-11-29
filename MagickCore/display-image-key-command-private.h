@@ -778,8 +778,13 @@ static void XApplyPasteCommand(const XMagickCommandContext *context)
   /*
     Paste image.
   */
-  status=XPasteImage(context->display,context->resource_info,
-    context->windows,*context->image,context->exception);
+  {
+    const XImageColormapTarget
+      target = { context->display, context->resource_info,
+        context->windows };
+
+    status=XPasteImage(&target,*context->image,context->exception);
+  }
   XNoticeEditFailure(context,status,"Unable to paste X image");
 }
 

@@ -1077,10 +1077,18 @@ static void XMapPasteCommand(Display *display,XWindows *windows,
   }
 }
 
-static MagickBooleanType XPasteImage(Display *display,
-  XResourceInfo *resource_info,XWindows *windows,Image *image,
-  ExceptionInfo *exception)
+static MagickBooleanType XPasteImage(const XImageColormapTarget *target,
+  Image *image,ExceptionInfo *exception)
 {
+  Display
+    *const display = target->display;
+
+  XResourceInfo
+    *const resource_info = target->resource_info;
+
+  XWindows
+    *const windows = target->windows;
+
   const char
     *const PasteMenu[] =
     {
