@@ -295,6 +295,15 @@ static void XHandleExpose(const DisplayEventContext *context,
     }
 }
 
+static void XLogKeyPress(XResourceInfo *resource_info,XEvent *event,
+  const KeySym key_symbol,char *command)
+{
+  if (resource_info->debug != MagickFalse)
+    (void) LogMagickEvent(X11Event,GetMagickModule(),
+      "Key press: %d 0x%lx (%s)",(*event).xkey.state,(unsigned long)
+      key_symbol,command);
+}
+
 static void XHandleKeyPress(const DisplayEventContext *context,
   const KeySym key_symbol,const DisplayEventTargets *targets)
 {
@@ -325,10 +334,7 @@ static void XHandleKeyPress(const DisplayEventContext *context,
   const MagnifyWindowInput
     input = { display, windows, exception };
 
-  if (resource_info->debug != MagickFalse)
-    (void) LogMagickEvent(X11Event,GetMagickModule(),
-      "Key press: %d 0x%lx (%s)",(*event).xkey.state,(unsigned long)
-      key_symbol,command);
+  XLogKeyPress(resource_info,event,key_symbol,command);
   if ((*event).xkey.window == windows->image.id)
     {
       XImageWindowKeyPress(context,(*event),key_symbol,
