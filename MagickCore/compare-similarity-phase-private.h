@@ -321,9 +321,6 @@ static inline MagickBooleanType GetPHASESimilarity(const Image *image,
   MagickBooleanType
     status = MagickTrue;
 
-  PHASEEdgeSurfaces
-    edges;
-
   size_t
     columns = 0,
     rows = 0;
@@ -331,16 +328,14 @@ static inline MagickBooleanType GetPHASESimilarity(const Image *image,
   ssize_t
     y;
 
-  PHASEReduction
-    reduction;
+  const PHASEEdgeSurfaces
+    edges = { &edge_image, &edge_reconstruct };
 
   /*
     Compute a Pearson-correlation similarity between two Laplacian-of-
     Gaussian edge surfaces.
   */
   SetImageCompareBounds(image,reconstruct_image,&columns,&rows);
-  edges.edge_image=(&edge_image);
-  edges.edge_reconstruct=(&edge_reconstruct);
   if (AcquirePHASEEdges(image,reconstruct_image,exception,&edges) ==
       MagickFalse)
     return(MagickFalse);
@@ -445,15 +440,13 @@ static inline MagickBooleanType GetPHASESimilarity(const Image *image,
   /*
     Reduce to a per-channel Pearson coefficient and average.
   */
-  reduction.image=image;
-  reduction.reconstruct_image=reconstruct_image;
-  reduction.area=area;
-  reduction.correlation=correlation;
-  reduction.image_sum=image_sum;
-  reduction.image_sum_squared=image_sum_squared;
-  reduction.reconstruct_sum=reconstruct_sum;
-  reduction.reconstruct_sum_squared=reconstruct_sum_squared;
-  ReducePHASESimilarity(&reduction,similarity);
+  {
+    const PHASEReduction
+      reduction = { image, reconstruct_image, area, correlation, image_sum,
+        image_sum_squared, reconstruct_sum, reconstruct_sum_squared };
+
+    ReducePHASESimilarity(&reduction,similarity);
+  }
   return(MagickTrue);
 }
 

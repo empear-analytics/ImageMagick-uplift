@@ -100,6 +100,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/accelerate-kernels-pixel-private.h \
   MagickCore/accelerate-kernels-quantum-private.h \
   MagickCore/accelerate-kernels-resizefilter-private.h \
+  MagickCore/accelerate-kernels-resizeweight-private.h \
   MagickCore/accelerate-kernels-resizehorizontal-private.h \
   MagickCore/accelerate-kernels-resizevertical-private.h \
   MagickCore/accelerate-kernels-rotationalblur-private.h \
@@ -260,6 +261,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/composite-image-alpha-private.h \
   MagickCore/composite-image-coverage-private.h \
   MagickCore/composite-pixel-blend-private.h \
+  MagickCore/composite-pixel-blend-area-private.h \
   MagickCore/composite-pixel-over-private.h \
   MagickCore/composite-private.h \
   MagickCore/composite-row-private.h \
@@ -939,6 +941,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/accelerate-kernels-pixel-private.h \
   MagickCore/accelerate-kernels-quantum-private.h \
   MagickCore/accelerate-kernels-resizefilter-private.h \
+  MagickCore/accelerate-kernels-resizeweight-private.h \
   MagickCore/accelerate-kernels-resizehorizontal-private.h \
   MagickCore/accelerate-kernels-resizevertical-private.h \
   MagickCore/accelerate-kernels-rotationalblur-private.h \
@@ -1037,6 +1040,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/composite-image-alpha-private.h \
   MagickCore/composite-image-coverage-private.h \
   MagickCore/composite-pixel-blend-private.h \
+  MagickCore/composite-pixel-blend-area-private.h \
   MagickCore/composite-pixel-over-private.h \
   MagickCore/composite-private.h \
   MagickCore/composite-row-private.h \
