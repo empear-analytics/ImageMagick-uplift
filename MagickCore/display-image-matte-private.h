@@ -1001,6 +1001,20 @@ typedef struct _RotateAngleTargets
     *degrees;
 } RotateAngleTargets;
 
+static void XMapRotateCommand(Display *display,XWindows *windows,
+  const char *const *RotateMenu)
+{
+  (void) CloneString(&windows->command.name,"Rotate");
+  windows->command.data=2;
+  (void) XCommandWidget(display,windows,RotateMenu,(XEvent *) NULL);
+  (void) XMapRaised(display,windows->command.id);
+  {
+    const XClientReason reason = { windows->im_update_widget, CurrentTime };
+
+    XClientMessage(display,windows->image.id,windows->im_protocols,&reason);
+  }
+}
+
 static MagickBooleanType XSelectRotateAngle(
   const RotateLoopInput *loop_input,const RotateAngleTargets *targets)
 {
@@ -1040,15 +1054,7 @@ static MagickBooleanType XSelectRotateAngle(
       /*
         Map Command widget.
       */
-      (void) CloneString(&windows->command.name,"Rotate");
-      windows->command.data=2;
-      (void) XCommandWidget(display,windows,RotateMenu,(XEvent *) NULL);
-      (void) XMapRaised(display,windows->command.id);
-      {
-        const XClientReason reason = { windows->im_update_widget, CurrentTime };
-
-        XClientMessage(display,windows->image.id,windows->im_protocols,&reason);
-      }
+      XMapRotateCommand(display,windows,RotateMenu);
       /*
         Wait for first button press.
       */
