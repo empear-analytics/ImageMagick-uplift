@@ -20,6 +20,12 @@
 #ifndef MAGICKCORE_DISPLAY_IMAGE_MATTE_EDIT_PRIVATE_H
 #define MAGICKCORE_DISPLAY_IMAGE_MATTE_EDIT_PRIVATE_H
 
+static void XMoveMagnifyLeft(XWindows *windows,const unsigned int quantum)
+{
+  if (windows->magnify.x > 0)
+    windows->magnify.x-=(int) quantum;
+}
+
 static void XMoveMagnifyPosition(XWindows *windows,const unsigned int quantum,
   const KeySym key_symbol)
 {
@@ -28,8 +34,7 @@ static void XMoveMagnifyPosition(XWindows *windows,const unsigned int quantum,
     case XK_Left:
     case XK_KP_Left:
     {
-      if (windows->magnify.x > 0)
-        windows->magnify.x-=(int) quantum;
+      XMoveMagnifyLeft(windows,quantum);
       break;
     }
     case XK_Up:
