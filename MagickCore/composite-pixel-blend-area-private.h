@@ -27,21 +27,25 @@ static inline void CompositePixelInfoAreaBlend(const PixelInfo *p,
   const double alpha,const PixelInfo *q,const double beta,const double area,
   PixelInfo *composite)
 {
+  const CompositePixelInfoPair
+    pair = { p, (double) (1.0-area)*alpha, q, (double) (area*beta) };
+
   /*
     Blend pixel colors p and q by the amount given and area.
   */
-  CompositePixelInfoPlus(p,(double) (1.0-area)*alpha,q,(double) (area*beta),
-    composite);
+  CompositePixelInfoPlus(&pair,composite);
 }
 
 static inline void CompositePixelInfoBlend(const PixelInfo *p,
   const double alpha,const PixelInfo *q,const double beta,PixelInfo *composite)
 {
+  const CompositePixelInfoPair
+    pair = { p, (double) (alpha*p->alpha), q, (double) (beta*q->alpha) };
+
   /*
     Blend pixel colors p and q by the amount given.
   */
-  CompositePixelInfoPlus(p,(double) (alpha*p->alpha),q,(double) (beta*q->alpha),
-    composite);
+  CompositePixelInfoPlus(&pair,composite);
 }
 
 #if defined(__cplusplus) || defined(c_plusplus)

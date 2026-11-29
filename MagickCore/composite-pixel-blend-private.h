@@ -23,9 +23,32 @@
 extern "C" {
 #endif
 
-static inline void CompositePixelInfoPlus(const PixelInfo *p,
-  const double alpha,const PixelInfo *q,const double beta,PixelInfo *composite)
+typedef struct _CompositePixelInfoPair
 {
+  const PixelInfo
+    *p;
+
+  const double
+    alpha;
+
+  const PixelInfo
+    *q;
+
+  const double
+    beta;
+} CompositePixelInfoPair;
+
+static inline void CompositePixelInfoPlus(const CompositePixelInfoPair *pair,
+  PixelInfo *composite)
+{
+  const PixelInfo
+    *p = pair->p,
+    *q = pair->q;
+
+  const double
+    alpha = pair->alpha,
+    beta = pair->beta;
+
   double
     Da,
     gamma,
