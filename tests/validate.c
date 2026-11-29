@@ -271,9 +271,12 @@ static MagickBooleanType ValidateLchToRGB()
     g,
     r;
 
+  const LabRGBTarget
+    target = { D65Illuminant, (&r), (&g), (&b) };
+
   (void) FormatLocaleFile(stdout,"  LchToRGB");
   ConvertLCHabToRGB(88.456154/100.0,75.219797/255.0+0.5,136.620717/360.0,
-    D65Illuminant,&r,&g,&b);
+    &target);
   if ((fabs((double) r-0.545877*(double) QuantumRange) >= ReferenceEpsilon) ||
       (fabs((double) g-0.966567*(double) QuantumRange) >= ReferenceEpsilon) ||
       (fabs((double) b-0.463759*(double) QuantumRange) >= ReferenceEpsilon))

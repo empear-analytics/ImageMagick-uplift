@@ -24,8 +24,7 @@ extern "C" {
 #endif
 
 static inline void ConvertLCHabToRGB(const double luma,const double chroma,
-  const double hue,const IlluminantType illuminant,double *red,double *green,
-  double *blue)
+  const double hue,const LabRGBTarget *target)
 {
   double
     X,
@@ -33,17 +32,17 @@ static inline void ConvertLCHabToRGB(const double luma,const double chroma,
     Z;
 
   const IlluminantRGBTarget
-    rgb = { red, green, blue };
+    rgb = { target->red, target->green, target->blue };
 
   const LabXYZTarget
-    xyz = { illuminant, (&X), (&Y), (&Z) };
+    xyz = { target->illuminant, (&X), (&Y), (&Z) };
 
   /*
     Convert LCHab to RGB colorspace.
   */
-  assert(red != (double *) NULL);
-  assert(green != (double *) NULL);
-  assert(blue != (double *) NULL);
+  assert(target->red != (double *) NULL);
+  assert(target->green != (double *) NULL);
+  assert(target->blue != (double *) NULL);
   ConvertLCHabToXYZ(100.0*luma,255.0*(chroma-0.5),360.0*hue,&xyz);
   ConvertXYZToRGB(X,Y,Z,&rgb);
 }
