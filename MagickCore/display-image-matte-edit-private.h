@@ -1340,6 +1340,23 @@ static void XMapMatteEditCommand(Display *display,XWindows *windows,
   }
 }
 
+static Cursor XMakeMatteCursor(Display *display,XResourceInfo *resource_info,
+  XWindows *windows)
+{
+  Cursor
+    cursor;
+
+  {
+    const XCursorColors
+      cursor_colors = { resource_info->background_color,
+        resource_info->foreground_color };
+
+    cursor=XMakeCursor(display,windows->image.id,windows->map_info->colormap,
+      &cursor_colors);
+  }
+  return(cursor);
+}
+
 static MagickBooleanType XMatteEditImage(Display *display,
   XResourceInfo *resource_info,XWindows *windows,Image **image,
   ExceptionInfo *exception)
@@ -1401,14 +1418,7 @@ static MagickBooleanType XMatteEditImage(Display *display,
   /*
     Make cursor.
   */
-  {
-    const XCursorColors
-      cursor_colors = { resource_info->background_color,
-        resource_info->foreground_color };
-
-    cursor=XMakeCursor(display,windows->image.id,windows->map_info->colormap,
-      &cursor_colors);
-  }
+  cursor=XMakeMatteCursor(display,resource_info,windows);
   (void) XCheckDefineCursor(display,windows->image.id,cursor);
   /*
     Track pointer until button 1 is pressed.
