@@ -28734,6 +28734,115 @@ mandate of 2026-11-19.
 
 ---
 
+## Recipe NT - Nest the Tests of a Conjunction Guarding a Block
+
+**Use when:** CodeScene reports *Complex Conditional* on an `if` whose controlling expression
+is a chain of three or more operands joined by `&&` only, and whose body does more than
+return a constant, so that no guard form can take it: `colorspace-rgb-to-luma-private.h`'s
+`ConvertRGBToCMYK`, whose `if ((fabs((double) red) < MagickEpsilon) && (fabs((double) green)
+< MagickEpsilon) && (fabs((double) blue) < MagickEpsilon))` guards
+`{ pixel->black=(MagickRealType) QuantumRange; return; }` (the file's only finding), inlined
+into the per-pixel `ConformPixelColorspace` and `sRGBToCMYK`.
+
+**Not covered by:** Recipe CN, which combines an `if` holding one `if` into one conjunction
+(the opposite direction; its *Careful* leaves a chain that reaches *Complex Conditional* to
+rule 2). Recipe GC, whose body must be `return(T);` followed by the function's last
+`return(F);`: here the body assigns before it returns, and the statements after it are the
+function's work. Recipe G, which inverts the whole condition into an early exit around the
+rest of the function and keeps it one expression. Recipe P, which moves the chain (or its
+leading operands) into a predicate: the chain stays whole there, and a predicate written as
+guards (P then GC) changes `pixel.c`'s object by one instruction, which then needs Ir
+evidence. Recipe SG, which spreads an enclosing guard over tests inside it. None of them
+removes the conjunction without changing what the compiler sees.
+
+**How:**
+
+1. Find `if (A1 && A2 && ... && An) S`, `n` three or more, outside every OpenMP region and
+   with no `#` line in it: the controlling expression is a chain of `&&` only, each operand
+   in its own parentheses, with no `||`, no `?:` and no assignment or increment at its top
+   level. The `if` has no `else`. `S` is any statement (a compound statement keeps its
+   braces).
+2. Replace it by `if (A1)` `if (A2)` ... `if (An) S`, one `if` per operand in the operands'
+   order, each operand's text copied character for character (its outer parentheses become
+   the `if`'s), each `if` on its own line indented two columns more than the one before;
+   `S` unchanged, re-indented under the last `if`. Nothing else in the function changes.
+3. One chain per commit. Score the file with `tools/ch.py --review`: the step is kept only
+   when *Complex Conditional* leaves the function and no *Bumpy Road Ahead*, *Deep, Nested
+   Complexity* or other finding arrives in its place (rule 2 judges a step that leaves the
+   score flat).
+4. Check `tools/refactor_guard.py <file>` and `--calls`: nothing changes (every operand and
+   every call stays, once each).
+5. Objects: for a `.c` file, `sh tools/obj_identical.sh <file>` (or `WIDE=1` / `BUILD=` as
+   that tool says) must print `IDENTICAL`. For a header, in an OpenMP `-O2` tree
+   (`tools/omp_compare.sh build`), rebuild every object whose dependency file names the
+   header after the step and compare it with the parent's, debug sections stripped
+   (`objcopy --strip-debug`), and in the oracle's build run `HDRS=1 sh
+   tools/obj_identical.sh <file>` on every file that calls the function. All must be
+   identical; an object that differs reverts the step (the proof below rests on the
+   compiler seeing the same program).
+6. The oracle: `--function` for the function and, when it is inlined, for every function
+   that calls it (the case map names the callers); `ci_linux_warnings.sh` on the changed
+   `.c` file or on the files that include the changed header.
+
+**Before:**
+
+```c
+  if ((fabs((double) red) < MagickEpsilon) &&
+      (fabs((double) green) < MagickEpsilon) &&
+      (fabs((double) blue) < MagickEpsilon))
+    {
+      pixel->black=(MagickRealType) QuantumRange;
+      return;
+    }
+```
+
+**After:**
+
+```c
+  if (fabs((double) red) < MagickEpsilon)
+    if (fabs((double) green) < MagickEpsilon)
+      if (fabs((double) blue) < MagickEpsilon)
+        {
+          pixel->black=(MagickRealType) QuantumRange;
+          return;
+        }
+```
+
+**Careful:**
+
+- Why the behaviour is the same. `&&` evaluates `A1` first and each later operand only when
+  every operand before it was non-zero; the nested `if`s evaluate `A1` and each later test
+  only when the `if`s around it held, in the same order. `S` runs exactly when every operand
+  is non-zero, in both forms, and each operand is evaluated at most once, under the same
+  condition, so a call or a floating-point comparison (a NaN makes it false in both forms)
+  behaves alike. With no `else`, no path runs anything when an operand is zero. This is
+  Recipe CN's argument read backwards, and C defines `&&` this way, so the two forms are the
+  same program; step 5 checks that the compiler agrees.
+- An `else` on the original `if` cannot move: in the nested form it would bind to the
+  innermost `if` and run when only the last operand failed. Step 1 refuses it.
+- An operand holding `||` or `?:` at its top level is not a plain conjunct; step 1 refuses
+  it (the operand's own parentheses already keep an inner `||` whole, but the recipe does
+  not rely on that).
+- The nesting adds `n - 1` levels. Where the `if` already sits deep, or `S` holds nesting
+  of its own, *Deep, Nested Complexity* or *Bumpy Road Ahead* may arrive; step 3's review
+  catches it, and the step is then reverted.
+- Recipe CN undoes this step. A later CN step on the same `if`s brings the finding back;
+  do not apply CN to a chain this recipe made.
+
+**Evidence level:** oracle on the function and its calling functions (step 6), with step 5's
+objects identical; guard, with step 4 and step 5, when no case reaches them.
+
+**Provenance:** 2026-11-29, from `colorspace-rgb-to-luma-private.h`'s `ConvertRGBToCMYK`
+(campaign A, W56 round 39, lane b): its three-operand black test is the file's only finding,
+*Complex Conditional*. GC refuses the body (it assigns before returning), and P then GC
+changes `pixel.c`'s object (the round 39 probe). A probe of the nested form: 9.68 to 10.0
+(tools/ch.py, cs-mcp 1.5.16); the 211 objects of an OpenMP `-O2` tree whose dependency files
+name the header are identical after the change, and the oracle's build gives `IDENTICAL`
+(`HDRS=1`) for `pixel.c`, `colorspace.c` and `colorspace-transform-image.c`. Added by Claude
+Code (Claude Opus 5.5) under the mandate of 2026-11-19.
+
+---
+
 ## Catalogue changes
 
 | Date | Type | Recipe | Change | Evidence | Decided by |
@@ -29383,3 +29492,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-28 | NEW | UL | Unswitch a Per-Pixel Loop on a Loop-Invariant Predicate: a window loop whose body starts `if (Pred(x) != MagickFalse) { S; continue; }`, `x` written nowhere, becomes `if (Pred(x) != MagickFalse) { L1 } else { L2 }`; then, in one commit, a callee switching on `x` splits along `Pred`'s label set (the moved groups' last group takes `default:`), each arm calling its own half, and writes only one arm reads sink into it; then Recipe N on an arm | `statistic-image.c`'s `SetStatisticChannel` and `GetStatisticPixel` (campaign A, W54 lane e): stub-probed chain 9.38, 8.38, 8.64, 9.68; the owner's ruling of 2026-11-28 ("Confirm both", PR #136) allowing the unswitch and about +0.20 % Ir on `gaps/94409217df` was granted before this recipe; the chain measures +0.368 % on that case and its N step up to +0.30 % over its parent on 35 cases, held for the owner | mandate (2026-11-19) |
 | 2026-11-29 | AMEND | UL | Step 7, the owner's ruling on `statistic-image.c`'s chain: `gaps/94409217df` may end the chain (steps 2 to 5) up to about +0.37 % over the chain's base Ir, not only about +0.20 % at step 2; any other case may rise over the step's parent by more than 0.01 % only when every such case ends the chain below its base Ir; every other reaching case ends the chain at or below base; other uses keep the 0.01 % cap per step | `statistic-image.c`'s `SetStatisticChannel` and `GetStatisticPixel` (campaign A, W54 lane e): the chain V1, S1, S1M (stub probe 9.38, 8.38, 8.64, 9.68) measured `gaps/94409217df` +0.368 % over base at its end and the Recipe N step up to +0.304 % over its parent on 35 cases, each ending the chain below base; owner, 2026-11-29, answering PR #137: "Yes, accept it" | owner |
 | 2026-11-29 | NEW | ER | Write an Equality Chain over Consecutive Enumerators as a Range Test: a predicate's disjunction of `(n == Li)` tests over `k` enumerators that follow one another in their enumeration's declaration with no explicit value after the first becomes `(n >= Lmin) && (n <= Lmax)`; proof `exhaustive_int_predicate.sh` (new TYPE/ENUM form) printing `EQUIVALENT` and every including object of an OpenMP `-O2` tree and every caller in the oracle's build identical, else EL step 4's Ir | `colorspace-predicates-private.h`'s `IsHueCompatibleColorspace` (campaign A, W56 round 39, lane b): six consecutive `ColorspaceType` enumerators (4 to 9), the file's only finding; EL (+0.07 to +2.9 % Ir, round 34) and GD (+0.18 %) are speed-bound; probe 9.24 to 10.0, 211 OpenMP objects and the three callers' oracle-build objects identical | mandate (2026-11-19) |
+| 2026-11-29 | NEW | NT | Nest the Tests of a Conjunction Guarding a Block: `if (A1 && ... && An) S`, `n` three or more, no `else`, `S` any statement, becomes `if (A1)` ... `if (An) S`, one `if` per operand in order (the reverse of CN); kept only when *Complex Conditional* leaves and no nesting finding arrives; proof every including object of an OpenMP `-O2` tree and every caller in the oracle's build identical (`obj_identical.sh` for a `.c` file) | `colorspace-rgb-to-luma-private.h`'s `ConvertRGBToCMYK` (campaign A, W56 round 39, lane b): the three-operand black test, the file's only finding; GC refuses a body that assigns, P then GC changes `pixel.c`'s object; probe 9.68 to 10.0, 211 OpenMP objects and `pixel.c`, `colorspace.c`, `colorspace-transform-image.c` (`HDRS=1`) identical | mandate (2026-11-19) |
