@@ -563,6 +563,15 @@ typedef struct _PasteCommandInput
     *exception;
 } PasteCommandInput;
 
+static void XShowPasteHelp(Display *display,XResourceInfo *resource_info,
+  XWindows *windows)
+{
+  const XHelpView view = { display, resource_info, windows,
+    MagickFalse };
+
+  XTextViewHelp(&view,"Help Viewer - Image Composite",ImagePasteHelp);
+}
+
 static MagickBooleanType XPasteCommand(const PasteCommandInput *input,
   XEvent *event,CompositeOperator *compose,size_t *state)
 {
@@ -607,12 +616,7 @@ static MagickBooleanType XPasteCommand(const PasteCommandInput *input,
         }
         case PasteHelpCommand:
         {
-          {
-            const XHelpView view = { display, resource_info, windows,
-              MagickFalse };
-
-            XTextViewHelp(&view,"Help Viewer - Image Composite",ImagePasteHelp);
-          }
+          XShowPasteHelp(display,resource_info,windows);
           break;
         }
         case PasteDismissCommand:
