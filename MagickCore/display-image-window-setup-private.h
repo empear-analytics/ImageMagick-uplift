@@ -202,10 +202,21 @@ typedef struct _DisplayEventContext
     *icon_resources;
 } DisplayEventContext;
 
-static void XUpdateStaticImageWindow(XWindows *windows,const XEvent event,
-  Display *display,XResourceInfo *resource_info,Image *display_image,
-  ExceptionInfo *exception)
+static void XUpdateStaticImageWindow(const DisplayEventContext *context,
+  const XEvent event,Image *display_image)
 {
+  XWindows
+    *const windows = context->windows;
+
+  Display
+    *const display = context->display;
+
+  XResourceInfo
+    *const resource_info = context->resource_info;
+
+  ExceptionInfo
+    *const exception = context->exception;
+
   const XImageColormapTarget
     configure_target = { display, resource_info, windows };
 
@@ -221,24 +232,9 @@ static void XUpdateStaticImageWindow(XWindows *windows,const XEvent event,
     }
 }
 
-static void XConfigureImageWindow(const DisplayEventContext *context,
-  const XEvent event,Image *display_image,const XPoint vid_info)
+static void XPositionTransientWindows(Display *display,XWindows *windows,
+  const XEvent event)
 {
-  Display
-    *const display = context->display;
-
-  XResourceInfo
-    *const resource_info = context->resource_info;
-
-  XWindows
-    *const windows = context->windows;
-
-  ExceptionInfo
-    *const exception = context->exception;
-
-  /*
-    Image window has a new configuration.
-  */
   if (event.xconfigure.send_event != 0)
     {
       /*
@@ -247,6 +243,21 @@ static void XConfigureImageWindow(const DisplayEventContext *context,
       XPositionCommandAndWidget(display,windows,event);
       XPositionMagnifyAndPan(display,windows,event);
     }
+}
+
+static void XConfigureImageWindow(const DisplayEventContext *context,
+  const XEvent event,Image *display_image,const XPoint vid_info)
+{
+  Display
+    *const display = context->display;
+
+  XWindows
+    *const windows = context->windows;
+
+  /*
+    Image window has a new configuration.
+  */
+  XPositionTransientWindows(display,windows,event);
   if ((event.xconfigure.width == (int) windows->image.width) &&
       (event.xconfigure.height == (int) windows->image.height))
     return;
@@ -259,12 +270,25 @@ static void XConfigureImageWindow(const DisplayEventContext *context,
       windows->image.x=vid_info.x;
       windows->image.y=vid_info.y;
     }
-  XUpdateStaticImageWindow(windows,event,display,resource_info,display_image,
-    exception);
+  XUpdateStaticImageWindow(context,event,display_image);
   /*
     Update pan window configuration.
   */
   XUpdatePanWindow(display,windows,event);
+}
+
+static unsigned int XMagnifySize(const XEvent event)
+{
+  unsigned int
+    magnify;
+
+  magnify=1;
+  while ((int) magnify <= event.xconfigure.width)
+    magnify<<=1;
+  while ((int) magnify <= event.xconfigure.height)
+    magnify<<=1;
+  magnify>>=1;
+  return(magnify);
 }
 
 static MagickStatusType XConfigureMagnifyWindow(
@@ -296,12 +320,7 @@ static MagickStatusType XConfigureMagnifyWindow(
   windows->magnify.height=(unsigned int) event.xconfigure.height;
   if (windows->magnify.mapped == MagickFalse)
     return(status);
-  magnify=1;
-  while ((int) magnify <= event.xconfigure.width)
-    magnify<<=1;
-  while ((int) magnify <= event.xconfigure.height)
-    magnify<<=1;
-  magnify>>=1;
+  magnify=XMagnifySize(event);
   if (((int) magnify != event.xconfigure.width) ||
       ((int) magnify != event.xconfigure.height))
     {
@@ -1097,10 +1116,35 @@ static void XNameImageWindow(const DisplayEventContext *context,
     }
 }
 
-static void XMakeBackdropWindow(XResourceInfo *resource_info,XWindows *windows,
-  Display *display,XVisualInfo *visual_info,XWMHints *manager_hints,
-  Window root_window,char **argv,int argc,XClassHint *class_hints)
+static void XMakeBackdropWindow(const DisplayEventContext *context)
 {
+  XResourceInfo
+    *const resource_info = context->resource_info;
+
+  XWindows
+    *const windows = context->windows;
+
+  Display
+    *const display = context->display;
+
+  XVisualInfo
+    *const visual_info = context->visual_info;
+
+  XWMHints
+    *const manager_hints = context->manager_hints;
+
+  const Window
+    root_window = context->root_window;
+
+  char
+    **const argv = context->argv;
+
+  const int
+    argc = context->argc;
+
+  XClassHint
+    *const class_hints = context->class_hints;
+
   const XMakeWindowHints
     hints = { argv, argc, class_hints, manager_hints };
 
@@ -1167,33 +1211,17 @@ static void XInitializeBackdropWindow(const DisplayEventContext *context)
   XStandardColormap
     *const map_info = context->map_info;
 
-  const Window
-    root_window = context->root_window;
-
   XVisualInfo
     *const visual_info = context->visual_info;
 
   XFontStruct
     *const font_info = context->font_info;
 
-  char
-    **const argv = context->argv;
-
-  const int
-    argc = context->argc;
-
-  XClassHint
-    *const class_hints = context->class_hints;
-
-  XWMHints
-    *const manager_hints = context->manager_hints;
-
   const XWindowInfoSource
     source = { visual_info, map_info, pixel, font_info };
 
   XGetWindowInfo(display,&source,resource_info,&windows->backdrop);
-  XMakeBackdropWindow(resource_info,windows,display,visual_info,manager_hints,
-    root_window,argv,argc,class_hints);
+  XMakeBackdropWindow(context);
 }
 
 static void XFollowGroupLeader(XWindows *windows,XWMHints *manager_hints,

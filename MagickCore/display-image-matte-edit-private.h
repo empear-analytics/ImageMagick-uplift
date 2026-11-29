@@ -20,6 +20,12 @@
 #ifndef MAGICKCORE_DISPLAY_IMAGE_MATTE_EDIT_PRIVATE_H
 #define MAGICKCORE_DISPLAY_IMAGE_MATTE_EDIT_PRIVATE_H
 
+static void XMoveMagnifyLeft(XWindows *windows,const unsigned int quantum)
+{
+  if (windows->magnify.x > 0)
+    windows->magnify.x-=(int) quantum;
+}
+
 static void XMoveMagnifyPosition(XWindows *windows,const unsigned int quantum,
   const KeySym key_symbol)
 {
@@ -28,8 +34,7 @@ static void XMoveMagnifyPosition(XWindows *windows,const unsigned int quantum,
     case XK_Left:
     case XK_KP_Left:
     {
-      if (windows->magnify.x > 0)
-        windows->magnify.x-=(int) quantum;
+      XMoveMagnifyLeft(windows,quantum);
       break;
     }
     case XK_Up:
@@ -167,9 +172,18 @@ static void XMagnifyWindowCommand(const MagnifyWindowInput *input,
 %    o exception: return any errors or warnings in this structure.
 %
 */
-static void XMakePanImage(Display *display,XResourceInfo *resource_info,
-  XWindows *windows,Image *image,ExceptionInfo *exception)
+static void XMakePanImage(const XImageColormapTarget *target,Image *image,
+  ExceptionInfo *exception)
 {
+  Display
+    *const display = target->display;
+
+  XResourceInfo
+    *const resource_info = target->resource_info;
+
+  XWindows
+    *const windows = target->windows;
+
   MagickStatusType
     status;
 
@@ -464,6 +478,18 @@ static void XMatteReplace(const MatteEditPixelInput *pixel_input)
   }
 }
 
+static void XResetRowAlpha(Image **image,Quantum *q,const char *matte)
+{
+  int
+    x;
+
+  for (x=0; x < (int) (*image)->columns; x++)
+  {
+    SetPixelAlpha(*image,(Quantum) StringToLong(matte),q);
+    q+=(ptrdiff_t) GetPixelChannels(*image);
+  }
+}
+
 static void XMatteReset(const MatteEditPixelInput *pixel_input)
 {
   Image
@@ -479,7 +505,6 @@ static void XMatteReset(const MatteEditPixelInput *pixel_input)
     *const exception = pixel_input->exception;
 
   int
-    x,
     y;
 
   Quantum
@@ -491,11 +516,7 @@ static void XMatteReset(const MatteEditPixelInput *pixel_input)
       (*image)->columns,1,exception);
     if (q == (Quantum *) NULL)
       break;
-    for (x=0; x < (int) (*image)->columns; x++)
-    {
-      SetPixelAlpha(*image,(Quantum) StringToLong(matte),q);
-      q+=(ptrdiff_t) GetPixelChannels(*image);
-    }
+    XResetRowAlpha(image,q,matte);
     if (SyncCacheViewAuthenticPixels(image_view,exception) == MagickFalse)
       break;
   }
@@ -1009,6 +1030,15 @@ static MagickBooleanType XMatteWritePixels(const MatteCommandInput *input,
   return(MagickTrue);
 }
 
+static void XClearMattePixel(const MatteCommandInput *input,XWindows *windows,
+  int x_offset,int y_offset)
+{
+  (void) XClearArea(input->display,windows->image.id,x_offset,y_offset,1,1,
+    MagickTrue);
+  XPutPixel(windows->image.ximage,x_offset,y_offset,
+    windows->pixel_info->background_color.pixel);
+}
+
 static MagickBooleanType XMatteUpdatePixels(const MatteCommandInput *input,
   int x_offset,int y_offset,size_t *state)
 {
@@ -1031,10 +1061,7 @@ static MagickBooleanType XMatteUpdatePixels(const MatteCommandInput *input,
       /*
         Matte edit is relative to image configuration.
       */
-      (void) XClearArea(input->display,windows->image.id,x_offset,y_offset,1,1,
-        MagickTrue);
-      XPutPixel(windows->image.ximage,x_offset,y_offset,
-        windows->pixel_info->background_color.pixel);
+      XClearMattePixel(input,windows,x_offset,y_offset);
       width=(unsigned int) (*image)->columns;
       height=(unsigned int) (*image)->rows;
       x=0;
@@ -1340,10 +1367,40 @@ static void XMapMatteEditCommand(Display *display,XWindows *windows,
   }
 }
 
-static MagickBooleanType XMatteEditImage(Display *display,
-  XResourceInfo *resource_info,XWindows *windows,Image **image,
-  ExceptionInfo *exception)
+static Cursor XMakeMatteCursor(Display *display,XResourceInfo *resource_info,
+  XWindows *windows)
 {
+  Cursor
+    cursor;
+
+  {
+    const XCursorColors
+      cursor_colors = { resource_info->background_color,
+        resource_info->foreground_color };
+
+    cursor=XMakeCursor(display,windows->image.id,windows->map_info->colormap,
+      &cursor_colors);
+  }
+  return(cursor);
+}
+
+static MagickBooleanType XMatteEditImage(const XImageCacheContext *edit)
+{
+  Display
+    *const display = edit->display;
+
+  XResourceInfo
+    *const resource_info = edit->resource_info;
+
+  XWindows
+    *const windows = edit->windows;
+
+  Image
+    **const image = edit->image;
+
+  ExceptionInfo
+    *const exception = edit->exception;
+
   const char
     *const MatteEditMenu[] =
     {
@@ -1401,14 +1458,7 @@ static MagickBooleanType XMatteEditImage(Display *display,
   /*
     Make cursor.
   */
-  {
-    const XCursorColors
-      cursor_colors = { resource_info->background_color,
-        resource_info->foreground_color };
-
-    cursor=XMakeCursor(display,windows->image.id,windows->map_info->colormap,
-      &cursor_colors);
-  }
+  cursor=XMakeMatteCursor(display,resource_info,windows);
   (void) XCheckDefineCursor(display,windows->image.id,cursor);
   /*
     Track pointer until button 1 is pressed.

@@ -563,6 +563,15 @@ typedef struct _PasteCommandInput
     *exception;
 } PasteCommandInput;
 
+static void XShowPasteHelp(Display *display,XResourceInfo *resource_info,
+  XWindows *windows)
+{
+  const XHelpView view = { display, resource_info, windows,
+    MagickFalse };
+
+  XTextViewHelp(&view,"Help Viewer - Image Composite",ImagePasteHelp);
+}
+
 static MagickBooleanType XPasteCommand(const PasteCommandInput *input,
   XEvent *event,CompositeOperator *compose,size_t *state)
 {
@@ -607,12 +616,7 @@ static MagickBooleanType XPasteCommand(const PasteCommandInput *input,
         }
         case PasteHelpCommand:
         {
-          {
-            const XHelpView view = { display, resource_info, windows,
-              MagickFalse };
-
-            XTextViewHelp(&view,"Help Viewer - Image Composite",ImagePasteHelp);
-          }
+          XShowPasteHelp(display,resource_info,windows);
           break;
         }
         case PasteDismissCommand:
@@ -1058,10 +1062,33 @@ static const ModeType
     PasteDismissCommand
   };
 
-static MagickBooleanType XPasteImage(Display *display,
-  XResourceInfo *resource_info,XWindows *windows,Image *image,
-  ExceptionInfo *exception)
+static void XMapPasteCommand(Display *display,XWindows *windows,
+  const char *const *PasteMenu)
 {
+  (void) CloneString(&windows->command.name,"Paste");
+  windows->command.data=1;
+  (void) XCommandWidget(display,windows,PasteMenu,(XEvent *) NULL);
+  (void) XMapRaised(display,windows->command.id);
+  {
+    const XClientReason
+      reason = { windows->im_update_widget, CurrentTime };
+
+    XClientMessage(display,windows->image.id,windows->im_protocols,&reason);
+  }
+}
+
+static MagickBooleanType XPasteImage(const XImageColormapTarget *target,
+  Image *image,ExceptionInfo *exception)
+{
+  Display
+    *const display = target->display;
+
+  XResourceInfo
+    *const resource_info = target->resource_info;
+
+  XWindows
+    *const windows = target->windows;
+
   const char
     *const PasteMenu[] =
     {
@@ -1108,16 +1135,7 @@ static MagickBooleanType XPasteImage(Display *display,
   /*
     Map Command widget.
   */
-  (void) CloneString(&windows->command.name,"Paste");
-  windows->command.data=1;
-  (void) XCommandWidget(display,windows,PasteMenu,(XEvent *) NULL);
-  (void) XMapRaised(display,windows->command.id);
-  {
-    const XClientReason
-      reason = { windows->im_update_widget, CurrentTime };
-
-    XClientMessage(display,windows->image.id,windows->im_protocols,&reason);
-  }
+  XMapPasteCommand(display,windows,PasteMenu);
   /*
     Track pointer until button 1 is pressed.
   */
@@ -1145,6 +1163,23 @@ static MagickBooleanType XPasteImage(Display *display,
   }
 }
 
+static MagickStatusType XWritePrintImage(ImageInfo *image_info,
+  Image *print_image,ExceptionInfo *exception)
+{
+  char
+    filename[MagickPathExtent];
+
+  MagickStatusType
+    status;
+
+  (void) AcquireUniqueFilename(filename);
+  (void) FormatLocaleString(print_image->filename,MagickPathExtent,"print:%s",
+    filename);
+  status=WriteImage(image_info,print_image,exception);
+  (void) RelinquishUniqueFileResource(filename);
+  return(status);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -1178,12 +1213,19 @@ static MagickBooleanType XPasteImage(Display *display,
 %    o exception: return any errors or warnings in this structure.
 %
 */
-static MagickBooleanType XPrintImage(Display *display,
-  XResourceInfo *resource_info,XWindows *windows,Image *image,
-  ExceptionInfo *exception)
+static MagickBooleanType XPrintImage(const XImageColormapTarget *target,
+  Image *image,ExceptionInfo *exception)
 {
+  Display
+    *const display = target->display;
+
+  XResourceInfo
+    *const resource_info = target->resource_info;
+
+  XWindows
+    *const windows = target->windows;
+
   char
-    filename[MagickPathExtent],
     geometry[MagickPathExtent];
 
   const char
@@ -1247,11 +1289,7 @@ static MagickBooleanType XPrintImage(Display *display,
   /*
     Print image.
   */
-  (void) AcquireUniqueFilename(filename);
-  (void) FormatLocaleString(print_image->filename,MagickPathExtent,"print:%s",
-    filename);
-  status=WriteImage(image_info,print_image,exception);
-  (void) RelinquishUniqueFileResource(filename);
+  status=XWritePrintImage(image_info,print_image,exception);
   print_image=DestroyImage(print_image);
   image_info=DestroyImageInfo(image_info);
   XSetCursorState(display,windows,MagickFalse);

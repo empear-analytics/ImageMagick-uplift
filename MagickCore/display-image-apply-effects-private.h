@@ -104,11 +104,14 @@ static void XApplyMatteCommand(const XMagickCommandContext *context)
   MagickStatusType
     status;
 
+  const XImageCacheContext
+    edit_context = { context->display, context->resource_info,
+      context->windows, context->image, context->exception };
+
   /*
     Matte edit.
   */
-  status=XMatteEditImage(context->display,context->resource_info,
-    context->windows,context->image,context->exception);
+  status=XMatteEditImage(&edit_context);
   XNoticeEditFailure(context,status,"Unable to matte edit X image");
 }
 
