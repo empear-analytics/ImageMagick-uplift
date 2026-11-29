@@ -49,11 +49,11 @@ static inline void ConvertLCHuvToRGB(const double luma,const double chroma,
 }
 
 static inline void ConvertLMSToXYZ(const double L,const double M,const double S,
-  double *X,double *Y,double *Z)
+  const IlluminantXYZTarget *target)
 {
-  *X=1.096123820835514*L-0.278869000218287*M+0.182745179382773*S;
-  *Y=0.454369041975359*L+0.473533154307412*M+0.072097803717229*S;
-  *Z=(-0.009627608738429)*L-0.005698031216113*M+1.015325639954543*S;
+  *target->X=1.096123820835514*L-0.278869000218287*M+0.182745179382773*S;
+  *target->Y=0.454369041975359*L+0.473533154307412*M+0.072097803717229*S;
+  *target->Z=(-0.009627608738429)*L-0.005698031216113*M+1.015325639954543*S;
 }
 
 static inline void ConvertLMSToRGB(const double L,const double M,
@@ -67,7 +67,10 @@ static inline void ConvertLMSToRGB(const double L,const double M,
   const IlluminantRGBTarget
     rgb = { red, green, blue };
 
-  ConvertLMSToXYZ(L,M,S,&X,&Y,&Z);
+  const IlluminantXYZTarget
+    xyz = { (&X), (&Y), (&Z) };
+
+  ConvertLMSToXYZ(L,M,S,&xyz);
   ConvertXYZToRGB(X,Y,Z,&rgb);
 }
 
