@@ -174,6 +174,15 @@ static void XHandleClientMessage(const DisplayEventContext *context,
     }
 }
 
+static void XLogConfigureNotify(XResourceInfo *resource_info,XEvent *event)
+{
+  if (resource_info->debug != MagickFalse)
+    (void) LogMagickEvent(X11Event,GetMagickModule(),
+      "Configure Notify: 0x%lx %dx%d+%d+%d %d",(*event).xconfigure.window,
+      (*event).xconfigure.width,(*event).xconfigure.height,(*event).xconfigure.x,
+      (*event).xconfigure.y,(*event).xconfigure.send_event);
+}
+
 static void XHandleConfigureNotify(const DisplayEventContext *context,
   const DisplayEventTargets *targets)
 {
@@ -195,11 +204,7 @@ static void XHandleConfigureNotify(const DisplayEventContext *context,
   MagickStatusType
     *const status = targets->status;
 
-  if (resource_info->debug != MagickFalse)
-    (void) LogMagickEvent(X11Event,GetMagickModule(),
-      "Configure Notify: 0x%lx %dx%d+%d+%d %d",(*event).xconfigure.window,
-      (*event).xconfigure.width,(*event).xconfigure.height,(*event).xconfigure.x,
-      (*event).xconfigure.y,(*event).xconfigure.send_event);
+  XLogConfigureNotify(resource_info,event);
   if ((*event).xconfigure.window == windows->image.id)
     {
       XConfigureImageWindow(context,(*event),(*display_image),(*vid_info));
