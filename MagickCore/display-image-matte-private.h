@@ -916,6 +916,13 @@ static void XRotateAngle(const XSegment *rotate_info,double *degrees,
       (*rotate_info).y1),(double) ((*rotate_info).x2-(*rotate_info).x1)));
 }
 
+static void XWithdrawRotateInfo(Display *display,XWindows *windows)
+{
+  if (windows->info.mapped != MagickFalse)
+    (void) XWithdrawWindow(display,windows->info.id,
+      windows->info.screen);
+}
+
 static void XRotateDragLine(const RotateLoopInput *loop_input,
   const RotateLineTargets *line_targets,const ModeType direction)
 {
@@ -965,9 +972,7 @@ static void XRotateDragLine(const RotateLoopInput *loop_input,
         XShowRotateInfo(&show);
       }
     else
-      if (windows->info.mapped != MagickFalse)
-        (void) XWithdrawWindow(display,windows->info.id,
-          windows->info.screen);
+      XWithdrawRotateInfo(display,windows);
     /*
       Wait for next event.
     */
