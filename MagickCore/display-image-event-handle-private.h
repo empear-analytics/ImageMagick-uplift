@@ -93,6 +93,15 @@ static void XHandleButtonPress(const DisplayEventContext *context,
   (*timer)=XGetDisplayTimer((*display_image));
 }
 
+static void XLogClientMessage(XResourceInfo *resource_info,XEvent *event)
+{
+  if (resource_info->debug != MagickFalse)
+    (void) LogMagickEvent(X11Event,GetMagickModule(),
+      "Client Message: 0x%lx 0x%lx %d 0x%lx",(*event).xclient.window,
+      (*event).xclient.message_type,(*event).xclient.format,(unsigned long)
+      (*event).xclient.data.l[0]);
+}
+
 static void XHandleClientMessage(const DisplayEventContext *context,
   const DisplayEventTargets *targets)
 {
@@ -129,11 +138,7 @@ static void XHandleClientMessage(const DisplayEventContext *context,
   const XImageColormapTarget
     configure_target = { display, resource_info, windows };
 
-  if (resource_info->debug != MagickFalse)
-    (void) LogMagickEvent(X11Event,GetMagickModule(),
-      "Client Message: 0x%lx 0x%lx %d 0x%lx",(*event).xclient.window,
-      (*event).xclient.message_type,(*event).xclient.format,(unsigned long)
-      (*event).xclient.data.l[0]);
+  XLogClientMessage(resource_info,event);
   if ((*event).xclient.message_type == windows->im_protocols)
     {
       XHandleProtocolMessage(context,(*event),context_values);
