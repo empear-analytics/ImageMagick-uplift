@@ -28621,6 +28621,119 @@ The owner accepted the chain at its measured cost on 2026-11-29 ("Yes, accept it
 
 ---
 
+## Recipe ER - Write an Equality Chain over Consecutive Enumerators as a Range Test
+
+**Use when:** CodeScene reports *Complex Conditional* on a predicate whose condition tests
+one parameter for equality with enumeration constants joined by `||`, and those constants
+are a run of consecutive enumerators of one enumeration with no gap:
+`colorspace-predicates-private.h`'s `IsHueCompatibleColorspace` (`HCLColorspace`,
+`HCLpColorspace`, `HSBColorspace`, `HSIColorspace`, `HSLColorspace`, `HSVColorspace`, the
+values 4 to 9 of `colorspace.h`'s `ColorspaceType`; five complex conditional expressions),
+which is inlined into the per-pixel `IsFuzzyEquivalencePixelInfo` and
+`ConcatenateColorComponent`.
+
+**Not covered by:** Recipe EL, which writes the chain as a `switch` label set: the compiler
+lowers a label set differently, so objects change, and round 34 measured EL on these
+predicates at +0.07 to +2.9 % Ir. Recipe GD, which writes one guard per operand: also a new
+instruction sequence (+0.18 % inclusive Ir in `OpaquePaintImage` on an HSL image with
+`-fuzz`, measured by the round 39 probe on 8aa22cbe4); its 2026-11-19 amendment accepts a range conjunction only
+when the code already holds one. Recipe EM, which builds a table and a lookup loop, refused
+for per-pixel callers. Recipes EC, LP, SP and P, which name or split the chain and keep its
+operands. None of them shortens the chain to one conjunction.
+
+**How:**
+
+1. The function is `static` (`static inline` in a header) and returns `MagickBooleanType`.
+   Its condition `C` is, parentheses, line breaks and spaces aside, `(n == L1) || (n == L2)
+   || ... || (n == Lk)`, `k` at least 3, where `n` is a parameter of an enumeration type
+   `T` (not an integer type) and every `Li` an enumerator of `T`. `C` stands alone as the
+   controlling expression of an `if` (or of `return((C) ? ...)`); no `#if` inside the
+   function.
+2. Read `T`'s declaration. The constants `L1` to `Lk`, taken in any order, must be `k`
+   enumerators that follow one another in it without a gap, none after the first carrying
+   an explicit `= value` (so each is the one before plus one). Call the lowest `Lmin` and the highest
+   `Lmax` by their declaration order.
+3. Replace `C` by `(n >= Lmin) && (n <= Lmax)`, and nothing else. The function's name,
+   parameter, returns and comments stay. One function per commit.
+4. Equivalence: `TYPE=T ENUM=<header declaring T> sh tools/exhaustive_int_predicate.sh
+   <file> <Function>` compares the committed and the new function on all 2^32 `int`
+   values converted to `T`, with `T` copied from its header, and must print `EQUIVALENT`.
+5. Objects: in an OpenMP `-O2` tree (`tools/omp_compare.sh build`), rebuild every object
+   whose dependency file names the header after the step and compare it with the parent's,
+   debug sections stripped (`objcopy --strip-debug`); in the oracle's build, `HDRS=1 sh
+   tools/obj_identical.sh <file>` on every file that calls the predicate. All must be
+   identical. An object that differs stops the step unless step 6 passes for it.
+6. Only for objects that differ: Recipe EL step 4's measurement (the changed functions'
+   Ir at one thread, `setarch -R`, parent against step), under the Ir allowance in force.
+7. The oracle: `--function` for every function that calls the predicate (it is inlined, so
+   the case map names the callers, not always the predicate), and the whole catalogue
+   before the branch is pushed; `ci_linux_warnings.sh` on every file that calls it;
+   `refactor_guard.py` and `--calls` clean.
+
+**Before:**
+
+```c
+static inline MagickBooleanType IsHueCompatibleColorspace(
+  const ColorspaceType colorspace)
+{
+  if ((colorspace == HCLColorspace) || (colorspace == HCLpColorspace) ||
+      (colorspace == HSBColorspace) || (colorspace == HSIColorspace) ||
+      (colorspace == HSLColorspace) || (colorspace == HSVColorspace))
+    return(MagickTrue);
+  return(MagickFalse);
+}
+```
+
+**After:**
+
+```c
+static inline MagickBooleanType IsHueCompatibleColorspace(
+  const ColorspaceType colorspace)
+{
+  if ((colorspace >= HCLColorspace) && (colorspace <= HSVColorspace))
+    return(MagickTrue);
+  return(MagickFalse);
+}
+```
+
+**Careful:**
+
+- Why the behaviour is the same. Step 2 makes the run's values `v`, `v+1`, ..., `v+k-1`
+  (C11 6.7.2.2p3: an enumerator without `=` is the previous one plus one), so `n` equals
+  one of them exactly when `v <= n <= v+k-1`, which is the conjunction. Both comparisons
+  convert `n` and the constants as the `==` did (C11 6.5.8p3, the usual arithmetic
+  conversions on the enumeration's compatible integer type), so a value outside the named
+  constants, a negative one included, gives the same answer from both forms, which step 4
+  checks for every 32-bit value. The operands have no side effects, so the chain's short
+  circuit order is not observable.
+- The step relies on the order of the enumeration's declaration. For a public enumeration
+  (`colorspace.h` is installed) that order is part of the ABI and cannot change without a
+  new major version; for a private one, a later insertion inside the run would silently
+  change the predicate, so the recipe is refused for a private enumeration whose run is
+  not commented as fixed.
+- An enumerator that is an alias (`= OtherEnumerator`) or carries an explicit value inside
+  the run breaks the "plus one" chain: step 2 refuses it, even when the values happen to be
+  consecutive.
+- `refactor_guard.py` counts no enumeration constant, so the dropped middle enumerators
+  do not show; step 2's reading and step 4 are the proof.
+
+**Evidence level:** oracle on the calling functions (step 7), with step 4 printing
+`EQUIVALENT` and step 5's objects identical (an OpenMP `-O2` tree and the oracle's build),
+and step 6's Ir for any object that differs; guard, with steps 4 and 5, when no case
+reaches a calling function.
+
+**Provenance:** 2026-11-29, from `colorspace-predicates-private.h`'s
+`IsHueCompatibleColorspace` (campaign A, W56 round 39, lane b): the file's only finding,
+*Complex Conditional*, which W47 and W48 left as speed-bound under EL and GD. A probe of the
+range test: 9.24 to 10.0 (tools/ch.py, cs-mcp 1.5.16); the 211 objects of an OpenMP `-O2`
+tree that include the header are identical after the change, and the oracle's build gives
+`IDENTICAL` for `color-tuple.c`, `pixel-fuzzy.c` and `quantize-kmeans.c`, the only callers;
+the exhaustive check prints `EQUIVALENT`, and a planted bound (`<= HWBColorspace`) prints
+`DIFFERENT at 10` and `DIFFERENT` objects. Added by Claude Code (Claude Opus 5.5) under the
+mandate of 2026-11-19.
+
+---
+
 ## Catalogue changes
 
 | Date | Type | Recipe | Change | Evidence | Decided by |
@@ -29269,3 +29382,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-28 | AMEND | B | Step 5, *included typedef and the caller's own struct*: the shared-typedef form may take a typedef that an earlier step of this recipe declared in an included private header (`XImageColormapTarget`), when the group has its members' names and exact types; a caller already holding a `const` local of that typedef, initialised with exactly the group's argument expressions, may pass `&local`, when the initialiser holds only plain identifiers nothing assigns up to the call, or when the local is the one declaration of a block-form compound statement directly above the call holding one other call, the changed call moving into it, and its member accesses read a struct behind a pointer-to-`const` parameter that nothing in the caller assigns and the other call cannot reach | `display-image-composite-crop-private.h` (campaign A, W51 round 38, lane b): `XConfigureImage` (34 calls in 18 display headers, 4 in its own, 20 of them directly after `XConfigureImageColormap(&cmap_target,...)` with the same `display, resource_info, windows`) takes `XImageColormapTarget`; a probe filling a new five-member struct in block form at each call drops `display-image-annotate-chop-private.h` and `display-image-tile-load-private.h` to 9.6 and 9.59 (Large Method) and `display-image-annotate-private.h` to 9.38 (Lines of Code; also 9.38 with a new `XImageColormapTarget` block there); with the callers' own structs every caller header keeps its score | mandate (2026-11-19) |
 | 2026-11-28 | NEW | UL | Unswitch a Per-Pixel Loop on a Loop-Invariant Predicate: a window loop whose body starts `if (Pred(x) != MagickFalse) { S; continue; }`, `x` written nowhere, becomes `if (Pred(x) != MagickFalse) { L1 } else { L2 }`; then, in one commit, a callee switching on `x` splits along `Pred`'s label set (the moved groups' last group takes `default:`), each arm calling its own half, and writes only one arm reads sink into it; then Recipe N on an arm | `statistic-image.c`'s `SetStatisticChannel` and `GetStatisticPixel` (campaign A, W54 lane e): stub-probed chain 9.38, 8.38, 8.64, 9.68; the owner's ruling of 2026-11-28 ("Confirm both", PR #136) allowing the unswitch and about +0.20 % Ir on `gaps/94409217df` was granted before this recipe; the chain measures +0.368 % on that case and its N step up to +0.30 % over its parent on 35 cases, held for the owner | mandate (2026-11-19) |
 | 2026-11-29 | AMEND | UL | Step 7, the owner's ruling on `statistic-image.c`'s chain: `gaps/94409217df` may end the chain (steps 2 to 5) up to about +0.37 % over the chain's base Ir, not only about +0.20 % at step 2; any other case may rise over the step's parent by more than 0.01 % only when every such case ends the chain below its base Ir; every other reaching case ends the chain at or below base; other uses keep the 0.01 % cap per step | `statistic-image.c`'s `SetStatisticChannel` and `GetStatisticPixel` (campaign A, W54 lane e): the chain V1, S1, S1M (stub probe 9.38, 8.38, 8.64, 9.68) measured `gaps/94409217df` +0.368 % over base at its end and the Recipe N step up to +0.304 % over its parent on 35 cases, each ending the chain below base; owner, 2026-11-29, answering PR #137: "Yes, accept it" | owner |
+| 2026-11-29 | NEW | ER | Write an Equality Chain over Consecutive Enumerators as a Range Test: a predicate's disjunction of `(n == Li)` tests over `k` enumerators that follow one another in their enumeration's declaration with no explicit value after the first becomes `(n >= Lmin) && (n <= Lmax)`; proof `exhaustive_int_predicate.sh` (new TYPE/ENUM form) printing `EQUIVALENT` and every including object of an OpenMP `-O2` tree and every caller in the oracle's build identical, else EL step 4's Ir | `colorspace-predicates-private.h`'s `IsHueCompatibleColorspace` (campaign A, W56 round 39, lane b): six consecutive `ColorspaceType` enumerators (4 to 9), the file's only finding; EL (+0.07 to +2.9 % Ir, round 34) and GD (+0.18 %) are speed-bound; probe 9.24 to 10.0, 211 OpenMP objects and the three callers' oracle-build objects identical | mandate (2026-11-19) |
