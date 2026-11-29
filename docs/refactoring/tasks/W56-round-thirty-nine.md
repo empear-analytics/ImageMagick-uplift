@@ -13,12 +13,12 @@ Scores from `tools/ch.py` (cs-mcp 1.5.16), at `8aa22cbe4` and at the merge `7cc1
 | `display-image-open-paste-private.h` | 9.09 | **10.0** | E three times, B twice (lane a) |
 | `display-image-event-handle-private.h` | 9.38 | **10.0** | E eight times (lane a) |
 | `display-image-matte-edit-private.h` | 9.09 | **10.0** | E four times, B twice (lane a) |
-| `colorspace-predicates-private.h` | 9.24 | **10.0** | new Recipe ER (`2a7809b66`, please confirm): an equality chain over consecutive enumerators becomes a range test; objects identical (lane b) |
-| `colorspace-rgb-to-luma-private.h` | 9.68 | **10.0** | new Recipe NT (`273d357bf`, please confirm): nest the tests of a conjunction guarding a block; objects identical (lane b) |
-| `colorspace-lchab-to-rgb-private.h` | 9.68 | **10.0** | B, function-pointer table adapter form (amendment `244d202a0`, please confirm) (lane b) |
+| `colorspace-predicates-private.h` | 9.24 | **10.0** | new Recipe ER (`2a7809b66`, confirmed): an equality chain over consecutive enumerators becomes a range test; objects identical (lane b) |
+| `colorspace-rgb-to-luma-private.h` | 9.68 | **10.0** | new Recipe NT (`273d357bf`, confirmed): nest the tests of a conjunction guarding a block; objects identical (lane b) |
+| `colorspace-lchab-to-rgb-private.h` | 9.68 | **10.0** | B, function-pointer table adapter form (amendment `244d202a0`, confirmed) (lane b) |
 | `colorspace-lchuv-lms-to-rgb-private.h` | 9.68 | **10.0** | B three times, the same adapter form (lane b) |
 | `colorspace-rgb-to-cmy-private.h` | 9.68 | **10.0** | B, the same adapter form (lane b) |
-| `accelerate-kernels-resizefilter-private.h` | 9.09 | **10.0** | Recipe UB kernel-string form, fragment re-cut (amendment `78457b2c8`, please confirm): a trailing run of whole `STRINGIFY` calls into the new fragment `accelerate-kernels-resizeweight-private.h` (9.38); both kernel strings byte-identical (lane c) |
+| `accelerate-kernels-resizefilter-private.h` | 9.09 | **10.0** | Recipe UB kernel-string form, fragment re-cut (amendment `78457b2c8`, confirmed): a trailing run of whole `STRINGIFY` calls into the new fragment `accelerate-kernels-resizeweight-private.h` (9.38); both kernel strings byte-identical (lane c) |
 | `composite-pixel-blend-private.h` | 9.68 | **10.0** | OH trailing-run carve of `AreaBlend` and `Blend` into the new `composite-pixel-blend-area-private.h` (9.68), then B on `Plus` (lane c) |
 | `compare-similarity-phase-private.h` | 8.54 | 8.57 | FB and FI, after `GetPHASESimilarity`'s parallel region; objects identical. Plateau: every larger step changes the per-row code inside the OpenMP region, measured at 15 to 270 times the 0.01 % Ir cap (lane c) |
 
@@ -44,7 +44,9 @@ Scores from `tools/ch.py` (cs-mcp 1.5.16), at `8aa22cbe4` and at the merge `7cc1
   - `tools/cxx_warnings.sh`, base pinned to `46b61ab8d`: the 3 changed `.c` files show no new C++/MSVC-class diagnostic.
   - Sweep: campaign A `.c` files unchanged (168, mean 9.92, 128 at 10.0, the other 40 at 9.68). Campaign A private headers below 10.0: 46 before this round, 34 after.
 
-## New recipes and amendments (mandate 2026-11-19), for the owner to confirm
+## New recipes and amendments (mandate 2026-11-19)
+
+Confirmed by the owner on 2026-11-29 ("Yes they are ok"):
 
 - ER: new recipe, an equality chain over consecutive enumerators as a range test (`2a7809b66`).
 - NT: new recipe, nest the tests of a conjunction guarding a block (`273d357bf`).
@@ -59,4 +61,4 @@ Scores from `tools/ch.py` (cs-mcp 1.5.16), at `8aa22cbe4` and at the merge `7cc1
 
 ## Owner questions
 
-1. Confirm the four amendments above?
+None open.
