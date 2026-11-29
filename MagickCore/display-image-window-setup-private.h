@@ -202,10 +202,21 @@ typedef struct _DisplayEventContext
     *icon_resources;
 } DisplayEventContext;
 
-static void XUpdateStaticImageWindow(XWindows *windows,const XEvent event,
-  Display *display,XResourceInfo *resource_info,Image *display_image,
-  ExceptionInfo *exception)
+static void XUpdateStaticImageWindow(const DisplayEventContext *context,
+  const XEvent event,Image *display_image)
 {
+  XWindows
+    *const windows = context->windows;
+
+  Display
+    *const display = context->display;
+
+  XResourceInfo
+    *const resource_info = context->resource_info;
+
+  ExceptionInfo
+    *const exception = context->exception;
+
   const XImageColormapTarget
     configure_target = { display, resource_info, windows };
 
@@ -240,14 +251,8 @@ static void XConfigureImageWindow(const DisplayEventContext *context,
   Display
     *const display = context->display;
 
-  XResourceInfo
-    *const resource_info = context->resource_info;
-
   XWindows
     *const windows = context->windows;
-
-  ExceptionInfo
-    *const exception = context->exception;
 
   /*
     Image window has a new configuration.
@@ -265,8 +270,7 @@ static void XConfigureImageWindow(const DisplayEventContext *context,
       windows->image.x=vid_info.x;
       windows->image.y=vid_info.y;
     }
-  XUpdateStaticImageWindow(windows,event,display,resource_info,display_image,
-    exception);
+  XUpdateStaticImageWindow(context,event,display_image);
   /*
     Update pan window configuration.
   */
