@@ -470,21 +470,14 @@ static void TraceMVGPrimitive(const MVGRenderState *state)
     j = (*state->j),
     n = (*state->n);
 
-  MVGTraceTile
-    tile;
+  const MVGTraceTile
+    tile = { primitive_type, j, token, extent, graphic_context, n, image,
+      exception };
 
   const MVGTraceTargets
     targets = { &status, &primitive_info, &i, &q, &mvg_info, &cursor };
 
   mvg_info.offset=j;
-  tile.primitive_type=primitive_type;
-  tile.j=j;
-  tile.token=token;
-  tile.extent=extent;
-  tile.graphic_context=graphic_context;
-  tile.n=n;
-  tile.image=image;
-  tile.exception=exception;
   switch (primitive_type)
   {
     default:
