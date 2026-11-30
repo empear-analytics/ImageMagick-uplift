@@ -959,62 +959,27 @@ MagickExport MagickBooleanType TransferImageViewIterator(ImageView *source,
 %    o context: the user defined context.
 %
 */
+static MagickBooleanType UpdateImageViewCall(const ImageViewRowInfo *row,
+  const ssize_t y,const int id)
+{
+  return(((UpdateImageViewMethod) row->method)(row->destination,y,id,
+    row->context));
+}
+
+static void SetImageViewSyncStatus(const ImageViewRowInfo *row,
+  MagickBooleanType *status)
+{
+  (*status)=SyncCacheViewAuthenticPixels(row->destination->view,
+    row->destination->exception);
+}
+
 MagickExport MagickBooleanType UpdateImageViewIterator(ImageView *source,
   UpdateImageViewMethod update,void *context)
 {
-  Image
-    *source_image;
+  const ImageViewRowInfo
+    row = { (ImageView *) NULL, (ImageView *) NULL, source,
+      UpdateImageViewCall, SetImageViewSyncStatus, (ImageViewMethod) update,
+      context };
 
-  MagickBooleanType
-    status;
-
-  MagickOffsetType
-    progress;
-
-#if defined(MAGICKCORE_OPENMP_SUPPORT)
-  size_t
-    height;
-#endif
-
-  ssize_t
-    y;
-
-  assert(source != (ImageView *) NULL);
-  assert(source->signature == MagickCoreSignature);
-  if (update == (UpdateImageViewMethod) NULL)
-    return(MagickFalse);
-  source_image=source->image;
-  status=SetImageStorageClass(source_image,DirectClass,source->exception);
-  if (status == MagickFalse)
-    return(MagickFalse);
-  status=MagickTrue;
-  progress=0;
-#if defined(MAGICKCORE_OPENMP_SUPPORT)
-  height=source->extent.height-(size_t) source->extent.y;
-  #pragma omp parallel for schedule(static) shared(progress,status) \
-    magick_number_threads(source_image,source_image,height,1)
-#endif
-  for (y=source->extent.y; y < (ssize_t) source->extent.height; y++)
-  {
-    const int
-      id = GetOpenMPThreadId();
-
-    Quantum
-      *magick_restrict pixels;
-
-    if (status == MagickFalse)
-      continue;
-    pixels=GetCacheViewAuthenticPixels(source->view,source->extent.x,y,
-      source->extent.width,1,source->exception);
-    if (pixels == (Quantum *) NULL)
-      {
-        status=MagickFalse;
-        continue;
-      }
-    if (update(source,y,id,context) == MagickFalse)
-      status=MagickFalse;
-    status=SyncCacheViewAuthenticPixels(source->view,source->exception);
-    UpdateImageViewProgress(&status,&progress,source_image,source);
-  }
-  return(status);
+  return(IterateImageView(source,source,&row));
 }
