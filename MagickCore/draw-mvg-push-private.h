@@ -277,7 +277,7 @@ static MagickBooleanType ParseMVGPushGraphicContext(const MVGRenderState *state)
   return(MagickTrue);
 }
 
-static MagickBooleanType ParseMVGPushMask(const MVGRenderState *state)
+static MagickBooleanType SkipMVGToken(const MVGRenderState *state)
 {
   char
     *token = (*state->token);
@@ -291,6 +291,11 @@ static MagickBooleanType ParseMVGPushMask(const MVGRenderState *state)
   (void) GetNextToken(q,&q,extent,token);
   (*state->q)=q;
   return(MagickTrue);
+}
+
+static MagickBooleanType ParseMVGPushMask(const MVGRenderState *state)
+{
+  return(SkipMVGToken(state));
 }
 
 static MagickBooleanType ParseMVGPushPattern(const MVGRenderState *state)
