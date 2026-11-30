@@ -1234,6 +1234,54 @@ MagickPrivate void ModuleComponentTerminus(void)
   RelinquishSemaphoreInfo(&module_semaphore);
 }
 
+static MagickBooleanType RegisterModuleMethods(ModuleInfo *module_info,
+  const char *module_name,ModuleHandle handle,ExceptionInfo *exception)
+{
+  char
+    name[MagickPathExtent];
+
+  size_t
+    signature;
+
+  /*
+    Define RegisterFORMATImage method.
+  */
+  TagToModuleName(module_name,"Register%sImage",name);
+  module_info->register_module=(size_t (*)(void)) lt_dlsym(handle,name);
+  if (module_info->register_module == (size_t (*)(void)) NULL)
+    {
+      (void) ThrowMagickException(exception,GetMagickModule(),ModuleError,
+        "UnableToRegisterImageFormat","'%s': %s",module_name,lt_dlerror());
+      return(MagickFalse);
+    }
+  (void) LogMagickEvent(ModuleEvent,GetMagickModule(),
+    "Method \"%s\" in module \"%s\" at address %p",name,module_name,
+    (void *) module_info->register_module);
+  /*
+    Define UnregisterFORMATImage method.
+  */
+  TagToModuleName(module_name,"Unregister%sImage",name);
+  module_info->unregister_module=(void (*)(void)) lt_dlsym(handle,name);
+  if (module_info->unregister_module == (void (*)(void)) NULL)
+    {
+      (void) ThrowMagickException(exception,GetMagickModule(),ModuleError,
+        "UnableToRegisterImageFormat","'%s': %s",module_name,lt_dlerror());
+      return(MagickFalse);
+    }
+  (void) LogMagickEvent(ModuleEvent,GetMagickModule(),
+    "Method \"%s\" in module \"%s\" at address %p",name,module_name,
+    (void *) module_info->unregister_module);
+  signature=module_info->register_module();
+  if (signature != MagickImageCoderSignature)
+    {
+      (void) ThrowMagickException(exception,GetMagickModule(),ModuleError,
+        "ImageCoderSignatureMismatch","'%s': %8lx != %8lx",module_name,
+        (unsigned long) signature,(unsigned long) MagickImageCoderSignature);
+      return(MagickFalse);
+    }
+  return(MagickTrue);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -1282,9 +1330,6 @@ MagickPrivate MagickBooleanType OpenModule(const char *module,
   const CoderInfo
     *p;
 
-  size_t
-    signature;
-
   /*
     Assign module name from alias.
   */
@@ -1332,43 +1377,7 @@ MagickPrivate MagickBooleanType OpenModule(const char *module,
   module_info->handle=handle;
   if (RegisterModule(module_info,exception) == (ModuleInfo *) NULL)
     return(MagickFalse);
-  /*
-    Define RegisterFORMATImage method.
-  */
-  TagToModuleName(module_name,"Register%sImage",name);
-  module_info->register_module=(size_t (*)(void)) lt_dlsym(handle,name);
-  if (module_info->register_module == (size_t (*)(void)) NULL)
-    {
-      (void) ThrowMagickException(exception,GetMagickModule(),ModuleError,
-        "UnableToRegisterImageFormat","'%s': %s",module_name,lt_dlerror());
-      return(MagickFalse);
-    }
-  (void) LogMagickEvent(ModuleEvent,GetMagickModule(),
-    "Method \"%s\" in module \"%s\" at address %p",name,module_name,
-    (void *) module_info->register_module);
-  /*
-    Define UnregisterFORMATImage method.
-  */
-  TagToModuleName(module_name,"Unregister%sImage",name);
-  module_info->unregister_module=(void (*)(void)) lt_dlsym(handle,name);
-  if (module_info->unregister_module == (void (*)(void)) NULL)
-    {
-      (void) ThrowMagickException(exception,GetMagickModule(),ModuleError,
-        "UnableToRegisterImageFormat","'%s': %s",module_name,lt_dlerror());
-      return(MagickFalse);
-    }
-  (void) LogMagickEvent(ModuleEvent,GetMagickModule(),
-    "Method \"%s\" in module \"%s\" at address %p",name,module_name,
-    (void *) module_info->unregister_module);
-  signature=module_info->register_module();
-  if (signature != MagickImageCoderSignature)
-    {
-      (void) ThrowMagickException(exception,GetMagickModule(),ModuleError,
-        "ImageCoderSignatureMismatch","'%s': %8lx != %8lx",module_name,
-        (unsigned long) signature,(unsigned long) MagickImageCoderSignature);
-      return(MagickFalse);
-    }
-  return(MagickTrue);
+  return(RegisterModuleMethods(module_info,module_name,handle,exception));
 }
 
 /*
