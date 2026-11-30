@@ -553,18 +553,7 @@ static StringInfo *GenerateEntropicChaos(RandomInfo *random_info)
       }
   }
 #endif
-#if defined(MAGICKCORE_HAVE_CLOCK_GETTIME) && defined(CLOCK_REALTIME_HR)
-  {
-    struct timespec
-      timer;
-
-    if (clock_gettime(CLOCK_REALTIME_HR,&timer) == 0)
-      {
-        seconds=timer.tv_sec;
-        nanoseconds=timer.tv_nsec;
-      }
-  }
-#endif
+#include "MagickCore/random-clock-hr-private.h"
   SetStringInfoLength(chaos,sizeof(seconds));
   SetStringInfoDatum(chaos,(unsigned char *) &seconds);
   ConcatenateStringInfo(entropy,chaos);

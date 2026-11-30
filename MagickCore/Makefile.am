@@ -611,6 +611,8 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/random.c \
   MagickCore/random_.h \
   MagickCore/random-private.h \
+  MagickCore/random-clock-hr-private.h \
+  MagickCore/random-clock-hr-private.h \
   MagickCore/registry.c \
   MagickCore/registry.h \
   MagickCore/resample.c \
