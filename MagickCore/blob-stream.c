@@ -203,8 +203,6 @@ MagickExport MagickBooleanType SetBlobExtent(Image *image,
   blob_info=image->blob;
   switch (blob_info->type)
   {
-    case UndefinedStream:
-      break;
     case StandardStream:
       return(MagickFalse);
     case FileStream:
@@ -310,7 +308,7 @@ MagickExport MagickBooleanType SetBlobExtent(Image *image,
         }
       break;
     }
-    case CustomStream:
+    default:
       break;
   }
   return(MagickTrue);
