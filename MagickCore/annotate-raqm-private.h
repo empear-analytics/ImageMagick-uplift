@@ -21,6 +21,13 @@
 #define MAGICKCORE_ANNOTATE_RAQM_PRIVATE_H
 
 #if defined(MAGICKCORE_RAQM_DELEGATE)
+static inline MagickBooleanType IsRaqmLineOrParagraphSeparator(
+  const unsigned char *p,const size_t i,const size_t length)
+{
+  return(((p[i] == 0xE2) && (i + 2 < length) && (p[i + 1] == 0x80) &&
+        ((p[i + 2] == 0xA8) || (p[i + 2] == 0xA9))) ? MagickTrue : MagickFalse);
+}
+
 static MagickBooleanType ContainsRaqmParagraphSeparator(const unsigned char *p,
   const size_t length)
 {
@@ -41,8 +48,7 @@ static MagickBooleanType ContainsRaqmParagraphSeparator(const unsigned char *p,
       return(MagickTrue);
 
     /* UTF-8 LS/PS U+2028/U+2029 => E2 80 A8/A9 */
-    if ((p[i] == 0xE2) && (i + 2 < length) && (p[i + 1] == 0x80) &&
-        ((p[i + 2] == 0xA8) || (p[i + 2] == 0xA9)))
+    if (IsRaqmLineOrParagraphSeparator(p,i,length) != MagickFalse)
       return(MagickTrue);
   }
 
