@@ -89,6 +89,20 @@
 #include "MagickCore/blob-info-private.h"
 #include "MagickCore/blob-io-private.h"
 
+static size_t GetFileBufferQuantum(int file)
+{
+  size_t
+    quantum;
+
+  struct stat
+    file_stats;
+
+  quantum=(size_t) MagickMaxBufferExtent;
+  if ((fstat(file,&file_stats) == 0) && (file_stats.st_size > 0))
+    quantum=(size_t) MagickMin(file_stats.st_size,MagickMaxBufferExtent);
+  return(quantum);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -127,9 +141,6 @@ MagickExport MagickBooleanType FileToImage(Image *image,const char *filename,
   ssize_t
     count;
 
-  struct stat
-    file_stats;
-
   unsigned char
     *blob;
 
@@ -155,9 +166,7 @@ MagickExport MagickBooleanType FileToImage(Image *image,const char *filename,
     }
   if (IsPathAuthorized(ReadPolicyRights,filename) == MagickFalse)
     ThrowPolicyException(filename,MagickFalse);
-  quantum=(size_t) MagickMaxBufferExtent;
-  if ((fstat(file,&file_stats) == 0) && (file_stats.st_size > 0))
-    quantum=(size_t) MagickMin(file_stats.st_size,MagickMaxBufferExtent);
+  quantum=GetFileBufferQuantum(file);
   blob=(unsigned char *) AcquireQuantumMemory(quantum,sizeof(*blob));
   if (blob == (unsigned char *) NULL)
     {
