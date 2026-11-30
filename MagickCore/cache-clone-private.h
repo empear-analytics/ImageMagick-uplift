@@ -398,6 +398,18 @@ static MagickBooleanType TryCloneSameCacheMorphology(
   return(MagickFalse);
 }
 
+static void LogPixelCacheClone(const CacheInfo *magick_restrict cache_info,
+  const CacheInfo *magick_restrict clone_info)
+{
+  char
+    message[MagickPathExtent];
+
+  (void) FormatLocaleString(message,MagickPathExtent,"%s => %s",
+    CommandOptionToMnemonic(MagickCacheOptions,(ssize_t) cache_info->type),
+    CommandOptionToMnemonic(MagickCacheOptions,(ssize_t) clone_info->type));
+  (void) LogMagickEvent(CacheEvent,GetMagickModule(),"%s",message);
+}
+
 static MagickBooleanType ClonePixelCacheRepository(
   CacheInfo *magick_restrict clone_info,CacheInfo *magick_restrict cache_info,
   ExceptionInfo *exception)
@@ -534,15 +546,7 @@ static MagickBooleanType ClonePixelCacheRepository(
   clone_nexus=DestroyPixelCacheNexus(clone_nexus,clone_info->number_threads);
   cache_nexus=DestroyPixelCacheNexus(cache_nexus,cache_info->number_threads);
   if (cache_info->debug != MagickFalse)
-    {
-      char
-        message[MagickPathExtent];
-
-      (void) FormatLocaleString(message,MagickPathExtent,"%s => %s",
-        CommandOptionToMnemonic(MagickCacheOptions,(ssize_t) cache_info->type),
-        CommandOptionToMnemonic(MagickCacheOptions,(ssize_t) clone_info->type));
-      (void) LogMagickEvent(CacheEvent,GetMagickModule(),"%s",message);
-    }
+    LogPixelCacheClone(cache_info,clone_info);
   return(status);
 }
 
