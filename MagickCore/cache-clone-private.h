@@ -202,6 +202,18 @@ static MagickBooleanType WritePixelCacheCloneBuffer(
   return(MagickTrue);
 }
 
+static MagickBooleanType OpenPixelCacheClonePair(
+  CacheInfo *magick_restrict cache_info,CacheInfo *magick_restrict clone_info)
+{
+  if ((OpenPixelCacheOnDisk(cache_info,ReadMode) == MagickFalse) ||
+      (OpenPixelCacheOnDisk(clone_info,IOMode) == MagickFalse))
+    return(MagickFalse);
+  if ((lseek(cache_info->file,0,SEEK_SET) < 0) ||
+      (lseek(clone_info->file,0,SEEK_SET) < 0))
+    return(MagickFalse);
+  return(MagickTrue);
+}
+
 static MagickBooleanType ClonePixelCacheOnDisk(
   CacheInfo *magick_restrict cache_info,CacheInfo *magick_restrict clone_info)
 {
@@ -223,11 +235,7 @@ static MagickBooleanType ClonePixelCacheOnDisk(
   /*
     Clone pixel cache on disk with identical morphology.
   */
-  if ((OpenPixelCacheOnDisk(cache_info,ReadMode) == MagickFalse) ||
-      (OpenPixelCacheOnDisk(clone_info,IOMode) == MagickFalse))
-    return(MagickFalse);
-  if ((lseek(cache_info->file,0,SEEK_SET) < 0) ||
-      (lseek(clone_info->file,0,SEEK_SET) < 0))
+  if (OpenPixelCacheClonePair(cache_info,clone_info) == MagickFalse)
     return(MagickFalse);
   quantum=(size_t) MagickMaxBufferExtent;
   if ((fstat(cache_info->file,&file_stats) == 0) && (file_stats.st_size > 0))
