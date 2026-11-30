@@ -175,6 +175,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/channel.h \
   MagickCore/cipher.c \
   MagickCore/cipher.h \
+  MagickCore/cipher-disabled-private.h \
   MagickCore/client.c \
   MagickCore/client.h \
   MagickCore/coder.c \
@@ -978,6 +979,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/cache-read-private.h \
   MagickCore/cache-nexus-private.h \
   MagickCore/cache-write-private.h \
+  MagickCore/cipher-disabled-private.h \
   MagickCore/coder-private.h \
   MagickCore/colormap-private.h \
   MagickCore/color-private.h \

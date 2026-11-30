@@ -430,7 +430,7 @@ am__MagickCore_libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la_SOURC
 	MagickCore/cache.c MagickCore/cache-access.c MagickCore/cache.h \
 	MagickCore/cache-private.h MagickCore/cache-clone-private.h MagickCore/cache-image-private.h MagickCore/cache-virtual-private.h MagickCore/cache-open-private.h MagickCore/cache-read-private.h MagickCore/cache-nexus-private.h MagickCore/cache-write-private.h MagickCore/cache-view.c \
 	MagickCore/cache-view.h MagickCore/channel.c MagickCore/channel-combine.c MagickCore/channel-alpha.c \
-	MagickCore/channel.h MagickCore/cipher.c MagickCore/cipher.h \
+	MagickCore/channel.h MagickCore/cipher.c MagickCore/cipher.h MagickCore/cipher-disabled-private.h \
 	MagickCore/client.c MagickCore/client.h MagickCore/coder.c MagickCore/coder-list.c \
 	MagickCore/coder.h MagickCore/color.c MagickCore/color-tuple.c MagickCore/color-equivalent.c MagickCore/color.h \
 	MagickCore/color-private.h MagickCore/color-parse-private.h MagickCore/colormap.c \
@@ -5871,6 +5871,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/channel.h \
   MagickCore/cipher.c \
   MagickCore/cipher.h \
+  MagickCore/cipher-disabled-private.h \
   MagickCore/client.c \
   MagickCore/client.h \
   MagickCore/coder.c \
@@ -6669,6 +6670,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/cache-read-private.h \
   MagickCore/cache-nexus-private.h \
   MagickCore/cache-write-private.h \
+  MagickCore/cipher-disabled-private.h \
   MagickCore/coder-private.h \
   MagickCore/colormap-private.h \
   MagickCore/color-private.h \
