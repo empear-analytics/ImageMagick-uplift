@@ -143,45 +143,24 @@ static MagickBooleanType ParseMVGFillOpacity(const MVGRenderState *state)
   return(MagickTrue);
 }
 
+static void SetMVGStretch(DrawInfo *draw_info,const ssize_t value)
+{
+  draw_info->stretch=(StretchType) value;
+}
+
+static void SetMVGStyle(DrawInfo *draw_info,const ssize_t value)
+{
+  draw_info->style=(StyleType) value;
+}
+
+static void SetMVGGravity(DrawInfo *draw_info,const ssize_t value)
+{
+  draw_info->gravity=(GravityType) value;
+}
+
 static MagickBooleanType ParseMVGFillRule(const MVGRenderState *state)
 {
-  char
-    *token = (*state->token);
-
-  const char
-    *q = (*state->q);
-
-  DrawInfo
-    **graphic_context = (*state->graphic_context);
-
-  MagickStatusType
-    status = (*state->status);
-
-  size_t
-    extent = (*state->extent);
-
-  ssize_t
-    n = (*state->n);
-
-  do
-  {
-    ssize_t
-      fill_rule;
-
-    (void) GetNextToken(q,&q,extent,token);
-    fill_rule=ParseCommandOption(MagickFillRuleOptions,MagickFalse,
-      token);
-    if (fill_rule == -1)
-      {
-        status=MagickFalse;
-        break;
-      }
-    graphic_context[n]->fill_rule=(FillRule) fill_rule;
-    break;
-  } while (0);
-  (*state->q)=q;
-  (*state->status)=status;
-  return(MagickTrue);
+  return(ParseMVGOptionMember(state,MagickFillRuleOptions,SetMVGFillRule));
 }
 
 static MagickBooleanType ParseMVGFont(const MVGRenderState *state)
@@ -272,82 +251,12 @@ static MagickBooleanType ParseMVGFontSize(const MVGRenderState *state)
 
 static MagickBooleanType ParseMVGFontStretch(const MVGRenderState *state)
 {
-  char
-    *token = (*state->token);
-
-  const char
-    *q = (*state->q);
-
-  DrawInfo
-    **graphic_context = (*state->graphic_context);
-
-  MagickStatusType
-    status = (*state->status);
-
-  size_t
-    extent = (*state->extent);
-
-  ssize_t
-    n = (*state->n);
-
-  do
-  {
-    ssize_t
-      stretch;
-
-    (void) GetNextToken(q,&q,extent,token);
-    stretch=ParseCommandOption(MagickStretchOptions,MagickFalse,token);
-    if (stretch == -1)
-      {
-        status=MagickFalse;
-        break;
-      }
-    graphic_context[n]->stretch=(StretchType) stretch;
-    break;
-  } while (0);
-  (*state->q)=q;
-  (*state->status)=status;
-  return(MagickTrue);
+  return(ParseMVGOptionMember(state,MagickStretchOptions,SetMVGStretch));
 }
 
 static MagickBooleanType ParseMVGFontStyle(const MVGRenderState *state)
 {
-  char
-    *token = (*state->token);
-
-  const char
-    *q = (*state->q);
-
-  DrawInfo
-    **graphic_context = (*state->graphic_context);
-
-  MagickStatusType
-    status = (*state->status);
-
-  size_t
-    extent = (*state->extent);
-
-  ssize_t
-    n = (*state->n);
-
-  do
-  {
-    ssize_t
-      style;
-
-    (void) GetNextToken(q,&q,extent,token);
-    style=ParseCommandOption(MagickStyleOptions,MagickFalse,token);
-    if (style == -1)
-      {
-        status=MagickFalse;
-        break;
-      }
-    graphic_context[n]->style=(StyleType) style;
-    break;
-  } while (0);
-  (*state->q)=q;
-  (*state->status)=status;
-  return(MagickTrue);
+  return(ParseMVGOptionMember(state,MagickStyleOptions,SetMVGStyle));
 }
 
 static MagickBooleanType ParseMVGFontWeight(const MVGRenderState *state)
@@ -386,42 +295,7 @@ static MagickBooleanType ParseMVGGradientUnits(const MVGRenderState *state)
 
 static MagickBooleanType ParseMVGGravity(const MVGRenderState *state)
 {
-  char
-    *token = (*state->token);
-
-  const char
-    *q = (*state->q);
-
-  DrawInfo
-    **graphic_context = (*state->graphic_context);
-
-  MagickStatusType
-    status = (*state->status);
-
-  size_t
-    extent = (*state->extent);
-
-  ssize_t
-    n = (*state->n);
-
-  do
-  {
-    ssize_t
-      gravity;
-
-    (void) GetNextToken(q,&q,extent,token);
-    gravity=ParseCommandOption(MagickGravityOptions,MagickFalse,token);
-    if (gravity == -1)
-      {
-        status=MagickFalse;
-        break;
-      }
-    graphic_context[n]->gravity=(GravityType) gravity;
-    break;
-  } while (0);
-  (*state->q)=q;
-  (*state->status)=status;
-  return(MagickTrue);
+  return(ParseMVGOptionMember(state,MagickGravityOptions,SetMVGGravity));
 }
 
 static MagickBooleanType ParseMVGImage(const MVGRenderState *state)
