@@ -532,6 +532,42 @@ MagickExport char **GetModuleList(const char *pattern,
   return(modules);
 }
 
+static char *GetModuleSearchPath(const char *filename,
+  MagickModuleType module_type)
+{
+  char
+    *module_path;
+
+  module_path=(char *) NULL;
+  switch (module_type)
+  {
+    case MagickImageCoderModule:
+    default:
+    {
+      (void) LogMagickEvent(ModuleEvent,GetMagickModule(),
+        "Searching for coder module file \"%s\" ...",filename);
+      module_path=GetEnvironmentValue("MAGICK_CODER_MODULE_PATH");
+#if defined(MAGICKCORE_CODER_PATH)
+      if (module_path == (char *) NULL)
+        module_path=AcquireString(MAGICKCORE_CODER_PATH);
+#endif
+      break;
+    }
+    case MagickImageFilterModule:
+    {
+      (void) LogMagickEvent(ModuleEvent,GetMagickModule(),
+        "Searching for filter module file \"%s\" ...",filename);
+      module_path=GetEnvironmentValue("MAGICK_FILTER_MODULE_PATH");
+#if defined(MAGICKCORE_FILTER_PATH)
+      if (module_path == (char *) NULL)
+        module_path=AcquireString(MAGICKCORE_FILTER_PATH);
+#endif
+      break;
+    }
+  }
+  return(module_path);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -577,33 +613,7 @@ static MagickBooleanType GetMagickModulePath(const char *filename,
   if (strchr(filename,'/') != (char *) NULL)
     return(MagickFalse);
   (void) CopyMagickString(path,filename,MagickPathExtent);
-  module_path=(char *) NULL;
-  switch (module_type)
-  {
-    case MagickImageCoderModule:
-    default:
-    {
-      (void) LogMagickEvent(ModuleEvent,GetMagickModule(),
-        "Searching for coder module file \"%s\" ...",filename);
-      module_path=GetEnvironmentValue("MAGICK_CODER_MODULE_PATH");
-#if defined(MAGICKCORE_CODER_PATH)
-      if (module_path == (char *) NULL)
-        module_path=AcquireString(MAGICKCORE_CODER_PATH);
-#endif
-      break;
-    }
-    case MagickImageFilterModule:
-    {
-      (void) LogMagickEvent(ModuleEvent,GetMagickModule(),
-        "Searching for filter module file \"%s\" ...",filename);
-      module_path=GetEnvironmentValue("MAGICK_FILTER_MODULE_PATH");
-#if defined(MAGICKCORE_FILTER_PATH)
-      if (module_path == (char *) NULL)
-        module_path=AcquireString(MAGICKCORE_FILTER_PATH);
-#endif
-      break;
-    }
-  }
+  module_path=GetModuleSearchPath(filename,module_type);
   if (module_path != (char *) NULL)
     {
       char
@@ -724,144 +734,7 @@ static MagickBooleanType GetMagickModulePath(const char *filename,
 # error MAGICKCORE_CODER_PATH or MAGICKCORE_WINDOWS_SUPPORT must be defined when MAGICKCORE_INSTALLED_SUPPORT is defined
 #endif
 #else
-  {
-    char
-      *home;
-
-    home=GetEnvironmentValue("MAGICK_HOME");
-    if (home != (char *) NULL)
-      {
-        /*
-          Search MAGICK_HOME.
-        */
-#if !defined(MAGICKCORE_POSIX_SUPPORT)
-        (void) FormatLocaleString(path,MagickPathExtent,"%s%s%s",home,
-          DirectorySeparator,filename);
-#else
-        const char
-          *directory;
-
-        switch (module_type)
-        {
-          case MagickImageCoderModule:
-          default:
-          {
-            directory=MAGICKCORE_CODER_RELATIVE_PATH;
-            break;
-          }
-          case MagickImageFilterModule:
-          {
-            directory=MAGICKCORE_FILTER_RELATIVE_PATH;
-            break;
-          }
-        }
-        (void) FormatLocaleString(path,MagickPathExtent,"%s/lib/%s/%s",home,
-          directory,filename);
-#endif
-        home=DestroyString(home);
-        if (IsPathAccessible(path) != MagickFalse)
-          return(MagickTrue);
-      }
-  }
-  if (*GetClientPath() != '\0')
-    {
-      /*
-        Search based on executable directory.
-      */
-#if !defined(MAGICKCORE_POSIX_SUPPORT)
-      (void) FormatLocaleString(path,MagickPathExtent,"%s%s%s",GetClientPath(),
-        DirectorySeparator,filename);
-#else
-      char
-        prefix[MagickPathExtent];
-
-      const char
-        *directory;
-
-      switch (module_type)
-      {
-        case MagickImageCoderModule:
-        default:
-        {
-          directory="coders";
-          break;
-        }
-        case MagickImageFilterModule:
-        {
-          directory="filters";
-          break;
-        }
-      }
-      (void) CopyMagickString(prefix,GetClientPath(),MagickPathExtent);
-      ChopPathComponents(prefix,1);
-      (void) FormatLocaleString(path,MagickPathExtent,"%s/lib/%s/%s/%s",prefix,
-        MAGICKCORE_MODULES_RELATIVE_PATH,directory,filename);
-#endif
-      if (IsPathAccessible(path) != MagickFalse)
-        return(MagickTrue);
-    }
-#if defined(MAGICKCORE_WINDOWS_SUPPORT)
-  {
-    /*
-      Search module path.
-    */
-    if ((NTGetModulePath("CORE_RL_MagickCore_.dll",path) != MagickFalse) ||
-        (NTGetModulePath("CORE_DB_MagickCore_.dll",path) != MagickFalse))
-      {
-        (void) ConcatenateMagickString(path,DirectorySeparator,
-          MagickPathExtent);
-        (void) ConcatenateMagickString(path,filename,MagickPathExtent);
-        if (IsPathAccessible(path) != MagickFalse)
-          return(MagickTrue);
-      }
-  }
-#endif
-  {
-    char
-      *home;
-
-    home=GetEnvironmentValue("XDG_CONFIG_HOME");
-    if (home == (char *) NULL)
-#if defined(MAGICKCORE_WINDOWS_SUPPORT) || defined(__MINGW32__)
-      home=GetEnvironmentValue("LOCALAPPDATA");
-    if (home == (char *) NULL)
-      home=GetEnvironmentValue("APPDATA");
-    if (home == (char *) NULL)
-      home=GetEnvironmentValue("USERPROFILE");
-#endif
-    if (home != (char *) NULL)
-      {
-        /*
-          Search $XDG_CONFIG_HOME/ImageMagick.
-        */
-        (void) FormatLocaleString(path,MagickPathExtent,"%s%sImageMagick%s%s",
-          home,DirectorySeparator,DirectorySeparator,filename);
-        home=DestroyString(home);
-        if (IsPathAccessible(path) != MagickFalse)
-          return(MagickTrue);
-      }
-    home=GetEnvironmentValue("HOME");
-    if (home != (char *) NULL)
-      {
-        /*
-          Search $HOME/.config/ImageMagick.
-        */
-        (void) FormatLocaleString(path,MagickPathExtent,
-          "%s%s.config%sImageMagick%s%s",home,DirectorySeparator,
-          DirectorySeparator,DirectorySeparator,filename);
-        home=DestroyString(home);
-        if (IsPathAccessible(path) != MagickFalse)
-          return(MagickTrue);
-      }
-  }
-  /*
-    Search current directory.
-  */
-  if (IsPathAccessible(path) != MagickFalse)
-    return(MagickTrue);
-  if (exception->severity < ConfigureError)
-    ThrowFileException(exception,ConfigureWarning,"UnableToOpenModuleFile",
-      path);
+#include "MagickCore/module-uninstalled-path-private.h"
 #endif
   return(MagickFalse);
 }

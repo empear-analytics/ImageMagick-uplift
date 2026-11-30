@@ -175,6 +175,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/channel.h \
   MagickCore/cipher.c \
   MagickCore/cipher.h \
+  MagickCore/cipher-disabled-private.h \
   MagickCore/client.c \
   MagickCore/client.h \
   MagickCore/coder.c \
@@ -497,6 +498,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/mime.h \
   MagickCore/module.c \
   MagickCore/module.h \
+  MagickCore/module-uninstalled-path-private.h \
   MagickCore/monitor.c \
   MagickCore/monitor.h \
   MagickCore/monitor-private.h \
@@ -977,6 +979,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/cache-read-private.h \
   MagickCore/cache-nexus-private.h \
   MagickCore/cache-write-private.h \
+  MagickCore/cipher-disabled-private.h \
   MagickCore/coder-private.h \
   MagickCore/colormap-private.h \
   MagickCore/color-private.h \
@@ -1166,6 +1169,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/mime-private.h \
   MagickCore/mime-private.h \
   MagickCore/module-private.h \
+  MagickCore/module-uninstalled-path-private.h \
   MagickCore/monitor-private.h \
   MagickCore/montage-tile-private.h \
   MagickCore/morphology-private.h \
