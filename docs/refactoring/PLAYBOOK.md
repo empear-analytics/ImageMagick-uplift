@@ -118,6 +118,8 @@ Code inside `#if defined(...)` branches that this build does not compile - X11,
 OpenCL, Windows, a delegate library that is not installed - cannot be compiled, run or
 measured here. Do not change it, even when the change looks identical to one you made in
 a compiled branch. When a recipe would need to, skip the function and report it.
+A branch that the Linux or Windows CI compiles is the exception the owner granted on
+2026-11-30 (AGENTS.md, ruling (c)): it may change by a recipe, checked as that ruling says.
 
 **Exception: a branch no configuration compiles.** A conditional branch that no build
 ever compiles (`#if 0`) may move, token for token, together with the code that holds it,
@@ -187,7 +189,7 @@ start new runs (`mutate.py`, Mull builds, `night3.sh`) to gate a step.
 be refactored, as an earlier campaign refactored a program with no tests at all, but only with the
 recipes whose guard fingerprint is exact: **E, G and P** (and B, N and I with the
 checks of *Unreached functions: B and N* and *Unreached functions: Recipe I* below, SD with
-*Unreached functions: Recipe SD* and BC with *Unreached functions: Recipe BC*, and WP's step 8 for a wrapper no code calls, and W with *Unreached functions: Recipe W*, and the recipes of
+*Unreached functions: Recipe SD* and BC with *Unreached functions: Recipe BC*, and WP's step 8 for a wrapper no code calls, and W with *Unreached functions: Recipe W*, and AP with its step 6, and PC with *Unreached functions: Recipe PC*, and GR with its step 7, and V with *Unreached functions: Recipe V*, and the recipes of
 *Unreached functions: the worker of a wrapper no code calls* in such a worker). The proof is the build
 and `refactor_guard.py` reporting `OK` with `--calls`; a `WARN` stops the commit.
 For E and P, which add a function, `OK` means the exact fingerprint the guard names as
@@ -380,6 +382,30 @@ one commit per caller, on the same three items (`--calls` then moves the copy's 
 down and the helper up by one, as for D); `reuse_check.py` does not apply, since the
 caller keeps the block's `return(R);`.
 
+**Unreached functions: Recipe V** (2026-11-30, under the owner's OK of 2026-11-10 to evolve the
+recipes and ruling (a) of 2026-11-30; added by Claude Code, Claude Opus 5.5, campaign B, M145
+lane c; awaits the owner's confirmation). Recipe V may also be applied to a block no case reaches
+(`casemap.py` 0 for the function and its callers, or no line of the block in the oracle lcov; a
+branch this build does not compile counts, checked in a build that compiles it under ruling (c)),
+`Verified: guard`, on the terms of *Unreached functions: Recipe W*, the cleanup jump in place of
+the early return:
+
+1. The step is V's own step, steps 1 to 5 checked by reading as at the oracle level (no OpenMP
+   region, every `goto` to the one label `L`, at most one written variable `v` passed as a
+   pointer and written `*v`, at most four parameters, each argument in the position of its
+   parameter). Steps 6 and 7 are not this form. A block that throws through `GetMagickModule()`
+   does not move at this level.
+2. `refactor_guard.py` prints `OK`, and `--calls` moves nothing but `+2` for the new function.
+3. `sh tools/obj_identical.sh <file>` prints `IDENTICAL` for the whole object file, in a build
+   that compiles the block (`HDRS=1` for a block in a header, compiled through the `.c` file
+   that includes it; `EXTRA_CFLAGS=-D<macro>` with the delegate's include path for a branch
+   ruling (c) admits). `MODULO-IDENTICAL` does not suffice, as for W.
+
+Why this proves the step: as for W, identical bytes are the same compiled code for every
+function of the file, the shortened caller included, so the library behaves the same on every
+input, reached by a case or not. V differs from W only in the exit the caller writes after the
+call (`goto L;` for `return(R);`), which the identical object code covers as well.
+
 **Unreached functions: Recipe BC** (2026-11-14, owner's OK of 2026-11-10 to evolve the recipes; added by
 Claude Sonnet 5.5, campaign A W23 round thirteen lane c; awaits the owner's confirmation). Recipe BC may
 also be applied to a function no case reaches (`casemap.py` 0 for it and for each of its callers, and no
@@ -410,6 +436,47 @@ exits BC step 3 rewrites, and that the call passes the parameters by name in the
 statement was edited, added or dropped and no argument transposed. What it leaves to reading is BC step
 1 (every path of the block ends the iteration through a `break;` or `continue;` of that loop) and the
 types. Planted errors on a synthetic fixture (`tools/test_loop_tail_check.py`) were each caught.
+
+
+**Unreached functions: Recipe PC** (2026-11-30, under the owner's ruling of 2026-11-30 that code no
+case reaches may take guard-level steps inside OpenMP regions, the OpenMP-build object comparison
+standing in for `omp_compare`; added by Claude Code, Claude Opus 5.5, campaign B, M145 lane b round
+2; confirmed by the owner 2026-11-30). Recipe PC may also be applied to a parallel loop no case
+reaches (`casemap.py` 0 for the function and each of its callers, and no executed line of the loop
+in the oracle lcov), `Verified: guard`. Each of these is run before the commit and quoted in its
+message:
+
+1. The step is PC's own step, steps 1 to 5 checked by reading and quoted: the pragma's
+   data-sharing clauses for `status` (shared, not private or a reduction), every `continue;` of
+   the head one of the parallel loop, no `#pragma` line in the head, the tail (an atomic progress
+   block, or a Recipe AP call) unchanged, and each argument and initialiser member in the
+   position of its parameter or member. A head that throws through `GetMagickModule()` does not
+   move at this level.
+2. `refactor_guard.py` prints `OK`, and `--calls` moves nothing but `+2` for the new function.
+3. `sh tools/obj_identical.sh <file>` prints `IDENTICAL` for the whole object file in the oracle
+   build (OpenMP off): the compiler inlined the helper back where the head stood, so the step
+   compiles to the same code there, the struct, the rewritten exits and every `(*status)`
+   included (W's guard-level proof; `MODULO-IDENTICAL` does not suffice).
+4. `python3 tools/omp_obj_modulo.py <file> <Caller> <Helper>` prints `IDENTICAL` or
+   `MODULO-IDENTICAL`: in the OpenMP build every function but the caller, its outlined regions
+   and the helper is unchanged.
+
+Why this proves the step: item 3 proves it for every input of the build without OpenMP. With
+OpenMP on, the head's statements differ from that build only where the region makes them differ,
+and the step changes none of those: `(*status)` is the region's shared flag reached through its
+address, read and written at the same points (PS *Careful*); the row struct is the iteration's
+own `const` local; `GetOpenMPThreadId()`, when the head's `id` moves into the helper with its
+initialiser (Recipe E step 4: only the head reads it), is a pure query of the calling thread,
+now made after the leading `status` test by the same thread; and item 4 shows that nothing outside
+the caller and the helper changed. What it leaves to reading is item 1.
+
+Recipe PS step 7 (a parallel loop's whole body moved into a `static void` helper through the
+address of `status`) may be taken at this level on the same four items (2026-11-30, the same lane,
+confirmed by the owner the same day): item 1 reads PS steps 1, 2, 6 and 7 instead (no `#pragma` line in
+the body, `status` and each further scalar shared, the body's declarations moving with it, the
+input struct the iteration's own `const` local); the argument is the same, the helper being the
+body rather than its head. For a step in a private header, items 3 and 4 run on the including
+`.c` file with `HDRS=1`.
 
 
 **Unreached functions: the worker of a wrapper no code calls** (mandate (2026-11-19), added
@@ -2965,7 +3032,12 @@ which pass the block's *written* variables by pointer and leave its inputs as pa
    The choice may be made member by member: each member is either bound once as a
    `const` local or written `name->member` at every use, never both. A member that an
    OpenMP clause or a function-like macro of the text names keeps its `const` local, and
-   a member the block writes keeps step 2's local without `const`.
+   a member the block writes keeps step 2's local without `const`. A `const` local that
+   only an OpenMP clause names (`num_threads((int) number_threads)`) is unused in a build
+   without OpenMP, where the pragma drops out (`-Wunused-variable`, an error in the CI
+   jobs): the bindings are then followed by `(void) v;` for each such local (2026-11-30),
+   a statement that evaluates a `const` local and discards it, so no object code
+   changes in either build.
 5. In the caller, declare a `Name` local among the declarations at the top of the block
    that holds the call (the loop body, for a call inside a loop), never after a
    statement.
@@ -4077,7 +4149,8 @@ static MagickBooleanType AcquireWorkImage(const Image *image,
 **Evidence level:** oracle, with `refactor_guard.py --calls` (`+2` for the new function,
 nothing else moved; under step 7 also `-(k-1)` for each call in `S`, where `k` is the
 number of exits), and steps 1, 2 and 5 (step 7: the identical copies of `S`) checked by
-reading.
+reading. At the guard level (no case reaches the block), steps 1 to 5 only, with the checks of
+*Two levels of evidence*, *Unreached functions: Recipe V* (`obj_identical.sh` `IDENTICAL`).
 
 **Provenance:** 2026-10-29, from `morphology.c`'s `MorphologyApply`, whose deepest sites
 inside its four nested loops (kernel, stage, compound method, kernel iteration) leave
@@ -4362,6 +4435,17 @@ through a jump or a `return`.
    addresses as the initialiser (`const Targets targets = { &a, &b, &c, &d, &e };`)
    and calls `Helper(&name,&targets);`, so step 6's arguments are the two structs.
    Nothing else in the text changes.
+8. Existing input structs (2026-11-30). When every variable the block only reads is a
+   `const` local that the caller binds once, at the top of its body, from a member of
+   one of the caller's own `const T *` parameters (at most two such parameters, the
+   structs the caller's own caller filled and that nothing writes while it runs), no new
+   struct is made: the new function takes those parameters first, by the same names and
+   types, then the pointers of step 3 (four parameters at most), and binds at the top of
+   its body the same `const` locals from the same members, the caller's binding lines
+   copied verbatim, for the members the block reads. The caller passes its parameters
+   and `&v` for each written variable; a binding the caller no longer reads after the
+   cut is deleted (`-Wunused-variable` shows it, Recipe IP step 5). Locals that only the
+   block used (a `MagickModulo` scratch pair) move with it (Recipe E step 4).
 
 **Before:**
 
@@ -4476,6 +4560,12 @@ illuminant: six arguments under Recipe O. A probe: cc 20 to 13, 146 to 92 lines,
 variable more than step 1 allowed; a probe moving the pops, the run-time address check and
 the nested push test together: ExecuteRPN leaves Bumpy Road Ahead, 3.33 to 3.35. Added by
 Claude Code (Claude Sonnet 5.5) under the mandate of 2026-10-24.
+Step 8 (2026-11-30, campaign B, M145 lane b round 3): `cache-virtual-private.h`'s
+`TransferVirtualPixel`, whose virtual-pixel-method `switch` sets `p` and `r` and reads nine
+locals bound from the members of the caller's `const VirtualPixelRows *virtual_rows` and
+`const VirtualPixelOffsets *offsets`: a new struct would repeat those two member for
+member. A probe: 7.82 to 7.96, the object file of `cache.c` byte-identical. Added by Claude
+Code (Claude Opus 5.5) under the mandate of 2026-10-24.
 
 ---
 
@@ -7322,7 +7412,8 @@ static void InterpolateResizeRow(...,MagickBooleanType *status,...)
   the moved block.
 
 **Evidence level:** oracle, with `refactor_guard.py --calls`, and steps 1 to 3 checked by
-reading.
+reading; or, for step 7 on a parallel loop no case reaches, guard (*Two levels of evidence*,
+*Unreached functions: Recipe PC*, its last paragraph).
 
 **Provenance:** 2026-11-04, owner ("Yes, write it", on the report that `resize.c`'s
 `InterpolativeResizeImage` probed 7.11 to 8.6 with its column loop moved through a `status`
@@ -7499,7 +7590,8 @@ static MagickBooleanType OpaquePaintLine(const OpaquePaintRow *row,
   reading.
 
 **Evidence level:** oracle, with `refactor_guard.py --calls`, and steps 1 and 2 checked by
-reading.
+reading; or, for a parallel loop no case reaches, guard (*Two levels of evidence*, *Unreached
+functions: Recipe PC*: `obj_identical.sh` and `omp_obj_modulo.py`).
 
 **Provenance:** 2026-11-04, from `paint.c`'s `OpaquePaintImage`, `TransparentPaintImage`
 and `OilPaintImage` (campaign A, W13), whose parallel loop bodies are a guard, a failed
@@ -7515,6 +7607,372 @@ nested loop (2026-11-05, W14 lane c): `shear-rotate.c`'s `IntegralRotateImage`, 
 after a head that continues on `status` and on a failed queue; PS refuses the pragma
 and step 1 took only the parallel loop's own body. A probe of the whole chain: 7.63 to
 10.00. Added by Claude Code (Claude Opus 5.5) under the mandate of 2026-10-24.
+
+---
+
+## Recipe AP - Extract an Atomic Progress Block Through Pointers to the Progress and the Status
+
+**Use when:** CodeScene reports *Bumpy Road Ahead* (or *Complex Method*, or *Code
+Duplication* between the loops' functions) on functions whose `#pragma omp parallel for`
+row loop ends in the usual progress block: `if (image->progress_monitor !=
+(MagickProgressMonitor) NULL) { MagickBooleanType proceed; #pragma omp atomic progress++;
+proceed=SetImageProgress(...); if (proceed == MagickFalse) status=MagickFalse; }`, the
+`#pragma omp atomic` wrapped in `#if defined(MAGICKCORE_OPENMP_SUPPORT)`. The block nests
+two conditions inside the loop and is one bump of every such function; the same block,
+the same text but for the variables, ends the loops of several functions of the file
+(`image-view.c`'s five iterators).
+
+**Not covered by:** Recipe PS and Recipe PC, whose step 1 refuses a block holding a
+`#pragma omp` line, so the atomic block stays in the caller (PC's *Use when* names it as
+the tail that must stay); Recipe T (the block also writes `progress`); Recipe E (it writes
+two variables declared outside the loop body, `status` and `progress`); Recipe N step 1's
+orphaned atomic and Recipe RP, which move an atomic that lies in no parallel region of its
+function, its statement unchanged, and its variable a local of the new function: here the
+construct lies inside the region and `progress` is the caller's shared variable, so the
+statement must reach it through a pointer; Recipe TG, which unnests the block where it
+stands, and leaves its conditions in the loop.
+
+**How:**
+
+1. The block is the whole progress block, the last statement of the body of a parallel
+   loop (or a statement after which the body runs nothing that reads `progress`), and
+   holds exactly one `#if defined(MAGICKCORE_OPENMP_SUPPORT)` / `#pragma omp atomic` /
+   `#endif` run, which governs a plain increment `progress++;`. It holds no other `#pragma`
+   or preprocessor line, no `return`, `goto`, `break` or `continue`, and its only
+   declaration is `proceed`.
+2. Written variables, checked against the pragma by reading: `progress`, written only in
+   the atomic statement and read by the `SetImageProgress` call, and `status`, written
+   only as `status=MagickFalse;`. Both are shared in the region: named in its `shared(...)`
+   clause, or in no data-sharing clause (`default` shared); neither is `private`,
+   `firstprivate`, `lastprivate` or a `reduction`. Every other variable the block reads it
+   only reads (the image, the view or tag the call reports).
+3. Cut the block into a new `static void` function directly above the first caller (or
+   above the file's first such caller, when several will share it). Its parameters are
+   `MagickBooleanType *status`, `MagickOffsetType *progress` (the variable's exact type),
+   then what the block reads, by value (Recipe E step 3), at most four in all; a
+   read-only pointer may gain `const` on what it points to. In the body every use of
+   `status` becomes `(*status)` and every use of `progress` becomes `(*progress)`, the
+   atomic statement `(*progress)++;` and the call's argument `(*progress)` included. The
+   `#if`, the pragma and the `#endif` lines stay where they stood, before that statement.
+   Nothing else in the text changes.
+4. Where the block stood, write `Helper(&status,&progress,...);` and check every argument
+   against its parameter by reading.
+5. A second copy (the same text once its variables are renamed consistently, the same
+   three preprocessor lines before the same increment) in another function of the file
+   becomes a call of the same helper, one commit per function, as Recipe D's reuse of an
+   existing helper (Recipe W step 7's pattern): `python3 tools/reuse_check.py --atomic
+   <file> <Helper>` prints `OK`.
+6. Unreached functions (`casemap.py` 0 for the caller and each of its callers, the
+   oracle lcov showing the block unexecuted): the step is `Verified: guard` under the
+   owner's ruling of 2026-11-30 (guard-level steps inside unreached OpenMP regions, the
+   OpenMP-build object comparison standing in for `omp_compare`), proven by steps 1 and 2
+   read and quoted, `refactor_guard.py` `OK` with `--calls` moving only `+2` for a new
+   helper (or, at step 5, the replaced block's `SetImageProgress` down by one and the
+   helper up by one), `tools/obj_modulo.sh <file> <Caller> <Helper>` and
+   `python3 tools/omp_obj_modulo.py <file> <Caller> <Helper>` each printing `IDENTICAL`
+   or `MODULO-IDENTICAL`, and at step 5 `reuse_check.py --atomic` printing `OK`.
+7. Reached functions: `Verified: oracle`, under the owner's OpenMP ruling of 2026-11-15
+   (the whole catalogue at 0 diverged, `tools/omp_compare.sh` at one and four threads on
+   cases that start several threads), with the same reading quoted, and the step timed
+   only when the loop's rows are few and cheap (one call per row, not per pixel).
+
+**Before:**
+
+```c
+    if (transfer(source,duplex,destination,y,id,context) == MagickFalse)
+      status=MagickFalse;
+    sync=SyncCacheViewAuthenticPixels(destination->view,destination->exception);
+    if (sync == MagickFalse)
+      status=MagickFalse;
+    if (source_image->progress_monitor != (MagickProgressMonitor) NULL)
+      {
+        MagickBooleanType
+          proceed;
+
+#if defined(MAGICKCORE_OPENMP_SUPPORT)
+        #pragma omp atomic
+#endif
+        progress++;
+        proceed=SetImageProgress(source_image,source->description,progress,
+          source->extent.height);
+        if (proceed == MagickFalse)
+          status=MagickFalse;
+      }
+  }
+```
+
+**After:**
+
+```c
+static void UpdateImageViewProgress(MagickBooleanType *status,
+  MagickOffsetType *progress,const Image *source_image,const ImageView *source)
+{
+  if (source_image->progress_monitor != (MagickProgressMonitor) NULL)
+    {
+      MagickBooleanType
+        proceed;
+
+#if defined(MAGICKCORE_OPENMP_SUPPORT)
+      #pragma omp atomic
+#endif
+      (*progress)++;
+      proceed=SetImageProgress(source_image,source->description,(*progress),
+        source->extent.height);
+      if (proceed == MagickFalse)
+        (*status)=MagickFalse;
+    }
+}
+...
+    if (sync == MagickFalse)
+      status=MagickFalse;
+    UpdateImageViewProgress(&status,&progress,source_image,source);
+  }
+```
+
+**Careful:**
+
+- `#pragma omp atomic` makes its update atomic with respect to every other atomic access
+  of the same storage by any thread (its binding thread set is all threads, OpenMP 4.5
+  2.13.6), whatever function the construct is written in; it does not bind to the region
+  around it. `(*progress)` is the caller's shared `progress` itself, so the update is the
+  same atomic increment of the same object, made by the same thread at the same point of
+  the same iteration. An atomic `x++;` admits any scalar lvalue `x`; `(*progress)` is one.
+  The atomic statement keeps its protection, as the owner's ruling of 2026-11-15 asks of
+  every variable a moved block writes.
+- The `SetImageProgress` call reads `(*progress)` where the block read `progress`: the
+  same unsynchronised read of the shared counter as before (Recipe PS *Careful*; a race
+  in it is not fixed). `(*status)=MagickFalse;` is the plain write of the shared flag the
+  block made, at the same point; nothing is copied or deferred.
+- The helper is called from inside the iteration, by the thread that ran the block; no
+  pragma line of the region moves or changes, and the region's clauses still name the
+  caller's variables, which the helper reaches through their addresses only for the
+  duration of the call.
+- With OpenMP disabled the `#if` drops the pragma, as before, and `(*progress)++` is the
+  plain increment it replaced. The oracle builds that way: it cannot see the atomic,
+  which is why step 6 compares the OpenMP build's machine code as well.
+- A reuse (step 5) is Recipe D's: `reuse_check.py --atomic` proves the replaced block is
+  the helper's body under the call's bindings, the atomic run included and governing the
+  same statement; the OpenMP comparison shows every other function unchanged.
+
+**Evidence level:** guard for an unreached caller (step 6: `refactor_guard.py --calls`,
+`obj_modulo.sh`, `omp_obj_modulo.py`, and `reuse_check.py --atomic` at step 5, steps 1
+and 2 by reading); oracle with `omp_compare.sh` for a reached one (step 7).
+
+**Provenance:** 2026-11-30, from `image-view.c`'s `DuplexTransferImageViewIterator`,
+`GetImageViewIterator`, `SetImageViewIterator`, `TransferImageViewIterator` and
+`UpdateImageViewIterator` (campaign B, M145 lane b round 2), which no case reaches; each
+iterator's two bumps are its fetch guards and this block, and PS and PC refuse the block.
+A probe of the helper in all five: 6.84 to 7.98, every *Bumpy Road Ahead* gone. Added by
+Claude Code (Claude Opus 5.5) under the mandate of 2026-10-24, for the owner's
+confirmation.
+
+---
+
+## Recipe GR - Merge Iterator Row Loops into One Generic Row Function with Per-Iterator Adapters
+
+**Use when:** CodeScene reports *Complex Method* and *Code Duplication* on a family of
+public iterators of one file that each run the same parallel row loop: a fetch of one to
+three views' rows (virtual or authentic) whose failure is `status=MagickFalse; continue;`,
+the call of the iterator's own callback (each callback type has its own parameter list),
+an optional sync of the authentic view, and the progress block (or its Recipe AP call).
+`image-view.c`'s `GetImageViewIterator`, `SetImageViewIterator`,
+`TransferImageViewIterator`, `UpdateImageViewIterator` and
+`DuplexTransferImageViewIterator` do this; no case reaches them (no caller in MagickCore,
+MagickWand or the coders), and the owner allowed the merge at guard level (2026-11-30
+night).
+
+**Not covered by:** Recipe PC, which moves one loop's head into a helper of that loop and
+leaves five near-identical heads and loops (the file stayed at 8.33 with *Complex Method*
+on three iterators and *Code Duplication* among them); Recipe D, whose copies differ in
+values, not in which views are fetched and which callback type is called; Recipe CF, whose
+called functions share one type, while each callback here has its own parameter list;
+Recipe WP, which folds prologues but leaves each wrapper's own worker (here, each
+iterator's own loop); Recipe FT, which folds identical twins only.
+
+**How:**
+
+1. The family. Each iterator's body is: the asserts on its first view, `if (callback ==
+   (T) NULL) return(MagickFalse);`, optionally `SetImageStorageClass(image,DirectClass,
+   view->exception)` with `return(MagickFalse)` on failure (or a Recipe W helper that
+   does it), `status=MagickTrue; progress=0;`, the `#pragma omp parallel for
+   schedule(static) shared(progress,status) magick_number_threads(a,b,height,1)` loop
+   over `y` from `view->extent.y` to `view->extent.height` and `return(status);`. The
+   loop body is: `if (status == MagickFalse) continue;`, the row fetches in a fixed order
+   (virtual rows of the source views, then authentic rows of the destination view), each
+   `if (p == NULL) { status=MagickFalse; continue; }`, `if (callback(...) == MagickFalse)
+   status=MagickFalse;`, then at most one sync of the authentic view (either `if (sync ==
+   MagickFalse) status=MagickFalse;` or `status=Sync(...);`), then the progress block.
+   Nothing reads the fetched pointers but the `NULL` tests. Check each by reading.
+2. The row record. A file-scope `typedef void (*ImageViewMethod)(void);` (the one
+   function-pointer type every callback converts to and back, C11 6.3.2.3p8), a record
+   holding the views (`source`, `duplex`, `destination`, `NULL` where the iterator has
+   none), an adapter pointer, a sync pointer, the callback as `ImageViewMethod` and the
+   `context`. One adapter per iterator, `static`, directly above it, whose body is
+   `return(((T) row->method)(...));`, the callback's arguments taken from the record in
+   the order the loop passed them.
+3. The generic row function, from the loop body: `const int id = GetOpenMPThreadId();`,
+   the `(*status)` test, a fetch helper that fetches each non-`NULL` view in step 1's
+   order (virtual for `source` and `duplex`, authentic for `destination`, the same
+   arguments `view->view,view->extent.x,y,view->extent.width,1,view->exception`) and
+   returns `MagickFalse` at the first `NULL`; on failure `(*status)=MagickFalse;
+   return(MagickFalse);`; then `if (row->call(row,y,id) == MagickFalse)
+   (*status)=MagickFalse;`; then `if (row->sync != NULL) row->sync(row,status);`; then
+   `return(MagickTrue);`. Each sync form of step 1 is a small `static void` function
+   writing `(*status)` as the loop wrote `status`.
+4. The driver, from the loop: `static MagickBooleanType Iterate...Rows(const ImageView
+   *source,const Image *destination_image,const Row *row)` holding the declarations,
+   `status=MagickTrue; progress=0;`, the `#if`/pragma lines with
+   `magick_number_threads(source_image,destination_image,height,1)`, the loop whose body
+   is `if (Row(row,y,&status) == MagickFalse) continue;` and the Recipe AP progress
+   call, and `return(status);`. `source` is the view the loop's bounds and progress
+   read; `source_image` is bound from `source->image`, and each iterator passes the
+   pragma's second image (the owner's ruling of 2026-11-30 evening on differing
+   `magick_number_threads` arguments).
+5. The prologue: `static MagickBooleanType IterateImageView(const ImageView
+   *source,ImageView *destination,const Row *row)` holding the iterators' two asserts on
+   `source` verbatim, `if (row->method == (ImageViewMethod) NULL) return(MagickFalse);`
+   (a null callback converts to a null `ImageViewMethod`, C11 6.3.2.3p4), and, when
+   `destination` is not `NULL`, the storage-class test on `destination->image`, then the
+   driver with `destination->image` (or `source->image` when `destination` is `NULL`).
+6. Each iterator becomes the `const` record initialised from its parameters, then
+   `return(IterateImageView(view,direct,&row));` where `direct` is the view whose image
+   it set to `DirectClass` (or `NULL`). An iterator whose asserts name a view other than
+   `source` keeps them, before the call (the prologue's asserts then test the same
+   pointer again). Its signature does not change. One iterator per commit; the first
+   adds steps 2 to 5 and replaces a Recipe PC row helper, if any; a helper the last
+   caller stops using (a Recipe W storage-class helper) is removed in that commit. Stop
+   when the file has no *Code Duplication* or *Complex Method* finding on an iterator:
+   converting one that carries no finding is a flat step (rule 2).
+7. Unreached (`casemap.py` 0 for each iterator, no line of the file in the oracle
+   lcov): `Verified: guard`, the owner's ruling of 2026-11-30 night. Before each commit,
+   quoted in its message: steps 1 to 6 checked by reading (each fetch, its order and its
+   arguments; each callback's arguments in order; each sync form; the pragma's clauses
+   and arguments; `status` and `progress` shared, written as before); `refactor_guard.py`
+   `OK` (literals) and `--calls` showing only the moves the step makes (the fetch and
+   sync calls of the converted loop down, the helpers' definitions and calls up);
+   `sh tools/obj_modulo.sh <file> <Iterator> <H1,H2,...>` and `python3
+   tools/omp_obj_modulo.py <file> <Iterator> <H1,H2,...>` (the new functions listed)
+   showing every other function the same instructions, the only literal difference the
+   moved asserts' `__func__` (the prologue's name in place of the iterator's). The guard
+   takes `--fnptr <callback>` (the callback is now called through the adapter's cast) and
+   `--renamed Old=New` for a replaced PC row helper (`=ImageViewRow`) or a removed W
+   helper (`=` its callee). An iterator converted earlier may differ in the object code
+   only by an inlining or cloning decision on the shared prologue or driver (`bl
+   _IterateImageView.constprop.0` becoming `bl _IterateImageView`), its text unchanged:
+   quote that diff.
+8. Checks: the build, `ci_warnings.sh`, `cxx_warnings.sh` (the function-pointer casts
+   compile as C++), `ci_gcc_mimic.sh` with and without `-D NDEBUG` (the prologue's
+   `source` stays used without asserts).
+
+**Before:**
+
+```c
+MagickExport MagickBooleanType TransferImageViewIterator(ImageView *source,
+  ImageView *destination,TransferImageViewMethod transfer,void *context)
+{
+  ...
+  assert(source != (ImageView *) NULL);
+  assert(source->signature == MagickCoreSignature);
+  if (transfer == (TransferImageViewMethod) NULL)
+    return(MagickFalse);
+  source_image=source->image;
+  destination_image=destination->image;
+  if (SetImageViewDirectClass(destination_image,destination->exception) ==
+      MagickFalse)
+    return(MagickFalse);
+  status=MagickTrue;
+  progress=0;
+#if defined(MAGICKCORE_OPENMP_SUPPORT)
+  height=source->extent.height-(size_t) source->extent.y;
+  #pragma omp parallel for schedule(static) shared(progress,status) \
+    magick_number_threads(source_image,destination_image,height,1)
+#endif
+  for (y=source->extent.y; y < (ssize_t) source->extent.height; y++)
+  {
+    ...
+    if (status == MagickFalse)
+      continue;
+    pixels=GetCacheViewVirtualPixels(source->view,source->extent.x,y,
+      source->extent.width,1,source->exception);
+    if (pixels == (const Quantum *) NULL)
+      {
+        status=MagickFalse;
+        continue;
+      }
+    destination_pixels=GetCacheViewAuthenticPixels(destination->view,
+      destination->extent.x,y,destination->extent.width,1,
+      destination->exception);
+    if (destination_pixels == (Quantum *) NULL)
+      {
+        status=MagickFalse;
+        continue;
+      }
+    if (transfer(source,destination,y,id,context) == MagickFalse)
+      status=MagickFalse;
+    sync=SyncCacheViewAuthenticPixels(destination->view,destination->exception);
+    if (sync == MagickFalse)
+      status=MagickFalse;
+    UpdateImageViewProgress(&status,&progress,source_image,source);
+  }
+  return(status);
+}
+```
+
+**After:**
+
+```c
+static MagickBooleanType TransferImageViewCall(const ImageViewRowInfo *row,
+  const ssize_t y,const int id)
+{
+  return(((TransferImageViewMethod) row->method)(row->source,
+    row->destination,y,id,row->context));
+}
+
+MagickExport MagickBooleanType TransferImageViewIterator(ImageView *source,
+  ImageView *destination,TransferImageViewMethod transfer,void *context)
+{
+  const ImageViewRowInfo
+    row = { source, (ImageView *) NULL, destination, TransferImageViewCall,
+      SyncImageViewRow, (ImageViewMethod) transfer, context };
+
+  return(IterateImageView(source,destination,&row));
+}
+```
+
+**Careful:**
+
+- Each callback is called through a pointer converted to `ImageViewMethod` and back to
+  its own type before the call, so the call is made through the callback's own type
+  (C11 6.3.2.3p8: the round trip compares equal to the original); calling it through
+  `ImageViewMethod` would be undefined. gcc's `-Wcast-function-type` exempts
+  `void (*)(void)` for this reason.
+- The fetch helper fetches the same views in the same order with the same arguments,
+  and stops at the first failure as the loop's `continue;` did; the fetched pointers
+  were read only by their `NULL` tests. `id` is a pure query of the calling thread.
+- `status` and `progress` stay the region's shared variables, reached through their
+  addresses by the thread that ran the iteration (PS and AP *Careful*); the pragma's
+  clauses are the same text, its `magick_number_threads` arguments the iterator's own
+  values passed in (owner, 2026-11-30 evening).
+- The record is a `const` local of the iterator, outside the region; every thread reads
+  it and none writes it. Initialising it before the asserts reads only the parameters'
+  values, not what they point to.
+- An `assert` that moves into the prologue reports the prologue's name and line when it
+  fails, as WP's prologue does (an abort on a programming error, compiled out under
+  `NDEBUG`); its expression text is unchanged. An iterator whose asserts name another
+  parameter keeps them (step 6), so no assert's expression text changes.
+- `status=Sync(...)` (an iterator that overwrites the shared flag with the sync result)
+  is a sync form of its own, not the `if (sync == MagickFalse)` form: the two differ when
+  the callback failed and the sync succeeded.
+
+**Evidence level:** guard (step 7), for iterators no case reaches, under the owner's
+ruling of 2026-11-30 night; a reached family needs the oracle and `omp_compare.sh`.
+
+**Provenance:** 2026-11-30, from `image-view.c`'s five iterators (campaign B, M145 lane b
+round 4), none reached. After Recipes W, AP and PC the file stood at 8.33 with *Complex
+Method* on three iterators and *Code Duplication* among them; a probe of the end state:
+9.68, only the public iterators' *Excess Number of Function Arguments* left. Added by
+Claude Code (Claude Opus 5.5) under the mandate of 2026-10-24 and the owner's ruling of
+2026-11-30 night.
 
 ---
 
@@ -14546,6 +15004,14 @@ Recipe SD, whose groups do not return.
    variables the block reads (at most four; five or more is Recipe Z's case, not this
    one). Its body ends with `return(F);` in the place of the `break;`. Every `return(R);`
    stays. A variable the block alone declared goes with it.
+   *Inner-break form* (2026-11-30): step 1's "no `break;` of the `switch` except that last
+   line" is relaxed. A `break;` of the `switch` anywhere in the group (the body of an `if`
+   or a statement of a nested block, but never inside a loop or `switch` of the group's
+   own, where `break` means something else) is written `return(F);` in the helper, as the
+   last line's is; nothing else changes. Why the behaviour is the same: each such `break;`
+   left the `switch`, and step 1's `switch` is followed directly by `return(F);`, so the
+   caller returned `F` at once, with nothing run in between; the helper returns `F` at the
+   same point and the caller returns it (step 5).
 4. The group's place now holds `return(Helper(<arguments>));` after its label, the
    arguments the variables the block read. The label stays in the `switch`.
 5. Why the behaviour is the same: where the group returned `R`, the helper returns `R`
@@ -15844,6 +16310,12 @@ keeps every operand.
    the remaining operands `|| A(k+1) || ... || An` unchanged and in order.
 5. Run `tools/ci_warnings.sh <file>` and `tools/cxx_warnings.sh <file>` (both `OK`), and
    the oracle for the functions that call the predicate.
+6. A conjunction (2026-11-30). The body may instead return a conjunction `A1 && A2 &&
+   ... && An` under step 1's conditions (`cache-clone-private.h`'s
+   `IsSameCacheMorphology`, nine equalities of two caches). Step 2's leading run is then
+   `A1 && ... && Ak`, the new predicate returns it in step 3's form (`&&` for `||`, the
+   ternary or the cast as the original has it), and step 4 writes `(<Name>(...) !=
+   MagickFalse) && A(k+1) && ... && An`. Nothing else changes.
 
 **Before:**
 
@@ -15882,6 +16354,11 @@ static inline MagickBooleanType IsCacheGeometryChanged(const Image *image,
   or `1`, so the cast gives `MagickTrue` or `MagickFalse`.
 - An operand with a side effect is refused (step 1): its count of evaluations is kept,
   but the step's argument is only made for pure operands.
+- Step 6 is the same argument with `&&`: it evaluates left to right and stops at the
+  first false operand; the new predicate yields `1` exactly when `A1 ... Ak` all held,
+  having evaluated them in order and stopped at the first that failed, so the first
+  operand of the shortened conjunction is false exactly when one of them failed, and
+  `A(k+1) ... An` are evaluated only when all held, as before.
 - The step adds a function: watch the file's function-count threshold.
 
 **Evidence level:** oracle (the cases that reach the predicate's callers).
@@ -15890,6 +16367,11 @@ static inline MagickBooleanType IsCacheGeometryChanged(const Image *image,
 M127): cc 10, the file 6.31 to 6.44. Added by Claude Code (Claude Opus 5.5) under the
 mandate of 2026-10-24.
 Lane: b
+Step 6 (2026-11-30, campaign B, M145 lane b): `cache-clone-private.h`'s
+`IsSameCacheMorphology` (cc 10), the conjunction twin of `IsCacheMorphologyChanged`, which
+step 1's disjunction refused; a probe of the run of seven geometry equalities as
+`IsSameCacheGeometry`: the file 7.60 to 7.82, the predicate leaves *Complex Method*. Added by
+Claude Code (Claude Opus 5.5) under the mandate of 2026-10-24.
 
 ---
 
@@ -18260,6 +18742,137 @@ reading.
 lane c round 7): ten option-parsing arms, each a bump; one helper per arm would clone.
 A probe: property.c 3.27 to 3.39, Bumpy Road 13 to 3. Added by Claude Code (Claude
 Opus 5.5) under the mandate of 2026-10-24.
+Lane: c
+
+---
+
+## Recipe OT - Merge Option-Parsing Handlers Through a Worker Taking the Option Table and a Member Setter
+
+**Use when:** CodeScene reports *Code Duplication* between two or more `static` functions of
+one file or private header that are the same text but for the option table they parse a
+token against, the name of the local that holds the parse, and the member (with its
+enumeration type) they store it in: `draw-mvg-attribute-private.h`'s `ParseMVGFillRule`,
+`ParseMVGFontStretch`, `ParseMVGFontStyle` and `ParseMVGGravity`, keyword handlers whose
+addresses stand in `MVGKeywords`, each `GetNextToken`, `x=ParseCommandOption(O,MagickFalse,
+token)`, `status=MagickFalse` and leave when `x == -1`, else `graphic_context[n]->m=(E) x`.
+Each handler must stay a function (a table holds its address), and a shared worker that
+returned the parse for each handler to store would leave every handler a clone of the
+others (a probe: 13-line wrappers, still reported), or move the store after the worker's
+write-backs.
+
+**Not covered by:** Recipe KM, whose arms are blocks of one function selected by a key and
+become table rows (here the handlers are whole functions, already selected through a table);
+Recipe D, whose copies differ in one value (here in a constant, a member and a type);
+Recipe MA, whose copies are blocks of one function updating members of one type, passed by
+pointer (here each member has its own enumeration type, so no pointer to it can be shared);
+Recipe CF, whose copies differ only in the function they call; Recipes MT and MS, which
+merge two copies through a selector and keep each copy's statements.
+
+**How:**
+
+1. Copies. Two or more `static` functions `F1 ... Fk` of the file (or of private headers
+   one translation unit includes, the worker defined in the first one included), outside
+   every OpenMP region, with no `#` line inside. Check by script that their texts are the
+   same token sequence once each copy's option table `O`, local `x`, member `m` and type `E`
+   (in `x=ParseCommandOption(O,MagickFalse,token)` and `e->m=(E) x;`) are set aside, and
+   that `x` is used nowhere else than in those statements and its test.
+2. Setters. For each distinct pair (`m`, `E`), directly above the worker, `static void
+   Set<M>(T *e,const ssize_t value)` whose body is `e->m=(E) value;`, `T` the type `e`
+   designates (`DrawInfo`), `ssize_t` the type of `x`. Two copies with the same `m` and `E`
+   share one setter. Above them, `typedef void (*Name)(T *,const ssize_t);`.
+3. The worker. Directly below the typedef, a `static` function of the copies' return type
+   taking the copies' parameters, then `const CommandOption option` and the setter (at most
+   four parameters in all); its body is one copy's text with `O` written `option`, `x`
+   written `value`, and `e->m=(E) x;` written `set_member(e,value);`, nothing else changed.
+4. Each copy keeps its name and parameters; its body becomes `return(Worker(<parameters>,
+   O,Set<M>));` with its own table and setter.
+5. Check by script that the worker's body, with each copy's `O`, `x` and its setter's body
+   substituted back, is that copy's token sequence. All copies of one file go in one commit;
+   copies in a second file reuse the worker and the setters in a commit of their own.
+6. Why the behaviour is the same: each copy's statements run in the worker in the same
+   order on the same objects; the store `e->m=(E) x;` runs in the setter at the point where
+   the copy ran it, with the same `e`, the parsed value unconverted (`ssize_t`), and the
+   same cast; nothing is reordered. The handler returns what the worker returns, which is
+   what the copy returned.
+7. Checks: `refactor_guard.py` (`WARN`, copies removed, every value present) and `--calls`
+   (`GetNextToken` and `ParseCommandOption` down by the copies removed but one; the worker
+   and each setter gain their definition and their calls), the CI and C++ warning checks
+   on every includer, and the oracle with `--function` for each copy, every copy reached.
+8. *Statement-run form* (2026-11-30). The copies may instead differ in one run of whole
+   statements at one place, nothing else (after step 1's script, with the run set aside):
+   the run holds no declaration, no `return`, `break`, `continue` or `goto`, reads one
+   value the copies computed before it (`angle`, read by `GetMVGValue` in each) and
+   otherwise only constants and pure functions (`sin`, `cos`, `tan`, `fmod`,
+   `DegreesToRadians`), and writes only members of one struct local `a` of the copy
+   (`affine.sx`, `affine.rx`), never taking its address. Each run moves verbatim into
+   `static void Set<X>(T *a,const V v)` (`T` the local's type, `V` the value's), every
+   `a.m` written `a->m`, nothing else changed; the typedef is `typedef void (*Name)(T *,
+   const V);`; the worker is one copy with its run written `set_x(&a,v);`, its other
+   parameters as step 3. `ParseMVGRotate`, `ParseMVGSkewX` and `ParseMVGSkewY` (each
+   reads an angle and rewrites the affine members it sets) are the case. Why the
+   behaviour is the same: the setter runs the run's statements in their order, at the
+   point the run stood, on the copy's own local through its address (`a->m` is `(*a).m`,
+   the same object), with the same value; nothing the run read changed in between.
+
+**Before:** (`draw-mvg-attribute-private.h`)
+
+```c
+static MagickBooleanType ParseMVGGravity(const MVGRenderState *state)
+{
+  ...
+  do
+  {
+    ssize_t
+      gravity;
+
+    (void) GetNextToken(q,&q,extent,token);
+    gravity=ParseCommandOption(MagickGravityOptions,MagickFalse,token);
+    if (gravity == -1)
+      {
+        status=MagickFalse;
+        break;
+      }
+    graphic_context[n]->gravity=(GravityType) gravity;
+    break;
+  } while (0);
+  (*state->q)=q;
+  (*state->status)=status;
+  return(MagickTrue);
+}
+```
+
+**After:**
+
+```c
+static void SetMVGGravity(DrawInfo *draw_info,const ssize_t value)
+{
+  draw_info->gravity=(GravityType) value;
+}
+
+static MagickBooleanType ParseMVGGravity(const MVGRenderState *state)
+{
+  return(ParseMVGOptionMember(state,MagickGravityOptions,SetMVGGravity));
+}
+```
+
+**Careful:**
+
+- The setter takes `ssize_t`, so the value reaches the cast unconverted, and the cast is the
+  copy's own.
+- The store is not moved: it runs inside the worker where the copy ran it, before the
+  write-backs through `state`. A worker that returned the parse for the handler to store
+  would run the store after them, a reordering of side effects this recipe avoids.
+- The setter is called through a pointer once per keyword, never per pixel.
+
+**Evidence level:** oracle, with the step-1 and step-5 scripts.
+
+**Provenance:** 2026-11-30, from `draw-mvg-attribute-private.h` (`ParseMVGFillRule`,
+`ParseMVGFontStretch`, `ParseMVGFontStyle`, `ParseMVGGravity`), `draw-mvg-push-private.h`
+(`ParseMVGClipRule`, `ParseMVGDecorate`) and `draw-mvg-keyword-private.h`
+(`ParseMVGStrokeLinecap`, `ParseMVGStrokeLinejoin`, `ParseMVGTextAlign`,
+`ParseMVGTextAnchor`): MVG keyword handlers that `draw.c`'s keyword tables call. A probe on
+the attribute header: the four handlers leave *Code Duplication*, 8.03 to 8.54. Added by
+Claude Code (Claude Opus 5.5), campaign B, M145 lane c, under the mandate of 2026-10-24.
 Lane: c
 
 ---
@@ -21240,6 +21853,117 @@ counts as a branch.
 **Provenance:** 2026-11-13, from `stream.c`'s `GetStreamPacketSize` (campaign B, M123):
 cc 9 to 8, the file 5.84 to 5.98, object code identical. Added by Claude Code (Claude
 Sonnet 5.5) under the mandate of 2026-10-24.
+
+---
+
+## Recipe DF - Fold Break-Only Groups of an Enumeration Switch into an Added Default
+
+**Use when:** CodeScene reports *Complex Method* on a function whose `switch` over an
+enumeration has no `default:` and lists enumerators in groups that do nothing but `break;`,
+as the blob queries (`blob-query.c`'s `EOFBlob`, `ErrorBlob` and `GetBlobFileHandle`) list
+every `StreamType` (`case UndefinedStream: case StandardStream: break;` ... `case
+BlobStream: break; case CustomStream: break;`) so that clang's `-Wswitch` (in `-Wall`, an
+error in CI) sees each enumerator handled. Each label counts as a branch.
+
+**Not covered by:** Recipe DL, whose labels fall into an existing `default:`; its step 4
+(*No default*) deletes a break-only group without adding anything, which in a `switch` over
+an enumeration leaves enumerators unhandled and draws `-Wswitch` (an error under the CI
+jobs' `-Werror`); Recipe DD, which needs a `default:` group to repeat.
+
+**How:**
+
+1. The `switch` has no `default:` label and its controlling expression has an enumeration
+   type. Take every group whose statements are `break;` alone (comments aside), with every
+   label in front of it: a run of `case X:` labels, then `break;`. No `#` line stands
+   inside such a group, and the group before it does not fall into it (it ends in `break;`,
+   `return`, a `goto`, or there is none).
+2. The group the new label will follow (the last group of the `switch`, once the taken
+   groups are gone) must not fall through: it ends in `break;`, `return` or a `goto`, so
+   that nothing reaches the added label from above.
+3. Delete the taken groups, and add `default:` followed by `break;` as the last group of
+   the `switch`, in the file's layout (`    default:` / `      break;`). Nothing else is
+   written; the order of the other groups does not change.
+4. Why the behaviour is the same: a value that matched a deleted label ran `break;` and
+   left the `switch`; it now matches no label and runs the added `default: break;`, which
+   leaves the `switch` at the same point. A value that matched no label at all (no
+   `default:` before) skipped the body and left the `switch` at its end; it now runs
+   `default: break;` and leaves at the same end. Every kept label selects its group as
+   before, and no group can fall into the added one (step 2).
+5. Run `sh tools/obj_identical.sh <file>`: it must print `IDENTICAL`; otherwise revert. Run
+   `tools/ci_warnings.sh`, `tools/cxx_warnings.sh` and `tools/ci_gcc_mimic.sh` on the file:
+   each `OK` (no `-Wswitch-enum` in the CI flags; a build whose flags hold `-Wswitch-enum`
+   refuses the step, as for DL). A `switch` with a group under a branch the Mac does not
+   compile is checked with `ci_gcc_mimic.sh -D <macro>` too (ruling (c)).
+
+**Before:**
+
+```c
+  switch (blob_info->type)
+  {
+    case UndefinedStream:
+    case StandardStream:
+      break;
+    case FileStream:
+    case PipeStream:
+    {
+      blob_info->error=ferror(blob_info->file_info.file);
+      break;
+    }
+    ...
+    case FifoStream:
+    {
+      blob_info->error=0;
+      break;
+    }
+    case BlobStream:
+      break;
+    case CustomStream:
+      break;
+  }
+```
+
+**After:**
+
+```c
+  switch (blob_info->type)
+  {
+    case FileStream:
+    case PipeStream:
+    {
+      blob_info->error=ferror(blob_info->file_info.file);
+      break;
+    }
+    ...
+    case FifoStream:
+    {
+      blob_info->error=0;
+      break;
+    }
+    default:
+      break;
+  }
+```
+
+**Careful:**
+
+- The labels documented which enumerators the function ignores; the added `default:`
+  now covers them and any enumerator added to the type later, which `-Wswitch` would
+  otherwise have reported in this `switch`. That is the trade the recipe makes; it changes
+  no behaviour of the program as built.
+- A group with any statement besides `break;` stays, even one that only assigns a
+  constant: that is Recipe DD's territory once a `default:` exists.
+- A group whose `case` labels or `break;` stand inside an `#if` arm (a delegate's group)
+  is not break-only in every configuration and stays.
+
+**Evidence level:** guard, with `tools/obj_identical.sh` printing `IDENTICAL` against
+`HEAD`, and `tools/ci_warnings.sh`, `tools/cxx_warnings.sh` and `tools/ci_gcc_mimic.sh`
+printing `OK`.
+
+**Provenance:** 2026-11-30, from `blob-query.c` (campaign B, M145 lane a): `EOFBlob` (cc 14),
+`ErrorBlob` (11) and `GetBlobFileHandle` (10) list every `StreamType`; a probe folding their
+break-only groups into an added `default: break;` took the file 8.32 to 8.90. Added by
+Claude Code (Claude Opus 5.5) under the mandate of 2026-10-24.
+Lane: a
 
 ---
 
@@ -29549,3 +30273,16 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-29 | NEW | NT | Nest the Tests of a Conjunction Guarding a Block: `if (A1 && ... && An) S`, `n` three or more, no `else`, `S` any statement, becomes `if (A1)` ... `if (An) S`, one `if` per operand in order (the reverse of CN); kept only when *Complex Conditional* leaves and no nesting finding arrives; proof every including object of an OpenMP `-O2` tree and every caller in the oracle's build identical (`obj_identical.sh` for a `.c` file) | `colorspace-rgb-to-luma-private.h`'s `ConvertRGBToCMYK` (campaign A, W56 round 39, lane b): the three-operand black test, the file's only finding; GC refuses a body that assigns, P then GC changes `pixel.c`'s object; probe 9.68 to 10.0, 211 OpenMP objects and `pixel.c`, `colorspace.c`, `colorspace-transform-image.c` (`HDRS=1`) identical | mandate (2026-11-19) |
 | 2026-11-29 | AMEND | B | Step 1, *function-pointer table adapter*: a `static inline` header function that one file also names as an entry of a function-pointer table, whose type another entry holds to the old parameter list, may be bundled when that file gains a `static inline` adapter `<Function>Entry` with the old parameter list that fills the struct from its parameters and makes the one call, the entry naming the adapter; no pointer comparison; every direct call changes in the same commit; proof every including object of an OpenMP `-O2` tree identical but the table's and the callers' files, whose functions keep their instruction multisets with `__LINE__` pinned (the adapter's code that of the old out-of-line copy), callgrind inclusive Ir at most +0.01 % on every case reaching the entry or a function whose sequence differs, the table's file keeping its score | `colorspace-lchab-to-rgb-private.h`'s `ConvertLCHabToRGB` (campaign A, W56 round 39, lane b): its seven arguments are the file's only finding, and it is the `convert_to_rgb` entry of `enhance-color.c`'s `ModulateLCHab` conversion, whose `ModulateLCHMethod` type `ConvertRGBToLCHab` holds; the round 39 probe that split the type measured `ModulateImage` +0.1625 %; with the adapter the header goes 9.68 to 10.0, `enhance-color.c` stays 9.68, and `ModulateImage`'s inclusive Ir is unchanged on the 4 `ModulateLCHab` cases | mandate (2026-11-19) |
 | 2026-11-29 | AMEND | UB | *Kernel-string form, fragment re-cut*: a kernel-string fragment's trailing run of whole top-level calls moves byte for byte into a new guard-less fragment, named by a column-0 `#include` in `accelerate-kernels-private.h` on the line after the cut fragment's own `#include` (never nested in a fragment); cut at parenthesis depth 0; nothing edited; the new fragment scores at least the cut fragment's score before the step; proof as for the kernel-string form, the reassembly against `HEAD`'s fragment and file | `accelerate-kernels-resizefilter-private.h` (9.09; *Complex Method* and *Excess Number of Function Arguments* on `applyResizeFilter` and `getResizeFilterWeight`, *Primitive Obsession*): moving its last two calls into a new fragment named after it gives 10.0 with no findings and the new fragment 9.38; the form as written covers only runs in `accelerate-kernels-private.h` itself (campaign A, W56 round 39, lane c) | mandate (2026-11-19) |
+| 2026-11-30 | NEW | DF | Fold Break-Only Groups of an Enumeration Switch into an Added Default: in a `switch` over an enumeration with no `default:`, the groups that only `break;` go and one `default: break;` is added as the last group; proof `obj_identical.sh` IDENTICAL and the CI warning checks | `blob-query.c`'s `EOFBlob`, `ErrorBlob`, `GetBlobFileHandle` (campaign B, M145 lane a): probe 8.32 to 8.90; DL step 4 alone draws `-Wswitch` in an enumeration switch | owner |
+| 2026-11-30 | NEW | OT | Merge Option-Parsing Handlers Through a Worker Taking the Option Table and a Member Setter: `static` functions that are the same text but for the option table they parse a token against and the enumeration member they store the parse in become one worker taking the table and a `static void` setter; each function returns the worker's call | `draw-mvg-attribute-private.h`'s `ParseMVGFillRule`, `-FontStretch`, `-FontStyle`, `-Gravity` (and the push and keyword headers' option handlers): keyword handlers a table calls; a probe: the attribute header 8.03 to 8.54, the four leave *Code Duplication*; campaign B, M145 lane c | mandate (2026-10-24) |
+| 2026-11-30 | AMEND | OT | Step 8, statement-run form: copies that differ in one run of whole statements writing members of one struct local from one parsed value (no exits, no declarations, pure calls only) merge through a worker that calls the run, moved verbatim into a `static void` setter taking the local's address (`a.m` written `a->m`) | `draw-mvg-attribute-private.h`'s `ParseMVGRotate`, `ParseMVGSkewX`, `ParseMVGSkewY` (campaign B, M145 lane c): after Recipe LB on each, the three differ only in their affine statements; a stub probe of the merge scores the header 10.0 | mandate (2026-10-24) |
+| 2026-11-30 | AMEND | SP | Step 6, a conjunction: the predicate may return `A1 && ... && An` (ternary or cast as written); the leading run `A1 && ... && Ak` becomes the new predicate, and the original keeps `(<Name>(...) != MagickFalse) && A(k+1) && ... && An`; *Careful* gives the dual short-circuit argument | `cache-clone-private.h`'s `IsSameCacheMorphology` (campaign B, M145 lane b): cc 10, nine equalities joined by `&&`, the twin of the disjunction SP was written for; probe: the file 7.60 to 7.82 | mandate (2026-10-24) |
+| 2026-11-30 | NEW | AP | Extract an Atomic Progress Block Through Pointers to the Progress and the Status: the progress block that ends a parallel loop body, its `#pragma omp atomic` `progress++` included, moves into a `static void` helper taking `&status` and `&progress` (the atomic statement becomes `(*progress)++`); later copies in other functions reuse it (`reuse_check.py --atomic`); guard level for unreached callers with `obj_modulo.sh` and the OpenMP-build `omp_obj_modulo.py` | `image-view.c`'s five iterators (campaign B, M145 lane b round 2), none reached: PS and PC refuse the atomic block, which is one of each iterator's two bumps; a probe of the helper in all five: 6.84 to 7.98, *Bumpy Road Ahead* gone | owner |
+| 2026-11-30 | AMEND | PC | *Two levels of evidence*, *Unreached functions: Recipe PC* (new paragraph and the guard-level list): PC may be applied to a parallel loop no case reaches, `Verified: guard`, with PC steps 1 to 5 read and quoted, `refactor_guard.py` `OK` with `--calls` `+2`, `obj_identical.sh` `IDENTICAL` in the oracle build (OpenMP off) and `omp_obj_modulo.py` `IDENTICAL` or `MODULO-IDENTICAL` in the OpenMP build; awaits the owner's confirmation | `image-view.c`'s `DuplexTransferImageViewIterator` (campaign B, M145 lane b round 2, unreached): after Recipe AP its loop keeps the fetch head (cc 14, 77 lines); a probe of the head as a helper: 7.98 to 8.33, object file IDENTICAL with OpenMP off, MODULO-IDENTICAL with it on | owner |
+| 2026-11-30 | AMEND | PS | *Unreached functions: Recipe PC*, last paragraph, and PS's evidence line: PS step 7 (a parallel loop's whole body through `status`'s address) may be applied to a loop no case reaches, `Verified: guard`, on the same items as PC (PS steps 1, 2, 6 and 7 read, `refactor_guard.py` `--calls` `+2`, `obj_identical.sh` `IDENTICAL` with OpenMP off, `omp_obj_modulo.py` with it on; `HDRS=1` through the includer for a private header); awaits the owner's confirmation | `cache-clone-private.h`'s `ClonePixelCacheRepository` (campaign B, M145 lane b round 2): its metacontent loop, which the oracle lcov shows unexecuted; a probe of the body as a row helper: 8.17 to 8.45 | owner |
+| 2026-11-30 | AMEND | RC | Step 3, inner-break form: a `break;` of the `switch` anywhere in the group outside a loop or `switch` of its own (not only its last line) is written `return(F);` in the helper; the `switch` is followed directly by `return(F);`, so the caller returned `F` at once either way | `blob-stream.c`'s `SetBlobExtent` (campaign B, M145 lane a): its `BlobStream` and `FileStream` groups leave through `break;` in mid-group tests (`if ((MagickSizeType) offset >= extent) break;`); probe: the file 8.60 to 9.06 (BlobStream) and 9.11 (both) | owner |
+| 2026-11-30 | AMEND | V | *Two levels of evidence*, *Unreached functions: Recipe V* (new paragraph, the guard-level list, V's evidence line): V (steps 1 to 5) may be applied to a block no case reaches, `Verified: guard`, with V's steps checked by reading, `refactor_guard.py` `OK` with `--calls` `+2` only, and `obj_identical.sh` printing `IDENTICAL` for the whole object file in a build that compiles the block (W's unreached form, the cleanup jump in place of the early return); awaits the owner's confirmation; campaign B, M145 lane c | `annotate-raqm-private.h`'s `ComplexRaqmTextLayout` (inside `MAGICKCORE_RAQM_DELEGATE`, which the oracle build does not compile): its glyph tail (`raqm_get_glyphs`, the grapheme allocation, the copy loop) leaves through `goto cleanup;`; no guard-level recipe takes a block that jumps to a label with one written variable (I needs two); a probe of V and then JN on the tail: the header 9.25 to 9.38, `annotate.c` object IDENTICAL with `-DMAGICKCORE_RAQM_DELEGATE=1` | mandate (2026-10-24) |
+| 2026-11-30 | AMEND | N | Step 4: a `const` local bound from a member that only an OpenMP clause names (`num_threads((int) number_threads)`) is followed by `(void) v;`, since a build without OpenMP drops the pragma and the binding draws `-Wunused-variable` (an error in the CI jobs); the cast evaluates a `const` local and discards it, no object code changes; campaign B, M145 lane c | `draw-primitive-fill-private.h`'s `DrawPolygonPrimitive` (its unreached draw-point block, a whole parallel row loop whose pragma names `number_threads`): without the statement `ci_gcc_mimic.sh` fails with `unused variable 'number_threads'` | mandate (2026-10-24) |
+| 2026-11-30 | AMEND | Z | Step 8, existing input structs: when every input of the block is a `const` local the caller binds from a member of one of its own `const T *` parameters (at most two), the new function takes those parameters and binds the same locals from the same members (the binding lines copied), no new struct; the caller's now unused bindings go | `cache-virtual-private.h`'s `TransferVirtualPixel` (campaign B, M145 lane b round 3): the virtual-pixel-method `switch` writes `p` and `r` and reads nine locals bound from `virtual_rows` and `offsets`; probe 7.82 to 7.96, `cache.c` object IDENTICAL | mandate (2026-10-24) |
+| 2026-11-30 | NEW | GR | Merge Iterator Row Loops into One Generic Row Function with Per-Iterator Adapters: a family of public iterators whose parallel row loops differ only in which views they fetch, the callback type and the sync form share a row record (views, adapter, sync, the callback as `void (*)(void)`, context), one generic row function (fetch helper, adapter call, sync), one driver and one prologue (asserts, null callback, storage class); each iterator becomes its record and one call; guard level for unreached iterators (`obj_modulo.sh` and `omp_obj_modulo.py` with the new functions listed, the only literal change the moved asserts' `__func__`) | `image-view.c`'s five iterators (campaign B, M145 lane b round 4), none reached: after W, AP and PC the file held at 8.33 (*Complex Method* on three iterators, *Code Duplication*); a probe of the end state 9.68 | owner |
+| 2026-11-30 | WORDING | GR | Step 7: the guard flags a GR step needs (`--fnptr` for the callback, `--renamed` for a replaced PC helper or a removed W helper) and the object difference allowed in an iterator converted earlier (its call of the shared prologue or driver changing only by inlining or cloning, its text unchanged, the diff quoted) | `image-view.c`'s `TransferImageViewIterator` and `UpdateImageViewIterator` steps (campaign B, M145 lane b round 4) | mandate (2026-10-24) |

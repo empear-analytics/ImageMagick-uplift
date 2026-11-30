@@ -112,6 +112,25 @@
 %    o image: the image.
 %
 */
+#if defined(MAGICKCORE_BZLIB_DELEGATE)
+static void SetBZipBlobEOF(BlobInfo *magick_restrict blob_info)
+{
+  int
+    status;
+
+  status=0;
+  (void) BZ2_bzerror(blob_info->file_info.bzfile,&status);
+  if (status == BZ_UNEXPECTED_EOF)
+    blob_info->eof=MagickTrue;
+}
+#endif
+
+static void LogBlobQueryEvent(void)
+{
+  if (IsEventLogging() != MagickFalse)
+    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"...");
+}
+
 MagickExport int EOFBlob(const Image *image)
 {
   BlobInfo
@@ -121,39 +140,28 @@ MagickExport int EOFBlob(const Image *image)
   assert(image->signature == MagickCoreSignature);
   assert(image->blob != (BlobInfo *) NULL);
   assert(image->blob->type != UndefinedStream);
-  if (IsEventLogging() != MagickFalse)
-    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"...");
+  LogBlobQueryEvent();
   blob_info=image->blob;
   switch (blob_info->type)
   {
-    case UndefinedStream:
-    case StandardStream:
-      break;
     case FileStream:
     case PipeStream:
     {
-      blob_info->eof=feof(blob_info->file_info.file) != 0 ? MagickTrue :
-        MagickFalse;
+      blob_info->eof=(MagickBooleanType) (feof(blob_info->file_info.file) != 0);
       break;
     }
     case ZipStream:
     {
 #if defined(MAGICKCORE_ZLIB_DELEGATE)
-      blob_info->eof=gzeof(blob_info->file_info.gzfile) != 0 ? MagickTrue :
-        MagickFalse;
+      blob_info->eof=(MagickBooleanType)
+        (gzeof(blob_info->file_info.gzfile) != 0);
 #endif
       break;
     }
     case BZipStream:
     {
 #if defined(MAGICKCORE_BZLIB_DELEGATE)
-      int
-        status;
-
-      status=0;
-      (void) BZ2_bzerror(blob_info->file_info.bzfile,&status);
-      if (status == BZ_UNEXPECTED_EOF)
-        blob_info->eof=MagickTrue;
+      SetBZipBlobEOF(blob_info);
 #endif
       break;
     }
@@ -162,9 +170,7 @@ MagickExport int EOFBlob(const Image *image)
       blob_info->eof=MagickFalse;
       break;
     }
-    case BlobStream:
-      break;
-    case CustomStream:
+    default:
       break;
   }
   return((int) blob_info->eof);
@@ -202,14 +208,10 @@ MagickExport int ErrorBlob(const Image *image)
   assert(image->signature == MagickCoreSignature);
   assert(image->blob != (BlobInfo *) NULL);
   assert(image->blob->type != UndefinedStream);
-  if (IsEventLogging() != MagickFalse)
-    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"...");
+  LogBlobQueryEvent();
   blob_info=image->blob;
   switch (blob_info->type)
   {
-    case UndefinedStream:
-    case StandardStream:
-      break;
     case FileStream:
     case PipeStream:
     {
@@ -235,9 +237,7 @@ MagickExport int ErrorBlob(const Image *image)
       blob_info->error=0;
       break;
     }
-    case BlobStream:
-      break;
-    case CustomStream:
+    default:
       break;
   }
   return(blob_info->error);
@@ -278,15 +278,33 @@ MagickExport FILE *GetBlobFileHandle(const Image *image)
     case FileStream:
     case PipeStream:
      return(image->blob->file_info.file);
-    case UndefinedStream:
-    case ZipStream:
-    case BZipStream:
-    case FifoStream:
-    case BlobStream:
-    case CustomStream:
+    default:
       break;
   }
   return((FILE *) NULL);
+}
+
+static void LogBlobQueryImage(const Image *image)
+{
+  if (IsEventLogging() != MagickFalse)
+    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",image->filename);
+}
+
+static MagickSizeType GetCustomStreamExtent(BlobInfo *blob_info)
+{
+  MagickOffsetType
+    offset;
+
+  MagickSizeType
+    extent;
+
+  offset=blob_info->custom_stream->teller(
+    blob_info->custom_stream->data);
+  extent=(MagickSizeType) blob_info->custom_stream->seeker(0,SEEK_END,
+    blob_info->custom_stream->data);
+  (void) blob_info->custom_stream->seeker(offset,SEEK_SET,
+    blob_info->custom_stream->data);
+  return(extent);
 }
 
 /*
@@ -312,6 +330,66 @@ MagickExport FILE *GetBlobFileHandle(const Image *image)
 %    o image: the image.
 %
 */
+static MagickSizeType GetFileBlobExtent(BlobInfo *magick_restrict blob_info)
+{
+  int
+    file_descriptor;
+
+  MagickSizeType
+    extent;
+
+  extent=(MagickSizeType) blob_info->properties.st_size;
+  if (extent == 0)
+    extent=blob_info->size;
+  file_descriptor=fileno(blob_info->file_info.file);
+  if (file_descriptor == -1)
+    return(extent);
+  if (fstat(file_descriptor,&blob_info->properties) == 0)
+    extent=(MagickSizeType) blob_info->properties.st_size;
+  return(extent);
+}
+
+static MagickSizeType GetCustomBlobExtent(BlobInfo *magick_restrict blob_info,
+  MagickSizeType extent)
+{
+  if ((blob_info->custom_stream->teller != (CustomStreamTeller) NULL) &&
+      (blob_info->custom_stream->seeker != (CustomStreamSeeker) NULL))
+    extent=GetCustomStreamExtent(blob_info);
+  return(extent);
+}
+
+static MagickSizeType GetPathBlobExtent(const Image *image,
+  BlobInfo *magick_restrict blob_info,MagickSizeType extent)
+{
+  MagickBooleanType
+    status;
+
+  status=GetPathAttributes(image->filename,&blob_info->properties);
+  if (status != MagickFalse)
+    extent=(MagickSizeType) blob_info->properties.st_size;
+  return(extent);
+}
+
+static void GetMemoryBlobExtent(BlobInfo *magick_restrict blob_info,
+  MagickSizeType *extent)
+{
+  switch (blob_info->type)
+  {
+    case BlobStream:
+    {
+      (*extent)=(MagickSizeType) blob_info->length;
+      break;
+    }
+    case CustomStream:
+    {
+      (*extent)=GetCustomBlobExtent(blob_info,(*extent));
+      break;
+    }
+    default:
+      break;
+  }
+}
+
 MagickExport MagickSizeType GetBlobSize(const Image *image)
 {
   BlobInfo
@@ -323,8 +401,7 @@ MagickExport MagickSizeType GetBlobSize(const Image *image)
   assert(image != (Image *) NULL);
   assert(image->signature == MagickCoreSignature);
   assert(image->blob != (BlobInfo *) NULL);
-  if (IsEventLogging() != MagickFalse)
-    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",image->filename);
+  LogBlobQueryImage(image);
   blob_info=image->blob;
   extent=0;
   switch (blob_info->type)
@@ -337,17 +414,7 @@ MagickExport MagickSizeType GetBlobSize(const Image *image)
     }
     case FileStream:
     {
-      int
-        file_descriptor;
-
-      extent=(MagickSizeType) blob_info->properties.st_size;
-      if (extent == 0)
-        extent=blob_info->size;
-      file_descriptor=fileno(blob_info->file_info.file);
-      if (file_descriptor == -1)
-        break;
-      if (fstat(file_descriptor,&blob_info->properties) == 0)
-        extent=(MagickSizeType) blob_info->properties.st_size;
+      extent=GetFileBlobExtent(blob_info);
       break;
     }
     case PipeStream:
@@ -358,36 +425,12 @@ MagickExport MagickSizeType GetBlobSize(const Image *image)
     case ZipStream:
     case BZipStream:
     {
-      MagickBooleanType
-        status;
-
-      status=GetPathAttributes(image->filename,&blob_info->properties);
-      if (status != MagickFalse)
-        extent=(MagickSizeType) blob_info->properties.st_size;
+      extent=GetPathBlobExtent(image,blob_info,extent);
       break;
     }
-    case FifoStream:
-      break;
-    case BlobStream:
+    default:
     {
-      extent=(MagickSizeType) blob_info->length;
-      break;
-    }
-    case CustomStream:
-    {
-      if ((blob_info->custom_stream->teller != (CustomStreamTeller) NULL) &&
-          (blob_info->custom_stream->seeker != (CustomStreamSeeker) NULL))
-        {
-          MagickOffsetType
-            offset;
-
-          offset=blob_info->custom_stream->teller(
-            blob_info->custom_stream->data);
-          extent=(MagickSizeType) blob_info->custom_stream->seeker(0,SEEK_END,
-            blob_info->custom_stream->data);
-          (void) blob_info->custom_stream->seeker(offset,SEEK_SET,
-            blob_info->custom_stream->data);
-        }
+      GetMemoryBlobExtent(blob_info,&extent);
       break;
     }
   }
@@ -416,6 +459,27 @@ MagickExport MagickSizeType GetBlobSize(const Image *image)
 %    o image: the image.
 %
 */
+static MagickBooleanType IsFileBlobSeekable(
+  const BlobInfo *magick_restrict blob_info)
+{
+  int
+    status;
+
+  if (blob_info->file_info.file == (FILE *) NULL)
+    return(MagickFalse);
+  status=fseek(blob_info->file_info.file,0,SEEK_CUR);
+  return((MagickBooleanType) !(status == -1));
+}
+
+static MagickBooleanType IsCustomBlobSeekable(
+  const BlobInfo *magick_restrict blob_info)
+{
+  if ((blob_info->custom_stream->seeker != (CustomStreamSeeker) NULL) &&
+      (blob_info->custom_stream->teller != (CustomStreamTeller) NULL))
+    return(MagickTrue);
+  return(MagickFalse);
+}
+
 MagickExport MagickBooleanType IsBlobSeekable(const Image *image)
 {
   BlobInfo
@@ -423,23 +487,14 @@ MagickExport MagickBooleanType IsBlobSeekable(const Image *image)
 
   assert(image != (const Image *) NULL);
   assert(image->signature == MagickCoreSignature);
-  if (IsEventLogging() != MagickFalse)
-    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",image->filename);
+  LogBlobQueryImage(image);
   blob_info=image->blob;
   switch (blob_info->type)
   {
     case BlobStream:
       return(MagickTrue);
     case FileStream:
-    {
-      int
-        status;
-
-      if (blob_info->file_info.file == (FILE *) NULL)
-        return(MagickFalse);
-      status=fseek(blob_info->file_info.file,0,SEEK_CUR);
-      return(status == -1 ? MagickFalse : MagickTrue);
-    }
+      return(IsFileBlobSeekable(blob_info));
     case ZipStream:
     {
 #if defined(MAGICKCORE_ZLIB_DELEGATE)
@@ -449,24 +504,13 @@ MagickExport MagickBooleanType IsBlobSeekable(const Image *image)
       if (blob_info->file_info.gzfile == (gzFile) NULL)
         return(MagickFalse);
       offset=gzseek(blob_info->file_info.gzfile,0,SEEK_CUR);
-      return(offset < 0 ? MagickFalse : MagickTrue);
+      return((MagickBooleanType) !(offset < 0));
 #else
       break;
 #endif
     }
-    case UndefinedStream:
-    case BZipStream:
-    case FifoStream:
-    case PipeStream:
-    case StandardStream:
-      break;
     case CustomStream:
-    {
-      if ((blob_info->custom_stream->seeker != (CustomStreamSeeker) NULL) &&
-          (blob_info->custom_stream->teller != (CustomStreamTeller) NULL))
-        return(MagickTrue);
-      break;
-    }
+      return(IsCustomBlobSeekable(blob_info));
     default:
       break;
   }

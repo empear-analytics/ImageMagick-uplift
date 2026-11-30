@@ -784,10 +784,23 @@ static MagickBooleanType IsGlobMatch(const char *path,const char *pattern)
     MagickFalse) : MagickFalse);
 }
 
-static MagickBooleanType IsCanonicalMatch(const char *canonical_path,
-  const char *canonical_candidate,const char *canonical_directory,
-  const char *pattern)
+typedef struct _CanonicalMatchInput
 {
+  const char
+    *canonical_path,
+    *canonical_candidate,
+    *canonical_directory,
+    *pattern;
+} CanonicalMatchInput;
+
+static MagickBooleanType IsCanonicalMatch(const CanonicalMatchInput *input)
+{
+  const char
+    *const canonical_path = input->canonical_path,
+    *const canonical_candidate = input->canonical_candidate,
+    *const canonical_directory = input->canonical_directory,
+    *const pattern = input->pattern;
+
   if (IsGlobMatch(canonical_path,pattern) != MagickFalse)
     return(MagickTrue);
   if (IsGlobMatch(canonical_candidate,pattern) != MagickFalse)
@@ -926,8 +939,13 @@ static void MatchPolicyPath(const PolicyPathQuery *query,
       /*
         Match against directory, basename, and canonical path.
       */
-      *matched_canonical=IsCanonicalMatch(*canonical_path,*canonical_candidate,
-        *canonical_directory,policy->pattern);
+      {
+        const CanonicalMatchInput
+          input = { *canonical_path, *canonical_candidate,
+            *canonical_directory, policy->pattern };
+
+        *matched_canonical=IsCanonicalMatch(&input);
+      }
       if (*match == MagickFalse)
         *match=*matched_canonical;
     }

@@ -500,32 +500,20 @@ static inline ssize_t TraceMiterPoint(const MiterPoint *miter,
 
   PointInfo
     *const box_p = boxes->box_p,
-    *const box_q = boxes->box_q;
+    *const box_q = boxes->box_q,
+    *const box = side == PMiterPointSide ? box_p : box_q;
 
   double
     dot_product;
 
   dot_product=(box_q[4].x-box_p[4].x)*(box_q[4].x-box_p[4].x)+
     (box_q[4].y-box_p[4].y)*(box_q[4].y-box_p[4].y);
-  if (side == PMiterPointSide)
-    {
-      if (dot_product <= miterlimit)
-        stroke[offset++]=box_p[4];
-      else
-        {
-          stroke[offset++]=box_p[1];
-          stroke[offset++]=box_p[2];
-        }
-    }
+  if (dot_product <= miterlimit)
+    stroke[offset++]=box[4];
   else
     {
-      if (dot_product <= miterlimit)
-        stroke[offset++]=box_q[4];
-      else
-        {
-          stroke[offset++]=box_q[1];
-          stroke[offset++]=box_q[2];
-        }
+      stroke[offset++]=box[1];
+      stroke[offset++]=box[2];
     }
   return(offset);
 }
@@ -1032,6 +1020,27 @@ static void TraceStrokeJoinQ(const DrawInfo *draw_info,const StrokeBoxes *boxes,
   }
 }
 
+static PrimitiveInfo *ThrowStrokeAllocationFailure(PointInfo *stroke_p,
+  PointInfo *stroke_q,PrimitiveInfo *polygon_primitive,
+  ExceptionInfo *exception)
+{
+  stroke_p=(PointInfo *) RelinquishMagickMemory(stroke_p);
+  stroke_q=(PointInfo *) RelinquishMagickMemory(stroke_q);
+  polygon_primitive=(PrimitiveInfo *)
+    RelinquishMagickMemory(polygon_primitive);
+  (void) ThrowMagickException(exception,GetMagickModule(),
+    ResourceLimitError,"MemoryAllocationFailed","`%s'","");
+  return((PrimitiveInfo *) NULL);
+}
+
+static PrimitiveInfo *ThrowStrokePathAllocationFailure(
+  ExceptionInfo *exception)
+{
+  (void) ThrowMagickException(exception,GetMagickModule(),
+    ResourceLimitError,"MemoryAllocationFailed","`%s'","");
+  return((PrimitiveInfo *) NULL);
+}
+
 static PrimitiveInfo *TraceStrokePolygon(const DrawInfo *draw_info,
   const PrimitiveInfo *primitive_info,ExceptionInfo *exception)
 {
@@ -1086,12 +1095,6 @@ static PrimitiveInfo *TraceStrokePolygon(const DrawInfo *draw_info,
   StrokeArc
     arc;
 
-  StrokeFirstInput
-    first;
-
-  StrokeSegmentInput
-    segment;
-
   /*
     Allocate paths.
   */
@@ -1099,11 +1102,7 @@ static PrimitiveInfo *TraceStrokePolygon(const DrawInfo *draw_info,
   polygon_primitive=(PrimitiveInfo *) AcquireQuantumMemory((size_t)
     number_vertices+2UL,sizeof(*polygon_primitive));
   if (polygon_primitive == (PrimitiveInfo *) NULL)
-    {
-      (void) ThrowMagickException(exception,GetMagickModule(),
-        ResourceLimitError,"MemoryAllocationFailed","`%s'","");
-      return((PrimitiveInfo *) NULL);
-    }
+    return(ThrowStrokePathAllocationFailure(exception));
   (void) memcpy(polygon_primitive,primitive_info,(size_t) number_vertices*
     sizeof(*polygon_primitive));
   offset.x=primitive_info[number_vertices-1].point.x-primitive_info[0].point.x;
@@ -1120,9 +1119,12 @@ static PrimitiveInfo *TraceStrokePolygon(const DrawInfo *draw_info,
     Compute the slope for the first line segment, p.
   */
   closed_path=primitive_info[0].closed_subpath;
-  first.polygon_primitive=polygon_primitive;
-  first.number_vertices=number_vertices;
-  FindStrokeFirstSegment(&first,&dx,&dy,&n);
+  {
+    const StrokeFirstInput
+      first = { polygon_primitive, number_vertices };
+
+    FindStrokeFirstSegment(&first,&dx,&dy,&n);
+  }
   {
     const StrokeSubpathInput
       subpath = { draw_info, polygon_primitive, number_vertices, closed_path };
@@ -1137,15 +1139,8 @@ static PrimitiveInfo *TraceStrokePolygon(const DrawInfo *draw_info,
   stroke_q=(PointInfo *) AcquireQuantumMemory((size_t) extent_q+MaxStrokePad,
     sizeof(*stroke_q));
   if ((stroke_p == (PointInfo *) NULL) || (stroke_q == (PointInfo *) NULL))
-    {
-      stroke_p=(PointInfo *) RelinquishMagickMemory(stroke_p);
-      stroke_q=(PointInfo *) RelinquishMagickMemory(stroke_q);
-      polygon_primitive=(PrimitiveInfo *)
-        RelinquishMagickMemory(polygon_primitive);
-      (void) ThrowMagickException(exception,GetMagickModule(),
-        ResourceLimitError,"MemoryAllocationFailed","`%s'","");
-      return((PrimitiveInfo *) NULL);
-    }
+    return(ThrowStrokeAllocationFailure(stroke_p,stroke_q,polygon_primitive,
+      exception));
   GetStrokeSlope(dx.p,dy.p,&slope.p,&inverse_slope.p);
   mid=ExpandAffine(&draw_info->affine)*draw_info->stroke_width/2.0;
   miterlimit=(double) (draw_info->miterlimit*draw_info->miterlimit*mid*mid);
@@ -1179,13 +1174,12 @@ static PrimitiveInfo *TraceStrokePolygon(const DrawInfo *draw_info,
     GetStrokeSlope(dx.q,dy.q,&slope.q,&inverse_slope.q);
     offset.x=sqrt((double) (mid*mid/(inverse_slope.q*inverse_slope.q+1.0)));
     offset.y=(double) (offset.x*inverse_slope.q);
-    segment.polygon_primitive=polygon_primitive;
-    segment.n=n;
-    segment.i=i;
-    segment.offset=offset;
-    segment.dx=dx;
-    segment.dy=dy;
-    SetStrokeSegmentBoxes(&boxes,&segment);
+    {
+      const StrokeSegmentInput
+        segment = { polygon_primitive, n, i, offset, dx, dy };
+
+      SetStrokeSegmentBoxes(&boxes,&segment);
+    }
     SetStrokeIntersections(&boxes,slope);
     DisableMSCWarning(4127)
     CheckPathExtent(MaxStrokePad,MaxStrokePad);

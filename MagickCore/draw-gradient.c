@@ -95,6 +95,92 @@
 #include "MagickCore/utility.h"
 #include "MagickCore/draw-gradient-private.h"
 
+static const GradientInfo *SortGradientStops(const Image *image,
+  const DrawInfo *draw_info)
+{
+  const GradientInfo
+    *gradient;
+
+  assert(image != (Image *) NULL);
+  assert(image->signature == MagickCoreSignature);
+  assert(draw_info != (const DrawInfo *) NULL);
+  if (IsEventLogging() != MagickFalse)
+    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",image->filename);
+  gradient=(&draw_info->gradient);
+  qsort(gradient->stops,gradient->number_stops,sizeof(StopInfo),
+    StopInfoCompare);
+  return(gradient);
+}
+
+typedef struct _GradientRowInput
+{
+  const GradientInfo
+    *gradient;
+
+  const SegmentInfo
+    *gradient_vector;
+
+  double
+    length;
+
+  PixelInfo
+    zero;
+
+  RectangleInfo
+    bounding_box;
+} GradientRowInput;
+
+static void DrawGradientRow(Image *image,const GradientRowInput *row,
+  const ssize_t y,Quantum *magick_restrict q)
+{
+  const GradientInfo
+    *const gradient = row->gradient;
+
+  const SegmentInfo
+    *const gradient_vector = row->gradient_vector;
+
+  const double
+    length = row->length;
+
+  const PixelInfo
+    zero = row->zero;
+
+  const RectangleInfo
+    bounding_box = row->bounding_box;
+
+  double
+    offset;
+
+  PixelInfo
+    composite,
+    pixel;
+
+  size_t
+    width;
+
+  ssize_t
+    x;
+
+  pixel=zero;
+  composite=zero;
+  offset=GetScaledStopOffset(gradient,length,0,y);
+  width=(size_t) (bounding_box.x+(ssize_t) bounding_box.width);
+  for (x=bounding_box.x; x < (ssize_t) width; x++)
+  {
+    GetPixelInfoPixel(image,q,&pixel);
+    {
+      const GradientSpreadInput
+        spread = { gradient, gradient_vector, length, x, y };
+
+      GetSpreadGradientColor(&spread,&offset,&composite);
+    }
+    CompositePixelInfoOver(&composite,composite.alpha,&pixel,pixel.alpha,
+      &pixel);
+    SetPixelViaPixelInfo(image,&pixel,q);
+    q+=(ptrdiff_t) GetPixelChannels(image);
+  }
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -158,14 +244,7 @@ MagickExport MagickBooleanType DrawGradientImage(Image *image,
   /*
     Draw linear or radial gradient on image.
   */
-  assert(image != (Image *) NULL);
-  assert(image->signature == MagickCoreSignature);
-  assert(draw_info != (const DrawInfo *) NULL);
-  if (IsEventLogging() != MagickFalse)
-    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",image->filename);
-  gradient=(&draw_info->gradient);
-  qsort(gradient->stops,gradient->number_stops,sizeof(StopInfo),
-    StopInfoCompare);
+  gradient=SortGradientStops(image,draw_info);
   gradient_vector=(&gradient->gradient_vector);
   point.x=gradient_vector->x2-gradient_vector->x1;
   point.y=gradient_vector->y2-gradient_vector->y1;
@@ -181,21 +260,11 @@ MagickExport MagickBooleanType DrawGradientImage(Image *image,
 #endif
   for (y=bounding_box.y; y < (ssize_t) height; y++)
   {
-    double
-      offset;
-
-    PixelInfo
-      composite,
-      pixel;
+    const GradientRowInput
+      row = { gradient, gradient_vector, length, zero, bounding_box };
 
     Quantum
       *magick_restrict q;
-
-    size_t
-      width;
-
-    ssize_t
-      x;
 
     if (status == MagickFalse)
       continue;
@@ -206,24 +275,7 @@ MagickExport MagickBooleanType DrawGradientImage(Image *image,
         status=MagickFalse;
         continue;
       }
-    pixel=zero;
-    composite=zero;
-    offset=GetScaledStopOffset(gradient,length,0,y);
-    width=(size_t) (bounding_box.x+(ssize_t) bounding_box.width);
-    for (x=bounding_box.x; x < (ssize_t) width; x++)
-    {
-      GetPixelInfoPixel(image,q,&pixel);
-      {
-        const GradientSpreadInput
-          spread = { gradient, gradient_vector, length, x, y };
-
-        GetSpreadGradientColor(&spread,&offset,&composite);
-      }
-      CompositePixelInfoOver(&composite,composite.alpha,&pixel,pixel.alpha,
-        &pixel);
-      SetPixelViaPixelInfo(image,&pixel,q);
-      q+=(ptrdiff_t) GetPixelChannels(image);
-    }
+    DrawGradientRow(image,&row,y,q);
     if (SyncCacheViewAuthenticPixels(image_view,exception) == MagickFalse)
       status=MagickFalse;
   }

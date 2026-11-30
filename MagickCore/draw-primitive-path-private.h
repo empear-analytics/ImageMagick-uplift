@@ -54,6 +54,114 @@ extern "C" {
 %
 */
 
+static MagickStatusType SetEdgeStrokeColor(const PolygonInfo *polygon_info,
+  const ssize_t i,DrawInfo *clone_info,ExceptionInfo *exception)
+{
+  MagickStatusType
+    status;
+
+  if (polygon_info->edges[i].direction != 0)
+    status=QueryColorCompliance("#f00",AllCompliance,&clone_info->stroke,
+      exception);
+  else
+    status=QueryColorCompliance("#0f0",AllCompliance,&clone_info->stroke,
+      exception);
+  return(status);
+}
+
+static double GetBoundingRectangleMid(const DrawInfo *clone_info)
+{
+  double
+    mid;
+
+  PointInfo
+    resolution;
+
+  resolution=GetDensityResolution(clone_info);
+  mid=(resolution.x/96.0)*ExpandAffine(&clone_info->affine)*
+    clone_info->stroke_width/2.0;
+  return(mid);
+}
+
+static SegmentInfo GetEmptyBoundingRectangle(void)
+{
+  SegmentInfo
+    bounds;
+
+  bounds.x1=0.0;
+  bounds.y1=0.0;
+  bounds.x2=0.0;
+  bounds.y2=0.0;
+  return(bounds);
+}
+
+typedef struct _BoundsRectangleDraw
+{
+  Image
+    *image;
+
+  DrawInfo
+    *clone_info;
+
+  SegmentInfo
+    bounds;
+
+  double
+    mid;
+
+  ExceptionInfo
+    *exception;
+} BoundsRectangleDraw;
+
+static MagickBooleanType DrawBoundsRectangle(
+  const BoundsRectangleDraw *bounds_draw,PrimitiveInfo *primitive_info)
+{
+  Image
+    *const image = bounds_draw->image;
+
+  DrawInfo
+    *clone_info = bounds_draw->clone_info;
+
+  const SegmentInfo
+    bounds = bounds_draw->bounds;
+
+  const double
+    mid = bounds_draw->mid;
+
+  ExceptionInfo
+    *const exception = bounds_draw->exception;
+
+  MagickStatusType
+    status;
+
+  PointInfo
+    end,
+    start;
+
+  ssize_t
+    coordinates;
+
+  status=QueryColorCompliance("#00f",AllCompliance,&clone_info->stroke,
+    exception);
+  if (status == MagickFalse)
+    {
+      clone_info=DestroyDrawInfo(clone_info);
+      return(MagickFalse);
+    }
+  start.x=(double) (bounds.x1-mid);
+  start.y=(double) (bounds.y1-mid);
+  end.x=(double) (bounds.x2+mid);
+  end.y=(double) (bounds.y2+mid);
+  primitive_info[0].primitive=RectanglePrimitive;
+  status&=(MagickStatusType) TraceRectangle(primitive_info,start,end);
+  primitive_info[0].method=ReplaceMethod;
+  coordinates=(ssize_t) primitive_info[0].coordinates;
+  primitive_info[coordinates].primitive=UndefinedPrimitive;
+  status=DrawPrimitive(image,clone_info,primitive_info,exception);
+  clone_info=DestroyDrawInfo(clone_info);
+  return(status == 0 ? MagickFalse : MagickTrue);
+}
+
 static MagickBooleanType DrawBoundingRectangles(Image *image,
   const DrawInfo *draw_info,const PolygonInfo *polygon_info,
   ExceptionInfo *exception)
@@ -69,7 +177,6 @@ static MagickBooleanType DrawBoundingRectangles(Image *image,
 
   PointInfo
     end,
-    resolution,
     start;
 
   PrimitiveInfo
@@ -84,6 +191,9 @@ static MagickBooleanType DrawBoundingRectangles(Image *image,
   ssize_t
     coordinates;
 
+  BoundsRectangleDraw
+    bounds_draw;
+
   (void) memset(primitive_info,0,sizeof(primitive_info));
   clone_info=CloneDrawInfo((ImageInfo *) NULL,draw_info);
   status=QueryColorCompliance("#000F",AllCompliance,&clone_info->fill,
@@ -93,24 +203,14 @@ static MagickBooleanType DrawBoundingRectangles(Image *image,
       clone_info=DestroyDrawInfo(clone_info);
       return(MagickFalse);
     }
-  resolution=GetDensityResolution(clone_info);
-  mid=(resolution.x/96.0)*ExpandAffine(&clone_info->affine)*
-    clone_info->stroke_width/2.0;
-  bounds.x1=0.0;
-  bounds.y1=0.0;
-  bounds.x2=0.0;
-  bounds.y2=0.0;
+  mid=GetBoundingRectangleMid(clone_info);
+  bounds=GetEmptyBoundingRectangle();
   if (polygon_info != (PolygonInfo *) NULL)
     {
       bounds=GetPolygonBounds(image,polygon_info,mid);
       for (i=0; i < (ssize_t) polygon_info->number_edges; i++)
       {
-        if (polygon_info->edges[i].direction != 0)
-          status=QueryColorCompliance("#f00",AllCompliance,&clone_info->stroke,
-            exception);
-        else
-          status=QueryColorCompliance("#0f0",AllCompliance,&clone_info->stroke,
-            exception);
+        status=SetEdgeStrokeColor(polygon_info,i,clone_info,exception);
         if (status == MagickFalse)
           break;
         start.x=(double) (polygon_info->edges[i].bounds.x1-mid);
@@ -132,25 +232,12 @@ static MagickBooleanType DrawBoundingRectangles(Image *image,
           return(status == 0 ? MagickFalse : MagickTrue);
         }
     }
-  status=QueryColorCompliance("#00f",AllCompliance,&clone_info->stroke,
-    exception);
-  if (status == MagickFalse)
-    {
-      clone_info=DestroyDrawInfo(clone_info);
-      return(MagickFalse);
-    }
-  start.x=(double) (bounds.x1-mid);
-  start.y=(double) (bounds.y1-mid);
-  end.x=(double) (bounds.x2+mid);
-  end.y=(double) (bounds.y2+mid);
-  primitive_info[0].primitive=RectanglePrimitive;
-  status&=(MagickStatusType) TraceRectangle(primitive_info,start,end);
-  primitive_info[0].method=ReplaceMethod;
-  coordinates=(ssize_t) primitive_info[0].coordinates;
-  primitive_info[coordinates].primitive=UndefinedPrimitive;
-  status=DrawPrimitive(image,clone_info,primitive_info,exception);
-  clone_info=DestroyDrawInfo(clone_info);
-  return(status == 0 ? MagickFalse : MagickTrue);
+  bounds_draw.image=image;
+  bounds_draw.clone_info=clone_info;
+  bounds_draw.bounds=bounds;
+  bounds_draw.mid=mid;
+  bounds_draw.exception=exception;
+  return(DrawBoundsRectangle(&bounds_draw,primitive_info));
 }
 
 /*
@@ -430,12 +517,6 @@ static MagickBooleanType DrawDashPolygon(const DrawInfo *draw_info,
   ssize_t
     i;
 
-  DashOffsetInput
-    dash;
-
-  DashSegmentPendingInput
-    pending;
-
   size_t
     number_vertices;
 
@@ -460,10 +541,12 @@ static MagickBooleanType DrawDashPolygon(const DrawInfo *draw_info,
   length=scale*draw_info->dash_pattern[0];
   offset=fabs(draw_info->dash_offset) >= MagickEpsilon ?
     scale*draw_info->dash_offset : 0.0;
-  dash.draw_info=draw_info;
-  dash.scale=scale;
-  dash.offset=offset;
-  SkipDashOffset(&dash,&length,&n,&j);
+  {
+    const DashOffsetInput
+      dash = { draw_info, scale, offset };
+
+    SkipDashOffset(&dash,&length,&n,&j);
+  }
   status=MagickTrue;
   maximum_length=0.0;
   total_length=0.0;
@@ -509,24 +592,24 @@ static MagickBooleanType DrawDashPolygon(const DrawInfo *draw_info,
     dash_polygon[j].coordinates=1;
     j++;
   }
-  pending.status=status;
-  pending.total_length=total_length;
-  pending.maximum_length=maximum_length;
-  pending.n=n;
-  pending.j=j;
-  if (IsDashSegmentPending(&pending) != MagickFalse)
-    {
-      dash_polygon[j]=primitive_info[i-1];
-      dash_polygon[j].closed_subpath=MagickFalse;
-      dash_polygon[j].point.x+=MagickEpsilon;
-      dash_polygon[j].point.y+=MagickEpsilon;
-      dash_polygon[j].coordinates=1;
-      j++;
-      dash_polygon[0].coordinates=(size_t) j;
-      dash_polygon[j].primitive=UndefinedPrimitive;
-      status&=(MagickStatusType) DrawStrokePolygon(image,clone_info,
-        dash_polygon,exception);
-    }
+  {
+    const DashSegmentPendingInput
+      pending = { status, total_length, maximum_length, n, j };
+
+    if (IsDashSegmentPending(&pending) != MagickFalse)
+      {
+        dash_polygon[j]=primitive_info[i-1];
+        dash_polygon[j].closed_subpath=MagickFalse;
+        dash_polygon[j].point.x+=MagickEpsilon;
+        dash_polygon[j].point.y+=MagickEpsilon;
+        dash_polygon[j].coordinates=1;
+        j++;
+        dash_polygon[0].coordinates=(size_t) j;
+        dash_polygon[j].primitive=UndefinedPrimitive;
+        status&=(MagickStatusType) DrawStrokePolygon(image,clone_info,
+          dash_polygon,exception);
+      }
+  }
   dash_polygon=(PrimitiveInfo *) RelinquishMagickMemory(dash_polygon);
   clone_info=DestroyDrawInfo(clone_info);
   if (draw_info->debug != MagickFalse)

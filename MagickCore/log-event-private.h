@@ -42,9 +42,25 @@ static char GetLogEscape(const char *p)
   return('\0');
 }
 
-static MagickBooleanType GrowLogEventText(char **text,char **q,
-  size_t *extent)
+typedef struct _LogTextTargets
 {
+  char
+    **text,
+    **q;
+
+  size_t
+    *extent;
+} LogTextTargets;
+
+static MagickBooleanType GrowLogEventText(const LogTextTargets *targets)
+{
+  char
+    **const text = targets->text,
+    **const q = targets->q;
+
+  size_t
+    *const extent = targets->extent;
+
   if ((size_t) ((*q)-(*text)+MagickPathExtent) >= (*extent))
     {
       (*extent)<<=1;
@@ -80,9 +96,30 @@ typedef struct _LogEventText
     line;
 } LogEventText;
 
-static void TranslateLogTimeSpecifier(const LogEventText *event_text,
-  const char *p,char **q)
+typedef struct _LogSpecifierInput
 {
+  const LogEventText
+    *event_text;
+
+  const char
+    *domain,
+    *p;
+
+  char
+    **q;
+} LogSpecifierInput;
+
+static void TranslateLogTimeSpecifier(const LogSpecifierInput *specifier)
+{
+  const LogEventText
+    *const event_text = specifier->event_text;
+
+  const char
+    *const p = specifier->p;
+
+  char
+    **const q = specifier->q;
+
   char
     *const text = event_text->text;
 
@@ -125,9 +162,17 @@ static void TranslateLogTimeSpecifier(const LogEventText *event_text,
   }
 }
 
-static void TranslateLogLocationSpecifier(const LogEventText *event_text,
-  const char *p,char **q)
+static void TranslateLogLocationSpecifier(const LogSpecifierInput *specifier)
 {
+  const LogEventText
+    *const event_text = specifier->event_text;
+
+  const char
+    *const p = specifier->p;
+
+  char
+    **const q = specifier->q;
+
   char
     *const text = event_text->text;
 
@@ -174,15 +219,24 @@ static void TranslateLogLocationSpecifier(const LogEventText *event_text,
     }
     default:
     {
-      TranslateLogTimeSpecifier(event_text,p,q);
+      TranslateLogTimeSpecifier(specifier);
       break;
     }
   }
 }
 
-static void TranslateLogSpecifier(const LogEventText *event_text,
-  const char *domain,const char *p,char **q)
+static void TranslateLogSpecifier(const LogSpecifierInput *specifier)
 {
+  const LogEventText
+    *const event_text = specifier->event_text;
+
+  const char
+    *const domain = specifier->domain,
+    *const p = specifier->p;
+
+  char
+    **const q = specifier->q;
+
   char
     *const text = event_text->text;
 
@@ -198,7 +252,7 @@ static void TranslateLogSpecifier(const LogEventText *event_text,
     }
     default:
     {
-      TranslateLogLocationSpecifier(event_text,p,q);
+      TranslateLogLocationSpecifier(specifier);
       break;
     }
   }
@@ -288,14 +342,28 @@ static LogInfo *GetDefaultLogInfo(void)
   return(log_info);
 }
 
-static char *TranslateLogFormat(const char *format,char *text,size_t extent,
-  LogEventText *event_text,const char *domain)
+typedef struct _LogFormatInput
 {
+  const char
+    *format,
+    *domain;
+} LogFormatInput;
+
+static char *TranslateLogFormat(const LogFormatInput *input,char *text,
+  size_t extent,LogEventText *event_text)
+{
+  const char
+    *const format = input->format,
+    *const domain = input->domain;
+
   char
     *q;
 
   const char
     *p;
+
+  const LogTextTargets
+    targets = { (&text), (&q), (&extent) };
 
   /*
     Translate event in "human readable" format.
@@ -304,7 +372,7 @@ static char *TranslateLogFormat(const char *format,char *text,size_t extent,
   for (p=format; *p != '\0'; p++)
   {
     *q='\0';
-    if (GrowLogEventText(&text,&q,&extent) == MagickFalse)
+    if (GrowLogEventText(&targets) == MagickFalse)
       return((char *) NULL);
     /*
       The format of the log is defined by embedding special format characters:
@@ -333,15 +401,36 @@ static char *TranslateLogFormat(const char *format,char *text,size_t extent,
       break;
     (*event_text).text=text;
     (*event_text).extent=extent;
-    TranslateLogSpecifier(event_text,domain,p,&q);
+    {
+      const LogSpecifierInput
+        specifier = { event_text, domain, p, (&q) };
+
+      TranslateLogSpecifier(&specifier);
+    }
   }
   *q='\0';
   return(text);
 }
 
-static char *TranslateEvent(const LogEventLocation *location,
-  const char *domain,const char *event)
+typedef struct _LogEventRequest
 {
+  const LogEventLocation
+    *location;
+
+  const char
+    *domain,
+    *event;
+} LogEventRequest;
+
+static char *TranslateEvent(const LogEventRequest *request)
+{
+  const LogEventLocation
+    *const location = request->location;
+
+  const char
+    *const domain = request->domain,
+    *const event = request->event;
+
   const char
     *module = location->module,
     *function = location->function;
@@ -392,7 +481,12 @@ static char *TranslateEvent(const LogEventLocation *location,
       FormatLogEventXML(&event_text,domain);
       return(text);
     }
-  return(TranslateLogFormat(log_info->format,text,extent,&event_text,domain));
+  {
+    const LogFormatInput
+      input = { log_info->format, domain };
+
+    return(TranslateLogFormat(&input,text,extent,&event_text));
+  }
 }
 
 static void RotateLogFiles(LogInfo *log_info)

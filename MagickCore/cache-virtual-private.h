@@ -181,9 +181,132 @@ typedef struct _VirtualPixelTargets
     *magick_restrict *s;
 } VirtualPixelTargets;
 
-static MagickBooleanType TransferVirtualPixel(
-  const VirtualPixelRows *virtual_rows,const VirtualPixelOffsets *offsets,
-  const VirtualPixelTargets *targets,MagickBooleanType *broke)
+static void SelectVirtualPixelEdge(const VirtualPixelRows *virtual_rows,
+  const VirtualPixelOffsets *offsets,const Quantum *magick_restrict *p,
+  const void *magick_restrict *r)
+{
+  const Image
+    *const image = virtual_rows->image;
+
+  const VirtualPixelMethod
+    virtual_pixel_method = virtual_rows->virtual_pixel_method;
+
+  const ssize_t
+    x_offset = offsets->x_offset,
+    y_offset = offsets->y_offset;
+
+  CacheInfo
+    *const cache_info = virtual_rows->cache_info;
+
+  NexusInfo
+    *const virtual_nexus = virtual_rows->virtual_nexus;
+
+  ExceptionInfo
+    *const exception = virtual_rows->exception;
+
+  switch (virtual_pixel_method)
+  {
+    case EdgeVirtualPixelMethod:
+    default:
+    {
+      (*p)=GetVirtualPixelCacheNexus(image,virtual_pixel_method,
+        EdgeX(x_offset,cache_info->columns),
+        EdgeY(y_offset,cache_info->rows),1UL,1UL,virtual_nexus,
+        exception);
+      (*r)=GetVirtualMetacontentFromNexus(cache_info,virtual_nexus);
+      break;
+    }
+    case RandomVirtualPixelMethod:
+    {
+      if (cache_info->random_info == (RandomInfo *) NULL)
+        cache_info->random_info=AcquireRandomInfo();
+      (*p)=GetVirtualPixelCacheNexus(image,virtual_pixel_method,
+        RandomX(cache_info->random_info,cache_info->columns),
+        RandomY(cache_info->random_info,cache_info->rows),1UL,1UL,
+        virtual_nexus,exception);
+      (*r)=GetVirtualMetacontentFromNexus(cache_info,virtual_nexus);
+      break;
+    }
+    case DitherVirtualPixelMethod:
+    {
+      (*p)=GetVirtualPixelCacheNexus(image,virtual_pixel_method,
+        DitherX(x_offset,cache_info->columns),
+        DitherY(y_offset,cache_info->rows),1UL,1UL,virtual_nexus,
+        exception);
+      (*r)=GetVirtualMetacontentFromNexus(cache_info,virtual_nexus);
+      break;
+    }
+  }
+}
+
+static void SelectVirtualPixelEdgeTile(const VirtualPixelRows *virtual_rows,
+  const VirtualPixelOffsets *offsets,const Quantum *magick_restrict *p,
+  const void *magick_restrict *r)
+{
+  const Image
+    *const image = virtual_rows->image;
+
+  const VirtualPixelMethod
+    virtual_pixel_method = virtual_rows->virtual_pixel_method;
+
+  const ssize_t
+    x_offset = offsets->x_offset,
+    y_offset = offsets->y_offset;
+
+  CacheInfo
+    *const cache_info = virtual_rows->cache_info;
+
+  NexusInfo
+    *const virtual_nexus = virtual_rows->virtual_nexus;
+
+  ExceptionInfo
+    *const exception = virtual_rows->exception;
+
+  MagickModulo
+    x_modulo,
+    y_modulo;
+
+  switch (virtual_pixel_method)
+  {
+    default:
+    {
+      SelectVirtualPixelEdge(virtual_rows,offsets,p,r);
+      break;
+    }
+    case TileVirtualPixelMethod:
+    {
+      x_modulo=VirtualPixelModulo(x_offset,cache_info->columns);
+      y_modulo=VirtualPixelModulo(y_offset,cache_info->rows);
+      (*p)=GetVirtualPixelCacheNexus(image,virtual_pixel_method,
+        x_modulo.remainder,y_modulo.remainder,1UL,1UL,virtual_nexus,
+        exception);
+      (*r)=GetVirtualMetacontentFromNexus(cache_info,virtual_nexus);
+      break;
+    }
+    case HorizontalTileEdgeVirtualPixelMethod:
+    {
+      x_modulo=VirtualPixelModulo(x_offset,cache_info->columns);
+      (*p)=GetVirtualPixelCacheNexus(image,virtual_pixel_method,
+        x_modulo.remainder,EdgeY(y_offset,cache_info->rows),1UL,1UL,
+        virtual_nexus,exception);
+      (*r)=GetVirtualMetacontentFromNexus(cache_info,virtual_nexus);
+      break;
+    }
+    case VerticalTileEdgeVirtualPixelMethod:
+    {
+      y_modulo=VirtualPixelModulo(y_offset,cache_info->rows);
+      (*p)=GetVirtualPixelCacheNexus(image,virtual_pixel_method,
+        EdgeX(x_offset,cache_info->columns),y_modulo.remainder,1UL,1UL,
+        virtual_nexus,exception);
+      (*r)=GetVirtualMetacontentFromNexus(cache_info,virtual_nexus);
+      break;
+    }
+  }
+}
+
+static void SelectVirtualPixelModulo(const VirtualPixelRows *virtual_rows,
+  const VirtualPixelOffsets *offsets,const Quantum *magick_restrict *p,
+  const void *magick_restrict *r)
 {
   const Image
     *const image = virtual_rows->image;
@@ -210,6 +333,172 @@ static MagickBooleanType TransferVirtualPixel(
   ExceptionInfo
     *const exception = virtual_rows->exception;
 
+  MagickModulo
+    x_modulo,
+    y_modulo;
+
+  switch (virtual_pixel_method)
+  {
+    default:
+    {
+      SelectVirtualPixelEdgeTile(virtual_rows,offsets,p,r);
+      break;
+    }
+    case MirrorVirtualPixelMethod:
+    {
+      x_modulo=VirtualPixelModulo(x_offset,cache_info->columns);
+      if ((x_modulo.quotient & 0x01) == 1L)
+        x_modulo.remainder=(ssize_t) cache_info->columns-
+          x_modulo.remainder-1L;
+      y_modulo=VirtualPixelModulo(y_offset,cache_info->rows);
+      if ((y_modulo.quotient & 0x01) == 1L)
+        y_modulo.remainder=(ssize_t) cache_info->rows-
+          y_modulo.remainder-1L;
+      (*p)=GetVirtualPixelCacheNexus(image,virtual_pixel_method,
+        x_modulo.remainder,y_modulo.remainder,1UL,1UL,virtual_nexus,
+        exception);
+      (*r)=GetVirtualMetacontentFromNexus(cache_info,virtual_nexus);
+      break;
+    }
+    case CheckerTileVirtualPixelMethod:
+    {
+      x_modulo=VirtualPixelModulo(x_offset,cache_info->columns);
+      y_modulo=VirtualPixelModulo(y_offset,cache_info->rows);
+      if (((x_modulo.quotient ^ y_modulo.quotient) & 0x01) != 0L)
+        {
+          (*p)=virtual_pixel;
+          (*r)=virtual_metacontent;
+          break;
+        }
+      (*p)=GetVirtualPixelCacheNexus(image,virtual_pixel_method,
+        x_modulo.remainder,y_modulo.remainder,1UL,1UL,virtual_nexus,
+        exception);
+      (*r)=GetVirtualMetacontentFromNexus(cache_info,virtual_nexus);
+      break;
+    }
+  }
+}
+
+static void SelectVirtualPixelTile(const VirtualPixelRows *virtual_rows,
+  const VirtualPixelOffsets *offsets,const Quantum *magick_restrict *p,
+  const void *magick_restrict *r)
+{
+  const Image
+    *const image = virtual_rows->image;
+
+  const VirtualPixelMethod
+    virtual_pixel_method = virtual_rows->virtual_pixel_method;
+
+  const ssize_t
+    x_offset = offsets->x_offset,
+    y_offset = offsets->y_offset;
+
+  CacheInfo
+    *const cache_info = virtual_rows->cache_info;
+
+  NexusInfo
+    *const virtual_nexus = virtual_rows->virtual_nexus;
+
+  Quantum
+    *const virtual_pixel = virtual_rows->virtual_pixel;
+
+  void
+    *const virtual_metacontent = virtual_rows->virtual_metacontent;
+
+  ExceptionInfo
+    *const exception = virtual_rows->exception;
+
+  MagickModulo
+    x_modulo,
+    y_modulo;
+
+  switch (virtual_pixel_method)
+  {
+    default:
+    {
+      SelectVirtualPixelModulo(virtual_rows,offsets,p,r);
+      break;
+    }
+    case HorizontalTileVirtualPixelMethod:
+    {
+      if ((y_offset < 0) || (y_offset >= (ssize_t) cache_info->rows))
+        {
+          (*p)=virtual_pixel;
+          (*r)=virtual_metacontent;
+          break;
+        }
+      x_modulo=VirtualPixelModulo(x_offset,cache_info->columns);
+      y_modulo=VirtualPixelModulo(y_offset,cache_info->rows);
+      (*p)=GetVirtualPixelCacheNexus(image,virtual_pixel_method,
+        x_modulo.remainder,y_modulo.remainder,1UL,1UL,virtual_nexus,
+        exception);
+      (*r)=GetVirtualMetacontentFromNexus(cache_info,virtual_nexus);
+      break;
+    }
+    case VerticalTileVirtualPixelMethod:
+    {
+      if ((x_offset < 0) || (x_offset >= (ssize_t) cache_info->columns))
+        {
+          (*p)=virtual_pixel;
+          (*r)=virtual_metacontent;
+          break;
+        }
+      x_modulo=VirtualPixelModulo(x_offset,cache_info->columns);
+      y_modulo=VirtualPixelModulo(y_offset,cache_info->rows);
+      (*p)=GetVirtualPixelCacheNexus(image,virtual_pixel_method,
+        x_modulo.remainder,y_modulo.remainder,1UL,1UL,virtual_nexus,
+        exception);
+      (*r)=GetVirtualMetacontentFromNexus(cache_info,virtual_nexus);
+      break;
+    }
+  }
+}
+
+static void SelectVirtualPixel(const VirtualPixelRows *virtual_rows,
+  const VirtualPixelOffsets *offsets,const Quantum *magick_restrict *p,
+  const void *magick_restrict *r)
+{
+  const VirtualPixelMethod
+    virtual_pixel_method = virtual_rows->virtual_pixel_method;
+
+  Quantum
+    *const virtual_pixel = virtual_rows->virtual_pixel;
+
+  void
+    *const virtual_metacontent = virtual_rows->virtual_metacontent;
+
+  switch (virtual_pixel_method)
+  {
+    default:
+    {
+      SelectVirtualPixelTile(virtual_rows,offsets,p,r);
+      break;
+    }
+    case BackgroundVirtualPixelMethod:
+    case BlackVirtualPixelMethod:
+    case GrayVirtualPixelMethod:
+    case TransparentVirtualPixelMethod:
+    case MaskVirtualPixelMethod:
+    case WhiteVirtualPixelMethod:
+    {
+      (*p)=virtual_pixel;
+      (*r)=virtual_metacontent;
+      break;
+    }
+  }
+}
+
+static MagickBooleanType TransferVirtualPixel(
+  const VirtualPixelRows *virtual_rows,const VirtualPixelOffsets *offsets,
+  const VirtualPixelTargets *targets,MagickBooleanType *broke)
+{
+  const ssize_t
+    x_offset = offsets->x_offset,
+    y_offset = offsets->y_offset;
+
+  CacheInfo
+    *const cache_info = virtual_rows->cache_info;
+
   MagickSizeType
     *const length = targets->length;
 
@@ -229,150 +518,11 @@ static MagickBooleanType TransferVirtualPixel(
   if (IsOffsetOutsideCache(cache_info,x_offset,y_offset,(*length)) !=
       MagickFalse)
     {
-      MagickModulo
-        x_modulo,
-        y_modulo;
-
       /*
         Transfer a single pixel.
       */
       (*length)=(MagickSizeType) 1;
-      switch (virtual_pixel_method)
-      {
-        case EdgeVirtualPixelMethod:
-        default:
-        {
-          p=GetVirtualPixelCacheNexus(image,virtual_pixel_method,
-            EdgeX(x_offset,cache_info->columns),
-            EdgeY(y_offset,cache_info->rows),1UL,1UL,virtual_nexus,
-            exception);
-          r=GetVirtualMetacontentFromNexus(cache_info,virtual_nexus);
-          break;
-        }
-        case RandomVirtualPixelMethod:
-        {
-          if (cache_info->random_info == (RandomInfo *) NULL)
-            cache_info->random_info=AcquireRandomInfo();
-          p=GetVirtualPixelCacheNexus(image,virtual_pixel_method,
-            RandomX(cache_info->random_info,cache_info->columns),
-            RandomY(cache_info->random_info,cache_info->rows),1UL,1UL,
-            virtual_nexus,exception);
-          r=GetVirtualMetacontentFromNexus(cache_info,virtual_nexus);
-          break;
-        }
-        case DitherVirtualPixelMethod:
-        {
-          p=GetVirtualPixelCacheNexus(image,virtual_pixel_method,
-            DitherX(x_offset,cache_info->columns),
-            DitherY(y_offset,cache_info->rows),1UL,1UL,virtual_nexus,
-            exception);
-          r=GetVirtualMetacontentFromNexus(cache_info,virtual_nexus);
-          break;
-        }
-        case TileVirtualPixelMethod:
-        {
-          x_modulo=VirtualPixelModulo(x_offset,cache_info->columns);
-          y_modulo=VirtualPixelModulo(y_offset,cache_info->rows);
-          p=GetVirtualPixelCacheNexus(image,virtual_pixel_method,
-            x_modulo.remainder,y_modulo.remainder,1UL,1UL,virtual_nexus,
-            exception);
-          r=GetVirtualMetacontentFromNexus(cache_info,virtual_nexus);
-          break;
-        }
-        case MirrorVirtualPixelMethod:
-        {
-          x_modulo=VirtualPixelModulo(x_offset,cache_info->columns);
-          if ((x_modulo.quotient & 0x01) == 1L)
-            x_modulo.remainder=(ssize_t) cache_info->columns-
-              x_modulo.remainder-1L;
-          y_modulo=VirtualPixelModulo(y_offset,cache_info->rows);
-          if ((y_modulo.quotient & 0x01) == 1L)
-            y_modulo.remainder=(ssize_t) cache_info->rows-
-              y_modulo.remainder-1L;
-          p=GetVirtualPixelCacheNexus(image,virtual_pixel_method,
-            x_modulo.remainder,y_modulo.remainder,1UL,1UL,virtual_nexus,
-            exception);
-          r=GetVirtualMetacontentFromNexus(cache_info,virtual_nexus);
-          break;
-        }
-        case HorizontalTileEdgeVirtualPixelMethod:
-        {
-          x_modulo=VirtualPixelModulo(x_offset,cache_info->columns);
-          p=GetVirtualPixelCacheNexus(image,virtual_pixel_method,
-            x_modulo.remainder,EdgeY(y_offset,cache_info->rows),1UL,1UL,
-            virtual_nexus,exception);
-          r=GetVirtualMetacontentFromNexus(cache_info,virtual_nexus);
-          break;
-        }
-        case VerticalTileEdgeVirtualPixelMethod:
-        {
-          y_modulo=VirtualPixelModulo(y_offset,cache_info->rows);
-          p=GetVirtualPixelCacheNexus(image,virtual_pixel_method,
-            EdgeX(x_offset,cache_info->columns),y_modulo.remainder,1UL,1UL,
-            virtual_nexus,exception);
-          r=GetVirtualMetacontentFromNexus(cache_info,virtual_nexus);
-          break;
-        }
-        case BackgroundVirtualPixelMethod:
-        case BlackVirtualPixelMethod:
-        case GrayVirtualPixelMethod:
-        case TransparentVirtualPixelMethod:
-        case MaskVirtualPixelMethod:
-        case WhiteVirtualPixelMethod:
-        {
-          p=virtual_pixel;
-          r=virtual_metacontent;
-          break;
-        }
-        case CheckerTileVirtualPixelMethod:
-        {
-          x_modulo=VirtualPixelModulo(x_offset,cache_info->columns);
-          y_modulo=VirtualPixelModulo(y_offset,cache_info->rows);
-          if (((x_modulo.quotient ^ y_modulo.quotient) & 0x01) != 0L)
-            {
-              p=virtual_pixel;
-              r=virtual_metacontent;
-              break;
-            }
-          p=GetVirtualPixelCacheNexus(image,virtual_pixel_method,
-            x_modulo.remainder,y_modulo.remainder,1UL,1UL,virtual_nexus,
-            exception);
-          r=GetVirtualMetacontentFromNexus(cache_info,virtual_nexus);
-          break;
-        }
-        case HorizontalTileVirtualPixelMethod:
-        {
-          if ((y_offset < 0) || (y_offset >= (ssize_t) cache_info->rows))
-            {
-              p=virtual_pixel;
-              r=virtual_metacontent;
-              break;
-            }
-          x_modulo=VirtualPixelModulo(x_offset,cache_info->columns);
-          y_modulo=VirtualPixelModulo(y_offset,cache_info->rows);
-          p=GetVirtualPixelCacheNexus(image,virtual_pixel_method,
-            x_modulo.remainder,y_modulo.remainder,1UL,1UL,virtual_nexus,
-            exception);
-          r=GetVirtualMetacontentFromNexus(cache_info,virtual_nexus);
-          break;
-        }
-        case VerticalTileVirtualPixelMethod:
-        {
-          if ((x_offset < 0) || (x_offset >= (ssize_t) cache_info->columns))
-            {
-              p=virtual_pixel;
-              r=virtual_metacontent;
-              break;
-            }
-          x_modulo=VirtualPixelModulo(x_offset,cache_info->columns);
-          y_modulo=VirtualPixelModulo(y_offset,cache_info->rows);
-          p=GetVirtualPixelCacheNexus(image,virtual_pixel_method,
-            x_modulo.remainder,y_modulo.remainder,1UL,1UL,virtual_nexus,
-            exception);
-          r=GetVirtualMetacontentFromNexus(cache_info,virtual_nexus);
-          break;
-        }
-      }
+      SelectVirtualPixel(virtual_rows,offsets,&p,&r);
       if (p == (const Quantum *) NULL)
         {
           (*broke)=MagickTrue;
@@ -391,12 +541,76 @@ static MagickBooleanType TransferVirtualPixel(
   return(MagickTrue);
 }
 
-static ssize_t GetVirtualPixelRows(const VirtualPixelRows *virtual_rows,
-  Quantum *magick_restrict q,unsigned char *magick_restrict s)
+static MagickBooleanType TransferVirtualPixelRun(
+  const VirtualPixelRows *virtual_rows,const ssize_t x_offset,
+  const ssize_t y_offset,const VirtualPixelTargets *targets)
 {
   const Image
     *const image = virtual_rows->image;
 
+  const VirtualPixelMethod
+    virtual_pixel_method = virtual_rows->virtual_pixel_method;
+
+  CacheInfo
+    *const cache_info = virtual_rows->cache_info;
+
+  NexusInfo
+    *const virtual_nexus = virtual_rows->virtual_nexus;
+
+  ExceptionInfo
+    *const exception = virtual_rows->exception;
+
+  MagickSizeType
+    *const length = targets->length;
+
+  Quantum
+    *magick_restrict *const q = targets->q;
+
+  unsigned char
+    *magick_restrict *const s = targets->s;
+
+  const Quantum
+    *magick_restrict p;
+
+  const void
+    *magick_restrict r;
+
+  /*
+    Transfer a run of pixels.
+  */
+  p=GetVirtualPixelCacheNexus(image,virtual_pixel_method,x_offset,y_offset,
+    (size_t) (*length),1UL,virtual_nexus,exception);
+  if (p == (const Quantum *) NULL)
+    return(MagickFalse);
+  r=GetVirtualMetacontentFromNexus(cache_info,virtual_nexus);
+  (void) memcpy((*q),p,(size_t) (cache_info->number_channels*(*length)*
+    sizeof(*p)));
+  (*q)+=(ptrdiff_t) (cache_info->number_channels*(*length));
+  if ((r != (void *) NULL) && ((*s) != (const void *) NULL))
+    {
+      (void) memcpy((*s),r,(size_t) (*length));
+      (*s)+=(ptrdiff_t) ((*length)*cache_info->metacontent_extent);
+    }
+  return(MagickTrue);
+}
+
+static inline ssize_t GetVirtualPixelRowOffset(
+  const VirtualPixelMethod virtual_pixel_method,const ssize_t y,const ssize_t v,
+  const CacheInfo *cache_info)
+{
+  ssize_t
+    y_offset;
+
+  y_offset=y+v;
+  if ((virtual_pixel_method == EdgeVirtualPixelMethod) ||
+      (virtual_pixel_method == UndefinedVirtualPixelMethod))
+    y_offset=EdgeY(y_offset,cache_info->rows);
+  return(y_offset);
+}
+
+static ssize_t GetVirtualPixelRows(const VirtualPixelRows *virtual_rows,
+  Quantum *magick_restrict q,unsigned char *magick_restrict s)
+{
   const VirtualPixelMethod
     virtual_pixel_method = virtual_rows->virtual_pixel_method;
 
@@ -410,18 +624,6 @@ static ssize_t GetVirtualPixelRows(const VirtualPixelRows *virtual_rows,
 
   CacheInfo
     *const cache_info = virtual_rows->cache_info;
-
-  NexusInfo
-    *const virtual_nexus = virtual_rows->virtual_nexus;
-
-  ExceptionInfo
-    *const exception = virtual_rows->exception;
-
-  const Quantum
-    *magick_restrict p;
-
-  const void
-    *magick_restrict r;
 
   MagickSizeType
     length;
@@ -441,10 +643,7 @@ static ssize_t GetVirtualPixelRows(const VirtualPixelRows *virtual_rows,
     ssize_t
       y_offset;
 
-    y_offset=y+v;
-    if ((virtual_pixel_method == EdgeVirtualPixelMethod) ||
-        (virtual_pixel_method == UndefinedVirtualPixelMethod))
-      y_offset=EdgeY(y_offset,cache_info->rows);
+    y_offset=GetVirtualPixelRowOffset(virtual_pixel_method,y,v,cache_info);
     for (u=0; u < (ssize_t) columns; u+=(ssize_t) length)
     {
       ssize_t
@@ -463,22 +662,9 @@ static ssize_t GetVirtualPixelRows(const VirtualPixelRows *virtual_rows,
       }
       if (broke != MagickFalse)
         break;
-      /*
-        Transfer a run of pixels.
-      */
-      p=GetVirtualPixelCacheNexus(image,virtual_pixel_method,x_offset,y_offset,
-        (size_t) length,1UL,virtual_nexus,exception);
-      if (p == (const Quantum *) NULL)
+      if (TransferVirtualPixelRun(virtual_rows,x_offset,y_offset,&targets) ==
+          MagickFalse)
         break;
-      r=GetVirtualMetacontentFromNexus(cache_info,virtual_nexus);
-      (void) memcpy(q,p,(size_t) (cache_info->number_channels*length*
-        sizeof(*p)));
-      q+=(ptrdiff_t) (cache_info->number_channels*length);
-      if ((r != (void *) NULL) && (s != (const void *) NULL))
-        {
-          (void) memcpy(s,r,(size_t) length);
-          s+=(ptrdiff_t) (length*cache_info->metacontent_extent);
-        }
     }
     if (u < (ssize_t) columns)
       break;

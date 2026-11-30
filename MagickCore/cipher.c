@@ -820,9 +820,6 @@ MagickExport MagickBooleanType PasskeyDecipherImage(Image *image,
   CacheView
     *image_view;
 
-  CipherRows
-    rows;
-
   QuantumInfo
     *quantum_info;
 
@@ -871,14 +868,13 @@ MagickExport MagickBooleanType PasskeyDecipherImage(Image *image,
   quantum_type=GetQuantumType(image,exception);
   pixels=(unsigned char *) GetQuantumPixels(quantum_info);
   image_view=AcquireAuthenticCacheView(image,exception);
-  rows.image=image;
-  rows.image_view=image_view;
-  rows.quantum_info=quantum_info;
-  rows.quantum_type=quantum_type;
-  rows.pixels=pixels;
-  rows.aes_info=aes_info;
-  rows.tag=DecipherImageTag;
-  y=CipherImageRows(&rows,input_block,output_block,exception);
+  {
+    const CipherRows
+      rows = { image, image_view, quantum_info, quantum_type, pixels,
+        aes_info, DecipherImageTag };
+
+    y=CipherImageRows(&rows,input_block,output_block,exception);
+  }
   image_view=DestroyCacheView(image_view);
   (void) DeleteImageProperty(image,"cipher:type");
   (void) DeleteImageProperty(image,"cipher:mode");
@@ -1208,118 +1204,5 @@ static void SetAESKey(AESInfo *aes_info,const StringInfo *key)
   beta=0;
 }
 #else
-
-/*
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%     P a s s k e y D e c i p h e r I m a g e                                 %
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%
-%  PasskeyDecipherImage() converts cipher pixels to plain pixels.
-%
-%  The format of the PasskeyDecipherImage method is:
-%
-%      MagickBooleanType PasskeyDecipherImage(Image *image,
-%        const StringInfo *passkey,ExceptionInfo *exception)
-%      MagickBooleanType DecipherImage(Image *image,const char *passphrase,
-%        ExceptionInfo *exception)
-%
-%  A description of each parameter follows:
-%
-%    o image: the image.
-%
-%    o passphrase: decipher cipher pixels with this passphrase.
-%
-%    o passkey: decrypt cipher pixels with this passkey.
-%
-%    o exception: return any errors or warnings in this structure.
-%
-*/
-
-MagickExport MagickBooleanType DecipherImage(Image *image,
-  const char *passphrase,ExceptionInfo *exception)
-{
-  assert(image != (Image *) NULL);
-  assert(image->signature == MagickCoreSignature);
-  assert(exception != (ExceptionInfo *) NULL);
-  assert(exception->signature == MagickCoreSignature);
-  if (IsEventLogging() != MagickFalse)
-    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",image->filename);
-  (void) passphrase;
-  ThrowBinaryException(ImageError,"CipherSupportNotEnabled",image->filename);
-}
-
-MagickExport MagickBooleanType PasskeyDecipherImage(Image *image,
-  const StringInfo *passkey,ExceptionInfo *exception)
-{
-  assert(image != (Image *) NULL);
-  assert(image->signature == MagickCoreSignature);
-  assert(exception != (ExceptionInfo *) NULL);
-  assert(exception->signature == MagickCoreSignature);
-  if (IsEventLogging() != MagickFalse)
-    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",image->filename);
-  (void) passkey;
-  ThrowBinaryException(ImageError,"CipherSupportNotEnabled",image->filename);
-}
-
-/*
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%     P a s s k e y E n c i p h e r I m a g e                                 %
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%
-%  PasskeyEncipherImage() converts pixels to cipher-pixels.
-%
-%  The format of the PasskeyEncipherImage method is:
-%
-%      MagickBooleanType PasskeyEncipherImage(Image *image,
-%        const StringInfo *passkey,ExceptionInfo *exception)
-%      MagickBooleanType EncipherImage(Image *image,const char *passphrase,
-%        ExceptionInfo *exception)
-%
-%  A description of each parameter follows:
-%
-%    o passphrase: decipher cipher pixels with this passphrase.
-%
-%    o passkey: decrypt cipher pixels with this passkey.
-%
-%    o exception: return any errors or warnings in this structure.
-%
-*/
-
-MagickExport MagickBooleanType EncipherImage(Image *image,
-  const char *passphrase,ExceptionInfo *exception)
-{
-  assert(image != (Image *) NULL);
-  assert(image->signature == MagickCoreSignature);
-  assert(exception != (ExceptionInfo *) NULL);
-  assert(exception->signature == MagickCoreSignature);
-  if (IsEventLogging() != MagickFalse)
-    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",image->filename);
-  (void) passphrase;
-  ThrowBinaryException(ImageError,"CipherSupportNotEnabled",image->filename);
-}
-
-MagickExport MagickBooleanType PasskeyEncipherImage(Image *image,
-  const StringInfo *passkey,ExceptionInfo *exception)
-{
-  assert(image != (Image *) NULL);
-  assert(image->signature == MagickCoreSignature);
-  assert(exception != (ExceptionInfo *) NULL);
-  assert(exception->signature == MagickCoreSignature);
-  if (IsEventLogging() != MagickFalse)
-    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",image->filename);
-  (void) passkey;
-  ThrowBinaryException(ImageError,"CipherSupportNotEnabled",image->filename);
-}
+#include "MagickCore/cipher-disabled-private.h"
 #endif

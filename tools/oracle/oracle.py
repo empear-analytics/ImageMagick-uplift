@@ -53,6 +53,8 @@ HARNESS_VERSION = "15"        # bump when normalisation or execution changes (13
 # WIDE=1, as for build.sh: the builds with X11 and OpenCL (base-wide, cov-wide, ...), with a
 # case map and line coverage of their own (casemap-wide.json, oracle-wide.profdata, ...).
 WIDE = "-wide" if os.environ.get("WIDE") else ""
+# MODULES=1, as for build.sh: the shared builds with loadable modules (base-mod, cand-mod, cov-mod).
+MODULES = "-mod" if os.environ.get("MODULES") else ""
 
 LISTS = ["Colorspace", "Compose", "Distort", "Filter", "Interpolate",
          "VirtualPixel", "Morphology", "Kernel", "Evaluate", "Statistic",
@@ -101,6 +103,11 @@ def env_for(binary, case_dir, extra_env=None):
         "POCL_CACHE_DIR": os.path.join(WORK, "pocl-cache"),
         "POCL_WORK_GROUP_METHOD": "cbs",  # pocl 5.0's default methods abort on ImageMagick's kernels
     }
+    if os.path.basename(bld).endswith("-mod") or os.path.basename(os.path.dirname(bld)).endswith("-mod"):
+        # MODULES=1 builds (build.sh): load coders and filters from this build tree, not the
+        # install prefix configure compiled in
+        env["MAGICK_CODER_MODULE_PATH"] = os.path.join(bld, "coders")
+        env["MAGICK_FILTER_MODULE_PATH"] = os.path.join(bld, "filters")
     if not MACOS:
         # Some paths read heap memory they never wrote (single-channel raw
         # formats read back into a full image, `-sample` under a write mask):
@@ -291,7 +298,7 @@ NORMALISE = [
 # The WIDE builds (base-wide/<sha>, cand-wide, cov-wide, wide) too: without them every -list
 # that prints a configuration path diverged between two wide builds of one commit (2026-11-10).
 BUILD_TREE_RE = re.compile(re.escape(OUT.encode()) +
-                           rb"/(?:(?:src|base(?:-wide)?)/[0-9a-f]{40}|(?:cand|cov)(?:-wide)?|wide|"
+                           rb"/(?:(?:src|base(?:-wide)?(?:-mod)?)/[0-9a-f]{40}|(?:cand|cov)(?:-wide)?(?:-mod)?|wide|"
                            rb"asan|mull-[A-Za-z0-9_]+)")
 # conjure takes `-key value` script variables, not options; -version and -list
 # are accepted only as the first argument. None of them gets -seed.

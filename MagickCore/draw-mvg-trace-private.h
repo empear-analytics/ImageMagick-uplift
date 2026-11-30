@@ -20,6 +20,415 @@
 #ifndef MAGICKCORE_DRAW_MVG_TRACE_PRIVATE_H
 #define MAGICKCORE_DRAW_MVG_TRACE_PRIVATE_H
 
+typedef struct _MVGTraceTile
+{
+  PrimitiveType
+    primitive_type;
+
+  ssize_t
+    j;
+
+  char
+    *token;
+
+  size_t
+    extent;
+
+  DrawInfo
+    **graphic_context;
+
+  ssize_t
+    n;
+
+  Image
+    *image;
+
+  ExceptionInfo
+    *exception;
+} MVGTraceTile;
+
+typedef struct _MVGTraceTargets
+{
+  MagickStatusType
+    *status;
+
+  PrimitiveInfo
+    **primitive_info;
+
+  ssize_t
+    *i;
+
+  const char
+    **q;
+
+  MVGInfo
+    *mvg_info;
+
+  double
+    *cursor;
+} MVGTraceTargets;
+
+static void TraceMVGPointOrTextPrimitive(const MVGTraceTile *tile,
+  const MVGTraceTargets *targets)
+{
+  const PrimitiveType
+    primitive_type = tile->primitive_type;
+
+  const ssize_t
+    j = tile->j;
+
+  char
+    *const token = tile->token;
+
+  const size_t
+    extent = tile->extent;
+
+  DrawInfo
+    **const graphic_context = tile->graphic_context;
+
+  const ssize_t
+    n = tile->n;
+
+  Image
+    *const image = tile->image;
+
+  ExceptionInfo
+    *const exception = tile->exception;
+
+  MagickStatusType
+    *const status = targets->status;
+
+  PrimitiveInfo
+    **const primitive_info = targets->primitive_info;
+
+  ssize_t
+    *const i = targets->i;
+
+  const char
+    **const q = targets->q;
+
+  MVGInfo
+    *const mvg_info = targets->mvg_info;
+
+  double
+    *const cursor = targets->cursor;
+
+  switch (primitive_type)
+  {
+    case PointPrimitive:
+    default:
+    {
+      if ((*primitive_info)[j].coordinates != 1)
+        {
+          (*status)=MagickFalse;
+          break;
+        }
+      (*status)&=(MagickStatusType) TracePoint((*primitive_info)+j,
+        (*primitive_info)[j].point);
+      (*primitive_info)=(*(*mvg_info).primitive_info);
+      (*i)=GetTracedPrimitiveEnd((*primitive_info),(*status),j,(*i));
+      break;
+    }
+    case TextPrimitive:
+    {
+      if ((*primitive_info)[j].coordinates != 1)
+        {
+          (*status)=MagickFalse;
+          break;
+        }
+      if (*token != ',')
+        (void) GetNextToken((*q),&(*q),extent,token);
+      (void) CloneString(&(*primitive_info)[j].text,token);
+      /*
+        Compute text cursor offset.
+      */
+      {
+        const MVGTextInput
+          text = { graphic_context, n, (*primitive_info), token, image,
+            exception };
+
+        AdvanceMVGTextCursor(&text,&(*mvg_info),&(*cursor),&(*status));
+      }
+      break;
+    }
+  }
+}
+
+static void TraceMVGPaintOrImagePrimitive(const MVGTraceTile *tile,
+  const MVGTraceTargets *targets)
+{
+  const PrimitiveType
+    primitive_type = tile->primitive_type;
+
+  const ssize_t
+    j = tile->j;
+
+  char
+    *const token = tile->token;
+
+  const size_t
+    extent = tile->extent;
+
+  MagickStatusType
+    *const status = targets->status;
+
+  PrimitiveInfo
+    **const primitive_info = targets->primitive_info;
+
+  const char
+    **const q = targets->q;
+
+  switch (primitive_type)
+  {
+    default:
+    {
+      TraceMVGPointOrTextPrimitive(tile,targets);
+      break;
+    }
+    case AlphaPrimitive:
+    case ColorPrimitive:
+    {
+      ssize_t
+        method;
+
+      if ((*primitive_info)[j].coordinates != 1)
+        {
+          (*status)=MagickFalse;
+          break;
+        }
+      (void) GetNextToken((*q),&(*q),extent,token);
+      method=ParseCommandOption(MagickMethodOptions,MagickFalse,token);
+      if (method == -1)
+        {
+          (*status)=MagickFalse;
+          break;
+        }
+      (*primitive_info)[j].method=(PaintMethod) method;
+      break;
+    }
+    case ImagePrimitive:
+    {
+      if ((*primitive_info)[j].coordinates != 2)
+        {
+          (*status)=MagickFalse;
+          break;
+        }
+      (void) GetNextToken((*q),&(*q),extent,token);
+      (void) CloneString(&(*primitive_info)[j].text,token);
+      break;
+    }
+  }
+}
+
+static void TraceMVGLineOrRectanglePrimitive(const MVGTraceTile *tile,
+  const MVGTraceTargets *targets)
+{
+  const PrimitiveType
+    primitive_type = tile->primitive_type;
+
+  const ssize_t
+    j = tile->j;
+
+  MagickStatusType
+    *const status = targets->status;
+
+  PrimitiveInfo
+    **const primitive_info = targets->primitive_info;
+
+  ssize_t
+    *const i = targets->i;
+
+  MVGInfo
+    *const mvg_info = targets->mvg_info;
+
+  switch (primitive_type)
+  {
+    default:
+    {
+      TraceMVGPaintOrImagePrimitive(tile,targets);
+      break;
+    }
+    case LinePrimitive:
+    {
+      if ((*primitive_info)[j].coordinates != 2)
+        {
+          (*status)=MagickFalse;
+          break;
+        }
+      (*status)&=(MagickStatusType) TraceLine((*primitive_info)+j,
+        (*primitive_info)[j].point,(*primitive_info)[j+1].point);
+      (*primitive_info)=(*(*mvg_info).primitive_info);
+      (*i)=GetTracedPrimitiveEnd((*primitive_info),(*status),j,(*i));
+      break;
+    }
+    case RectanglePrimitive:
+    {
+      if ((*primitive_info)[j].coordinates != 2)
+        {
+          (*status)=MagickFalse;
+          break;
+        }
+      (*status)&=(MagickStatusType) TraceRectangle((*primitive_info)+j,
+        (*primitive_info)[j].point,(*primitive_info)[j+1].point);
+      (*primitive_info)=(*(*mvg_info).primitive_info);
+      (*i)=GetTracedPrimitiveEnd((*primitive_info),(*status),j,(*i));
+      break;
+    }
+    case RoundRectanglePrimitive:
+    {
+      if (IsInvalidRoundRectanglePoints((*primitive_info),j) != MagickFalse)
+        {
+          (*status)=MagickFalse;
+          break;
+        }
+      (*status)&=(MagickStatusType) TraceRoundRectangle(&(*mvg_info),
+        (*primitive_info)[j].point,(*primitive_info)[j+1].point,
+        (*primitive_info)[j+2].point);
+      (*primitive_info)=(*(*mvg_info).primitive_info);
+      (*i)=GetTracedPrimitiveEnd((*primitive_info),(*status),j,(*i));
+      break;
+    }
+  }
+}
+
+static void TraceMVGArcOrEllipsePrimitive(const MVGTraceTile *tile,
+  const MVGTraceTargets *targets)
+{
+  const PrimitiveType
+    primitive_type = tile->primitive_type;
+
+  const ssize_t
+    j = tile->j;
+
+  MagickStatusType
+    *const status = targets->status;
+
+  PrimitiveInfo
+    **const primitive_info = targets->primitive_info;
+
+  ssize_t
+    *const i = targets->i;
+
+  MVGInfo
+    *const mvg_info = targets->mvg_info;
+
+  switch (primitive_type)
+  {
+    default:
+    {
+      TraceMVGLineOrRectanglePrimitive(tile,targets);
+      break;
+    }
+    case ArcPrimitive:
+    {
+      if ((*primitive_info)[j].coordinates != 3)
+        {
+          (*status)=MagickFalse;
+          break;
+        }
+      (*status)&=(MagickStatusType) TraceArc(&(*mvg_info),(*primitive_info)[j].point,
+        (*primitive_info)[j+1].point,(*primitive_info)[j+2].point);
+      (*primitive_info)=(*(*mvg_info).primitive_info);
+      (*i)=GetTracedPrimitiveEnd((*primitive_info),(*status),j,(*i));
+      break;
+    }
+    case EllipsePrimitive:
+    {
+      if (IsInvalidEllipsePoints((*primitive_info),j) != MagickFalse)
+        {
+          (*status)=MagickFalse;
+          break;
+        }
+      (*status)&=(MagickStatusType) TraceEllipse(&(*mvg_info),
+        (*primitive_info)[j].point,(*primitive_info)[j+1].point,
+        (*primitive_info)[j+2].point);
+      (*primitive_info)=(*(*mvg_info).primitive_info);
+      (*i)=GetTracedPrimitiveEnd((*primitive_info),(*status),j,(*i));
+      break;
+    }
+    case CirclePrimitive:
+    {
+      if ((*primitive_info)[j].coordinates != 2)
+        {
+          (*status)=MagickFalse;
+          break;
+        }
+      (*status)&=(MagickStatusType) TraceCircle(&(*mvg_info),
+        (*primitive_info)[j].point,(*primitive_info)[j+1].point);
+      (*primitive_info)=(*(*mvg_info).primitive_info);
+      (*i)=GetTracedPrimitiveEnd((*primitive_info),(*status),j,(*i));
+      break;
+    }
+  }
+}
+
+static void TraceMVGPolyOrBezierPrimitive(const MVGTraceTile *tile,
+  const MVGTraceTargets *targets)
+{
+  const PrimitiveType
+    primitive_type = tile->primitive_type;
+
+  const ssize_t
+    j = tile->j;
+
+  MagickStatusType
+    *const status = targets->status;
+
+  PrimitiveInfo
+    **const primitive_info = targets->primitive_info;
+
+  ssize_t
+    *const i = targets->i;
+
+  MVGInfo
+    *const mvg_info = targets->mvg_info;
+
+  switch (primitive_type)
+  {
+    default:
+    {
+      TraceMVGArcOrEllipsePrimitive(tile,targets);
+      break;
+    }
+    case PolylinePrimitive:
+    {
+      if ((*primitive_info)[j].coordinates < 1)
+        {
+          (*status)=MagickFalse;
+          break;
+        }
+      break;
+    }
+    case PolygonPrimitive:
+    {
+      if ((*primitive_info)[j].coordinates < 3)
+        {
+          (*status)=MagickFalse;
+          break;
+        }
+      (*primitive_info)[(*i)]=(*primitive_info)[j];
+      (*primitive_info)[(*i)].coordinates=0;
+      (*primitive_info)[j].coordinates++;
+      (*primitive_info)[j].closed_subpath=MagickTrue;
+      (*i)++;
+      break;
+    }
+    case BezierPrimitive:
+    {
+      if ((*primitive_info)[j].coordinates < 3)
+        {
+          (*status)=MagickFalse;
+          break;
+        }
+      (*status)&=(MagickStatusType) TraceBezier(&(*mvg_info),
+        (*primitive_info)[j].coordinates);
+      (*primitive_info)=(*(*mvg_info).primitive_info);
+      (*i)=GetTracedPrimitiveEnd((*primitive_info),(*status),j,(*i));
+      break;
+    }
+  }
+}
+
 static void TraceMVGPrimitive(const MVGRenderState *state)
 {
   char
@@ -61,140 +470,19 @@ static void TraceMVGPrimitive(const MVGRenderState *state)
     j = (*state->j),
     n = (*state->n);
 
-  MVGTextInput
-    text;
+  const MVGTraceTile
+    tile = { primitive_type, j, token, extent, graphic_context, n, image,
+      exception };
+
+  const MVGTraceTargets
+    targets = { &status, &primitive_info, &i, &q, &mvg_info, &cursor };
 
   mvg_info.offset=j;
   switch (primitive_type)
   {
-    case PointPrimitive:
     default:
     {
-      if (primitive_info[j].coordinates != 1)
-        {
-          status=MagickFalse;
-          break;
-        }
-      status&=(MagickStatusType) TracePoint(primitive_info+j,
-        primitive_info[j].point);
-      primitive_info=(*mvg_info.primitive_info);
-      i=GetTracedPrimitiveEnd(primitive_info,status,j,i);
-      break;
-    }
-    case LinePrimitive:
-    {
-      if (primitive_info[j].coordinates != 2)
-        {
-          status=MagickFalse;
-          break;
-        }
-      status&=(MagickStatusType) TraceLine(primitive_info+j,
-        primitive_info[j].point,primitive_info[j+1].point);
-      primitive_info=(*mvg_info.primitive_info);
-      i=GetTracedPrimitiveEnd(primitive_info,status,j,i);
-      break;
-    }
-    case RectanglePrimitive:
-    {
-      if (primitive_info[j].coordinates != 2)
-        {
-          status=MagickFalse;
-          break;
-        }
-      status&=(MagickStatusType) TraceRectangle(primitive_info+j,
-        primitive_info[j].point,primitive_info[j+1].point);
-      primitive_info=(*mvg_info.primitive_info);
-      i=GetTracedPrimitiveEnd(primitive_info,status,j,i);
-      break;
-    }
-    case RoundRectanglePrimitive:
-    {
-      if (IsInvalidRoundRectanglePoints(primitive_info,j) != MagickFalse)
-        {
-          status=MagickFalse;
-          break;
-        }
-      status&=(MagickStatusType) TraceRoundRectangle(&mvg_info,
-        primitive_info[j].point,primitive_info[j+1].point,
-        primitive_info[j+2].point);
-      primitive_info=(*mvg_info.primitive_info);
-      i=GetTracedPrimitiveEnd(primitive_info,status,j,i);
-      break;
-    }
-    case ArcPrimitive:
-    {
-      if (primitive_info[j].coordinates != 3)
-        {
-          status=MagickFalse;
-          break;
-        }
-      status&=(MagickStatusType) TraceArc(&mvg_info,primitive_info[j].point,
-        primitive_info[j+1].point,primitive_info[j+2].point);
-      primitive_info=(*mvg_info.primitive_info);
-      i=GetTracedPrimitiveEnd(primitive_info,status,j,i);
-      break;
-    }
-    case EllipsePrimitive:
-    {
-      if (IsInvalidEllipsePoints(primitive_info,j) != MagickFalse)
-        {
-          status=MagickFalse;
-          break;
-        }
-      status&=(MagickStatusType) TraceEllipse(&mvg_info,
-        primitive_info[j].point,primitive_info[j+1].point,
-        primitive_info[j+2].point);
-      primitive_info=(*mvg_info.primitive_info);
-      i=GetTracedPrimitiveEnd(primitive_info,status,j,i);
-      break;
-    }
-    case CirclePrimitive:
-    {
-      if (primitive_info[j].coordinates != 2)
-        {
-          status=MagickFalse;
-          break;
-        }
-      status&=(MagickStatusType) TraceCircle(&mvg_info,
-        primitive_info[j].point,primitive_info[j+1].point);
-      primitive_info=(*mvg_info.primitive_info);
-      i=GetTracedPrimitiveEnd(primitive_info,status,j,i);
-      break;
-    }
-    case PolylinePrimitive:
-    {
-      if (primitive_info[j].coordinates < 1)
-        {
-          status=MagickFalse;
-          break;
-        }
-      break;
-    }
-    case PolygonPrimitive:
-    {
-      if (primitive_info[j].coordinates < 3)
-        {
-          status=MagickFalse;
-          break;
-        }
-      primitive_info[i]=primitive_info[j];
-      primitive_info[i].coordinates=0;
-      primitive_info[j].coordinates++;
-      primitive_info[j].closed_subpath=MagickTrue;
-      i++;
-      break;
-    }
-    case BezierPrimitive:
-    {
-      if (primitive_info[j].coordinates < 3)
-        {
-          status=MagickFalse;
-          break;
-        }
-      status&=(MagickStatusType) TraceBezier(&mvg_info,
-        primitive_info[j].coordinates);
-      primitive_info=(*mvg_info.primitive_info);
-      i=GetTracedPrimitiveEnd(primitive_info,status,j,i);
+      TraceMVGPolyOrBezierPrimitive(&tile,&targets);
       break;
     }
     case PathPrimitive:
@@ -209,60 +497,6 @@ static void TraceMVGPrimitive(const MVGRenderState *state)
           break;
         }
       i=(ssize_t) (j+coordinates);
-      break;
-    }
-    case AlphaPrimitive:
-    case ColorPrimitive:
-    {
-      ssize_t
-        method;
-
-      if (primitive_info[j].coordinates != 1)
-        {
-          status=MagickFalse;
-          break;
-        }
-      (void) GetNextToken(q,&q,extent,token);
-      method=ParseCommandOption(MagickMethodOptions,MagickFalse,token);
-      if (method == -1)
-        {
-          status=MagickFalse;
-          break;
-        }
-      primitive_info[j].method=(PaintMethod) method;
-      break;
-    }
-    case TextPrimitive:
-    {
-      if (primitive_info[j].coordinates != 1)
-        {
-          status=MagickFalse;
-          break;
-        }
-      if (*token != ',')
-        (void) GetNextToken(q,&q,extent,token);
-      (void) CloneString(&primitive_info[j].text,token);
-      /*
-        Compute text cursor offset.
-      */
-      text.graphic_context=graphic_context;
-      text.n=n;
-      text.primitive_info=primitive_info;
-      text.token=token;
-      text.image=image;
-      text.exception=exception;
-      AdvanceMVGTextCursor(&text,&mvg_info,&cursor,&status);
-      break;
-    }
-    case ImagePrimitive:
-    {
-      if (primitive_info[j].coordinates != 2)
-        {
-          status=MagickFalse;
-          break;
-        }
-      (void) GetNextToken(q,&q,extent,token);
-      (void) CloneString(&primitive_info[j].text,token);
       break;
     }
   }
@@ -588,20 +822,26 @@ static const MVGKeywordInfo *GetMVGKeywordInfo(const MVGKeywordInfo *keywords,
   return((const MVGKeywordInfo *) NULL);
 }
 
-static MagickBooleanType ParseMVGPopDefs(const MVGRenderState *state)
+static MagickBooleanType PopMVGRenderDepth(const MVGRenderState *state,
+  ssize_t *depth)
 {
   DrawInfo
     **graphic_context = (*state->graphic_context);
 
   ssize_t
-    defsDepth = (*state->defsDepth),
+    defsDepth = (*depth),
     n = (*state->n);
 
   defsDepth--;
   graphic_context[n]->render=defsDepth > 0 ? MagickFalse :
     MagickTrue;
-  (*state->defsDepth)=defsDepth;
+  (*depth)=defsDepth;
   return(MagickTrue);
+}
+
+static MagickBooleanType ParseMVGPopDefs(const MVGRenderState *state)
+{
+  return(PopMVGRenderDepth(state,state->defsDepth));
 }
 
 static inline MagickBooleanType IsNonSVGClipMask(const DrawInfo *draw_info)
@@ -656,18 +896,7 @@ static MagickBooleanType ParseMVGPopGraphicContext(const MVGRenderState *state)
 
 static MagickBooleanType ParseMVGPopSymbol(const MVGRenderState *state)
 {
-  DrawInfo
-    **graphic_context = (*state->graphic_context);
-
-  ssize_t
-    n = (*state->n),
-    symbolDepth = (*state->symbolDepth);
-
-  symbolDepth--;
-  graphic_context[n]->render=symbolDepth > 0 ? MagickFalse :
-    MagickTrue;
-  (*state->symbolDepth)=symbolDepth;
-  return(MagickTrue);
+  return(PopMVGRenderDepth(state,state->symbolDepth));
 }
 
 static const char *FindMVGPopKeyword(const char **q,const size_t extent,
