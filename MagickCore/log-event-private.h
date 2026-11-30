@@ -80,6 +80,19 @@ typedef struct _LogEventText
     line;
 } LogEventText;
 
+typedef struct _LogSpecifierInput
+{
+  const LogEventText
+    *event_text;
+
+  const char
+    *domain,
+    *p;
+
+  char
+    **q;
+} LogSpecifierInput;
+
 static void TranslateLogTimeSpecifier(const LogEventText *event_text,
   const char *p,char **q)
 {
@@ -180,9 +193,18 @@ static void TranslateLogLocationSpecifier(const LogEventText *event_text,
   }
 }
 
-static void TranslateLogSpecifier(const LogEventText *event_text,
-  const char *domain,const char *p,char **q)
+static void TranslateLogSpecifier(const LogSpecifierInput *specifier)
 {
+  const LogEventText
+    *const event_text = specifier->event_text;
+
+  const char
+    *const domain = specifier->domain,
+    *const p = specifier->p;
+
+  char
+    **const q = specifier->q;
+
   char
     *const text = event_text->text;
 
@@ -344,7 +366,12 @@ static char *TranslateLogFormat(const LogFormatInput *input,char *text,
       break;
     (*event_text).text=text;
     (*event_text).extent=extent;
-    TranslateLogSpecifier(event_text,domain,p,&q);
+    {
+      const LogSpecifierInput
+        specifier = { event_text, domain, p, (&q) };
+
+      TranslateLogSpecifier(&specifier);
+    }
   }
   *q='\0';
   return(text);
