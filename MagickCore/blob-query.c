@@ -202,9 +202,6 @@ MagickExport int ErrorBlob(const Image *image)
   blob_info=image->blob;
   switch (blob_info->type)
   {
-    case UndefinedStream:
-    case StandardStream:
-      break;
     case FileStream:
     case PipeStream:
     {
@@ -230,9 +227,7 @@ MagickExport int ErrorBlob(const Image *image)
       blob_info->error=0;
       break;
     }
-    case BlobStream:
-      break;
-    case CustomStream:
+    default:
       break;
   }
   return(blob_info->error);
