@@ -582,13 +582,13 @@ static void LogPixelCacheClone(const CacheInfo *magick_restrict cache_info,
   (void) LogMagickEvent(CacheEvent,GetMagickModule(),"%s",message);
 }
 
+#define cache_number_threads(source,destination,chunk,factor) \
+  num_threads(GetCacheNumberThreads((source),(destination),(chunk),(factor)))
+
 static MagickBooleanType ClonePixelCacheRepository(
   CacheInfo *magick_restrict clone_info,CacheInfo *magick_restrict cache_info,
   ExceptionInfo *exception)
 {
-#define cache_number_threads(source,destination,chunk,factor) \
-  num_threads(GetCacheNumberThreads((source),(destination),(chunk),(factor)))
-
   MagickBooleanType
     optimize,
     returned,
