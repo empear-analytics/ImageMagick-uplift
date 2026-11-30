@@ -201,6 +201,25 @@ static MagickBooleanType SetImageViewDirectClass(Image *destination_image,
   return(MagickTrue);
 }
 
+static void UpdateImageViewProgress(MagickBooleanType *status,
+  MagickOffsetType *progress,const Image *source_image,const ImageView *source)
+{
+  if (source_image->progress_monitor != (MagickProgressMonitor) NULL)
+    {
+      MagickBooleanType
+        proceed;
+ 
+#if defined(MAGICKCORE_OPENMP_SUPPORT)
+      #pragma omp atomic
+#endif
+      (*progress)++;
+      proceed=SetImageProgress(source_image,source->description,(*progress),
+        source->extent.height);
+      if (proceed == MagickFalse)
+        (*status)=MagickFalse;
+    }
+}
+
 MagickExport MagickBooleanType DuplexTransferImageViewIterator(
   ImageView *source,ImageView *duplex,ImageView *destination,
   DuplexTransferImageViewMethod transfer,void *context)
@@ -283,20 +302,7 @@ MagickExport MagickBooleanType DuplexTransferImageViewIterator(
     sync=SyncCacheViewAuthenticPixels(destination->view,destination->exception);
     if (sync == MagickFalse)
       status=MagickFalse;
-    if (source_image->progress_monitor != (MagickProgressMonitor) NULL)
-      {
-        MagickBooleanType
-          proceed;
- 
-#if defined(MAGICKCORE_OPENMP_SUPPORT)
-        #pragma omp atomic
-#endif
-        progress++;
-        proceed=SetImageProgress(source_image,source->description,progress,
-          source->extent.height);
-        if (proceed == MagickFalse)
-          status=MagickFalse;
-      }
+    UpdateImageViewProgress(&status,&progress,source_image,source);
   }
   return(status);
 }
