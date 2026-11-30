@@ -132,10 +132,48 @@ static MagickBooleanType GetRaqmGraphemes(raqm_t *rq,GraphemeInfo **grapheme,
   return(MagickTrue);
 }
 
-static size_t ComplexRaqmTextLayout(const Image *image,
-  const DrawInfo *draw_info,const char *text,const size_t length,
-  const FT_Face face,GraphemeInfo **grapheme,ExceptionInfo *exception)
+typedef struct _RaqmTextLayoutInfo
 {
+  const Image
+    *image;
+
+  const DrawInfo
+    *draw_info;
+
+  const char
+    *text;
+
+  const size_t
+    length;
+
+  const FT_Face
+    face;
+
+  ExceptionInfo
+    *exception;
+} RaqmTextLayoutInfo;
+
+static size_t ComplexRaqmTextLayout(const RaqmTextLayoutInfo *layout,
+  GraphemeInfo **grapheme)
+{
+  const Image
+    *image = layout->image;
+
+  const DrawInfo
+    *draw_info = layout->draw_info;
+
+  const char
+    *text = layout->text;
+
+  const size_t
+    length = layout->length;
+
+  const FT_Face
+    face = layout->face;
+
+  ExceptionInfo
+    *exception = layout->exception;
+
   raqm_t
     *rq;
 
