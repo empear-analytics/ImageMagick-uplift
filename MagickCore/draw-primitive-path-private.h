@@ -69,6 +69,73 @@ static MagickStatusType SetEdgeStrokeColor(const PolygonInfo *polygon_info,
   return(status);
 }
 
+typedef struct _BoundsRectangleDraw
+{
+  Image
+    *image;
+
+  DrawInfo
+    *clone_info;
+
+  SegmentInfo
+    bounds;
+
+  double
+    mid;
+
+  ExceptionInfo
+    *exception;
+} BoundsRectangleDraw;
+
+static MagickBooleanType DrawBoundsRectangle(
+  const BoundsRectangleDraw *bounds_draw,PrimitiveInfo *primitive_info)
+{
+  Image
+    *const image = bounds_draw->image;
+
+  DrawInfo
+    *clone_info = bounds_draw->clone_info;
+
+  const SegmentInfo
+    bounds = bounds_draw->bounds;
+
+  const double
+    mid = bounds_draw->mid;
+
+  ExceptionInfo
+    *const exception = bounds_draw->exception;
+
+  MagickStatusType
+    status;
+
+  PointInfo
+    end,
+    start;
+
+  ssize_t
+    coordinates;
+
+  status=QueryColorCompliance("#00f",AllCompliance,&clone_info->stroke,
+    exception);
+  if (status == MagickFalse)
+    {
+      clone_info=DestroyDrawInfo(clone_info);
+      return(MagickFalse);
+    }
+  start.x=(double) (bounds.x1-mid);
+  start.y=(double) (bounds.y1-mid);
+  end.x=(double) (bounds.x2+mid);
+  end.y=(double) (bounds.y2+mid);
+  primitive_info[0].primitive=RectanglePrimitive;
+  status&=(MagickStatusType) TraceRectangle(primitive_info,start,end);
+  primitive_info[0].method=ReplaceMethod;
+  coordinates=(ssize_t) primitive_info[0].coordinates;
+  primitive_info[coordinates].primitive=UndefinedPrimitive;
+  status=DrawPrimitive(image,clone_info,primitive_info,exception);
+  clone_info=DestroyDrawInfo(clone_info);
+  return(status == 0 ? MagickFalse : MagickTrue);
+}
+
 static MagickBooleanType DrawBoundingRectangles(Image *image,
   const DrawInfo *draw_info,const PolygonInfo *polygon_info,
   ExceptionInfo *exception)
@@ -98,6 +165,9 @@ static MagickBooleanType DrawBoundingRectangles(Image *image,
 
   ssize_t
     coordinates;
+
+  BoundsRectangleDraw
+    bounds_draw;
 
   (void) memset(primitive_info,0,sizeof(primitive_info));
   clone_info=CloneDrawInfo((ImageInfo *) NULL,draw_info);
@@ -142,25 +212,12 @@ static MagickBooleanType DrawBoundingRectangles(Image *image,
           return(status == 0 ? MagickFalse : MagickTrue);
         }
     }
-  status=QueryColorCompliance("#00f",AllCompliance,&clone_info->stroke,
-    exception);
-  if (status == MagickFalse)
-    {
-      clone_info=DestroyDrawInfo(clone_info);
-      return(MagickFalse);
-    }
-  start.x=(double) (bounds.x1-mid);
-  start.y=(double) (bounds.y1-mid);
-  end.x=(double) (bounds.x2+mid);
-  end.y=(double) (bounds.y2+mid);
-  primitive_info[0].primitive=RectanglePrimitive;
-  status&=(MagickStatusType) TraceRectangle(primitive_info,start,end);
-  primitive_info[0].method=ReplaceMethod;
-  coordinates=(ssize_t) primitive_info[0].coordinates;
-  primitive_info[coordinates].primitive=UndefinedPrimitive;
-  status=DrawPrimitive(image,clone_info,primitive_info,exception);
-  clone_info=DestroyDrawInfo(clone_info);
-  return(status == 0 ? MagickFalse : MagickTrue);
+  bounds_draw.image=image;
+  bounds_draw.clone_info=clone_info;
+  bounds_draw.bounds=bounds;
+  bounds_draw.mid=mid;
+  bounds_draw.exception=exception;
+  return(DrawBoundsRectangle(&bounds_draw,primitive_info));
 }
 
 /*
