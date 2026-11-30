@@ -566,7 +566,6 @@ static MagickBooleanType ParseMVGRotate(const MVGRenderState *state)
     affine = (*state->affine);
 
   char
-    *next_token,
     *token = (*state->token);
 
   const char
@@ -586,9 +585,7 @@ static MagickBooleanType ParseMVGRotate(const MVGRenderState *state)
 
   do
   {
-    (void) GetNextToken(q,&q,extent,token);
-    angle=GetDrawValue(token,&next_token);
-    if (token == next_token)
+    if (GetMVGValue(&q,extent,token,&angle) == MagickFalse)
       ThrowPointExpectedException(token,exception);
     affine.sx=cos(DegreesToRadians(fmod((double) angle,360.0)));
     affine.rx=sin(DegreesToRadians(fmod((double) angle,360.0)));
