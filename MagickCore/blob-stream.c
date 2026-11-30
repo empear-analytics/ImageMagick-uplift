@@ -168,6 +168,26 @@ static void UnmapBlobStream(BlobInfo *magick_restrict blob_info)
   RelinquishMagickResource(MapResource,blob_info->length);
 }
 
+#if defined(MAGICKCORE_HAVE_POSIX_FALLOCATE)
+static MagickBooleanType PreallocateFileBlob(
+  BlobInfo *magick_restrict blob_info,const MagickOffsetType offset,
+  const MagickSizeType extent)
+{
+  if (blob_info->synchronize != MagickFalse)
+    {
+      int
+        file;
+
+      file=fileno(blob_info->file_info.file);
+      if ((file == -1) || (offset < 0))
+        return(MagickFalse);
+      (void) posix_fallocate(file,offset,(MagickOffsetType) extent-
+        offset);
+    }
+  return(MagickTrue);
+}
+#endif
+
 static MagickBooleanType ExtendMappedBlobStream(Image *image,
   BlobInfo *magick_restrict blob_info,const MagickSizeType extent)
 {
@@ -189,17 +209,8 @@ static MagickBooleanType ExtendMappedBlobStream(Image *image,
   count=(ssize_t) fwrite((const unsigned char *) "",1,1,
     blob_info->file_info.file);
 #if defined(MAGICKCORE_HAVE_POSIX_FALLOCATE)
-  if (blob_info->synchronize != MagickFalse)
-    {
-      int
-        file;
-
-      file=fileno(blob_info->file_info.file);
-      if ((file == -1) || (offset < 0))
-        return(MagickFalse);
-      (void) posix_fallocate(file,offset,(MagickOffsetType) extent-
-        offset);
-    }
+  if (PreallocateFileBlob(blob_info,offset,extent) == MagickFalse)
+    return(MagickFalse);
 #endif
   offset=SeekBlob(image,offset,SEEK_SET);
   if (count != 1)
