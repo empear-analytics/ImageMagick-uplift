@@ -129,15 +129,14 @@ MagickExport int EOFBlob(const Image *image)
     case FileStream:
     case PipeStream:
     {
-      blob_info->eof=feof(blob_info->file_info.file) != 0 ? MagickTrue :
-        MagickFalse;
+      blob_info->eof=(MagickBooleanType) (feof(blob_info->file_info.file) != 0);
       break;
     }
     case ZipStream:
     {
 #if defined(MAGICKCORE_ZLIB_DELEGATE)
-      blob_info->eof=gzeof(blob_info->file_info.gzfile) != 0 ? MagickTrue :
-        MagickFalse;
+      blob_info->eof=(MagickBooleanType)
+        (gzeof(blob_info->file_info.gzfile) != 0);
 #endif
       break;
     }
