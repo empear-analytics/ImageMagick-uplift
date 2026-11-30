@@ -1095,12 +1095,6 @@ static PrimitiveInfo *TraceStrokePolygon(const DrawInfo *draw_info,
   StrokeArc
     arc;
 
-  StrokeFirstInput
-    first;
-
-  StrokeSegmentInput
-    segment;
-
   /*
     Allocate paths.
   */
@@ -1125,9 +1119,12 @@ static PrimitiveInfo *TraceStrokePolygon(const DrawInfo *draw_info,
     Compute the slope for the first line segment, p.
   */
   closed_path=primitive_info[0].closed_subpath;
-  first.polygon_primitive=polygon_primitive;
-  first.number_vertices=number_vertices;
-  FindStrokeFirstSegment(&first,&dx,&dy,&n);
+  {
+    const StrokeFirstInput
+      first = { polygon_primitive, number_vertices };
+
+    FindStrokeFirstSegment(&first,&dx,&dy,&n);
+  }
   {
     const StrokeSubpathInput
       subpath = { draw_info, polygon_primitive, number_vertices, closed_path };
@@ -1177,13 +1174,12 @@ static PrimitiveInfo *TraceStrokePolygon(const DrawInfo *draw_info,
     GetStrokeSlope(dx.q,dy.q,&slope.q,&inverse_slope.q);
     offset.x=sqrt((double) (mid*mid/(inverse_slope.q*inverse_slope.q+1.0)));
     offset.y=(double) (offset.x*inverse_slope.q);
-    segment.polygon_primitive=polygon_primitive;
-    segment.n=n;
-    segment.i=i;
-    segment.offset=offset;
-    segment.dx=dx;
-    segment.dy=dy;
-    SetStrokeSegmentBoxes(&boxes,&segment);
+    {
+      const StrokeSegmentInput
+        segment = { polygon_primitive, n, i, offset, dx, dy };
+
+      SetStrokeSegmentBoxes(&boxes,&segment);
+    }
     SetStrokeIntersections(&boxes,slope);
     DisableMSCWarning(4127)
     CheckPathExtent(MaxStrokePad,MaxStrokePad);
