@@ -214,23 +214,60 @@ static MagickBooleanType OpenPixelCacheClonePair(
   return(MagickTrue);
 }
 
-static MagickBooleanType ClonePixelCacheOnDisk(
-  CacheInfo *magick_restrict cache_info,CacheInfo *magick_restrict clone_info)
+static MagickBooleanType CopyPixelCacheOnDisk(
+  CacheInfo *magick_restrict cache_info,CacheInfo *magick_restrict clone_info,
+  const size_t quantum)
 {
   MagickSizeType
     extent;
 
-  size_t
-    quantum;
-
   ssize_t
     count;
 
-  struct stat
-    file_stats;
-
   unsigned char
     *buffer;
+
+  buffer=(unsigned char *) AcquireQuantumMemory(quantum,sizeof(*buffer));
+  if (buffer == (unsigned char *) NULL)
+    return(MagickFalse);
+  extent=0;
+  while (extent < cache_info->length)
+  {
+    size_t
+      length;
+
+    length=(size_t) MagickMin((MagickSizeType) quantum,cache_info->length-
+      extent);
+    count=MagickRead(cache_info->file,buffer,length);
+    if (count <= 0)
+      {
+        buffer=(unsigned char *) RelinquishMagickMemory(buffer);
+        return(MagickFalse);
+      }
+    if (WritePixelCacheCloneBuffer(clone_info,buffer,count,&extent) ==
+        MagickFalse)
+      {
+        buffer=(unsigned char *) RelinquishMagickMemory(buffer);
+        return(MagickFalse);
+      }
+  }
+  buffer=(unsigned char *) RelinquishMagickMemory(buffer);
+  return(extent == cache_info->length ? MagickTrue : MagickFalse);
+}
+
+static MagickBooleanType ClonePixelCacheOnDisk(
+  CacheInfo *magick_restrict cache_info,CacheInfo *magick_restrict clone_info)
+{
+  size_t
+    quantum;
+
+#if defined(MAGICKCORE_HAVE_LINUX_SENDFILE)
+  ssize_t
+    count;
+#endif
+
+  struct stat
+    file_stats;
 
   /*
     Clone pixel cache on disk with identical morphology.
@@ -259,32 +296,7 @@ static MagickBooleanType ClonePixelCacheOnDisk(
 #endif
       quantum=(size_t) MagickMin(file_stats.st_size,MagickMaxBufferExtent);
     }
-  buffer=(unsigned char *) AcquireQuantumMemory(quantum,sizeof(*buffer));
-  if (buffer == (unsigned char *) NULL)
-    return(MagickFalse);
-  extent=0;
-  while (extent < cache_info->length)
-  {
-    size_t
-      length;
-
-    length=(size_t) MagickMin((MagickSizeType) quantum,cache_info->length-
-      extent);
-    count=MagickRead(cache_info->file,buffer,length);
-    if (count <= 0)
-      {
-        buffer=(unsigned char *) RelinquishMagickMemory(buffer);
-        return(MagickFalse);
-      }
-    if (WritePixelCacheCloneBuffer(clone_info,buffer,count,&extent) ==
-        MagickFalse)
-      {
-        buffer=(unsigned char *) RelinquishMagickMemory(buffer);
-        return(MagickFalse);
-      }
-  }
-  buffer=(unsigned char *) RelinquishMagickMemory(buffer);
-  return(extent == cache_info->length ? MagickTrue : MagickFalse);
+  return(CopyPixelCacheOnDisk(cache_info,clone_info,quantum));
 }
 
 #if defined(MAGICKCORE_OPENMP_SUPPORT)
