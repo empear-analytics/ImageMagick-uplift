@@ -692,6 +692,31 @@ static MagickBooleanType OpenDescriptorBlob(const BlobOpenRequest *request,
   return(SetStreamBuffering(image_info,blob_info));
 }
 
+#if defined(S_ISFIFO)
+static MagickBooleanType OpenFifoBlob(const BlobOpenRequest *request,
+  BlobInfo *magick_restrict blob_info,const char *filename)
+{
+  const ImageInfo
+    *const image_info = request->image_info;
+
+  const char
+    *const type = request->type;
+
+  ExceptionInfo
+    *const exception = request->exception;
+
+  blob_info->file_info.file=(FILE *) fopen_utf8(filename,type);
+  if (blob_info->file_info.file == (FILE *) NULL)
+    {
+      ThrowFileException(exception,BlobError,"UnableToOpenBlob",filename);
+      return(MagickFalse);
+    }
+  blob_info->type=FileStream;
+  blob_info->exempt=MagickTrue;
+  return(SetStreamBuffering(image_info,blob_info));
+}
+#endif
+
 static void OpenReadBlobStream(const BlobOpenRequest *request,
   BlobInfo *magick_restrict blob_info,const char *filename)
 {
@@ -987,17 +1012,7 @@ MagickExport MagickBooleanType OpenBlob(const ImageInfo *image_info,
   status=GetPathAttributes(filename,&blob_info->properties);
 #if defined(S_ISFIFO)
   if ((status != MagickFalse) && S_ISFIFO(blob_info->properties.st_mode))
-    {
-      blob_info->file_info.file=(FILE *) fopen_utf8(filename,type);
-      if (blob_info->file_info.file == (FILE *) NULL)
-        {
-          ThrowFileException(exception,BlobError,"UnableToOpenBlob",filename);
-          return(MagickFalse);
-        }
-      blob_info->type=FileStream;
-      blob_info->exempt=MagickTrue;
-      return(SetStreamBuffering(image_info,blob_info));
-    }
+    return(OpenFifoBlob(&request,blob_info,filename));
 #endif
   GetPathComponent(image->filename,ExtensionPath,extension);
   if (FormWriteBlobFilename(&request,image,extension,filename) == MagickFalse)
