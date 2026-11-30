@@ -429,7 +429,7 @@ MagickExport MagickBooleanType IsBlobSeekable(const Image *image)
       if (blob_info->file_info.file == (FILE *) NULL)
         return(MagickFalse);
       status=fseek(blob_info->file_info.file,0,SEEK_CUR);
-      return(status == -1 ? MagickFalse : MagickTrue);
+      return((MagickBooleanType) !(status == -1));
     }
     case ZipStream:
     {
@@ -440,7 +440,7 @@ MagickExport MagickBooleanType IsBlobSeekable(const Image *image)
       if (blob_info->file_info.gzfile == (gzFile) NULL)
         return(MagickFalse);
       offset=gzseek(blob_info->file_info.gzfile,0,SEEK_CUR);
-      return(offset < 0 ? MagickFalse : MagickTrue);
+      return((MagickBooleanType) !(offset < 0));
 #else
       break;
 #endif
