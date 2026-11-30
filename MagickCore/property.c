@@ -486,6 +486,9 @@ MagickExport const char *GetImageProperty(const Image *image,
 static void AssertMagickPropertyRequest(const ImageInfo *image_info,
   const Image *image,const char *property)
 {
+  (void) image_info;
+  (void) image;
+  (void) property;
   assert(property != (const char *) NULL);
   assert(property[0] != '\0');
   assert(image != (Image *) NULL || image_info != (ImageInfo *) NULL );
