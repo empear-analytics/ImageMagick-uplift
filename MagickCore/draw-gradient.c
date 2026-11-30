@@ -95,6 +95,23 @@
 #include "MagickCore/utility.h"
 #include "MagickCore/draw-gradient-private.h"
 
+static const GradientInfo *SortGradientStops(const Image *image,
+  const DrawInfo *draw_info)
+{
+  const GradientInfo
+    *gradient;
+
+  assert(image != (Image *) NULL);
+  assert(image->signature == MagickCoreSignature);
+  assert(draw_info != (const DrawInfo *) NULL);
+  if (IsEventLogging() != MagickFalse)
+    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",image->filename);
+  gradient=(&draw_info->gradient);
+  qsort(gradient->stops,gradient->number_stops,sizeof(StopInfo),
+    StopInfoCompare);
+  return(gradient);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -158,14 +175,7 @@ MagickExport MagickBooleanType DrawGradientImage(Image *image,
   /*
     Draw linear or radial gradient on image.
   */
-  assert(image != (Image *) NULL);
-  assert(image->signature == MagickCoreSignature);
-  assert(draw_info != (const DrawInfo *) NULL);
-  if (IsEventLogging() != MagickFalse)
-    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",image->filename);
-  gradient=(&draw_info->gradient);
-  qsort(gradient->stops,gradient->number_stops,sizeof(StopInfo),
-    StopInfoCompare);
+  gradient=SortGradientStops(image,draw_info);
   gradient_vector=(&gradient->gradient_vector);
   point.x=gradient_vector->x2-gradient_vector->x1;
   point.y=gradient_vector->y2-gradient_vector->y1;
