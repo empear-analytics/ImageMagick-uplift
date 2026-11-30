@@ -181,8 +181,6 @@ MagickExport MagickOffsetType SeekBlob(Image *image,
   blob_info=image->blob;
   switch (blob_info->type)
   {
-    case UndefinedStream:
-      break;
     case StandardStream:
     case PipeStream:
       return(-1);
@@ -227,6 +225,8 @@ MagickExport MagickOffsetType SeekBlob(Image *image,
         blob_info->custom_stream->data);
       break;
     }
+    default:
+      break;
   }
   return(blob_info->offset);
 }
