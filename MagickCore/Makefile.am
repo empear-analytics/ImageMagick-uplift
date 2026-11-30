@@ -490,6 +490,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/memory_.h \
   MagickCore/memory-private.h \
   MagickCore/memory-anonymous-acquire-private.h \
+  MagickCore/memory-anonymous-resize-private.h \
   MagickCore/method-attribute.h \
   MagickCore/methods.h \
   MagickCore/mime.c \
@@ -1161,6 +1162,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/matrix-private.h \
   MagickCore/memory-private.h \
   MagickCore/memory-anonymous-acquire-private.h \
+  MagickCore/memory-anonymous-resize-private.h \
   MagickCore/mime-private.h \
   MagickCore/mime-private.h \
   MagickCore/module-private.h \
