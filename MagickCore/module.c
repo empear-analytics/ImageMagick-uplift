@@ -950,6 +950,22 @@ static void CloseImageFilterModule(ModuleHandle handle,const char *name,
       "UnableToCloseModule","'%s': %s",name,lt_dlerror());
 }
 
+static MagickBooleanType FindImageFilterModule(const char *name,char *path,
+  ExceptionInfo *exception)
+{
+  MagickBooleanType
+    status;
+
+  status=GetMagickModulePath(name,MagickImageFilterModule,path,exception);
+  if (status == MagickFalse)
+    {
+      (void) ThrowMagickException(exception,GetMagickModule(),ModuleError,
+        "UnableToLoadModule","'%s': %s",name,path);
+      return(MagickFalse);
+    }
+  return(MagickTrue);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -993,9 +1009,6 @@ MagickExport MagickBooleanType InvokeDynamicImageFilter(const char *tag,
   ImageFilterHandler
     *image_filter;
 
-  MagickBooleanType
-    status;
-
   ModuleHandle
     handle;
 
@@ -1024,13 +1037,8 @@ MagickExport MagickBooleanType InvokeDynamicImageFilter(const char *tag,
   }
 #endif
   TagToFilterModuleName(tag,name);
-  status=GetMagickModulePath(name,MagickImageFilterModule,path,exception);
-  if (status == MagickFalse)
-    {
-      (void) ThrowMagickException(exception,GetMagickModule(),ModuleError,
-        "UnableToLoadModule","'%s': %s",name,path);
-      return(MagickFalse);
-    }
+  if (FindImageFilterModule(name,path,exception) == MagickFalse)
+    return(MagickFalse);
   /*
     Open the module.
   */
