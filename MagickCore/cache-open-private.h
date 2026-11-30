@@ -213,15 +213,9 @@ static inline MagickOffsetType WritePixelCacheRegion(
   return(i);
 }
 
-static MagickBooleanType SetPixelCacheExtent(Image *image,MagickSizeType length)
+static void LogPixelCacheExtent(const CacheInfo *magick_restrict cache_info,
+  const MagickSizeType length)
 {
-  CacheInfo
-    *magick_restrict cache_info;
-
-  MagickOffsetType
-    offset;
-
-  cache_info=(CacheInfo *) image->cache;
   if (cache_info->debug != MagickFalse)
     {
       char
@@ -234,6 +228,18 @@ static MagickBooleanType SetPixelCacheExtent(Image *image,MagickSizeType length)
         cache_info->cache_filename,cache_info->file,format);
       (void) LogMagickEvent(CacheEvent,GetMagickModule(),"%s",message);
     }
+}
+
+static MagickBooleanType SetPixelCacheExtent(Image *image,MagickSizeType length)
+{
+  CacheInfo
+    *magick_restrict cache_info;
+
+  MagickOffsetType
+    offset;
+
+  cache_info=(CacheInfo *) image->cache;
+  LogPixelCacheExtent(cache_info,length);
   if (length != (MagickSizeType) ((MagickOffsetType) length))
     return(MagickFalse);
   offset=(MagickOffsetType) lseek(cache_info->file,0,SEEK_END);
