@@ -154,6 +154,16 @@ static MagickBooleanType CloseFileToImageSource(int file,unsigned char *blob,
   return(MagickTrue);
 }
 
+static void LogFileToImage(const Image *image,const char *filename)
+{
+  assert(image != (const Image *) NULL);
+  assert(image->signature == MagickCoreSignature);
+  assert(filename != (const char *) NULL);
+  (void) image;
+  if (IsEventLogging() != MagickFalse)
+    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",filename);
+}
+
 MagickExport MagickBooleanType FileToImage(Image *image,const char *filename,
   ExceptionInfo *exception)
 {
@@ -170,11 +180,7 @@ MagickExport MagickBooleanType FileToImage(Image *image,const char *filename,
   unsigned char
     *blob;
 
-  assert(image != (const Image *) NULL);
-  assert(image->signature == MagickCoreSignature);
-  assert(filename != (const char *) NULL);
-  if (IsEventLogging() != MagickFalse)
-    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",filename);
+  LogFileToImage(image,filename);
   if (IsPathAuthorized(ReadPolicyRights,filename) == MagickFalse)
     ThrowPolicyException(filename,MagickFalse);
   file=OpenFileToImageSource(filename);
