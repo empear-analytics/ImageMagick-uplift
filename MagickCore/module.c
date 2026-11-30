@@ -532,6 +532,42 @@ MagickExport char **GetModuleList(const char *pattern,
   return(modules);
 }
 
+static char *GetModuleSearchPath(const char *filename,
+  MagickModuleType module_type)
+{
+  char
+    *module_path;
+
+  module_path=(char *) NULL;
+  switch (module_type)
+  {
+    case MagickImageCoderModule:
+    default:
+    {
+      (void) LogMagickEvent(ModuleEvent,GetMagickModule(),
+        "Searching for coder module file \"%s\" ...",filename);
+      module_path=GetEnvironmentValue("MAGICK_CODER_MODULE_PATH");
+#if defined(MAGICKCORE_CODER_PATH)
+      if (module_path == (char *) NULL)
+        module_path=AcquireString(MAGICKCORE_CODER_PATH);
+#endif
+      break;
+    }
+    case MagickImageFilterModule:
+    {
+      (void) LogMagickEvent(ModuleEvent,GetMagickModule(),
+        "Searching for filter module file \"%s\" ...",filename);
+      module_path=GetEnvironmentValue("MAGICK_FILTER_MODULE_PATH");
+#if defined(MAGICKCORE_FILTER_PATH)
+      if (module_path == (char *) NULL)
+        module_path=AcquireString(MAGICKCORE_FILTER_PATH);
+#endif
+      break;
+    }
+  }
+  return(module_path);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -577,33 +613,7 @@ static MagickBooleanType GetMagickModulePath(const char *filename,
   if (strchr(filename,'/') != (char *) NULL)
     return(MagickFalse);
   (void) CopyMagickString(path,filename,MagickPathExtent);
-  module_path=(char *) NULL;
-  switch (module_type)
-  {
-    case MagickImageCoderModule:
-    default:
-    {
-      (void) LogMagickEvent(ModuleEvent,GetMagickModule(),
-        "Searching for coder module file \"%s\" ...",filename);
-      module_path=GetEnvironmentValue("MAGICK_CODER_MODULE_PATH");
-#if defined(MAGICKCORE_CODER_PATH)
-      if (module_path == (char *) NULL)
-        module_path=AcquireString(MAGICKCORE_CODER_PATH);
-#endif
-      break;
-    }
-    case MagickImageFilterModule:
-    {
-      (void) LogMagickEvent(ModuleEvent,GetMagickModule(),
-        "Searching for filter module file \"%s\" ...",filename);
-      module_path=GetEnvironmentValue("MAGICK_FILTER_MODULE_PATH");
-#if defined(MAGICKCORE_FILTER_PATH)
-      if (module_path == (char *) NULL)
-        module_path=AcquireString(MAGICKCORE_FILTER_PATH);
-#endif
-      break;
-    }
-  }
+  module_path=GetModuleSearchPath(filename,module_type);
   if (module_path != (char *) NULL)
     {
       char
