@@ -504,6 +504,35 @@ MagickExport MagickBooleanType GetMagickEndianSupport(
     MagickTrue);
 }
 
+static const MagickInfo *LoadNamedMagickInfo(const char *name,
+  ExceptionInfo *exception)
+{
+  const MagickInfo
+    *magick_info;
+
+  magick_info=(const MagickInfo *) NULL;
+  LockSemaphoreInfo(magick_semaphore);
+  if (LocaleCompare(name,"*") == 0)
+#if defined(MAGICKCORE_BUILD_MODULES)
+    (void) OpenModules(exception);
+#else
+    RegisterStaticModules();
+#endif
+  else
+    {
+      magick_info=(const MagickInfo *) GetValueFromSplayTree(magick_list,
+        name);
+      if (magick_info == (const MagickInfo *) NULL)
+#if defined(MAGICKCORE_BUILD_MODULES)
+        (void) OpenModule(name,exception);
+#else
+        (void) RegisterStaticModule(name,exception);
+#endif
+    }
+  UnlockSemaphoreInfo(magick_semaphore);
+  return(magick_info);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 +   G e t M a g i c k I n f o                                                 %
@@ -538,27 +567,7 @@ MagickExport const MagickInfo *GetMagickInfo(const char *name,
     return((const MagickInfo *) NULL);
   magick_info=(const MagickInfo *) NULL;
   if ((name != (const char *) NULL) && (*name != '\0'))
-    {
-      LockSemaphoreInfo(magick_semaphore);
-      if (LocaleCompare(name,"*") == 0)
-#if defined(MAGICKCORE_BUILD_MODULES)
-        (void) OpenModules(exception);
-#else
-        RegisterStaticModules();
-#endif
-      else
-        {
-          magick_info=(const MagickInfo *) GetValueFromSplayTree(magick_list,
-            name);
-          if (magick_info == (const MagickInfo *) NULL)
-#if defined(MAGICKCORE_BUILD_MODULES)
-            (void) OpenModule(name,exception);
-#else
-            (void) RegisterStaticModule(name,exception);
-#endif
-        }
-      UnlockSemaphoreInfo(magick_semaphore);
-    }
+    magick_info=LoadNamedMagickInfo(name,exception);
   if ((name == (const char *) NULL) || (LocaleCompare(name,"*") == 0))
     return((const MagickInfo *) GetRootValueFromSplayTree(magick_list));
   if (magick_info == (const MagickInfo *) NULL)
