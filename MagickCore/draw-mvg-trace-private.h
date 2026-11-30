@@ -362,6 +362,73 @@ static void TraceMVGArcOrEllipsePrimitive(const MVGTraceTile *tile,
   }
 }
 
+static void TraceMVGPolyOrBezierPrimitive(const MVGTraceTile *tile,
+  const MVGTraceTargets *targets)
+{
+  const PrimitiveType
+    primitive_type = tile->primitive_type;
+
+  const ssize_t
+    j = tile->j;
+
+  MagickStatusType
+    *const status = targets->status;
+
+  PrimitiveInfo
+    **const primitive_info = targets->primitive_info;
+
+  ssize_t
+    *const i = targets->i;
+
+  MVGInfo
+    *const mvg_info = targets->mvg_info;
+
+  switch (primitive_type)
+  {
+    default:
+    {
+      TraceMVGArcOrEllipsePrimitive(tile,targets);
+      break;
+    }
+    case PolylinePrimitive:
+    {
+      if ((*primitive_info)[j].coordinates < 1)
+        {
+          (*status)=MagickFalse;
+          break;
+        }
+      break;
+    }
+    case PolygonPrimitive:
+    {
+      if ((*primitive_info)[j].coordinates < 3)
+        {
+          (*status)=MagickFalse;
+          break;
+        }
+      (*primitive_info)[(*i)]=(*primitive_info)[j];
+      (*primitive_info)[(*i)].coordinates=0;
+      (*primitive_info)[j].coordinates++;
+      (*primitive_info)[j].closed_subpath=MagickTrue;
+      (*i)++;
+      break;
+    }
+    case BezierPrimitive:
+    {
+      if ((*primitive_info)[j].coordinates < 3)
+        {
+          (*status)=MagickFalse;
+          break;
+        }
+      (*status)&=(MagickStatusType) TraceBezier(&(*mvg_info),
+        (*primitive_info)[j].coordinates);
+      (*primitive_info)=(*(*mvg_info).primitive_info);
+      (*i)=GetTracedPrimitiveEnd((*primitive_info),(*status),j,(*i));
+      break;
+    }
+  }
+}
+
 static void TraceMVGPrimitive(const MVGRenderState *state)
 {
   char
@@ -422,43 +489,7 @@ static void TraceMVGPrimitive(const MVGRenderState *state)
   {
     default:
     {
-      TraceMVGArcOrEllipsePrimitive(&tile,&targets);
-      break;
-    }
-    case PolylinePrimitive:
-    {
-      if (primitive_info[j].coordinates < 1)
-        {
-          status=MagickFalse;
-          break;
-        }
-      break;
-    }
-    case PolygonPrimitive:
-    {
-      if (primitive_info[j].coordinates < 3)
-        {
-          status=MagickFalse;
-          break;
-        }
-      primitive_info[i]=primitive_info[j];
-      primitive_info[i].coordinates=0;
-      primitive_info[j].coordinates++;
-      primitive_info[j].closed_subpath=MagickTrue;
-      i++;
-      break;
-    }
-    case BezierPrimitive:
-    {
-      if (primitive_info[j].coordinates < 3)
-        {
-          status=MagickFalse;
-          break;
-        }
-      status&=(MagickStatusType) TraceBezier(&mvg_info,
-        primitive_info[j].coordinates);
-      primitive_info=(*mvg_info.primitive_info);
-      i=GetTracedPrimitiveEnd(primitive_info,status,j,i);
+      TraceMVGPolyOrBezierPrimitive(&tile,&targets);
       break;
     }
     case PathPrimitive:
