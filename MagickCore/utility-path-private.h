@@ -23,8 +23,9 @@
 static inline MagickBooleanType IsImageFormatPrefix(const char *component,
   const char *p)
 {
-  return(((p != component) && (*p == ':') && (IsPathDirectory(component) < 0) &&
-    (IsPathAccessible(component) == MagickFalse)) ? MagickTrue : MagickFalse);
+  return((MagickBooleanType) ((p != component) && (*p == ':') &&
+    (IsPathDirectory(component) < 0) &&
+    (IsPathAccessible(component) == MagickFalse)));
 }
 
 static inline MagickBooleanType IsCompressionExtension(const char *extension)
