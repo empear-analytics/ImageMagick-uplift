@@ -223,6 +223,45 @@ static MagickBooleanType ExtendBlobStream(Image *image,
   return(MagickTrue);
 }
 
+static MagickBooleanType ExtendFileBlob(Image *image,
+  BlobInfo *magick_restrict blob_info,const MagickSizeType extent)
+{
+  MagickOffsetType
+    offset;
+
+  ssize_t
+    count;
+
+  if (extent != (MagickSizeType) ((off_t) extent))
+    return(MagickFalse);
+  offset=SeekBlob(image,0,SEEK_END);
+  if (offset < 0)
+    return(MagickFalse);
+  if ((MagickSizeType) offset >= extent)
+    return(MagickTrue);
+  offset=SeekBlob(image,(MagickOffsetType) extent-1,SEEK_SET);
+  if (offset < 0)
+    return(MagickTrue);
+  count=(ssize_t) fwrite((const unsigned char *) "",1,1,
+    blob_info->file_info.file);
+#if defined(MAGICKCORE_HAVE_POSIX_FALLOCATE)
+  if (blob_info->synchronize != MagickFalse)
+    {
+      int
+        file;
+
+      file=fileno(blob_info->file_info.file);
+      if ((file == -1) || (offset < 0))
+        return(MagickFalse);
+      (void) posix_fallocate(file,offset,(MagickOffsetType) extent-offset);
+    }
+#endif
+  offset=SeekBlob(image,offset,SEEK_SET);
+  if (count != 1)
+    return(MagickFalse);
+  return(MagickTrue);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -267,42 +306,7 @@ MagickExport MagickBooleanType SetBlobExtent(Image *image,
     case StandardStream:
       return(MagickFalse);
     case FileStream:
-    {
-      MagickOffsetType
-        offset;
-
-      ssize_t
-        count;
-
-      if (extent != (MagickSizeType) ((off_t) extent))
-        return(MagickFalse);
-      offset=SeekBlob(image,0,SEEK_END);
-      if (offset < 0)
-        return(MagickFalse);
-      if ((MagickSizeType) offset >= extent)
-        break;
-      offset=SeekBlob(image,(MagickOffsetType) extent-1,SEEK_SET);
-      if (offset < 0)
-        break;
-      count=(ssize_t) fwrite((const unsigned char *) "",1,1,
-        blob_info->file_info.file);
-#if defined(MAGICKCORE_HAVE_POSIX_FALLOCATE)
-      if (blob_info->synchronize != MagickFalse)
-        {
-          int
-            file;
-
-          file=fileno(blob_info->file_info.file);
-          if ((file == -1) || (offset < 0))
-            return(MagickFalse);
-          (void) posix_fallocate(file,offset,(MagickOffsetType) extent-offset);
-        }
-#endif
-      offset=SeekBlob(image,offset,SEEK_SET);
-      if (count != 1)
-        return(MagickFalse);
-      break;
-    }
+      return(ExtendFileBlob(image,blob_info,extent));
     case PipeStream:
     case ZipStream:
       return(MagickFalse);
