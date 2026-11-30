@@ -1335,10 +1335,21 @@ typedef struct _LocaleIncludeScan
     *locale;
 } LocaleIncludeScan;
 
-static MagickStatusType LoadIncludedLocaleFile(const LocaleLoadTarget *target,
-  const char *filename,const char *token,const size_t depth,
+static MagickStatusType LoadIncludedLocaleFile(const LocaleIncludeScan *scan,
   MagickStatusType status)
 {
+  const LocaleLoadTarget
+    *const target = scan->target;
+
+  const char
+    *const filename = scan->filename;
+
+  const char
+    *const token = scan->token;
+
+  const size_t
+    depth = scan->depth;
+
   ExceptionInfo
     *exception = target->exception;
 
@@ -1354,14 +1365,7 @@ static MagickStatusType LoadIncludedLocaleFile(const LocaleLoadTarget *target,
 static void LoadLocaleIncludeElement(const LocaleIncludeScan *scan,
   const char **q,MagickStatusType *status)
 {
-  const LocaleLoadTarget
-    *const target = scan->target;
-
-  const char
-    *const filename = scan->filename;
-
   const size_t
-    depth = scan->depth,
     extent = scan->extent;
 
   char
@@ -1371,7 +1375,7 @@ static void LoadLocaleIncludeElement(const LocaleIncludeScan *scan,
     *const locale = scan->locale;
 
   while (NextIncludeFile(q,extent,token,locale) != MagickFalse)
-    (*status)=LoadIncludedLocaleFile(target,filename,token,depth,(*status));
+    (*status)=LoadIncludedLocaleFile(scan,(*status));
 }
 
 typedef struct _LocaleConfigureInput
