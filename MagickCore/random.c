@@ -491,15 +491,40 @@ static void AppendProcessorTimeEntropy(StringInfo *entropy,StringInfo *chaos)
   ConcatenateStringInfo(entropy,chaos);
 }
 
+static void AppendTimeOfDayEntropy(StringInfo *entropy,StringInfo *chaos)
+{
+  time_t
+    nanoseconds,
+    seconds;
+
+  seconds=time((time_t *) 0);
+  nanoseconds=0;
+#if defined(MAGICKCORE_HAVE_GETTIMEOFDAY)
+  {
+    struct timeval
+      timer;
+
+    if (gettimeofday(&timer,(struct timezone *) NULL) == 0)
+      {
+        seconds=timer.tv_sec;
+        nanoseconds=1000*timer.tv_usec;
+      }
+  }
+#endif
+#include "MagickCore/random-clock-hr-private.h"
+  SetStringInfoLength(chaos,sizeof(seconds));
+  SetStringInfoDatum(chaos,(unsigned char *) &seconds);
+  ConcatenateStringInfo(entropy,chaos);
+  SetStringInfoLength(chaos,sizeof(nanoseconds));
+  SetStringInfoDatum(chaos,(unsigned char *) &nanoseconds);
+  ConcatenateStringInfo(entropy,chaos);
+}
+
 static StringInfo *GenerateEntropicChaos(RandomInfo *random_info)
 {
   StringInfo
     *chaos,
     *entropy;
-
-  time_t
-    nanoseconds,
-    seconds;
 
   /*
     Initialize random reservoir.
@@ -539,27 +564,7 @@ static StringInfo *GenerateEntropicChaos(RandomInfo *random_info)
   SetStringInfoDatum(chaos,(unsigned char *) entropy);
   ConcatenateStringInfo(entropy,chaos);
   AppendProcessEntropy(entropy,chaos);
-  seconds=time((time_t *) 0);
-  nanoseconds=0;
-#if defined(MAGICKCORE_HAVE_GETTIMEOFDAY)
-  {
-    struct timeval
-      timer;
-
-    if (gettimeofday(&timer,(struct timezone *) NULL) == 0)
-      {
-        seconds=timer.tv_sec;
-        nanoseconds=1000*timer.tv_usec;
-      }
-  }
-#endif
-#include "MagickCore/random-clock-hr-private.h"
-  SetStringInfoLength(chaos,sizeof(seconds));
-  SetStringInfoDatum(chaos,(unsigned char *) &seconds);
-  ConcatenateStringInfo(entropy,chaos);
-  SetStringInfoLength(chaos,sizeof(nanoseconds));
-  SetStringInfoDatum(chaos,(unsigned char *) &nanoseconds);
-  ConcatenateStringInfo(entropy,chaos);
+  AppendTimeOfDayEntropy(entropy,chaos);
   AppendProcessorTimeEntropy(entropy,chaos);
 #if defined(MAGICKCORE_WINDOWS_SUPPORT)
   {

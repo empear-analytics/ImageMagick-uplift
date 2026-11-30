@@ -50,7 +50,7 @@ MagickCore/property-set-exif-fx-private.h 80f4a8a74b50b0356d5498efe2defe9f11753a
 MagickCore/property-set-iptc-private.h 5fba6243527b87602fb74ab97cb660d2391446e5  # Recipe UB fragment: an #if 0 block of SetImageProperty's switch, no function
 MagickCore/property-set-pixel-private.h b91619f983e7f0a2eec65d7662744b608dc69bf2  # Recipe UB fragment: an #if 0 block of SetImageProperty's switch, no function
 MagickCore/property-set-xmp-private.h ed747d1e61829595c43d3ad6baa4799ef7fd6449  # Recipe UB fragment: an #if 0 block of SetImageProperty's switch, no function
-MagickCore/random-clock-hr-private.h 2bc93ef10b393c80221b07253d8d77d5b78db5a0  # Recipe UB fragment: GenerateEntropicChaos's #if defined(MAGICKCORE_HAVE_CLOCK_GETTIME) && defined(CLOCK_REALTIME_HR) block, no function
+MagickCore/random-clock-hr-private.h c0e99d9b42c2945915357d47844fdaf28578803a  # Recipe UB fragment: AppendTimeOfDayEntropy's (from GenerateEntropicChaos) #if defined(MAGICKCORE_HAVE_CLOCK_GETTIME) && defined(CLOCK_REALTIME_HR) block, no function
 MagickCore/registry-private.h 02378c83f0c1ee59cf033d651c83e31a293e5554  # declarations only
 MagickCore/resample-filter-private.h 86e181d9a472b361f5609e1daa4378ae07317da8  # macros and a struct (resample.c's EWA option defines and struct _ResampleFilter)
 MagickCore/resize-private.h 638b891ee4631624c433973f49f1f7c3b30a1308  # an enum and declarations

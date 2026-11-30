@@ -13,9 +13,10 @@
   See the License for the specific language governing permissions and
   limitations under the License.
 
-  MagickCore private text included in place by GenerateEntropicChaos
-  (random.c): its #if defined(MAGICKCORE_HAVE_CLOCK_GETTIME) &&
-  defined(CLOCK_REALTIME_HR) block, verbatim. CLOCK_REALTIME_HR is defined by
+  MagickCore private text included in place by AppendTimeOfDayEntropy
+  (random.c, the time-of-day block of GenerateEntropicChaos): its #if
+  defined(MAGICKCORE_HAVE_CLOCK_GETTIME) && defined(CLOCK_REALTIME_HR) block,
+  verbatim. CLOCK_REALTIME_HR is defined by
   no system any campaign or CI build targets, so no build compiles it; this is
   a fragment, without an include guard.
 */
