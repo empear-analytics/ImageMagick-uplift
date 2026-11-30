@@ -194,6 +194,14 @@ static void ReleaseMVGRenderResources(const MVGRenderState *state)
   (*state->stops)=stops;
 }
 
+static MagickBooleanType ThrowMVGContextFailure(char *primitive,
+  const Image *image,ExceptionInfo *exception)
+{
+  primitive=DestroyString(primitive);
+  ThrowBinaryException(ResourceLimitError,"MemoryAllocationFailed",
+    image->filename);
+}
+
 static MagickBooleanType RenderMVGContent(Image *image,
   const DrawInfo *draw_info,const size_t depth,ExceptionInfo *exception)
 {
@@ -287,11 +295,7 @@ static MagickBooleanType RenderMVGContent(Image *image,
   */
   graphic_context=(DrawInfo **) AcquireMagickMemory(sizeof(*graphic_context));
   if (graphic_context == (DrawInfo **) NULL)
-    {
-      primitive=DestroyString(primitive);
-      ThrowBinaryException(ResourceLimitError,"MemoryAllocationFailed",
-        image->filename);
-    }
+    return(ThrowMVGContextFailure(primitive,image,exception));
   number_points=(size_t) PrimitiveExtentPad;
   primitive_info=(PrimitiveInfo *) AcquireQuantumMemory((size_t)
     (number_points+1),sizeof(*primitive_info));
