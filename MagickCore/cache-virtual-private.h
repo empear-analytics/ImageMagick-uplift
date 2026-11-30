@@ -594,6 +594,20 @@ static MagickBooleanType TransferVirtualPixelRun(
   return(MagickTrue);
 }
 
+static inline ssize_t GetVirtualPixelRowOffset(
+  const VirtualPixelMethod virtual_pixel_method,const ssize_t y,const ssize_t v,
+  const CacheInfo *cache_info)
+{
+  ssize_t
+    y_offset;
+
+  y_offset=y+v;
+  if ((virtual_pixel_method == EdgeVirtualPixelMethod) ||
+      (virtual_pixel_method == UndefinedVirtualPixelMethod))
+    y_offset=EdgeY(y_offset,cache_info->rows);
+  return(y_offset);
+}
+
 static ssize_t GetVirtualPixelRows(const VirtualPixelRows *virtual_rows,
   Quantum *magick_restrict q,unsigned char *magick_restrict s)
 {
@@ -629,10 +643,7 @@ static ssize_t GetVirtualPixelRows(const VirtualPixelRows *virtual_rows,
     ssize_t
       y_offset;
 
-    y_offset=y+v;
-    if ((virtual_pixel_method == EdgeVirtualPixelMethod) ||
-        (virtual_pixel_method == UndefinedVirtualPixelMethod))
-      y_offset=EdgeY(y_offset,cache_info->rows);
+    y_offset=GetVirtualPixelRowOffset(virtual_pixel_method,y,v,cache_info);
     for (u=0; u < (ssize_t) columns; u+=(ssize_t) length)
     {
       ssize_t
