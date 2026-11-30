@@ -188,9 +188,25 @@ static char **SortFileList(char **filelist,const size_t *number_entries)
   return(filelist);
 }
 
-static void CheckListFilesArguments(const char *directory,
-  const char *pattern,size_t *number_entries)
+typedef struct _ListFilesArguments
 {
+  const char
+    *directory,
+    *pattern;
+
+  size_t
+    *number_entries;
+} ListFilesArguments;
+
+static void CheckListFilesArguments(const ListFilesArguments *arguments)
+{
+  const char
+    *const directory = arguments->directory,
+    *const pattern = arguments->pattern;
+
+  size_t
+    *const number_entries = arguments->number_entries;
+
   magick_unreferenced(pattern);
   /*
     Open directory.

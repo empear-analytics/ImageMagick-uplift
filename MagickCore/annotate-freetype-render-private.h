@@ -386,6 +386,15 @@ static void PrepareFreetypeCanvas(Image *image,const DrawInfo *draw_info,
     SetFreetypeCanvas(image,exception);
 }
 
+static FT_UInt GetFreetypeFirstGlyph(FT_Face face)
+{
+  FT_UInt
+    first_glyph_id=0;
+
+  FT_Get_First_Char(face,&first_glyph_id);
+  return(first_glyph_id);
+}
+
 #if !defined(FT_OPEN_PATHNAME)
 #define FT_OPEN_PATHNAME  ft_open_pathname
 #endif
@@ -426,9 +435,6 @@ static MagickBooleanType RenderFreetype(const FreetypeTarget *target,
   FT_StreamRec
     *stream;
 
-  FT_UInt
-    first_glyph_id=0;
-
   GraphemeInfo
     *grapheme=(GraphemeInfo *) NULL;
 
@@ -444,8 +450,7 @@ static MagickBooleanType RenderFreetype(const FreetypeTarget *target,
   if (OpenFreetypeFace(target,&targets,exception) == MagickFalse)
     return(MagickFalse);
   SetFreetypeMetrics(face,metrics);
-  FT_Get_First_Char(face,&first_glyph_id);
-  if (IsTextWithoutGlyphs(draw_info,first_glyph_id) != MagickFalse)
+  if (IsTextWithoutGlyphs(draw_info,GetFreetypeFirstGlyph(face)) != MagickFalse)
     {
       DoneFreetypeFace(face,memory,library,stream);
       return(MagickTrue);
@@ -461,8 +466,12 @@ static MagickBooleanType RenderFreetype(const FreetypeTarget *target,
   SelectFreetypeLayoutText(draw_info,&p,&utf8,&length);
 #if defined(MAGICKCORE_RAQM_DELEGATE)
   if (ContainsRaqmParagraphSeparator((const unsigned char *) p,length) == MagickFalse)
-    length=ComplexRaqmTextLayout(image,draw_info,p,length,face,&grapheme,
-      exception);
+    {
+      const RaqmTextLayoutInfo
+        raqm_layout = { image, draw_info, p, length, face, exception };
+
+      length=ComplexRaqmTextLayout(&raqm_layout,&grapheme);
+    }
   else
 #endif
   {

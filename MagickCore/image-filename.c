@@ -176,7 +176,10 @@ MagickExport size_t InterpretImageFilename(const ImageInfo *image_info,
     FilenameExpansion
       expansion;
 
-    if (CopyFilenameCharacter(&p,&cursor,&start) != MagickFalse)
+    const FilenameCharacterTargets
+      character = { (&p), (&cursor), (&start) };
+
+    if (CopyFilenameCharacter(&character) != MagickFalse)
       continue;
     specifier_start=cursor;
     cursor=SkipFilenameDigits(cursor);

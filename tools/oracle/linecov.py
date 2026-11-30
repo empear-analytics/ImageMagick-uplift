@@ -22,9 +22,22 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import oracle  # noqa: E402
 
-PROF = os.path.join(oracle.OUT, "prof" + oracle.WIDE)
-PROFDATA = os.path.join(oracle.OUT, "oracle%s.profdata" % oracle.WIDE)
-LCOV = os.path.join(oracle.OUT, "oracle%s.lcov" % oracle.WIDE)
+PROF = os.path.join(oracle.OUT, "prof" + oracle.WIDE + oracle.MODULES)
+PROFDATA = os.path.join(oracle.OUT, "oracle%s.profdata" % (oracle.WIDE + oracle.MODULES))
+LCOV = os.path.join(oracle.OUT, "oracle%s.lcov" % (oracle.WIDE + oracle.MODULES))
+
+
+def coverage_objects(cov_bin):
+    """What llvm-cov reads the line table from: the binary, or in a MODULES=1 build (a libtool
+    wrapper script) the MagickCore and MagickWand libraries and the real magick behind it."""
+    if not oracle.MODULES:
+        return [cov_bin]
+    bld = os.path.dirname(os.path.dirname(cov_bin))
+    libs = sorted(glob.glob(os.path.join(bld, "MagickCore", ".libs", "libMagickCore-*.dylib"))
+                  + glob.glob(os.path.join(bld, "MagickCore", ".libs", "libMagickCore-*.so")))
+    libs = [l for l in libs if not os.path.islink(l)]
+    real = os.path.join(bld, "utilities", ".libs", "magick")
+    return [real] + sum((["-object", l] for l in libs), [])
 
 
 def main():
@@ -41,7 +54,7 @@ def main():
                    + sorted(glob.glob(os.path.join(PROF, "*.profraw"))), check=True)
     with open(LCOV + ".tmp", "w") as f:
         subprocess.run([oracle.llvm_tool("llvm-cov"), "export", "-format=lcov",
-                        "-instr-profile", PROFDATA, cov_bin], stdout=f, check=True)
+                        "-instr-profile", PROFDATA] + coverage_objects(cov_bin), stdout=f, check=True)
     os.replace(LCOV + ".tmp", LCOV)
     print("linecov: %s in %.0fs" % (os.path.relpath(LCOV, oracle.ROOT), time.time() - start))
     return 0

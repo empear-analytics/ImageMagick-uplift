@@ -40,7 +40,9 @@ and how the two stay out of each other's way.
 **Neither:** `nt-base.c`, `nt-feature.c`, `vms.c` and `distribute-cache.c`, written off
 (owner, 2026-10-04).
 
-A file made by a split (Recipe S) belongs to the campaign that owns the original. Change
+A file made by a split (Recipe S) belongs to the campaign that owns the original. Each
+campaign also takes its own headers (`<name>.h`, `<name>-private.h`, split headers) to 10
+(owner, 2026-11-30). Change
 only your own files. If a step would need a change in the other campaign's file, leave it
 and ask in your PR.
 

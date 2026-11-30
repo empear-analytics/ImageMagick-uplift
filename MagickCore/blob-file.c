@@ -89,6 +89,20 @@
 #include "MagickCore/blob-info-private.h"
 #include "MagickCore/blob-io-private.h"
 
+static size_t GetFileBufferQuantum(int file)
+{
+  size_t
+    quantum;
+
+  struct stat
+    file_stats;
+
+  quantum=(size_t) MagickMaxBufferExtent;
+  if ((fstat(file,&file_stats) == 0) && (file_stats.st_size > 0))
+    quantum=(size_t) MagickMin(file_stats.st_size,MagickMaxBufferExtent);
+  return(quantum);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -114,6 +128,42 @@
 %
 */
 
+static int OpenFileToImageSource(const char *filename)
+{
+  int
+    file;
+
+  file=fileno(stdin);
+  if (LocaleCompare(filename,"-") != 0)
+    {
+      int
+        flags = O_RDONLY | O_CLOEXEC | O_BINARY;
+
+      file=open_utf8(filename,flags,0);
+    }
+  return(file);
+}
+
+static MagickBooleanType CloseFileToImageSource(int file,unsigned char *blob,
+  const char *filename,ExceptionInfo *exception)
+{
+  file=close_utf8(file);
+  if (file == -1)
+    ThrowFileException(exception,BlobError,"UnableToWriteBlob",filename);
+  blob=(unsigned char *) RelinquishMagickMemory(blob);
+  return(MagickTrue);
+}
+
+static void LogFileToImage(const Image *image,const char *filename)
+{
+  assert(image != (const Image *) NULL);
+  assert(image->signature == MagickCoreSignature);
+  assert(filename != (const char *) NULL);
+  (void) image;
+  if (IsEventLogging() != MagickFalse)
+    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",filename);
+}
+
 MagickExport MagickBooleanType FileToImage(Image *image,const char *filename,
   ExceptionInfo *exception)
 {
@@ -127,27 +177,13 @@ MagickExport MagickBooleanType FileToImage(Image *image,const char *filename,
   ssize_t
     count;
 
-  struct stat
-    file_stats;
-
   unsigned char
     *blob;
 
-  assert(image != (const Image *) NULL);
-  assert(image->signature == MagickCoreSignature);
-  assert(filename != (const char *) NULL);
-  if (IsEventLogging() != MagickFalse)
-    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",filename);
+  LogFileToImage(image,filename);
   if (IsPathAuthorized(ReadPolicyRights,filename) == MagickFalse)
     ThrowPolicyException(filename,MagickFalse);
-  file=fileno(stdin);
-  if (LocaleCompare(filename,"-") != 0)
-    {
-      int
-        flags = O_RDONLY | O_CLOEXEC | O_BINARY;
-
-      file=open_utf8(filename,flags,0);
-    }
+  file=OpenFileToImageSource(filename);
   if (file == -1)
     {
       ThrowFileException(exception,BlobError,"UnableToOpenBlob",filename);
@@ -155,9 +191,7 @@ MagickExport MagickBooleanType FileToImage(Image *image,const char *filename,
     }
   if (IsPathAuthorized(ReadPolicyRights,filename) == MagickFalse)
     ThrowPolicyException(filename,MagickFalse);
-  quantum=(size_t) MagickMaxBufferExtent;
-  if ((fstat(file,&file_stats) == 0) && (file_stats.st_size > 0))
-    quantum=(size_t) MagickMin(file_stats.st_size,MagickMaxBufferExtent);
+  quantum=GetFileBufferQuantum(file);
   blob=(unsigned char *) AcquireQuantumMemory(quantum,sizeof(*blob));
   if (blob == (unsigned char *) NULL)
     {
@@ -179,11 +213,7 @@ MagickExport MagickBooleanType FileToImage(Image *image,const char *filename,
         break;
       }
   }
-  file=close_utf8(file);
-  if (file == -1)
-    ThrowFileException(exception,BlobError,"UnableToWriteBlob",filename);
-  blob=(unsigned char *) RelinquishMagickMemory(blob);
-  return(MagickTrue);
+  return(CloseFileToImageSource(file,blob,filename,exception));
 }
 
 /*
@@ -242,9 +272,6 @@ MagickExport MagickBooleanType InjectImageBlob(const ImageInfo *image_info,
 
   size_t
     quantum;
-
-  struct stat
-    file_stats;
 
   unsigned char
     *buffer;
@@ -305,9 +332,7 @@ MagickExport MagickBooleanType InjectImageBlob(const ImageInfo *image_info,
         image_info->filename);
       return(MagickFalse);
     }
-  quantum=(size_t) MagickMaxBufferExtent;
-  if ((fstat(file,&file_stats) == 0) && (file_stats.st_size > 0))
-    quantum=(size_t) MagickMin(file_stats.st_size,MagickMaxBufferExtent);
+  quantum=GetFileBufferQuantum(file);
   buffer=(unsigned char *) AcquireQuantumMemory(quantum,sizeof(*buffer));
   if (buffer == (unsigned char *) NULL)
     {

@@ -1023,6 +1023,16 @@ MagickPrivate char **GetPathComponents(const char *path,
 
 #include "MagickCore/utility-template-private.h"
 
+static MagickBooleanType PrepareTemporaryDirectory(char **directory)
+{
+  if ((*directory) == (char *) NULL)
+    return(MagickFalse);
+  ApplyTemporaryPathPolicy(directory);
+  if (ValidateTemporaryDirectory((*directory)) == MagickFalse)
+    return(MagickFalse);
+  return(MagickTrue);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -1069,10 +1079,7 @@ MagickExport MagickBooleanType GetPathTemplate(char *path)
   if (directory == (char *) NULL)
     directory=ConstantString(P_tmpdir);
 #endif
-  if (directory == (char *) NULL)
-    return(MagickFalse);
-  ApplyTemporaryPathPolicy(&directory);
-  if (ValidateTemporaryDirectory(directory) == MagickFalse)
+  if (PrepareTemporaryDirectory(&directory) == MagickFalse)
     return(MagickFalse);
   FormatPathTemplate(path,directory);
   directory=DestroyString(directory);
@@ -1193,7 +1200,10 @@ MagickPrivate char **ListFiles(const char *directory,const char *pattern,
   FileListDirectoryTargets
     directory_targets;
 
-  CheckListFilesArguments(directory,pattern,number_entries);
+  const ListFilesArguments
+    arguments = { directory, pattern, number_entries };
+
+  CheckListFilesArguments(&arguments);
   directory_targets.current_directory=(&current_directory);
   directory_targets.max_entries=(&max_entries);
   directory_targets.filelist=(&filelist);

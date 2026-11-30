@@ -519,40 +519,7 @@ MagickExport void *AcquireMagickMemory(const size_t size)
 #if !defined(MAGICKCORE_ANONYMOUS_MEMORY_SUPPORT)
   memory=memory_methods.acquire_memory_handler(size == 0 ? 1UL : size);
 #else
-  if (memory_semaphore == (SemaphoreInfo *) NULL)
-    ActivateSemaphoreInfo(&memory_semaphore);
-  if (free_segments == (DataSegmentInfo *) NULL)
-    {
-      LockSemaphoreInfo(memory_semaphore);
-      if (free_segments == (DataSegmentInfo *) NULL)
-        {
-          ssize_t
-            i;
-
-          assert(2*sizeof(size_t) > (size_t) (~SizeMask));
-          (void) memset(&memory_pool,0,sizeof(memory_pool));
-          memory_pool.allocation=SegmentSize;
-          memory_pool.blocks[MaxBlocks]=(void *) (-1);
-          for (i=0; i < MaxSegments; i++)
-          {
-            if (i != 0)
-              memory_pool.segment_pool[i].previous=
-                (&memory_pool.segment_pool[i-1]);
-            if (i != (MaxSegments-1))
-              memory_pool.segment_pool[i].next=(&memory_pool.segment_pool[i+1]);
-          }
-          free_segments=(&memory_pool.segment_pool[0]);
-        }
-      UnlockSemaphoreInfo(memory_semaphore);
-    }
-  LockSemaphoreInfo(memory_semaphore);
-  memory=AcquireBlock(size == 0 ? 1UL : size);
-  if (memory == (void *) NULL)
-    {
-      if (ExpandHeap(size == 0 ? 1UL : size) != MagickFalse)
-        memory=AcquireBlock(size == 0 ? 1UL : size);
-    }
-  UnlockSemaphoreInfo(memory_semaphore);
+#include "MagickCore/memory-anonymous-acquire-private.h"
 #endif
   return(memory);
 }
@@ -679,6 +646,37 @@ static void SetFileVirtualMemoryType(MemoryInfo *memory_info)
     }
 }
 
+static void AcquireFileVirtualMemory(MemoryInfo *memory_info,
+  const size_t size)
+{
+  int
+    file;
+
+  /*
+    Anonymous memory mapping failed, try file-backed memory mapping.
+  */
+  file=AcquireUniqueFileResource(memory_info->filename);
+  if (file != -1)
+    {
+      MagickOffsetType
+        offset;
+
+      offset=(MagickOffsetType) lseek(file,(off_t) (size-1),SEEK_SET);
+      if ((offset == (MagickOffsetType) (size-1)) &&
+          (write(file,"",1) == 1))
+        {
+#if !defined(MAGICKCORE_HAVE_POSIX_FALLOCATE)
+          memory_info->blob=MapBlob(file,IOMode,0,size);
+#else
+          if (posix_fallocate(file,0,(MagickOffsetType) size) == 0)
+            memory_info->blob=MapBlob(file,IOMode,0,size);
+#endif
+          SetFileVirtualMemoryType(memory_info);
+        }
+      (void) close_utf8(file);
+    }
+}
+
 MagickExport MemoryInfo *AcquireVirtualMemory(const size_t count,
   const size_t quantum)
 {
@@ -713,34 +711,7 @@ MagickExport MemoryInfo *AcquireVirtualMemory(const size_t count,
       if (memory_info->blob != NULL)
         memory_info->type=MapVirtualMemory;
       else
-        {
-          int
-            file;
-
-          /*
-            Anonymous memory mapping failed, try file-backed memory mapping.
-          */
-          file=AcquireUniqueFileResource(memory_info->filename);
-          if (file != -1)
-            {
-              MagickOffsetType
-                offset;
-
-              offset=(MagickOffsetType) lseek(file,(off_t) (size-1),SEEK_SET);
-              if ((offset == (MagickOffsetType) (size-1)) &&
-                  (write(file,"",1) == 1))
-                {
-#if !defined(MAGICKCORE_HAVE_POSIX_FALLOCATE)
-                  memory_info->blob=MapBlob(file,IOMode,0,size);
-#else
-                  if (posix_fallocate(file,0,(MagickOffsetType) size) == 0)
-                    memory_info->blob=MapBlob(file,IOMode,0,size);
-#endif
-                  SetFileVirtualMemoryType(memory_info);
-                }
-              (void) close_utf8(file);
-            }
-        }
+        AcquireFileVirtualMemory(memory_info,size);
     }
   AcquireUnalignedVirtualMemory(memory_info,size);
   if (memory_info->blob == NULL)
@@ -1256,21 +1227,7 @@ MagickExport void *ResizeMagickMemory(void *memory,const size_t size)
   if (block == (void *) NULL)
     memory=RelinquishMagickMemory(memory);
 #else
-  LockSemaphoreInfo(memory_semaphore);
-  block=ResizeBlock(memory,size == 0 ? 1UL : size);
-  if (block == (void *) NULL)
-    {
-      if (ExpandHeap(size == 0 ? 1UL : size) == MagickFalse)
-        {
-          UnlockSemaphoreInfo(memory_semaphore);
-          memory=RelinquishMagickMemory(memory);
-          ThrowFatalException(ResourceLimitFatalError,"MemoryAllocationFailed");
-        }
-      block=ResizeBlock(memory,size == 0 ? 1UL : size);
-      assert(block != (void *) NULL);
-    }
-  UnlockSemaphoreInfo(memory_semaphore);
-  memory=RelinquishMagickMemory(memory);
+#include "MagickCore/memory-anonymous-resize-private.h"
 #endif
   return(block);
 }

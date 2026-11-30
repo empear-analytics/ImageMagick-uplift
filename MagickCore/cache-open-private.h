@@ -213,15 +213,9 @@ static inline MagickOffsetType WritePixelCacheRegion(
   return(i);
 }
 
-static MagickBooleanType SetPixelCacheExtent(Image *image,MagickSizeType length)
+static void LogPixelCacheExtent(const CacheInfo *magick_restrict cache_info,
+  const MagickSizeType length)
 {
-  CacheInfo
-    *magick_restrict cache_info;
-
-  MagickOffsetType
-    offset;
-
-  cache_info=(CacheInfo *) image->cache;
   if (cache_info->debug != MagickFalse)
     {
       char
@@ -234,28 +228,49 @@ static MagickBooleanType SetPixelCacheExtent(Image *image,MagickSizeType length)
         cache_info->cache_filename,cache_info->file,format);
       (void) LogMagickEvent(CacheEvent,GetMagickModule(),"%s",message);
     }
+}
+
+static MagickBooleanType ExtendPixelCacheFile(
+  const CacheInfo *magick_restrict cache_info,const MagickOffsetType offset,
+  const MagickSizeType length)
+{
+  MagickOffsetType
+    count,
+    extent;
+
+#if !defined(MAGICKCORE_HAVE_POSIX_FALLOCATE)
+  (void) offset;
+#endif
+  extent=(MagickOffsetType) length-1;
+  count=WritePixelCacheRegion(cache_info,extent,1,(const unsigned char *) "");
+  if (count != 1)
+    return(MagickFalse);
+#if defined(MAGICKCORE_HAVE_POSIX_FALLOCATE)
+  if (cache_info->synchronize != MagickFalse)
+    if (posix_fallocate(cache_info->file,offset+1,extent-offset) != 0)
+      return(MagickFalse);
+#endif
+  return(MagickTrue);
+}
+
+static MagickBooleanType SetPixelCacheExtent(Image *image,MagickSizeType length)
+{
+  CacheInfo
+    *magick_restrict cache_info;
+
+  MagickOffsetType
+    offset;
+
+  cache_info=(CacheInfo *) image->cache;
+  LogPixelCacheExtent(cache_info,length);
   if (length != (MagickSizeType) ((MagickOffsetType) length))
     return(MagickFalse);
   offset=(MagickOffsetType) lseek(cache_info->file,0,SEEK_END);
   if (offset < 0)
     return(MagickFalse);
   if ((MagickSizeType) offset < length)
-    {
-      MagickOffsetType
-        count,
-        extent;
-
-      extent=(MagickOffsetType) length-1;
-      count=WritePixelCacheRegion(cache_info,extent,1,(const unsigned char *)
-        "");
-      if (count != 1)
-        return(MagickFalse);
-#if defined(MAGICKCORE_HAVE_POSIX_FALLOCATE)
-      if (cache_info->synchronize != MagickFalse)
-        if (posix_fallocate(cache_info->file,offset+1,extent-offset) != 0)
-          return(MagickFalse);
-#endif
-    }
+    if (ExtendPixelCacheFile(cache_info,offset,length) == MagickFalse)
+      return(MagickFalse);
   offset=(MagickOffsetType) lseek(cache_info->file,0,SEEK_SET);
   if (offset < 0)
     return(MagickFalse);
@@ -674,6 +689,95 @@ static void LogDiskPixelCacheOpen(const CacheInfo *cache_info)
     }
 }
 
+static MagickBooleanType DistributePixelCache(CacheInfo *cache_info,
+  const PixelCacheOpenInfo *open_info,CacheInfo source_info)
+{
+  Image
+    *const image = open_info->image;
+
+  ExceptionInfo
+    *const exception = open_info->exception;
+
+  DistributeCacheInfo
+    *server_info;
+
+  MagickBooleanType
+    status;
+
+  /*
+    Distribute the pixel cache to a remote server.
+  */
+  server_info=AcquireDistributeCacheInfo(exception);
+  if (server_info != (DistributeCacheInfo *) NULL)
+    {
+      status=OpenDistributePixelCache(server_info,image);
+      if (status == MagickFalse)
+        {
+          ThrowFileException(exception,CacheError,"UnableToOpenPixelCache",
+            GetDistributeCacheHostname(server_info));
+          server_info=DestroyDistributeCacheInfo(server_info);
+        }
+      else
+        return(CreateDistributedPixelCache(cache_info,open_info,
+          source_info,server_info));
+    }
+  return(ExhaustPixelCacheResources(cache_info,open_info,source_info));
+}
+
+static MagickBooleanType MapDiskPixelCache(CacheInfo *cache_info,
+  const PixelCacheOpenInfo *open_info,CacheInfo source_info)
+{
+  const MapMode
+    mode = open_info->mode;
+
+  const MagickSizeType
+    number_pixels = open_info->number_pixels;
+
+  ExceptionInfo
+    *const exception = open_info->exception;
+
+  MagickBooleanType
+    status;
+
+  MagickSizeType
+    length;
+
+  cache_info->type=DiskCache;
+  length=number_pixels*(cache_info->number_channels*sizeof(Quantum)+
+    cache_info->metacontent_extent);
+  if (length == (MagickSizeType) ((size_t) length))
+    {
+      status=AcquireMagickResource(MapResource,cache_info->length);
+      if (status != MagickFalse)
+        {
+          cache_info->pixels=(Quantum *) MapBlob(cache_info->file,mode,
+            cache_info->offset,(size_t) cache_info->length);
+          if (cache_info->pixels == (Quantum *) NULL)
+            {
+              cache_info->mapped=source_info.mapped;
+              cache_info->pixels=source_info.pixels;
+              RelinquishMagickResource(MapResource,cache_info->length);
+            }
+          else
+            return(CreateMappedPixelCache(cache_info,open_info,source_info,
+              status));
+        }
+    }
+  status=MagickTrue;
+  if (IsCacheSourcePending(source_info,mode) != MagickFalse)
+    {
+      status=ClonePixelCacheRepository(cache_info,&source_info,exception);
+      RelinquishPixelCachePixels(&source_info);
+    }
+  LogDiskPixelCacheOpen(cache_info);
+  if (status == 0)
+    {
+      cache_info->type=UndefinedCache;
+      return(MagickFalse);
+    }
+  return(MagickTrue);
+}
+
 static MagickBooleanType OpenPixelCache(Image *image,const MapMode mode,
   ExceptionInfo *exception)
 {
@@ -803,29 +907,7 @@ static MagickBooleanType OpenPixelCache(Image *image,const MapMode mode,
   hosts=(const char *) GetImageRegistry(StringRegistryType,"cache:hosts",
     exception);
   if ((status == MagickFalse) && (hosts != (const char *) NULL))
-    {
-      DistributeCacheInfo
-        *server_info;
-
-      /*
-        Distribute the pixel cache to a remote server.
-      */
-      server_info=AcquireDistributeCacheInfo(exception);
-      if (server_info != (DistributeCacheInfo *) NULL)
-        {
-          status=OpenDistributePixelCache(server_info,image);
-          if (status == MagickFalse)
-            {
-              ThrowFileException(exception,CacheError,"UnableToOpenPixelCache",
-                GetDistributeCacheHostname(server_info));
-              server_info=DestroyDistributeCacheInfo(server_info);
-            }
-          else
-            return(CreateDistributedPixelCache(cache_info,&open_info,
-              source_info,server_info));
-        }
-      return(ExhaustPixelCacheResources(cache_info,&open_info,source_info));
-    }
+    return(DistributePixelCache(cache_info,&open_info,source_info));
   /*
     Create pixel cache on disk.
   */
@@ -844,40 +926,7 @@ static MagickBooleanType OpenPixelCache(Image *image,const MapMode mode,
   if (status == MagickFalse)
     return(FailPixelCacheOnDisk(cache_info,&open_info,source_info,
       "UnableToExtendCache"));
-  cache_info->type=DiskCache;
-  length=number_pixels*(cache_info->number_channels*sizeof(Quantum)+
-    cache_info->metacontent_extent);
-  if (length == (MagickSizeType) ((size_t) length))
-    {
-      status=AcquireMagickResource(MapResource,cache_info->length);
-      if (status != MagickFalse)
-        {
-          cache_info->pixels=(Quantum *) MapBlob(cache_info->file,mode,
-            cache_info->offset,(size_t) cache_info->length);
-          if (cache_info->pixels == (Quantum *) NULL)
-            {
-              cache_info->mapped=source_info.mapped;
-              cache_info->pixels=source_info.pixels;
-              RelinquishMagickResource(MapResource,cache_info->length);
-            }
-          else
-            return(CreateMappedPixelCache(cache_info,&open_info,source_info,
-              status));
-        }
-    }
-  status=MagickTrue;
-  if (IsCacheSourcePending(source_info,mode) != MagickFalse)
-    {
-      status=ClonePixelCacheRepository(cache_info,&source_info,exception);
-      RelinquishPixelCachePixels(&source_info);
-    }
-  LogDiskPixelCacheOpen(cache_info);
-  if (status == 0)
-    {
-      cache_info->type=UndefinedCache;
-      return(MagickFalse);
-    }
-  return(MagickTrue);
+  return(MapDiskPixelCache(cache_info,&open_info,source_info));
 }
 
 static CacheInfo *AcquirePersistentPixelCache(

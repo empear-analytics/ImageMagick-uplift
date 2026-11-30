@@ -21,6 +21,20 @@
 #define MAGICKCORE_ANNOTATE_RAQM_PRIVATE_H
 
 #if defined(MAGICKCORE_RAQM_DELEGATE)
+static inline MagickBooleanType IsRaqmNextLine(const unsigned char *p,
+  const size_t i,const size_t length)
+{
+  return(((p[i] == 0xC2) && (i + 1 < length) && (p[i + 1] == 0x85)) ?
+    MagickTrue : MagickFalse);
+}
+
+static inline MagickBooleanType IsRaqmLineOrParagraphSeparator(
+  const unsigned char *p,const size_t i,const size_t length)
+{
+  return(((p[i] == 0xE2) && (i + 2 < length) && (p[i + 1] == 0x80) &&
+        ((p[i + 2] == 0xA8) || (p[i + 2] == 0xA9))) ? MagickTrue : MagickFalse);
+}
+
 static MagickBooleanType ContainsRaqmParagraphSeparator(const unsigned char *p,
   const size_t length)
 {
@@ -37,47 +51,23 @@ static MagickBooleanType ContainsRaqmParagraphSeparator(const unsigned char *p,
       return(MagickTrue);
 
     /* UTF-8 NEL U+0085 => C2 85 */
-    if ((p[i] == 0xC2) && (i + 1 < length) && (p[i + 1] == 0x85))
+    if (IsRaqmNextLine(p,i,length) != MagickFalse)
       return(MagickTrue);
 
     /* UTF-8 LS/PS U+2028/U+2029 => E2 80 A8/A9 */
-    if ((p[i] == 0xE2) && (i + 2 < length) && (p[i + 1] == 0x80) &&
-        ((p[i + 2] == 0xA8) || (p[i + 2] == 0xA9)))
+    if (IsRaqmLineOrParagraphSeparator(p,i,length) != MagickFalse)
       return(MagickTrue);
   }
 
   return(MagickFalse);
 }
 
-static size_t ComplexRaqmTextLayout(const Image *image,
-  const DrawInfo *draw_info,const char *text,const size_t length,
-  const FT_Face face,GraphemeInfo **grapheme,ExceptionInfo *exception)
+static void AddRaqmFontFeatures(raqm_t *rq,const Image *image,
+  ExceptionInfo *exception)
 {
   const char
     *features;
 
-  raqm_t
-    *rq;
-
-  raqm_glyph_t
-    *glyphs;
-
-  size_t
-    extent;
-
-  ssize_t
-    i;
-
-  extent=0;
-  rq=raqm_create();
-  if (rq == (raqm_t *) NULL)
-    goto cleanup;
-  if (raqm_set_text_utf8(rq,text,length) == 0)
-    goto cleanup;
-  if (raqm_set_par_direction(rq,(raqm_direction_t) draw_info->direction) == 0)
-    goto cleanup;
-  if (raqm_set_freetype_face(rq,face) == 0)
-    goto cleanup;
   features=GetImageProperty(image,"type:features",exception);
   if (features != (const char *) NULL)
     {
@@ -107,21 +97,30 @@ static size_t ComplexRaqmTextLayout(const Image *image,
       token_info=DestroyTokenInfo(token_info);
       token=DestroyString(token);
     }
-  if (raqm_layout(rq) == 0)
-    goto cleanup;
-  glyphs=raqm_get_glyphs(rq,&extent);
+}
+
+static MagickBooleanType GetRaqmGraphemes(raqm_t *rq,GraphemeInfo **grapheme,
+  size_t *extent)
+{
+  raqm_glyph_t
+    *glyphs;
+
+  ssize_t
+    i;
+
+  glyphs=raqm_get_glyphs(rq,extent);
   if (glyphs == (raqm_glyph_t *) NULL)
     {
-      extent=0;
-      goto cleanup;
+      *extent=0;
+      return(MagickFalse);
     }
-  *grapheme=(GraphemeInfo *) AcquireQuantumMemory(extent,sizeof(**grapheme));
+  *grapheme=(GraphemeInfo *) AcquireQuantumMemory(*extent,sizeof(**grapheme));
   if (*grapheme == (GraphemeInfo *) NULL)
     {
-      extent=0;
-      goto cleanup;
+      *extent=0;
+      return(MagickFalse);
     }
-  for (i=0; i < (ssize_t) extent; i++)
+  for (i=0; i < (ssize_t) *extent; i++)
   {
     (*grapheme)[i].index=glyphs[i].index;
     (*grapheme)[i].x_offset=glyphs[i].x_offset;
@@ -130,6 +129,71 @@ static size_t ComplexRaqmTextLayout(const Image *image,
     (*grapheme)[i].y_advance=glyphs[i].y_advance;
     (*grapheme)[i].cluster=glyphs[i].cluster;
   }
+  return(MagickTrue);
+}
+
+typedef struct _RaqmTextLayoutInfo
+{
+  const Image
+    *image;
+
+  const DrawInfo
+    *draw_info;
+
+  const char
+    *text;
+
+  const size_t
+    length;
+
+  const FT_Face
+    face;
+
+  ExceptionInfo
+    *exception;
+} RaqmTextLayoutInfo;
+
+static size_t ComplexRaqmTextLayout(const RaqmTextLayoutInfo *layout,
+  GraphemeInfo **grapheme)
+{
+  const Image
+    *image = layout->image;
+
+  const DrawInfo
+    *draw_info = layout->draw_info;
+
+  const char
+    *text = layout->text;
+
+  const size_t
+    length = layout->length;
+
+  const FT_Face
+    face = layout->face;
+
+  ExceptionInfo
+    *exception = layout->exception;
+
+  raqm_t
+    *rq;
+
+  size_t
+    extent;
+
+  extent=0;
+  rq=raqm_create();
+  if (rq == (raqm_t *) NULL)
+    goto cleanup;
+  if (raqm_set_text_utf8(rq,text,length) == 0)
+    goto cleanup;
+  if (raqm_set_par_direction(rq,(raqm_direction_t) draw_info->direction) == 0)
+    goto cleanup;
+  if (raqm_set_freetype_face(rq,face) == 0)
+    goto cleanup;
+  AddRaqmFontFeatures(rq,image,exception);
+  if (raqm_layout(rq) == 0)
+    goto cleanup;
+  (void) GetRaqmGraphemes(rq,grapheme,&extent);
 
 cleanup:
   raqm_destroy(rq);

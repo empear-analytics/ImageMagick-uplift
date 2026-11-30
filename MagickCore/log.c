@@ -975,7 +975,12 @@ MagickExport MagickBooleanType LogMagickEventList(const LogEventType type,
   n=vsnprintf(event,MagickPathExtent,format,operands);
   if (n < 0)
     event[MagickPathExtent-1]='\0';
-  text=TranslateEvent(&location,domain,event);
+  {
+    const LogEventRequest
+      request = { (&location), domain, event };
+
+    text=TranslateEvent(&request);
+  }
   if (text == (char *) NULL)
     {
       (void) ContinueTimer((TimerInfo *) &log_info->timer);
