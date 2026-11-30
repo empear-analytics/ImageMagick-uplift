@@ -155,8 +155,7 @@ static size_t ComplexRaqmTextLayout(const Image *image,
   AddRaqmFontFeatures(rq,image,exception);
   if (raqm_layout(rq) == 0)
     goto cleanup;
-  if (GetRaqmGraphemes(rq,grapheme,&extent) == MagickFalse)
-    goto cleanup;
+  (void) GetRaqmGraphemes(rq,grapheme,&extent);
 
 cleanup:
   raqm_destroy(rq);
