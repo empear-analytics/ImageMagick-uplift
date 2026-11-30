@@ -181,7 +181,7 @@ typedef struct _VirtualPixelTargets
     *magick_restrict *s;
 } VirtualPixelTargets;
 
-static void SelectVirtualPixelTile(const VirtualPixelRows *virtual_rows,
+static void SelectVirtualPixelModulo(const VirtualPixelRows *virtual_rows,
   const VirtualPixelOffsets *offsets,const Quantum *magick_restrict *p,
   const void *magick_restrict *r)
 {
@@ -304,6 +304,49 @@ static void SelectVirtualPixelTile(const VirtualPixelRows *virtual_rows,
         x_modulo.remainder,y_modulo.remainder,1UL,1UL,virtual_nexus,
         exception);
       (*r)=GetVirtualMetacontentFromNexus(cache_info,virtual_nexus);
+      break;
+    }
+  }
+}
+
+static void SelectVirtualPixelTile(const VirtualPixelRows *virtual_rows,
+  const VirtualPixelOffsets *offsets,const Quantum *magick_restrict *p,
+  const void *magick_restrict *r)
+{
+  const Image
+    *const image = virtual_rows->image;
+
+  const VirtualPixelMethod
+    virtual_pixel_method = virtual_rows->virtual_pixel_method;
+
+  const ssize_t
+    x_offset = offsets->x_offset,
+    y_offset = offsets->y_offset;
+
+  CacheInfo
+    *const cache_info = virtual_rows->cache_info;
+
+  NexusInfo
+    *const virtual_nexus = virtual_rows->virtual_nexus;
+
+  Quantum
+    *const virtual_pixel = virtual_rows->virtual_pixel;
+
+  void
+    *const virtual_metacontent = virtual_rows->virtual_metacontent;
+
+  ExceptionInfo
+    *const exception = virtual_rows->exception;
+
+  MagickModulo
+    x_modulo,
+    y_modulo;
+
+  switch (virtual_pixel_method)
+  {
+    default:
+    {
+      SelectVirtualPixelModulo(virtual_rows,offsets,p,r);
       break;
     }
     case HorizontalTileVirtualPixelMethod:
