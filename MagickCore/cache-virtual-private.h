@@ -181,7 +181,7 @@ typedef struct _VirtualPixelTargets
     *magick_restrict *s;
 } VirtualPixelTargets;
 
-static void SelectVirtualPixel(const VirtualPixelRows *virtual_rows,
+static void SelectVirtualPixelTile(const VirtualPixelRows *virtual_rows,
   const VirtualPixelOffsets *offsets,const Quantum *magick_restrict *p,
   const void *magick_restrict *r)
 {
@@ -290,17 +290,6 @@ static void SelectVirtualPixel(const VirtualPixelRows *virtual_rows,
       (*r)=GetVirtualMetacontentFromNexus(cache_info,virtual_nexus);
       break;
     }
-    case BackgroundVirtualPixelMethod:
-    case BlackVirtualPixelMethod:
-    case GrayVirtualPixelMethod:
-    case TransparentVirtualPixelMethod:
-    case MaskVirtualPixelMethod:
-    case WhiteVirtualPixelMethod:
-    {
-      (*p)=virtual_pixel;
-      (*r)=virtual_metacontent;
-      break;
-    }
     case CheckerTileVirtualPixelMethod:
     {
       x_modulo=VirtualPixelModulo(x_offset,cache_info->columns);
@@ -347,6 +336,40 @@ static void SelectVirtualPixel(const VirtualPixelRows *virtual_rows,
         x_modulo.remainder,y_modulo.remainder,1UL,1UL,virtual_nexus,
         exception);
       (*r)=GetVirtualMetacontentFromNexus(cache_info,virtual_nexus);
+      break;
+    }
+  }
+}
+
+static void SelectVirtualPixel(const VirtualPixelRows *virtual_rows,
+  const VirtualPixelOffsets *offsets,const Quantum *magick_restrict *p,
+  const void *magick_restrict *r)
+{
+  const VirtualPixelMethod
+    virtual_pixel_method = virtual_rows->virtual_pixel_method;
+
+  Quantum
+    *const virtual_pixel = virtual_rows->virtual_pixel;
+
+  void
+    *const virtual_metacontent = virtual_rows->virtual_metacontent;
+
+  switch (virtual_pixel_method)
+  {
+    default:
+    {
+      SelectVirtualPixelTile(virtual_rows,offsets,p,r);
+      break;
+    }
+    case BackgroundVirtualPixelMethod:
+    case BlackVirtualPixelMethod:
+    case GrayVirtualPixelMethod:
+    case TransparentVirtualPixelMethod:
+    case MaskVirtualPixelMethod:
+    case WhiteVirtualPixelMethod:
+    {
+      (*p)=virtual_pixel;
+      (*r)=virtual_metacontent;
       break;
     }
   }
