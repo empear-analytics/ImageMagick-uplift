@@ -162,6 +162,12 @@ MagickExport MagickBooleanType DiscardBlobBytes(Image *image,
 
 
 
+static void UnmapBlobStream(BlobInfo *magick_restrict blob_info)
+{
+  (void) UnmapBlob(blob_info->data,blob_info->length);
+  RelinquishMagickResource(MapResource,blob_info->length);
+}
+
 static MagickBooleanType ExtendMappedBlobStream(Image *image,
   BlobInfo *magick_restrict blob_info,const MagickSizeType extent)
 {
@@ -171,8 +177,7 @@ static MagickBooleanType ExtendMappedBlobStream(Image *image,
   ssize_t
     count;
 
-  (void) UnmapBlob(blob_info->data,blob_info->length);
-  RelinquishMagickResource(MapResource,blob_info->length);
+  UnmapBlobStream(blob_info);
   if (extent != (MagickSizeType) ((off_t) extent))
     return(MagickFalse);
   offset=SeekBlob(image,0,SEEK_END);
