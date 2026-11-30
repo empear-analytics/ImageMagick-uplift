@@ -413,6 +413,89 @@ static MagickBooleanType TryCloneSameCacheMorphology(
   return(MagickFalse);
 }
 
+typedef struct _PixelCacheCloneRow
+{
+  CacheInfo
+    *cache_info,
+    *clone_info;
+
+  NexusInfo
+    **cache_nexus,
+    **clone_nexus;
+
+  MagickBooleanType
+    optimize;
+
+  size_t
+    length;
+
+  ExceptionInfo
+    *exception;
+} PixelCacheCloneRow;
+
+static void ClonePixelCacheRow(const PixelCacheCloneRow *row,const ssize_t y,
+  MagickBooleanType *status)
+{
+  CacheInfo
+    *magick_restrict const cache_info = row->cache_info,
+    *magick_restrict const clone_info = row->clone_info;
+
+  NexusInfo
+    **magick_restrict const cache_nexus = row->cache_nexus,
+    **magick_restrict const clone_nexus = row->clone_nexus;
+
+  const MagickBooleanType
+    optimize = row->optimize;
+
+  const size_t
+    length = row->length;
+
+  ExceptionInfo
+    *const exception = row->exception;
+
+  const int
+    id = GetOpenMPThreadId();
+
+  Quantum
+    *pixels;
+
+  if ((*status) == MagickFalse)
+    return;
+  if (y >= (ssize_t) clone_info->rows)
+    return;
+  pixels=SetPixelCacheNexusPixels(cache_info,ReadMode,0,y,
+    cache_info->columns,1,MagickFalse,cache_nexus[id],exception);
+  if (pixels == (Quantum *) NULL)
+    return;
+  (*status)=ReadPixelCachePixels(cache_info,cache_nexus[id],exception);
+  if ((*status) == MagickFalse)
+    return;
+  pixels=SetPixelCacheNexusPixels(clone_info,WriteMode,0,y,
+    clone_info->columns,1,MagickFalse,clone_nexus[id],exception);
+  if (pixels == (Quantum *) NULL)
+    return;
+  (void) memset(clone_nexus[id]->pixels,0,(size_t) clone_nexus[id]->length);
+  if (optimize != MagickFalse)
+    (void) memcpy(clone_nexus[id]->pixels,cache_nexus[id]->pixels,length*
+      sizeof(Quantum));
+  else
+    {
+      const Quantum
+        *magick_restrict p;
+
+      Quantum
+        *magick_restrict q;
+
+      /*
+        Mismatched pixel channel map.
+      */
+      p=cache_nexus[id]->pixels;
+      q=clone_nexus[id]->pixels;
+      ClonePixelCacheChannels(cache_info,clone_info,p,q);
+    }
+  (*status)=WritePixelCachePixels(clone_info,clone_nexus[id],exception);
+}
+
 static void LogPixelCacheClone(const CacheInfo *magick_restrict cache_info,
   const CacheInfo *magick_restrict clone_info)
 {
@@ -474,47 +557,11 @@ static MagickBooleanType ClonePixelCacheRepository(
 #endif
   for (y=0; y < (ssize_t) cache_info->rows; y++)
   {
-    const int
-      id = GetOpenMPThreadId();
+    const PixelCacheCloneRow
+      row = { cache_info, clone_info, cache_nexus, clone_nexus, optimize,
+        length, exception };
 
-    Quantum
-      *pixels;
-
-    if (status == MagickFalse)
-      continue;
-    if (y >= (ssize_t) clone_info->rows)
-      continue;
-    pixels=SetPixelCacheNexusPixels(cache_info,ReadMode,0,y,
-      cache_info->columns,1,MagickFalse,cache_nexus[id],exception);
-    if (pixels == (Quantum *) NULL)
-      continue;
-    status=ReadPixelCachePixels(cache_info,cache_nexus[id],exception);
-    if (status == MagickFalse)
-      continue;
-    pixels=SetPixelCacheNexusPixels(clone_info,WriteMode,0,y,
-      clone_info->columns,1,MagickFalse,clone_nexus[id],exception);
-    if (pixels == (Quantum *) NULL)
-      continue;
-    (void) memset(clone_nexus[id]->pixels,0,(size_t) clone_nexus[id]->length);
-    if (optimize != MagickFalse)
-      (void) memcpy(clone_nexus[id]->pixels,cache_nexus[id]->pixels,length*
-        sizeof(Quantum));
-    else
-      {
-        const Quantum
-          *magick_restrict p;
-
-        Quantum
-          *magick_restrict q;
-
-        /*
-          Mismatched pixel channel map.
-        */
-        p=cache_nexus[id]->pixels;
-        q=clone_nexus[id]->pixels;
-        ClonePixelCacheChannels(cache_info,clone_info,p,q);
-      }
-    status=WritePixelCachePixels(clone_info,clone_nexus[id],exception);
+    ClonePixelCacheRow(&row,y,&status);
   }
   if ((cache_info->metacontent_extent != 0) &&
       (clone_info->metacontent_extent != 0))
