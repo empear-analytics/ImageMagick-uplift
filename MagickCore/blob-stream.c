@@ -266,19 +266,24 @@ static MagickBooleanType ExtendFileBlob(Image *image,
   return(MagickTrue);
 }
 
+static const StreamType
+  UnextendableStreams[] =
+  {
+    StandardStream,
+    PipeStream,
+    ZipStream,
+    BZipStream,
+    FifoStream
+  };
+
 static MagickBooleanType IsUnextendableStream(const StreamType type)
 {
-  switch (type)
-  {
-    case StandardStream:
-    case PipeStream:
-    case ZipStream:
-    case BZipStream:
-    case FifoStream:
+  size_t
+    i;
+
+  for (i=0; i < (sizeof(UnextendableStreams)/sizeof(*UnextendableStreams)); i++)
+    if (UnextendableStreams[i] == type)
       return(MagickTrue);
-    default:
-      break;
-  }
   return(MagickFalse);
 }
 
