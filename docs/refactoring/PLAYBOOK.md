@@ -5587,6 +5587,14 @@ function).
    and every `return` in them is `return(R);` with one expression `R` that meets Recipe
    W step 2. No group of the `switch`, kept or moved, falls through into the next: each
    ends with `break;`, `return`, `continue` or `goto`.
+   *Adjacent moved groups* (2026-11-30): a moved group whose closing `break;` stands
+   inside an `#if` arm (a delegate's group, `case ZipStream:` with its `break;` under
+   `MAGICKCORE_ZLIB_DELEGATE`), so that a build without the macro falls into the next
+   group, may move when that next group moves too and stays directly after it in the new
+   `switch` (the moved groups keep their order, step 4). In every configuration the group
+   then falls into the same statements as before; nothing kept falls into a moved group,
+   and no moved group falls into a kept one. Check it in a build without the macro
+   (`tools/ci_gcc_mimic.sh`, ruling (c)).
 3. The moved groups meet Recipe W step 3 (written variables): they write through
    pointers they already use, and plain locals of the caller only on paths that end in
    `return(R);`, which go by value. Their inputs are at most four parameters (W step 5),
@@ -5756,6 +5764,10 @@ is `GetGeometry`'s but for one kept group (`'/'`, `p++`) and its `return(NoValue
 moved groups are exactly `GetGeometry`'s `SkipGeometrySeparator`. A probe 8.33 to 8.39, no
 new finding. Added by Claude Code (Claude Opus 5.5) under the mandate of 2026-10-24.
 Lane: b
+Step 2's adjacent moved groups (2026-11-30, campaign B, M146 lane a): `blob-read.c`'s
+`ReadBlobString`, whose `ZipStream` group breaks only under `MAGICKCORE_ZLIB_DELEGATE`; a
+probe 8.28 to 8.54. Added by Claude Code (Claude Opus 5.5) under the mandate of 2026-10-24.
+Lane: a
 
 ---
 
@@ -30286,3 +30298,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-30 | AMEND | Z | Step 8, existing input structs: when every input of the block is a `const` local the caller binds from a member of one of its own `const T *` parameters (at most two), the new function takes those parameters and binds the same locals from the same members (the binding lines copied), no new struct; the caller's now unused bindings go | `cache-virtual-private.h`'s `TransferVirtualPixel` (campaign B, M145 lane b round 3): the virtual-pixel-method `switch` writes `p` and `r` and reads nine locals bound from `virtual_rows` and `offsets`; probe 7.82 to 7.96, `cache.c` object IDENTICAL | mandate (2026-10-24) |
 | 2026-11-30 | NEW | GR | Merge Iterator Row Loops into One Generic Row Function with Per-Iterator Adapters: a family of public iterators whose parallel row loops differ only in which views they fetch, the callback type and the sync form share a row record (views, adapter, sync, the callback as `void (*)(void)`, context), one generic row function (fetch helper, adapter call, sync), one driver and one prologue (asserts, null callback, storage class); each iterator becomes its record and one call; guard level for unreached iterators (`obj_modulo.sh` and `omp_obj_modulo.py` with the new functions listed, the only literal change the moved asserts' `__func__`) | `image-view.c`'s five iterators (campaign B, M145 lane b round 4), none reached: after W, AP and PC the file held at 8.33 (*Complex Method* on three iterators, *Code Duplication*); a probe of the end state 9.68 | owner |
 | 2026-11-30 | WORDING | GR | Step 7: the guard flags a GR step needs (`--fnptr` for the callback, `--renamed` for a replaced PC helper or a removed W helper) and the object difference allowed in an iterator converted earlier (its call of the shared prologue or driver changing only by inlining or cloning, its text unchanged, the diff quoted) | `image-view.c`'s `TransferImageViewIterator` and `UpdateImageViewIterator` steps (campaign B, M145 lane b round 4) | mandate (2026-10-24) |
+| 2026-11-30 | AMEND | SR | Step 2, adjacent moved groups: a moved group whose closing `break;` stands inside an `#if` arm, so that a build without the macro falls into the next group, may move when that next group moves too and stays directly after it in the new `switch`; checked in a build without the macro (`ci_gcc_mimic.sh`) | `blob-read.c`'s `ReadBlobString` (cc 11): its `ZipStream` group breaks only under `MAGICKCORE_ZLIB_DELEGATE` and falls into `default:` otherwise; moving StandardStream/FileStream, ZipStream and `default` together, a probe 8.28 to 8.54 (campaign B, M146 lane a) | mandate (2026-10-24) |
