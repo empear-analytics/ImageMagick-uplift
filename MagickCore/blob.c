@@ -704,11 +704,8 @@ MagickExport void MSBOrderLong(unsigned char *buffer,const size_t length)
 %
 %      void MSBOrderShort(unsigned char *p,const size_t length)
 %
-%  A description of each parameter follows.
-%
-%   o  p:  Specifies a pointer to a buffer of integers.
-%
-%   o  length:  Specifies the length of the buffer.
+%  Its parameters specify a pointer to a buffer of integers (p) and the
+%  length of the buffer (length).
 %
 */
 MagickExport void MSBOrderShort(unsigned char *p,const size_t length)
