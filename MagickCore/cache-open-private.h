@@ -689,6 +689,41 @@ static void LogDiskPixelCacheOpen(const CacheInfo *cache_info)
     }
 }
 
+static MagickBooleanType DistributePixelCache(CacheInfo *cache_info,
+  const PixelCacheOpenInfo *open_info,CacheInfo source_info)
+{
+  Image
+    *const image = open_info->image;
+
+  ExceptionInfo
+    *const exception = open_info->exception;
+
+  DistributeCacheInfo
+    *server_info;
+
+  MagickBooleanType
+    status;
+
+  /*
+    Distribute the pixel cache to a remote server.
+  */
+  server_info=AcquireDistributeCacheInfo(exception);
+  if (server_info != (DistributeCacheInfo *) NULL)
+    {
+      status=OpenDistributePixelCache(server_info,image);
+      if (status == MagickFalse)
+        {
+          ThrowFileException(exception,CacheError,"UnableToOpenPixelCache",
+            GetDistributeCacheHostname(server_info));
+          server_info=DestroyDistributeCacheInfo(server_info);
+        }
+      else
+        return(CreateDistributedPixelCache(cache_info,open_info,
+          source_info,server_info));
+    }
+  return(ExhaustPixelCacheResources(cache_info,open_info,source_info));
+}
+
 static MagickBooleanType MapDiskPixelCache(CacheInfo *cache_info,
   const PixelCacheOpenInfo *open_info,CacheInfo source_info)
 {
@@ -872,29 +907,7 @@ static MagickBooleanType OpenPixelCache(Image *image,const MapMode mode,
   hosts=(const char *) GetImageRegistry(StringRegistryType,"cache:hosts",
     exception);
   if ((status == MagickFalse) && (hosts != (const char *) NULL))
-    {
-      DistributeCacheInfo
-        *server_info;
-
-      /*
-        Distribute the pixel cache to a remote server.
-      */
-      server_info=AcquireDistributeCacheInfo(exception);
-      if (server_info != (DistributeCacheInfo *) NULL)
-        {
-          status=OpenDistributePixelCache(server_info,image);
-          if (status == MagickFalse)
-            {
-              ThrowFileException(exception,CacheError,"UnableToOpenPixelCache",
-                GetDistributeCacheHostname(server_info));
-              server_info=DestroyDistributeCacheInfo(server_info);
-            }
-          else
-            return(CreateDistributedPixelCache(cache_info,&open_info,
-              source_info,server_info));
-        }
-      return(ExhaustPixelCacheResources(cache_info,&open_info,source_info));
-    }
+    return(DistributePixelCache(cache_info,&open_info,source_info));
   /*
     Create pixel cache on disk.
   */
