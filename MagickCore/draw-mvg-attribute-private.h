@@ -212,7 +212,8 @@ static MagickBooleanType ParseMVGFontFamily(const MVGRenderState *state)
   return(MagickTrue);
 }
 
-static MagickBooleanType ParseMVGFontSize(const MVGRenderState *state)
+static MagickBooleanType ParseMVGDrawValue(const MVGRenderState *state,
+  double *value)
 {
   char
     *next_token,
@@ -220,9 +221,6 @@ static MagickBooleanType ParseMVGFontSize(const MVGRenderState *state)
 
   const char
     *q = (*state->q);
-
-  DrawInfo
-    **graphic_context = (*state->graphic_context);
 
   ExceptionInfo
     *exception = state->exception;
@@ -233,13 +231,10 @@ static MagickBooleanType ParseMVGFontSize(const MVGRenderState *state)
   size_t
     extent = (*state->extent);
 
-  ssize_t
-    n = (*state->n);
-
   do
   {
     (void) GetNextToken(q,&q,extent,token);
-    graphic_context[n]->pointsize=GetDrawValue(token,&next_token);
+    (*value)=GetDrawValue(token,&next_token);
     if (token == next_token)
       ThrowPointExpectedException(token,exception);
     break;
@@ -247,6 +242,12 @@ static MagickBooleanType ParseMVGFontSize(const MVGRenderState *state)
   (*state->q)=q;
   (*state->status)=status;
   return(MagickTrue);
+}
+
+static MagickBooleanType ParseMVGFontSize(const MVGRenderState *state)
+{
+  return(ParseMVGDrawValue(state,
+    &(*state->graphic_context)[*state->n]->pointsize));
 }
 
 static MagickBooleanType ParseMVGFontStretch(const MVGRenderState *state)
@@ -345,115 +346,20 @@ static MagickBooleanType ParseMVGImage(const MVGRenderState *state)
 
 static MagickBooleanType ParseMVGInterlineSpacing(const MVGRenderState *state)
 {
-  char
-    *next_token,
-    *token = (*state->token);
-
-  const char
-    *q = (*state->q);
-
-  DrawInfo
-    **graphic_context = (*state->graphic_context);
-
-  ExceptionInfo
-    *exception = state->exception;
-
-  MagickStatusType
-    status = (*state->status);
-
-  size_t
-    extent = (*state->extent);
-
-  ssize_t
-    n = (*state->n);
-
-  do
-  {
-    (void) GetNextToken(q,&q,extent,token);
-    graphic_context[n]->interline_spacing=GetDrawValue(token,
-      &next_token);
-    if (token == next_token)
-      ThrowPointExpectedException(token,exception);
-    break;
-  } while (0);
-  (*state->q)=q;
-  (*state->status)=status;
-  return(MagickTrue);
+  return(ParseMVGDrawValue(state,
+    &(*state->graphic_context)[*state->n]->interline_spacing));
 }
 
 static MagickBooleanType ParseMVGInterwordSpacing(const MVGRenderState *state)
 {
-  char
-    *next_token,
-    *token = (*state->token);
-
-  const char
-    *q = (*state->q);
-
-  DrawInfo
-    **graphic_context = (*state->graphic_context);
-
-  ExceptionInfo
-    *exception = state->exception;
-
-  MagickStatusType
-    status = (*state->status);
-
-  size_t
-    extent = (*state->extent);
-
-  ssize_t
-    n = (*state->n);
-
-  do
-  {
-    (void) GetNextToken(q,&q,extent,token);
-    graphic_context[n]->interword_spacing=GetDrawValue(token,
-      &next_token);
-    if (token == next_token)
-      ThrowPointExpectedException(token,exception);
-    break;
-  } while (0);
-  (*state->q)=q;
-  (*state->status)=status;
-  return(MagickTrue);
+  return(ParseMVGDrawValue(state,
+    &(*state->graphic_context)[*state->n]->interword_spacing));
 }
 
 static MagickBooleanType ParseMVGKerning(const MVGRenderState *state)
 {
-  char
-    *next_token,
-    *token = (*state->token);
-
-  const char
-    *q = (*state->q);
-
-  DrawInfo
-    **graphic_context = (*state->graphic_context);
-
-  ExceptionInfo
-    *exception = state->exception;
-
-  MagickStatusType
-    status = (*state->status);
-
-  size_t
-    extent = (*state->extent);
-
-  ssize_t
-    n = (*state->n);
-
-  do
-  {
-    (void) GetNextToken(q,&q,extent,token);
-    graphic_context[n]->kerning=GetDrawValue(token,&next_token);
-    if (token == next_token)
-      ThrowPointExpectedException(token,exception);
-    break;
-  } while (0);
-  (*state->q)=q;
-  (*state->status)=status;
-  return(MagickTrue);
+  return(ParseMVGDrawValue(state,
+    &(*state->graphic_context)[*state->n]->kerning));
 }
 
 static MagickBooleanType ParseMVGLetterSpacing(const MVGRenderState *state)
