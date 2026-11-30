@@ -367,6 +367,37 @@ static void ClonePixelCacheChannels(const CacheInfo *magick_restrict cache_info,
   }
 }
 
+static MagickBooleanType TryCloneSameCacheMorphology(
+  CacheInfo *magick_restrict cache_info,CacheInfo *magick_restrict clone_info,
+  const size_t length,MagickBooleanType *result)
+{
+  if (IsSameCacheMorphology(cache_info,clone_info,length) != MagickFalse)
+    {
+      /*
+        Identical pixel cache morphology.
+      */
+      if (IsMemoryCachePair(cache_info,clone_info) != MagickFalse)
+        {
+          (void) memcpy(clone_info->pixels,cache_info->pixels,
+            cache_info->number_channels*cache_info->columns*cache_info->rows*
+            sizeof(*cache_info->pixels));
+          if ((cache_info->metacontent_extent != 0) &&
+              (clone_info->metacontent_extent != 0))
+            (void) memcpy(clone_info->metacontent,cache_info->metacontent,
+              cache_info->columns*cache_info->rows*
+              clone_info->metacontent_extent*sizeof(unsigned char));
+          (*result)=MagickTrue;
+          return(MagickTrue);
+        }
+      if ((cache_info->type == DiskCache) && (clone_info->type == DiskCache))
+        {
+          (*result)=ClonePixelCacheOnDisk(cache_info,clone_info);
+          return(MagickTrue);
+        }
+    }
+  return(MagickFalse);
+}
+
 static MagickBooleanType ClonePixelCacheRepository(
   CacheInfo *magick_restrict clone_info,CacheInfo *magick_restrict cache_info,
   ExceptionInfo *exception)
@@ -376,6 +407,7 @@ static MagickBooleanType ClonePixelCacheRepository(
 
   MagickBooleanType
     optimize,
+    returned,
     status;
 
   NexusInfo
@@ -394,26 +426,9 @@ static MagickBooleanType ClonePixelCacheRepository(
   if (cache_info->type == PingCache)
     return(MagickTrue);
   length=cache_info->number_channels*sizeof(*cache_info->channel_map);
-  if (IsSameCacheMorphology(cache_info,clone_info,length) != MagickFalse)
-    {
-      /*
-        Identical pixel cache morphology.
-      */
-      if (IsMemoryCachePair(cache_info,clone_info) != MagickFalse)
-        {
-          (void) memcpy(clone_info->pixels,cache_info->pixels,
-            cache_info->number_channels*cache_info->columns*cache_info->rows*
-            sizeof(*cache_info->pixels));
-          if ((cache_info->metacontent_extent != 0) &&
-              (clone_info->metacontent_extent != 0))
-            (void) memcpy(clone_info->metacontent,cache_info->metacontent,
-              cache_info->columns*cache_info->rows*
-              clone_info->metacontent_extent*sizeof(unsigned char));
-          return(MagickTrue);
-        }
-      if ((cache_info->type == DiskCache) && (clone_info->type == DiskCache))
-        return(ClonePixelCacheOnDisk(cache_info,clone_info));
-    }
+  if (TryCloneSameCacheMorphology(cache_info,clone_info,length,&returned) !=
+      MagickFalse)
+    return(returned);
   /*
     Mismatched pixel cache morphology.
   */
