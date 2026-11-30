@@ -942,6 +942,14 @@ static void RunImageFilter(const ImageFilterInvocation *invocation,
       (unsigned long) signature,(unsigned long) MagickImageFilterSignature);
 }
 
+static void CloseImageFilterModule(ModuleHandle handle,const char *name,
+  ExceptionInfo *exception)
+{
+  if (lt_dlclose(handle) != 0)
+    (void) ThrowMagickException(exception,GetMagickModule(),ModuleWarning,
+      "UnableToCloseModule","'%s': %s",name,lt_dlerror());
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -1065,9 +1073,7 @@ MagickExport MagickBooleanType InvokeDynamicImageFilter(const char *tag,
   /*
     Close the module.
   */
-  if (lt_dlclose(handle) != 0)
-    (void) ThrowMagickException(exception,GetMagickModule(),ModuleWarning,
-      "UnableToCloseModule","'%s': %s",name,lt_dlerror());
+  CloseImageFilterModule(handle,name,exception);
   return(exception->severity < ErrorException ? MagickTrue : MagickFalse);
 }
 
