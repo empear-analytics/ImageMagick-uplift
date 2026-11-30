@@ -204,6 +204,21 @@ static signed int SignedLongFromBits(const unsigned int value)
   return(quantum.signed_value);
 }
 
+static signed short SignedShortFromBits(const unsigned short value)
+{
+  union
+  {
+    unsigned short
+      unsigned_value;
+
+    signed short
+      signed_value;
+  } quantum;
+
+  quantum.unsigned_value=value;
+  return(quantum.signed_value);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 +  R e a d B l o b D o u b l e                                                %
@@ -557,17 +572,7 @@ MagickExport unsigned short ReadBlobLSBShort(Image *image)
 */
 MagickExport signed short ReadBlobLSBSignedShort(Image *image)
 {
-  union
-  {
-    unsigned short
-      unsigned_value;
-
-    signed short
-      signed_value;
-  } quantum;
-
-  quantum.unsigned_value=ReadBlobLSBShort(image);
-  return(quantum.signed_value);
+  return(SignedShortFromBits(ReadBlobLSBShort(image)));
 }
 
 /*
@@ -745,17 +750,7 @@ MagickExport signed int ReadBlobMSBSignedLong(Image *image)
 */
 MagickExport signed short ReadBlobMSBSignedShort(Image *image)
 {
-  union
-  {
-    unsigned short
-      unsigned_value;
-
-    signed short
-      signed_value;
-  } quantum;
-
-  quantum.unsigned_value=ReadBlobMSBShort(image);
-  return(quantum.signed_value);
+  return(SignedShortFromBits(ReadBlobMSBShort(image)));
 }
 
 /*
@@ -799,17 +794,7 @@ MagickExport signed int ReadBlobSignedLong(Image *image)
 */
 MagickExport signed short ReadBlobSignedShort(Image *image)
 {
-  union
-  {
-    unsigned short
-      unsigned_value;
-
-    signed short
-      signed_value;
-  } quantum;
-
-  quantum.unsigned_value=ReadBlobShort(image);
-  return(quantum.signed_value);
+  return(SignedShortFromBits(ReadBlobShort(image)));
 }
 
 /*
