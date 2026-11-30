@@ -89,6 +89,26 @@ typedef void *ModuleHandle;
 #    define ModuleGlobExpression "IM_MOD_RL_*.dll"
 #  endif
 #endif
+
+/*
+  Typedef declarations.
+*/
+#if defined(MAGICKCORE_INSTALLED_SUPPORT) && defined(MAGICKCORE_CODER_PATH)
+typedef struct _CoderPathQuery
+{
+  const char
+    *filename;
+
+  MagickModuleType
+    module_type;
+
+  char
+    *path;
+
+  ExceptionInfo
+    *exception;
+} CoderPathQuery;
+#endif
 
 /*
   Global declarations.
@@ -622,9 +642,20 @@ static MagickBooleanType SearchModulePath(const ModulePathQuery *query,
 }
 
 #if defined(MAGICKCORE_INSTALLED_SUPPORT) && defined(MAGICKCORE_CODER_PATH)
-static MagickBooleanType GetCoderPathModulePath(const char *filename,
-  MagickModuleType module_type,char *path,ExceptionInfo *exception)
+static MagickBooleanType GetCoderPathModulePath(const CoderPathQuery *query)
 {
+  const char
+    *const filename = query->filename;
+
+  const MagickModuleType
+    module_type = query->module_type;
+
+  char
+    *const path = query->path;
+
+  ExceptionInfo
+    *const exception = query->exception;
+
   const char
     *directory;
 
@@ -717,7 +748,12 @@ static MagickBooleanType GetMagickModulePath(const char *filename,
 #if defined(MAGICKCORE_INSTALLED_SUPPORT)
   else
 #if defined(MAGICKCORE_CODER_PATH)
-    return(GetCoderPathModulePath(filename,module_type,path,exception));
+    {
+      const CoderPathQuery
+        query = { filename, module_type, path, exception };
+
+      return(GetCoderPathModulePath(&query));
+    }
 #else
 #if defined(MAGICKCORE_WINDOWS_SUPPORT)
     {
