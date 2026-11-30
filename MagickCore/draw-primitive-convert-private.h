@@ -416,6 +416,13 @@ static void WidenEdgeBounds(const PointInfo point,SegmentInfo *bounds)
     (*bounds).x2=point.x;
 }
 
+static PolygonInfo *ThrowPolygonInfoFailure(ExceptionInfo *exception)
+{
+  (void) ThrowMagickException(exception,GetMagickModule(),
+    ResourceLimitError,"MemoryAllocationFailed","`%s'","");
+  return((PolygonInfo *) NULL);
+}
+
 static PolygonInfo *ThrowPolygonAllocationFailure(PolygonInfo *polygon_info,
   ExceptionInfo *exception)
 {
@@ -501,11 +508,7 @@ static PolygonInfo *ConvertPathToPolygon(const PathInfo *path_info,
   */
   polygon_info=(PolygonInfo *) AcquireMagickMemory(sizeof(*polygon_info));
   if (polygon_info == (PolygonInfo *) NULL)
-    {
-      (void) ThrowMagickException(exception,GetMagickModule(),
-        ResourceLimitError,"MemoryAllocationFailed","`%s'","");
-      return((PolygonInfo *) NULL);
-    }
+    return(ThrowPolygonInfoFailure(exception));
   number_edges=16;
   polygon_info->edges=(EdgeInfo *) AcquireQuantumMemory(number_edges,
     sizeof(*polygon_info->edges));
