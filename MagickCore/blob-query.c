@@ -126,9 +126,6 @@ MagickExport int EOFBlob(const Image *image)
   blob_info=image->blob;
   switch (blob_info->type)
   {
-    case UndefinedStream:
-    case StandardStream:
-      break;
     case FileStream:
     case PipeStream:
     {
@@ -162,9 +159,7 @@ MagickExport int EOFBlob(const Image *image)
       blob_info->eof=MagickFalse;
       break;
     }
-    case BlobStream:
-      break;
-    case CustomStream:
+    default:
       break;
   }
   return((int) blob_info->eof);
