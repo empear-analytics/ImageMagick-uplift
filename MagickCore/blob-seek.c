@@ -136,7 +136,6 @@ static MagickBooleanType SeekBlobStream(BlobInfo *blob_info,
 {
   switch (whence)
   {
-    case SEEK_SET:
     default:
     {
       if (offset < 0)
