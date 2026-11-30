@@ -18279,6 +18279,21 @@ merge two copies through a selector and keep each copy's statements.
    (`GetNextToken` and `ParseCommandOption` down by the copies removed but one; the worker
    and each setter gain their definition and their calls), the CI and C++ warning checks
    on every includer, and the oracle with `--function` for each copy, every copy reached.
+8. *Statement-run form* (2026-11-30). The copies may instead differ in one run of whole
+   statements at one place, nothing else (after step 1's script, with the run set aside):
+   the run holds no declaration, no `return`, `break`, `continue` or `goto`, reads one
+   value the copies computed before it (`angle`, read by `GetMVGValue` in each) and
+   otherwise only constants and pure functions (`sin`, `cos`, `tan`, `fmod`,
+   `DegreesToRadians`), and writes only members of one struct local `a` of the copy
+   (`affine.sx`, `affine.rx`), never taking its address. Each run moves verbatim into
+   `static void Set<X>(T *a,const V v)` (`T` the local's type, `V` the value's), every
+   `a.m` written `a->m`, nothing else changed; the typedef is `typedef void (*Name)(T *,
+   const V);`; the worker is one copy with its run written `set_x(&a,v);`, its other
+   parameters as step 3. `ParseMVGRotate`, `ParseMVGSkewX` and `ParseMVGSkewY` (each
+   reads an angle and rewrites the affine members it sets) are the case. Why the
+   behaviour is the same: the setter runs the run's statements in their order, at the
+   point the run stood, on the copy's own local through its address (`a->m` is `(*a).m`,
+   the same object), with the same value; nothing the run read changed in between.
 
 **Before:** (`draw-mvg-attribute-private.h`)
 
@@ -29388,3 +29403,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-28 | NEW | UL | Unswitch a Per-Pixel Loop on a Loop-Invariant Predicate: a window loop whose body starts `if (Pred(x) != MagickFalse) { S; continue; }`, `x` written nowhere, becomes `if (Pred(x) != MagickFalse) { L1 } else { L2 }`; then, in one commit, a callee switching on `x` splits along `Pred`'s label set (the moved groups' last group takes `default:`), each arm calling its own half, and writes only one arm reads sink into it; then Recipe N on an arm | `statistic-image.c`'s `SetStatisticChannel` and `GetStatisticPixel` (campaign A, W54 lane e): stub-probed chain 9.38, 8.38, 8.64, 9.68; the owner's ruling of 2026-11-28 ("Confirm both", PR #136) allowing the unswitch and about +0.20 % Ir on `gaps/94409217df` was granted before this recipe; the chain measures +0.368 % on that case and its N step up to +0.30 % over its parent on 35 cases, held for the owner | mandate (2026-11-19) |
 | 2026-11-29 | AMEND | UL | Step 7, the owner's ruling on `statistic-image.c`'s chain: `gaps/94409217df` may end the chain (steps 2 to 5) up to about +0.37 % over the chain's base Ir, not only about +0.20 % at step 2; any other case may rise over the step's parent by more than 0.01 % only when every such case ends the chain below its base Ir; every other reaching case ends the chain at or below base; other uses keep the 0.01 % cap per step | `statistic-image.c`'s `SetStatisticChannel` and `GetStatisticPixel` (campaign A, W54 lane e): the chain V1, S1, S1M (stub probe 9.38, 8.38, 8.64, 9.68) measured `gaps/94409217df` +0.368 % over base at its end and the Recipe N step up to +0.304 % over its parent on 35 cases, each ending the chain below base; owner, 2026-11-29, answering PR #137: "Yes, accept it" | owner |
 | 2026-11-30 | NEW | OT | Merge Option-Parsing Handlers Through a Worker Taking the Option Table and a Member Setter: `static` functions that are the same text but for the option table they parse a token against and the enumeration member they store the parse in become one worker taking the table and a `static void` setter; each function returns the worker's call | `draw-mvg-attribute-private.h`'s `ParseMVGFillRule`, `-FontStretch`, `-FontStyle`, `-Gravity` (and the push and keyword headers' option handlers): keyword handlers a table calls; a probe: the attribute header 8.03 to 8.54, the four leave *Code Duplication*; campaign B, M145 lane c | mandate (2026-10-24) |
+| 2026-11-30 | AMEND | OT | Step 8, statement-run form: copies that differ in one run of whole statements writing members of one struct local from one parsed value (no exits, no declarations, pure calls only) merge through a worker that calls the run, moved verbatim into a `static void` setter taking the local's address (`a.m` written `a->m`) | `draw-mvg-attribute-private.h`'s `ParseMVGRotate`, `ParseMVGSkewX`, `ParseMVGSkewY` (campaign B, M145 lane c): after Recipe LB on each, the three differ only in their affine statements; a stub probe of the merge scores the header 10.0 | mandate (2026-10-24) |
