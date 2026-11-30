@@ -184,12 +184,7 @@ static MagickBooleanType WritePixelCacheMetacontent(CacheInfo *cache_info,
         cache_info->cache_filename);
       return(MagickFalse);
     }
-  if ((cache_info->debug != MagickFalse) &&
-      (CacheTick(nexus_info->region.y,cache_info->rows) != MagickFalse))
-    (void) LogMagickEvent(CacheEvent,GetMagickModule(),
-      "%s[%.17gx%.17g%+.20g%+.20g]",cache_info->filename,(double)
-      nexus_info->region.width,(double) nexus_info->region.height,(double)
-      nexus_info->region.x,(double) nexus_info->region.y);
+  LogPixelCacheNexusRegion(cache_info,nexus_info);
   return(MagickTrue);
 }
 
