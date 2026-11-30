@@ -231,6 +231,18 @@ def canonical_string_labels(asm):
     return asm
 
 
+def problems_of(a, b, caller, helpers):
+    """The rule's violations over the two assemblies, with the moved regions and the
+    differing literals printed; and how many other functions compared the same."""
+    fa, fb = functions(a), functions(b)
+    problems, same = compare(fa, fb, caller, helpers)
+    report_moved_regions(fa, fb, caller, helpers)
+    if literals(a) != literals(b):
+        report_literals(literals(a), literals(b))
+        problems.append("the file's string literals differ")
+    return problems, same
+
+
 def report(rel, caller, helper, asm):
     a, b = (canonical_string_labels(side) for side in asm)
     fa, fb = functions(a), functions(b)
@@ -243,12 +255,7 @@ def report(rel, caller, helper, asm):
     if a == b:
         print(f"IDENTICAL {rel} (gcc -O2 -fopenmp assembly, {len(fb)} functions)")
         return 0
-    helpers = helper.split(",")
-    problems, same = compare(fa, fb, caller, helpers)
-    report_moved_regions(fa, fb, caller, helpers)
-    if literals(a) != literals(b):
-        report_literals(literals(a), literals(b))
-        problems.append("the file's string literals differ")
+    problems, same = problems_of(a, b, caller, helper.split(","))
     if problems:
         print(f"DIFFERENT {rel}")
         print("\n".join("  " + p for p in problems))
