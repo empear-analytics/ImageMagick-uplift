@@ -943,6 +943,18 @@ static SegmentInfo GetPolygonEdgeBounds(const PolygonInfo *polygon_info)
   return(bounds);
 }
 
+static SegmentInfo ClampPolygonBoundsStart(const Image *image,
+  const double mid,SegmentInfo bounds)
+{
+  bounds.x1-=mid;
+  bounds.x1=bounds.x1 < 0.0 ? 0.0 : bounds.x1 >= (double)
+    image->columns ? (double) image->columns-1 : bounds.x1;
+  bounds.y1-=mid;
+  bounds.y1=bounds.y1 < 0.0 ? 0.0 : bounds.y1 >= (double)
+    image->rows ? (double) image->rows-1 : bounds.y1;
+  return(bounds);
+}
+
 static SegmentInfo GetPolygonBounds(const Image *image,
   const PolygonInfo *polygon_info,const double mid)
 {
@@ -950,12 +962,7 @@ static SegmentInfo GetPolygonBounds(const Image *image,
     bounds;
 
   bounds=GetPolygonEdgeBounds(polygon_info);
-  bounds.x1-=mid;
-  bounds.x1=bounds.x1 < 0.0 ? 0.0 : bounds.x1 >= (double)
-    image->columns ? (double) image->columns-1 : bounds.x1;
-  bounds.y1-=mid;
-  bounds.y1=bounds.y1 < 0.0 ? 0.0 : bounds.y1 >= (double)
-    image->rows ? (double) image->rows-1 : bounds.y1;
+  bounds=ClampPolygonBoundsStart(image,mid,bounds);
   bounds.x2+=mid;
   bounds.x2=bounds.x2 < 0.0 ? 0.0 : bounds.x2 >= (double)
     image->columns ? (double) image->columns-1 : bounds.x2;
