@@ -90,6 +90,96 @@ static void DrawPolygonPointRow(const PolygonPointRow *row,ssize_t x,
   }
 }
 
+typedef struct _PolygonPointFill
+{
+  Image
+    *image;
+
+  const DrawInfo
+    *draw_info;
+
+  const PrimitiveInfo
+    *primitive_info;
+
+  ExtentInfo
+    poly_extent;
+
+  size_t
+    number_threads;
+
+  ExceptionInfo
+    *exception;
+} PolygonPointFill;
+
+static MagickBooleanType DrawPolygonPoints(const PolygonPointFill *point_fill,
+  CacheView *image_view,PolygonInfo **magick_restrict polygon_info,
+  MagickBooleanType status)
+{
+  Image
+    *const image = point_fill->image;
+
+  const DrawInfo
+    *const draw_info = point_fill->draw_info;
+
+  const PrimitiveInfo
+    *const primitive_info = point_fill->primitive_info;
+
+  const ExtentInfo
+    poly_extent = point_fill->poly_extent;
+
+  const size_t
+    number_threads = point_fill->number_threads;
+
+  ExceptionInfo
+    *const exception = point_fill->exception;
+
+  ssize_t
+    y;
+
+  (void) number_threads;
+  /*
+    Draw point.
+  */
+#if defined(MAGICKCORE_OPENMP_SUPPORT)
+  #pragma omp parallel for schedule(static) shared(status) \
+    num_threads((int) number_threads)
+#endif
+  for (y=poly_extent.y1; y <= poly_extent.y2; y++)
+  {
+    ssize_t
+      x;
+
+    Quantum
+      *magick_restrict q;
+
+    if (status == MagickFalse)
+      continue;
+    x=poly_extent.x1;
+    q=GetCacheViewAuthenticPixels(image_view,x,y,(size_t) (poly_extent.x2-
+      x+1),1,exception);
+    if (q == (Quantum *) NULL)
+      {
+        status=MagickFalse;
+        continue;
+      }
+    {
+      const PolygonPointRow
+        row = { image, draw_info, primitive_info, poly_extent, y,
+          exception };
+
+      DrawPolygonPointRow(&row,x,q);
+    }
+    if (SyncCacheViewAuthenticPixels(image_view,exception) == MagickFalse)
+      status=MagickFalse;
+  }
+  image_view=DestroyCacheView(image_view);
+  polygon_info=DestroyPolygonTLS(polygon_info);
+  if (draw_info->debug != MagickFalse)
+    (void) LogMagickEvent(DrawEvent,GetMagickModule(),
+      "    end draw-polygon");
+  return(status);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -203,47 +293,11 @@ static MagickBooleanType DrawPolygonPrimitive(Image *image,
   if ((primitive_info->coordinates == 1) ||
       (polygon_info[0]->number_edges == 0))
     {
-      /*
-        Draw point.
-      */
-#if defined(MAGICKCORE_OPENMP_SUPPORT)
-      #pragma omp parallel for schedule(static) shared(status) \
-        num_threads((int) number_threads)
-#endif
-      for (y=poly_extent.y1; y <= poly_extent.y2; y++)
-      {
-        ssize_t
-          x;
+      const PolygonPointFill
+        point_fill = { image, draw_info, primitive_info, poly_extent,
+          number_threads, exception };
 
-        Quantum
-          *magick_restrict q;
-
-        if (status == MagickFalse)
-          continue;
-        x=poly_extent.x1;
-        q=GetCacheViewAuthenticPixels(image_view,x,y,(size_t) (poly_extent.x2-
-          x+1),1,exception);
-        if (q == (Quantum *) NULL)
-          {
-            status=MagickFalse;
-            continue;
-          }
-        {
-          const PolygonPointRow
-            row = { image, draw_info, primitive_info, poly_extent, y,
-              exception };
-
-          DrawPolygonPointRow(&row,x,q);
-        }
-        if (SyncCacheViewAuthenticPixels(image_view,exception) == MagickFalse)
-          status=MagickFalse;
-      }
-      image_view=DestroyCacheView(image_view);
-      polygon_info=DestroyPolygonTLS(polygon_info);
-      if (draw_info->debug != MagickFalse)
-        (void) LogMagickEvent(DrawEvent,GetMagickModule(),
-          "    end draw-polygon");
-      return(status);
+      return(DrawPolygonPoints(&point_fill,image_view,polygon_info,status));
     }
   /*
     Draw polygon or line.

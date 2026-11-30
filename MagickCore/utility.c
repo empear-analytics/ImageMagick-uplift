@@ -1023,6 +1023,16 @@ MagickPrivate char **GetPathComponents(const char *path,
 
 #include "MagickCore/utility-template-private.h"
 
+static MagickBooleanType PrepareTemporaryDirectory(char **directory)
+{
+  if ((*directory) == (char *) NULL)
+    return(MagickFalse);
+  ApplyTemporaryPathPolicy(directory);
+  if (ValidateTemporaryDirectory((*directory)) == MagickFalse)
+    return(MagickFalse);
+  return(MagickTrue);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -1069,10 +1079,7 @@ MagickExport MagickBooleanType GetPathTemplate(char *path)
   if (directory == (char *) NULL)
     directory=ConstantString(P_tmpdir);
 #endif
-  if (directory == (char *) NULL)
-    return(MagickFalse);
-  ApplyTemporaryPathPolicy(&directory);
-  if (ValidateTemporaryDirectory(directory) == MagickFalse)
+  if (PrepareTemporaryDirectory(&directory) == MagickFalse)
     return(MagickFalse);
   FormatPathTemplate(path,directory);
   directory=DestroyString(directory);

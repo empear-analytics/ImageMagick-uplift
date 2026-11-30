@@ -189,7 +189,7 @@ start new runs (`mutate.py`, Mull builds, `night3.sh`) to gate a step.
 be refactored, as an earlier campaign refactored a program with no tests at all, but only with the
 recipes whose guard fingerprint is exact: **E, G and P** (and B, N and I with the
 checks of *Unreached functions: B and N* and *Unreached functions: Recipe I* below, SD with
-*Unreached functions: Recipe SD* and BC with *Unreached functions: Recipe BC*, and WP's step 8 for a wrapper no code calls, and W with *Unreached functions: Recipe W*, and AP with its step 6, and PC with *Unreached functions: Recipe PC*, and the recipes of
+*Unreached functions: Recipe SD* and BC with *Unreached functions: Recipe BC*, and WP's step 8 for a wrapper no code calls, and W with *Unreached functions: Recipe W*, and AP with its step 6, and PC with *Unreached functions: Recipe PC*, and V with *Unreached functions: Recipe V*, and the recipes of
 *Unreached functions: the worker of a wrapper no code calls* in such a worker). The proof is the build
 and `refactor_guard.py` reporting `OK` with `--calls`; a `WARN` stops the commit.
 For E and P, which add a function, `OK` means the exact fingerprint the guard names as
@@ -381,6 +381,30 @@ block stood), so the library behaves the same on every input, reached by a case 
 one commit per caller, on the same three items (`--calls` then moves the copy's callees
 down and the helper up by one, as for D); `reuse_check.py` does not apply, since the
 caller keeps the block's `return(R);`.
+
+**Unreached functions: Recipe V** (2026-11-30, under the owner's OK of 2026-11-10 to evolve the
+recipes and ruling (a) of 2026-11-30; added by Claude Code, Claude Opus 5.5, campaign B, M145
+lane c; awaits the owner's confirmation). Recipe V may also be applied to a block no case reaches
+(`casemap.py` 0 for the function and its callers, or no line of the block in the oracle lcov; a
+branch this build does not compile counts, checked in a build that compiles it under ruling (c)),
+`Verified: guard`, on the terms of *Unreached functions: Recipe W*, the cleanup jump in place of
+the early return:
+
+1. The step is V's own step, steps 1 to 5 checked by reading as at the oracle level (no OpenMP
+   region, every `goto` to the one label `L`, at most one written variable `v` passed as a
+   pointer and written `*v`, at most four parameters, each argument in the position of its
+   parameter). Steps 6 and 7 are not this form. A block that throws through `GetMagickModule()`
+   does not move at this level.
+2. `refactor_guard.py` prints `OK`, and `--calls` moves nothing but `+2` for the new function.
+3. `sh tools/obj_identical.sh <file>` prints `IDENTICAL` for the whole object file, in a build
+   that compiles the block (`HDRS=1` for a block in a header, compiled through the `.c` file
+   that includes it; `EXTRA_CFLAGS=-D<macro>` with the delegate's include path for a branch
+   ruling (c) admits). `MODULO-IDENTICAL` does not suffice, as for W.
+
+Why this proves the step: as for W, identical bytes are the same compiled code for every
+function of the file, the shortened caller included, so the library behaves the same on every
+input, reached by a case or not. V differs from W only in the exit the caller writes after the
+call (`goto L;` for `return(R);`), which the identical object code covers as well.
 
 **Unreached functions: Recipe BC** (2026-11-14, owner's OK of 2026-11-10 to evolve the recipes; added by
 Claude Sonnet 5.5, campaign A W23 round thirteen lane c; awaits the owner's confirmation). Recipe BC may
@@ -2969,7 +2993,12 @@ which pass the block's *written* variables by pointer and leave its inputs as pa
    The choice may be made member by member: each member is either bound once as a
    `const` local or written `name->member` at every use, never both. A member that an
    OpenMP clause or a function-like macro of the text names keeps its `const` local, and
-   a member the block writes keeps step 2's local without `const`.
+   a member the block writes keeps step 2's local without `const`. A `const` local that
+   only an OpenMP clause names (`num_threads((int) number_threads)`) is unused in a build
+   without OpenMP, where the pragma drops out (`-Wunused-variable`, an error in the CI
+   jobs): the bindings are then followed by `(void) v;` for each such local (2026-11-30),
+   a statement that evaluates a `const` local and discards it, so no object code
+   changes in either build.
 5. In the caller, declare a `Name` local among the declarations at the top of the block
    that holds the call (the loop body, for a call inside a loop), never after a
    statement.
@@ -4081,7 +4110,8 @@ static MagickBooleanType AcquireWorkImage(const Image *image,
 **Evidence level:** oracle, with `refactor_guard.py --calls` (`+2` for the new function,
 nothing else moved; under step 7 also `-(k-1)` for each call in `S`, where `k` is the
 number of exits), and steps 1, 2 and 5 (step 7: the identical copies of `S`) checked by
-reading.
+reading. At the guard level (no case reaches the block), steps 1 to 5 only, with the checks of
+*Two levels of evidence*, *Unreached functions: Recipe V* (`obj_identical.sh` `IDENTICAL`).
 
 **Provenance:** 2026-10-29, from `morphology.c`'s `MorphologyApply`, whose deepest sites
 inside its four nested loops (kernel, stage, compound method, kernel iteration) leave
@@ -29746,3 +29776,5 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-30 | AMEND | PC | *Two levels of evidence*, *Unreached functions: Recipe PC* (new paragraph and the guard-level list): PC may be applied to a parallel loop no case reaches, `Verified: guard`, with PC steps 1 to 5 read and quoted, `refactor_guard.py` `OK` with `--calls` `+2`, `obj_identical.sh` `IDENTICAL` in the oracle build (OpenMP off) and `omp_obj_modulo.py` `IDENTICAL` or `MODULO-IDENTICAL` in the OpenMP build; awaits the owner's confirmation | `image-view.c`'s `DuplexTransferImageViewIterator` (campaign B, M145 lane b round 2, unreached): after Recipe AP its loop keeps the fetch head (cc 14, 77 lines); a probe of the head as a helper: 7.98 to 8.33, object file IDENTICAL with OpenMP off, MODULO-IDENTICAL with it on | owner |
 | 2026-11-30 | AMEND | PS | *Unreached functions: Recipe PC*, last paragraph, and PS's evidence line: PS step 7 (a parallel loop's whole body through `status`'s address) may be applied to a loop no case reaches, `Verified: guard`, on the same items as PC (PS steps 1, 2, 6 and 7 read, `refactor_guard.py` `--calls` `+2`, `obj_identical.sh` `IDENTICAL` with OpenMP off, `omp_obj_modulo.py` with it on; `HDRS=1` through the includer for a private header); awaits the owner's confirmation | `cache-clone-private.h`'s `ClonePixelCacheRepository` (campaign B, M145 lane b round 2): its metacontent loop, which the oracle lcov shows unexecuted; a probe of the body as a row helper: 8.17 to 8.45 | owner |
 | 2026-11-30 | AMEND | RC | Step 3, inner-break form: a `break;` of the `switch` anywhere in the group outside a loop or `switch` of its own (not only its last line) is written `return(F);` in the helper; the `switch` is followed directly by `return(F);`, so the caller returned `F` at once either way | `blob-stream.c`'s `SetBlobExtent` (campaign B, M145 lane a): its `BlobStream` and `FileStream` groups leave through `break;` in mid-group tests (`if ((MagickSizeType) offset >= extent) break;`); probe: the file 8.60 to 9.06 (BlobStream) and 9.11 (both) | owner |
+| 2026-11-30 | AMEND | V | *Two levels of evidence*, *Unreached functions: Recipe V* (new paragraph, the guard-level list, V's evidence line): V (steps 1 to 5) may be applied to a block no case reaches, `Verified: guard`, with V's steps checked by reading, `refactor_guard.py` `OK` with `--calls` `+2` only, and `obj_identical.sh` printing `IDENTICAL` for the whole object file in a build that compiles the block (W's unreached form, the cleanup jump in place of the early return); awaits the owner's confirmation; campaign B, M145 lane c | `annotate-raqm-private.h`'s `ComplexRaqmTextLayout` (inside `MAGICKCORE_RAQM_DELEGATE`, which the oracle build does not compile): its glyph tail (`raqm_get_glyphs`, the grapheme allocation, the copy loop) leaves through `goto cleanup;`; no guard-level recipe takes a block that jumps to a label with one written variable (I needs two); a probe of V and then JN on the tail: the header 9.25 to 9.38, `annotate.c` object IDENTICAL with `-DMAGICKCORE_RAQM_DELEGATE=1` | mandate (2026-10-24) |
+| 2026-11-30 | AMEND | N | Step 4: a `const` local bound from a member that only an OpenMP clause names (`num_threads((int) number_threads)`) is followed by `(void) v;`, since a build without OpenMP drops the pragma and the binding draws `-Wunused-variable` (an error in the CI jobs); the cast evaluates a `const` local and discards it, no object code changes; campaign B, M145 lane c | `draw-primitive-fill-private.h`'s `DrawPolygonPrimitive` (its unreached draw-point block, a whole parallel row loop whose pragma names `number_threads`): without the statement `ci_gcc_mimic.sh` fails with `unused variable 'number_threads'` | mandate (2026-10-24) |

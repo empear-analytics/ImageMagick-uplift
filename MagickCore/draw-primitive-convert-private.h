@@ -416,6 +416,13 @@ static void WidenEdgeBounds(const PointInfo point,SegmentInfo *bounds)
     (*bounds).x2=point.x;
 }
 
+static PolygonInfo *ThrowPolygonInfoFailure(ExceptionInfo *exception)
+{
+  (void) ThrowMagickException(exception,GetMagickModule(),
+    ResourceLimitError,"MemoryAllocationFailed","`%s'","");
+  return((PolygonInfo *) NULL);
+}
+
 static PolygonInfo *ThrowPolygonAllocationFailure(PolygonInfo *polygon_info,
   ExceptionInfo *exception)
 {
@@ -501,11 +508,7 @@ static PolygonInfo *ConvertPathToPolygon(const PathInfo *path_info,
   */
   polygon_info=(PolygonInfo *) AcquireMagickMemory(sizeof(*polygon_info));
   if (polygon_info == (PolygonInfo *) NULL)
-    {
-      (void) ThrowMagickException(exception,GetMagickModule(),
-        ResourceLimitError,"MemoryAllocationFailed","`%s'","");
-      return((PolygonInfo *) NULL);
-    }
+    return(ThrowPolygonInfoFailure(exception));
   number_edges=16;
   polygon_info->edges=(EdgeInfo *) AcquireQuantumMemory(number_edges,
     sizeof(*polygon_info->edges));
@@ -920,8 +923,7 @@ static PointInfo GetDensityResolution(const DrawInfo *clone_info)
   return(resolution);
 }
 
-static SegmentInfo GetPolygonBounds(const Image *image,
-  const PolygonInfo *polygon_info,const double mid)
+static SegmentInfo GetPolygonEdgeBounds(const PolygonInfo *polygon_info)
 {
   SegmentInfo
     bounds;
@@ -941,12 +943,29 @@ static SegmentInfo GetPolygonBounds(const Image *image,
     if (polygon_info->edges[i].bounds.y2 > (double) bounds.y2)
       bounds.y2=polygon_info->edges[i].bounds.y2;
   }
+  return(bounds);
+}
+
+static SegmentInfo ClampPolygonBoundsStart(const Image *image,
+  const double mid,SegmentInfo bounds)
+{
   bounds.x1-=mid;
   bounds.x1=bounds.x1 < 0.0 ? 0.0 : bounds.x1 >= (double)
     image->columns ? (double) image->columns-1 : bounds.x1;
   bounds.y1-=mid;
   bounds.y1=bounds.y1 < 0.0 ? 0.0 : bounds.y1 >= (double)
     image->rows ? (double) image->rows-1 : bounds.y1;
+  return(bounds);
+}
+
+static SegmentInfo GetPolygonBounds(const Image *image,
+  const PolygonInfo *polygon_info,const double mid)
+{
+  SegmentInfo
+    bounds;
+
+  bounds=GetPolygonEdgeBounds(polygon_info);
+  bounds=ClampPolygonBoundsStart(image,mid,bounds);
   bounds.x2+=mid;
   bounds.x2=bounds.x2 < 0.0 ? 0.0 : bounds.x2 >= (double)
     image->columns ? (double) image->columns-1 : bounds.x2;
