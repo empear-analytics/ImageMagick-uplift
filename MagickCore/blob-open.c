@@ -955,6 +955,20 @@ static MagickBooleanType FinishOpenBlob(Image *image,
   return(MagickTrue);
 }
 
+static PolicyRights CopyOpenBlobFilename(const Image *image,const char *type,
+  char *filename)
+{
+  PolicyRights
+    rights;
+
+  *filename='\0';
+  (void) CopyMagickString(filename,image->filename,MagickPathExtent);
+  rights=ReadPolicyRights;
+  if (*type == 'w')
+    rights=WritePolicyRights;
+  return(rights);
+}
+
 MagickExport MagickBooleanType OpenBlob(const ImageInfo *image_info,
   Image *image,const BlobMode mode,ExceptionInfo *exception)
 {
@@ -1003,11 +1017,7 @@ MagickExport MagickBooleanType OpenBlob(const ImageInfo *image_info,
   /*
     Open image file.
   */
-  *filename='\0';
-  (void) CopyMagickString(filename,image->filename,MagickPathExtent);
-  rights=ReadPolicyRights;
-  if (*type == 'w')
-    rights=WritePolicyRights;
+  rights=CopyOpenBlobFilename(image,type,filename);
   if (IsPathAuthorized(rights,filename) == MagickFalse)
     ThrowPolicyException(filename,MagickFalse);
   if (IsStandardStreamName(filename,image_info) != MagickFalse)
