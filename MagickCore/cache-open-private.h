@@ -680,6 +680,60 @@ static void LogDiskPixelCacheOpen(const CacheInfo *cache_info)
     }
 }
 
+static MagickBooleanType MapDiskPixelCache(CacheInfo *cache_info,
+  const PixelCacheOpenInfo *open_info,CacheInfo source_info)
+{
+  const MapMode
+    mode = open_info->mode;
+
+  const MagickSizeType
+    number_pixels = open_info->number_pixels;
+
+  ExceptionInfo
+    *const exception = open_info->exception;
+
+  MagickBooleanType
+    status;
+
+  MagickSizeType
+    length;
+
+  cache_info->type=DiskCache;
+  length=number_pixels*(cache_info->number_channels*sizeof(Quantum)+
+    cache_info->metacontent_extent);
+  if (length == (MagickSizeType) ((size_t) length))
+    {
+      status=AcquireMagickResource(MapResource,cache_info->length);
+      if (status != MagickFalse)
+        {
+          cache_info->pixels=(Quantum *) MapBlob(cache_info->file,mode,
+            cache_info->offset,(size_t) cache_info->length);
+          if (cache_info->pixels == (Quantum *) NULL)
+            {
+              cache_info->mapped=source_info.mapped;
+              cache_info->pixels=source_info.pixels;
+              RelinquishMagickResource(MapResource,cache_info->length);
+            }
+          else
+            return(CreateMappedPixelCache(cache_info,open_info,source_info,
+              status));
+        }
+    }
+  status=MagickTrue;
+  if (IsCacheSourcePending(source_info,mode) != MagickFalse)
+    {
+      status=ClonePixelCacheRepository(cache_info,&source_info,exception);
+      RelinquishPixelCachePixels(&source_info);
+    }
+  LogDiskPixelCacheOpen(cache_info);
+  if (status == 0)
+    {
+      cache_info->type=UndefinedCache;
+      return(MagickFalse);
+    }
+  return(MagickTrue);
+}
+
 static MagickBooleanType OpenPixelCache(Image *image,const MapMode mode,
   ExceptionInfo *exception)
 {
@@ -850,40 +904,7 @@ static MagickBooleanType OpenPixelCache(Image *image,const MapMode mode,
   if (status == MagickFalse)
     return(FailPixelCacheOnDisk(cache_info,&open_info,source_info,
       "UnableToExtendCache"));
-  cache_info->type=DiskCache;
-  length=number_pixels*(cache_info->number_channels*sizeof(Quantum)+
-    cache_info->metacontent_extent);
-  if (length == (MagickSizeType) ((size_t) length))
-    {
-      status=AcquireMagickResource(MapResource,cache_info->length);
-      if (status != MagickFalse)
-        {
-          cache_info->pixels=(Quantum *) MapBlob(cache_info->file,mode,
-            cache_info->offset,(size_t) cache_info->length);
-          if (cache_info->pixels == (Quantum *) NULL)
-            {
-              cache_info->mapped=source_info.mapped;
-              cache_info->pixels=source_info.pixels;
-              RelinquishMagickResource(MapResource,cache_info->length);
-            }
-          else
-            return(CreateMappedPixelCache(cache_info,&open_info,source_info,
-              status));
-        }
-    }
-  status=MagickTrue;
-  if (IsCacheSourcePending(source_info,mode) != MagickFalse)
-    {
-      status=ClonePixelCacheRepository(cache_info,&source_info,exception);
-      RelinquishPixelCachePixels(&source_info);
-    }
-  LogDiskPixelCacheOpen(cache_info);
-  if (status == 0)
-    {
-      cache_info->type=UndefinedCache;
-      return(MagickFalse);
-    }
-  return(MagickTrue);
+  return(MapDiskPixelCache(cache_info,&open_info,source_info));
 }
 
 static CacheInfo *AcquirePersistentPixelCache(
