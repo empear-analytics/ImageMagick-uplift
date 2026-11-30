@@ -314,9 +314,26 @@ static MagickBooleanType CopyLiteralFilename(const char *format,
   return(MagickFalse);
 }
 
-static MagickBooleanType CopyFilenameCharacter(char **p,
-  const char **cursor,const char **start)
+typedef struct _FilenameCharacterTargets
 {
+  char
+    **p;
+
+  const char
+    **cursor,
+    **start;
+} FilenameCharacterTargets;
+
+static MagickBooleanType CopyFilenameCharacter(
+  const FilenameCharacterTargets *targets)
+{
+  char
+    **const p = targets->p;
+
+  const char
+    **const cursor = targets->cursor,
+    **const start = targets->start;
+
   if (*(*cursor) != '%')
     {
       *(*p)++=(*(*cursor)++);
