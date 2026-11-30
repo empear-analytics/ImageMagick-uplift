@@ -54,6 +54,21 @@ extern "C" {
 %
 */
 
+static MagickStatusType SetEdgeStrokeColor(const PolygonInfo *polygon_info,
+  const ssize_t i,DrawInfo *clone_info,ExceptionInfo *exception)
+{
+  MagickStatusType
+    status;
+
+  if (polygon_info->edges[i].direction != 0)
+    status=QueryColorCompliance("#f00",AllCompliance,&clone_info->stroke,
+      exception);
+  else
+    status=QueryColorCompliance("#0f0",AllCompliance,&clone_info->stroke,
+      exception);
+  return(status);
+}
+
 static MagickBooleanType DrawBoundingRectangles(Image *image,
   const DrawInfo *draw_info,const PolygonInfo *polygon_info,
   ExceptionInfo *exception)
@@ -105,12 +120,7 @@ static MagickBooleanType DrawBoundingRectangles(Image *image,
       bounds=GetPolygonBounds(image,polygon_info,mid);
       for (i=0; i < (ssize_t) polygon_info->number_edges; i++)
       {
-        if (polygon_info->edges[i].direction != 0)
-          status=QueryColorCompliance("#f00",AllCompliance,&clone_info->stroke,
-            exception);
-        else
-          status=QueryColorCompliance("#0f0",AllCompliance,&clone_info->stroke,
-            exception);
+        status=SetEdgeStrokeColor(polygon_info,i,clone_info,exception);
         if (status == MagickFalse)
           break;
         start.x=(double) (polygon_info->edges[i].bounds.x1-mid);
