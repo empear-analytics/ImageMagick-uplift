@@ -14509,6 +14509,14 @@ Recipe SD, whose groups do not return.
    variables the block reads (at most four; five or more is Recipe Z's case, not this
    one). Its body ends with `return(F);` in the place of the `break;`. Every `return(R);`
    stays. A variable the block alone declared goes with it.
+   *Inner-break form* (2026-11-30): step 1's "no `break;` of the `switch` except that last
+   line" is relaxed. A `break;` of the `switch` anywhere in the group (the body of an `if`
+   or a statement of a nested block, but never inside a loop or `switch` of the group's
+   own, where `break` means something else) is written `return(F);` in the helper, as the
+   last line's is; nothing else changes. Why the behaviour is the same: each such `break;`
+   left the `switch`, and step 1's `switch` is followed directly by `return(F);`, so the
+   caller returned `F` at once, with nothing run in between; the helper returns `F` at the
+   same point and the caller returns it (step 5).
 4. The group's place now holds `return(Helper(<arguments>));` after its label, the
    arguments the variables the block read. The label stays in the `switch`.
 5. Why the behaviour is the same: where the group returned `R`, the helper returns `R`
@@ -29533,3 +29541,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-30 | NEW | OT | Merge Option-Parsing Handlers Through a Worker Taking the Option Table and a Member Setter: `static` functions that are the same text but for the option table they parse a token against and the enumeration member they store the parse in become one worker taking the table and a `static void` setter; each function returns the worker's call | `draw-mvg-attribute-private.h`'s `ParseMVGFillRule`, `-FontStretch`, `-FontStyle`, `-Gravity` (and the push and keyword headers' option handlers): keyword handlers a table calls; a probe: the attribute header 8.03 to 8.54, the four leave *Code Duplication*; campaign B, M145 lane c | mandate (2026-10-24) |
 | 2026-11-30 | AMEND | OT | Step 8, statement-run form: copies that differ in one run of whole statements writing members of one struct local from one parsed value (no exits, no declarations, pure calls only) merge through a worker that calls the run, moved verbatim into a `static void` setter taking the local's address (`a.m` written `a->m`) | `draw-mvg-attribute-private.h`'s `ParseMVGRotate`, `ParseMVGSkewX`, `ParseMVGSkewY` (campaign B, M145 lane c): after Recipe LB on each, the three differ only in their affine statements; a stub probe of the merge scores the header 10.0 | mandate (2026-10-24) |
 | 2026-11-30 | AMEND | SP | Step 6, a conjunction: the predicate may return `A1 && ... && An` (ternary or cast as written); the leading run `A1 && ... && Ak` becomes the new predicate, and the original keeps `(<Name>(...) != MagickFalse) && A(k+1) && ... && An`; *Careful* gives the dual short-circuit argument | `cache-clone-private.h`'s `IsSameCacheMorphology` (campaign B, M145 lane b): cc 10, nine equalities joined by `&&`, the twin of the disjunction SP was written for; probe: the file 7.60 to 7.82 | mandate (2026-10-24) |
+| 2026-11-30 | AMEND | RC | Step 3, inner-break form: a `break;` of the `switch` anywhere in the group outside a loop or `switch` of its own (not only its last line) is written `return(F);` in the helper; the `switch` is followed directly by `return(F);`, so the caller returned `F` at once either way | `blob-stream.c`'s `SetBlobExtent` (campaign B, M145 lane a): its `BlobStream` and `FileStream` groups leave through `break;` in mid-group tests (`if ((MagickSizeType) offset >= extent) break;`); probe: the file 8.60 to 9.06 (BlobStream) and 9.11 (both) | mandate (2026-10-24) |
