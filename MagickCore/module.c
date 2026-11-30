@@ -466,6 +466,15 @@ static MagickBooleanType GetModuleListPath(const MagickModuleType type,
   return(status);
 }
 
+static void GrowModuleList(char ***modules,size_t *max_entries)
+{
+  (*modules)=(char **) NULL;
+  if (~(*max_entries) > (*max_entries))
+    (*modules)=(char **) ResizeQuantumMemory((*modules),(size_t)
+      ((*max_entries) << 1),sizeof(*(*modules)));
+  (*max_entries)<<=1;
+}
+
 MagickExport char **GetModuleList(const char *pattern,
   const MagickModuleType type,size_t *number_modules,ExceptionInfo *exception)
 {
@@ -522,11 +531,7 @@ MagickExport char **GetModuleList(const char *pattern,
       continue;
     if (i >= (ssize_t) max_entries)
       {
-        modules=(char **) NULL;
-        if (~max_entries > max_entries)
-          modules=(char **) ResizeQuantumMemory(modules,(size_t)
-            (max_entries << 1),sizeof(*modules));
-        max_entries<<=1;
+        GrowModuleList(&modules,&max_entries);
         if (modules == (char **) NULL)
           break;
       }
