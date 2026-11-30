@@ -446,6 +446,14 @@ initialiser (Recipe E step 4: only the head reads it), is a pure query of the ca
 now made after the leading `status` test by the same thread; and item 4 shows that nothing outside
 the caller and the helper changed. What it leaves to reading is item 1.
 
+Recipe PS step 7 (a parallel loop's whole body moved into a `static void` helper through the
+address of `status`) may be taken at this level on the same four items (2026-11-30, the same lane,
+for the owner's confirmation): item 1 reads PS steps 1, 2, 6 and 7 instead (no `#pragma` line in
+the body, `status` and each further scalar shared, the body's declarations moving with it, the
+input struct the iteration's own `const` local); the argument is the same, the helper being the
+body rather than its head. For a step in a private header, items 3 and 4 run on the including
+`.c` file with `HDRS=1`.
+
 
 **Unreached functions: the worker of a wrapper no code calls** (mandate (2026-11-19), added
 2026-11-28 by Claude Code, Claude Opus 5.5, campaign A W51 round 38 lane b; please confirm).
@@ -7318,7 +7326,8 @@ static void InterpolateResizeRow(...,MagickBooleanType *status,...)
   the moved block.
 
 **Evidence level:** oracle, with `refactor_guard.py --calls`, and steps 1 to 3 checked by
-reading.
+reading; or, for step 7 on a parallel loop no case reaches, guard (*Two levels of evidence*,
+*Unreached functions: Recipe PC*, its last paragraph).
 
 **Provenance:** 2026-11-04, owner ("Yes, write it", on the report that `resize.c`'s
 `InterpolativeResizeImage` probed 7.11 to 8.6 with its column loop moved through a `status`
@@ -29727,3 +29736,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-30 | AMEND | SP | Step 6, a conjunction: the predicate may return `A1 && ... && An` (ternary or cast as written); the leading run `A1 && ... && Ak` becomes the new predicate, and the original keeps `(<Name>(...) != MagickFalse) && A(k+1) && ... && An`; *Careful* gives the dual short-circuit argument | `cache-clone-private.h`'s `IsSameCacheMorphology` (campaign B, M145 lane b): cc 10, nine equalities joined by `&&`, the twin of the disjunction SP was written for; probe: the file 7.60 to 7.82 | mandate (2026-10-24) |
 | 2026-11-30 | NEW | AP | Extract an Atomic Progress Block Through Pointers to the Progress and the Status: the progress block that ends a parallel loop body, its `#pragma omp atomic` `progress++` included, moves into a `static void` helper taking `&status` and `&progress` (the atomic statement becomes `(*progress)++`); later copies in other functions reuse it (`reuse_check.py --atomic`); guard level for unreached callers with `obj_modulo.sh` and the OpenMP-build `omp_obj_modulo.py` | `image-view.c`'s five iterators (campaign B, M145 lane b round 2), none reached: PS and PC refuse the atomic block, which is one of each iterator's two bumps; a probe of the helper in all five: 6.84 to 7.98, *Bumpy Road Ahead* gone | mandate (2026-10-24) |
 | 2026-11-30 | AMEND | PC | *Two levels of evidence*, *Unreached functions: Recipe PC* (new paragraph and the guard-level list): PC may be applied to a parallel loop no case reaches, `Verified: guard`, with PC steps 1 to 5 read and quoted, `refactor_guard.py` `OK` with `--calls` `+2`, `obj_identical.sh` `IDENTICAL` in the oracle build (OpenMP off) and `omp_obj_modulo.py` `IDENTICAL` or `MODULO-IDENTICAL` in the OpenMP build; awaits the owner's confirmation | `image-view.c`'s `DuplexTransferImageViewIterator` (campaign B, M145 lane b round 2, unreached): after Recipe AP its loop keeps the fetch head (cc 14, 77 lines); a probe of the head as a helper: 7.98 to 8.33, object file IDENTICAL with OpenMP off, MODULO-IDENTICAL with it on | mandate (2026-10-24) |
+| 2026-11-30 | AMEND | PS | *Unreached functions: Recipe PC*, last paragraph, and PS's evidence line: PS step 7 (a parallel loop's whole body through `status`'s address) may be applied to a loop no case reaches, `Verified: guard`, on the same items as PC (PS steps 1, 2, 6 and 7 read, `refactor_guard.py` `--calls` `+2`, `obj_identical.sh` `IDENTICAL` with OpenMP off, `omp_obj_modulo.py` with it on; `HDRS=1` through the includer for a private header); awaits the owner's confirmation | `cache-clone-private.h`'s `ClonePixelCacheRepository` (campaign B, M145 lane b round 2): its metacontent loop, which the oracle lcov shows unexecuted; a probe of the body as a row helper: 8.17 to 8.45 | mandate (2026-10-24) |
