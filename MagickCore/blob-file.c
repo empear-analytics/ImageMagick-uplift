@@ -252,9 +252,6 @@ MagickExport MagickBooleanType InjectImageBlob(const ImageInfo *image_info,
   size_t
     quantum;
 
-  struct stat
-    file_stats;
-
   unsigned char
     *buffer;
 
@@ -314,9 +311,7 @@ MagickExport MagickBooleanType InjectImageBlob(const ImageInfo *image_info,
         image_info->filename);
       return(MagickFalse);
     }
-  quantum=(size_t) MagickMaxBufferExtent;
-  if ((fstat(file,&file_stats) == 0) && (file_stats.st_size > 0))
-    quantum=(size_t) MagickMin(file_stats.st_size,MagickMaxBufferExtent);
+  quantum=GetFileBufferQuantum(file);
   buffer=(unsigned char *) AcquireQuantumMemory(quantum,sizeof(*buffer));
   if (buffer == (unsigned char *) NULL)
     {
