@@ -93,9 +93,17 @@ typedef struct _LogSpecifierInput
     **q;
 } LogSpecifierInput;
 
-static void TranslateLogTimeSpecifier(const LogEventText *event_text,
-  const char *p,char **q)
+static void TranslateLogTimeSpecifier(const LogSpecifierInput *specifier)
 {
+  const LogEventText
+    *const event_text = specifier->event_text;
+
+  const char
+    *const p = specifier->p;
+
+  char
+    **const q = specifier->q;
+
   char
     *const text = event_text->text;
 
@@ -195,7 +203,7 @@ static void TranslateLogLocationSpecifier(const LogSpecifierInput *specifier)
     }
     default:
     {
-      TranslateLogTimeSpecifier(event_text,p,q);
+      TranslateLogTimeSpecifier(specifier);
       break;
     }
   }
