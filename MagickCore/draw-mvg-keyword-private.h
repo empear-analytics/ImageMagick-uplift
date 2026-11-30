@@ -668,7 +668,8 @@ static const MVGKeywordInfo
     { "symbol", UndefinedPrimitive, ParseMVGPushSymbol }
   };
 
-static MagickBooleanType ParseMVGPop(const MVGRenderState *state)
+static MagickBooleanType ParseMVGNestedKeyword(const MVGRenderState *state,
+  const MVGKeywordInfo *keywords,const size_t number_keywords)
 {
   char
     *token = (*state->token);
@@ -688,8 +689,7 @@ static MagickBooleanType ParseMVGPop(const MVGRenderState *state)
       return(MagickTrue);
     }
   (*state->q)=q;
-  keyword_info=GetMVGKeywordInfo(MVGPopKeywords,sizeof(MVGPopKeywords)/
-    sizeof(*MVGPopKeywords),token);
+  keyword_info=GetMVGKeywordInfo(keywords,number_keywords,token);
   if (keyword_info == (const MVGKeywordInfo *) NULL)
     {
       (*state->status)=MagickFalse;
@@ -700,36 +700,16 @@ static MagickBooleanType ParseMVGPop(const MVGRenderState *state)
   return(keyword_info->parse(state));
 }
 
+static MagickBooleanType ParseMVGPop(const MVGRenderState *state)
+{
+  return(ParseMVGNestedKeyword(state,MVGPopKeywords,sizeof(MVGPopKeywords)/
+    sizeof(*MVGPopKeywords)));
+}
+
 static MagickBooleanType ParseMVGPush(const MVGRenderState *state)
 {
-  char
-    *token = (*state->token);
-
-  const char
-    *q = (*state->q);
-
-  const MVGKeywordInfo
-    *keyword_info;
-
-  size_t
-    extent = (*state->extent);
-
-  if (GetNextToken(q,&q,extent,token) < 1)
-    {
-      (*state->q)=q;
-      return(MagickTrue);
-    }
-  (*state->q)=q;
-  keyword_info=GetMVGKeywordInfo(MVGPushKeywords,sizeof(MVGPushKeywords)/
-    sizeof(*MVGPushKeywords),token);
-  if (keyword_info == (const MVGKeywordInfo *) NULL)
-    {
-      (*state->status)=MagickFalse;
-      return(MagickTrue);
-    }
-  if (keyword_info->parse == (ParseMVGKeywordMethod) NULL)
-    return(MagickTrue);
-  return(keyword_info->parse(state));
+  return(ParseMVGNestedKeyword(state,MVGPushKeywords,sizeof(MVGPushKeywords)/
+    sizeof(*MVGPushKeywords)));
 }
 
 static const MVGKeywordInfo
