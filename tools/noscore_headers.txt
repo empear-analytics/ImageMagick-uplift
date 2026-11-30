@@ -19,6 +19,7 @@ MagickCore/annotate-private.h dc6ede4f864d86b7fdef189a435b78bd97d1bb82  # declar
 MagickCore/blob-info-private.h 01070d79f80193346cc4b83331fb09237c3dbdc3  # macros, a union and structs (blob.c's define and typedef blocks)
 MagickCore/blob-private.h 7e08e6884804d639e534a980bb2c9c071a6faa7c  # enums, macros and declarations
 MagickCore/coder-private.h 228dd338c5b9319afb4d23af8df8cb113eab55b8  # declarations only
+MagickCore/configure-paths-uninstalled-private.h 91b18ca4af277bdc89793b04923b061b10f6dea9  # Recipe UB fragment: statements of the #else arm of GetConfigurePaths's #if defined(MAGICKCORE_INSTALLED_SUPPORT), no function
 MagickCore/configure-private.h 25a0dace172e9a8ef83f18039c2c942301996f85  # declarations only
 MagickCore/display-image-declarations-private.h 9ab0cfe051ffe8db397455fe195c1766fca022cd  # typedefs, defines, static const tables, structs and forward declarations (display-image.c's declaration block), no function
 MagickCore/display-private.h 26fb158c606bb08f20c8b521c091646f8a849935  # declarations only
