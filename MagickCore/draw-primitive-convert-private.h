@@ -920,8 +920,7 @@ static PointInfo GetDensityResolution(const DrawInfo *clone_info)
   return(resolution);
 }
 
-static SegmentInfo GetPolygonBounds(const Image *image,
-  const PolygonInfo *polygon_info,const double mid)
+static SegmentInfo GetPolygonEdgeBounds(const PolygonInfo *polygon_info)
 {
   SegmentInfo
     bounds;
@@ -941,6 +940,16 @@ static SegmentInfo GetPolygonBounds(const Image *image,
     if (polygon_info->edges[i].bounds.y2 > (double) bounds.y2)
       bounds.y2=polygon_info->edges[i].bounds.y2;
   }
+  return(bounds);
+}
+
+static SegmentInfo GetPolygonBounds(const Image *image,
+  const PolygonInfo *polygon_info,const double mid)
+{
+  SegmentInfo
+    bounds;
+
+  bounds=GetPolygonEdgeBounds(polygon_info);
   bounds.x1-=mid;
   bounds.x1=bounds.x1 < 0.0 ? 0.0 : bounds.x1 >= (double)
     image->columns ? (double) image->columns-1 : bounds.x1;
