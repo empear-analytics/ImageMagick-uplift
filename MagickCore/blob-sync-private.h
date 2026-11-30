@@ -70,8 +70,6 @@ static int SyncBlob(const Image *image)
   status=0;
   switch (blob_info->type)
   {
-    case UndefinedStream:
-      break;
     case StandardStream:
     {
       if (IsWriteBlobMode(blob_info) != MagickFalse)
@@ -98,11 +96,7 @@ static int SyncBlob(const Image *image)
 #endif
       break;
     }
-    case FifoStream:
-      break;
-    case BlobStream:
-      break;
-    case CustomStream:
+    default:
       break;
   }
   return(status);
