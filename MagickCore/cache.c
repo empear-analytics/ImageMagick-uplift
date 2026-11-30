@@ -717,6 +717,8 @@ MagickPrivate const Quantum *GetVirtualPixelCacheNexus(const Image *image,
   CacheInfo
     *magick_restrict cache_info;
 
+  const CacheRegion region = { x, y, columns, rows };
+
   MagickOffsetType
     offset;
 
@@ -768,7 +770,7 @@ MagickPrivate const Quantum *GetVirtualPixelCacheNexus(const Image *image,
     nexus_info->region.width-1L;
   number_pixels=(MagickSizeType) cache_info->columns*cache_info->rows;
   if ((offset >= 0) && (((MagickSizeType) offset+length) < number_pixels))
-    if (IsRegionInsideCache(cache_info,x,y,columns,rows) != MagickFalse)
+    if (IsRegionInsideCache(cache_info,&region) != MagickFalse)
       return(ReadCacheRegionPixels(cache_info,nexus_info,pixels,exception));
   /*
     Pixel request is outside cache extents.
