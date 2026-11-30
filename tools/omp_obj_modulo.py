@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compare a file's OpenMP-enabled machine code before and after a step, per function.
 
-    python3 tools/omp_obj_modulo.py FILE CALLER HELPER [REV]
+    python3 tools/omp_obj_modulo.py FILE CALLER HELPER[,HELPER...] [REV]
 
 The owner's ruling of 2026-11-30 (AGENTS.md, answers to PR #139) lets code that no oracle
 case reaches take guard-level steps inside OpenMP regions, with "the OpenMP-build object
@@ -46,6 +46,11 @@ It also prints how many outlined OpenMP functions each side holds, so a reader s
 the regions were compiled (a file with none is not an OpenMP comparison and the script
 says so). CALLER and HELPER themselves are not compared: their text is checked by
 refactor_guard.py and the recipe's own checks, as for obj_modulo.sh.
+
+HELPER may be a comma-separated list, for a step that adds several functions at once (a
+generic row function with its adapters, Recipe GR): each listed name is read as HELPER
+above. When the string directives differ, the directives found on one side only are
+printed, so a reader sees which literal changed (an `assert`'s function name, say).
 """
 import os
 import re
@@ -136,13 +141,18 @@ def literals(asm):
                    if re.match(r"^\t\.(ascii|asciz)\b", line))
 
 
-def compare(fa, fb, caller, helper):
-    """The rule's violations: functions other than CALLER, its regions and HELPER that
-    differ, appear or vanish."""
+def owned_by(f, names):
+    """f is one of the named functions or one of their outlined regions."""
+    return f in names or any(f.startswith(n + "._omp_fn.") for n in names)
+
+
+def compare(fa, fb, caller, helpers):
+    """The rule's violations: functions other than CALLER, its regions and the HELPERs
+    that differ, appear or vanish."""
+    names = ["_" + n for n in [caller] + helpers]
+
     def own(f):
-        return f in ("_" + caller, "_" + helper) or \
-            f.startswith("_" + caller + "._omp_fn.") or \
-            f.startswith("_" + helper + "._omp_fn.")
+        return owned_by(f, names)
     problems = [f"{f[1:]} differs" for f in sorted(set(fa) & set(fb))
                 if not own(f) and fa[f] != fb[f]]
     problems += [f"{f[1:]} is new" for f in sorted(set(fb) - set(fa)) if not own(f)]
@@ -185,13 +195,26 @@ def assemble_both(rel, rev):
     return a, b
 
 
-def report_moved_regions(fa, fb, caller, helper):
-    """Say, for each outlined region of the helper, which region of the caller it was."""
+def report_moved_regions(fa, fb, caller, helpers):
+    """Say, for each outlined region of a helper, which region of the caller it was."""
+    for helper in helpers:
+        report_helper_regions(fa, fb, caller, helper)
+
+
+def report_helper_regions(fa, fb, caller, helper):
+    """Say, for each outlined region of one helper, which region of the caller it was."""
     for f in sorted(f for f in fb if f.startswith("_" + helper + "._omp_fn.")):
         twins = [g[1:] for g in sorted(fa) if g.startswith("_" + caller + "._omp_fn.")
                  and moved_region(fa[g], caller) == moved_region(fb[f], helper)]
         print(f"  {f[1:]}: " + (f"the same instructions as {', '.join(twins)} before"
                                 if twins else "matches no region of the caller before"))
+
+
+def report_literals(la, lb):
+    """The string directives found on one side only."""
+    for side, diff in (("before", la - lb), ("after", lb - la)):
+        for line, n in sorted(diff.items()):
+            print(f"  string only {side} (x{n}): {line.strip()}")
 
 
 def report(rel, caller, helper, asm):
@@ -206,9 +229,11 @@ def report(rel, caller, helper, asm):
     if a == b:
         print(f"IDENTICAL {rel} (gcc -O2 -fopenmp assembly, {len(fb)} functions)")
         return 0
-    problems, same = compare(fa, fb, caller, helper)
-    report_moved_regions(fa, fb, caller, helper)
+    helpers = helper.split(",")
+    problems, same = compare(fa, fb, caller, helpers)
+    report_moved_regions(fa, fb, caller, helpers)
     if literals(a) != literals(b):
+        report_literals(literals(a), literals(b))
         problems.append("the file's string literals differ")
     if problems:
         print(f"DIFFERENT {rel}")
