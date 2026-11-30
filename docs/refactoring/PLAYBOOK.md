@@ -4396,6 +4396,17 @@ through a jump or a `return`.
    addresses as the initialiser (`const Targets targets = { &a, &b, &c, &d, &e };`)
    and calls `Helper(&name,&targets);`, so step 6's arguments are the two structs.
    Nothing else in the text changes.
+8. Existing input structs (2026-11-30). When every variable the block only reads is a
+   `const` local that the caller binds once, at the top of its body, from a member of
+   one of the caller's own `const T *` parameters (at most two such parameters, the
+   structs the caller's own caller filled and that nothing writes while it runs), no new
+   struct is made: the new function takes those parameters first, by the same names and
+   types, then the pointers of step 3 (four parameters at most), and binds at the top of
+   its body the same `const` locals from the same members, the caller's binding lines
+   copied verbatim, for the members the block reads. The caller passes its parameters
+   and `&v` for each written variable; a binding the caller no longer reads after the
+   cut is deleted (`-Wunused-variable` shows it, Recipe IP step 5). Locals that only the
+   block used (a `MagickModulo` scratch pair) move with it (Recipe E step 4).
 
 **Before:**
 
@@ -4510,6 +4521,12 @@ illuminant: six arguments under Recipe O. A probe: cc 20 to 13, 146 to 92 lines,
 variable more than step 1 allowed; a probe moving the pops, the run-time address check and
 the nested push test together: ExecuteRPN leaves Bumpy Road Ahead, 3.33 to 3.35. Added by
 Claude Code (Claude Sonnet 5.5) under the mandate of 2026-10-24.
+Step 8 (2026-11-30, campaign B, M145 lane b round 3): `cache-virtual-private.h`'s
+`TransferVirtualPixel`, whose virtual-pixel-method `switch` sets `p` and `r` and reads nine
+locals bound from the members of the caller's `const VirtualPixelRows *virtual_rows` and
+`const VirtualPixelOffsets *offsets`: a new struct would repeat those two member for
+member. A probe: 7.82 to 7.96, the object file of `cache.c` byte-identical. Added by Claude
+Code (Claude Opus 5.5) under the mandate of 2026-10-24.
 
 ---
 
@@ -29778,3 +29795,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-30 | AMEND | RC | Step 3, inner-break form: a `break;` of the `switch` anywhere in the group outside a loop or `switch` of its own (not only its last line) is written `return(F);` in the helper; the `switch` is followed directly by `return(F);`, so the caller returned `F` at once either way | `blob-stream.c`'s `SetBlobExtent` (campaign B, M145 lane a): its `BlobStream` and `FileStream` groups leave through `break;` in mid-group tests (`if ((MagickSizeType) offset >= extent) break;`); probe: the file 8.60 to 9.06 (BlobStream) and 9.11 (both) | owner |
 | 2026-11-30 | AMEND | V | *Two levels of evidence*, *Unreached functions: Recipe V* (new paragraph, the guard-level list, V's evidence line): V (steps 1 to 5) may be applied to a block no case reaches, `Verified: guard`, with V's steps checked by reading, `refactor_guard.py` `OK` with `--calls` `+2` only, and `obj_identical.sh` printing `IDENTICAL` for the whole object file in a build that compiles the block (W's unreached form, the cleanup jump in place of the early return); awaits the owner's confirmation; campaign B, M145 lane c | `annotate-raqm-private.h`'s `ComplexRaqmTextLayout` (inside `MAGICKCORE_RAQM_DELEGATE`, which the oracle build does not compile): its glyph tail (`raqm_get_glyphs`, the grapheme allocation, the copy loop) leaves through `goto cleanup;`; no guard-level recipe takes a block that jumps to a label with one written variable (I needs two); a probe of V and then JN on the tail: the header 9.25 to 9.38, `annotate.c` object IDENTICAL with `-DMAGICKCORE_RAQM_DELEGATE=1` | mandate (2026-10-24) |
 | 2026-11-30 | AMEND | N | Step 4: a `const` local bound from a member that only an OpenMP clause names (`num_threads((int) number_threads)`) is followed by `(void) v;`, since a build without OpenMP drops the pragma and the binding draws `-Wunused-variable` (an error in the CI jobs); the cast evaluates a `const` local and discards it, no object code changes; campaign B, M145 lane c | `draw-primitive-fill-private.h`'s `DrawPolygonPrimitive` (its unreached draw-point block, a whole parallel row loop whose pragma names `number_threads`): without the statement `ci_gcc_mimic.sh` fails with `unused variable 'number_threads'` | mandate (2026-10-24) |
+| 2026-11-30 | AMEND | Z | Step 8, existing input structs: when every input of the block is a `const` local the caller binds from a member of one of its own `const T *` parameters (at most two), the new function takes those parameters and binds the same locals from the same members (the binding lines copied), no new struct; the caller's now unused bindings go | `cache-virtual-private.h`'s `TransferVirtualPixel` (campaign B, M145 lane b round 3): the virtual-pixel-method `switch` writes `p` and `r` and reads nine locals bound from `virtual_rows` and `offsets`; probe 7.82 to 7.96, `cache.c` object IDENTICAL | mandate (2026-10-24) |

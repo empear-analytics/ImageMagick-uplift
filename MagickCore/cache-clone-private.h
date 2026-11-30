@@ -214,23 +214,60 @@ static MagickBooleanType OpenPixelCacheClonePair(
   return(MagickTrue);
 }
 
-static MagickBooleanType ClonePixelCacheOnDisk(
-  CacheInfo *magick_restrict cache_info,CacheInfo *magick_restrict clone_info)
+static MagickBooleanType CopyPixelCacheOnDisk(
+  CacheInfo *magick_restrict cache_info,CacheInfo *magick_restrict clone_info,
+  const size_t quantum)
 {
   MagickSizeType
     extent;
 
-  size_t
-    quantum;
-
   ssize_t
     count;
 
-  struct stat
-    file_stats;
-
   unsigned char
     *buffer;
+
+  buffer=(unsigned char *) AcquireQuantumMemory(quantum,sizeof(*buffer));
+  if (buffer == (unsigned char *) NULL)
+    return(MagickFalse);
+  extent=0;
+  while (extent < cache_info->length)
+  {
+    size_t
+      length;
+
+    length=(size_t) MagickMin((MagickSizeType) quantum,cache_info->length-
+      extent);
+    count=MagickRead(cache_info->file,buffer,length);
+    if (count <= 0)
+      {
+        buffer=(unsigned char *) RelinquishMagickMemory(buffer);
+        return(MagickFalse);
+      }
+    if (WritePixelCacheCloneBuffer(clone_info,buffer,count,&extent) ==
+        MagickFalse)
+      {
+        buffer=(unsigned char *) RelinquishMagickMemory(buffer);
+        return(MagickFalse);
+      }
+  }
+  buffer=(unsigned char *) RelinquishMagickMemory(buffer);
+  return(extent == cache_info->length ? MagickTrue : MagickFalse);
+}
+
+static MagickBooleanType ClonePixelCacheOnDisk(
+  CacheInfo *magick_restrict cache_info,CacheInfo *magick_restrict clone_info)
+{
+  size_t
+    quantum;
+
+#if defined(MAGICKCORE_HAVE_LINUX_SENDFILE)
+  ssize_t
+    count;
+#endif
+
+  struct stat
+    file_stats;
 
   /*
     Clone pixel cache on disk with identical morphology.
@@ -259,32 +296,7 @@ static MagickBooleanType ClonePixelCacheOnDisk(
 #endif
       quantum=(size_t) MagickMin(file_stats.st_size,MagickMaxBufferExtent);
     }
-  buffer=(unsigned char *) AcquireQuantumMemory(quantum,sizeof(*buffer));
-  if (buffer == (unsigned char *) NULL)
-    return(MagickFalse);
-  extent=0;
-  while (extent < cache_info->length)
-  {
-    size_t
-      length;
-
-    length=(size_t) MagickMin((MagickSizeType) quantum,cache_info->length-
-      extent);
-    count=MagickRead(cache_info->file,buffer,length);
-    if (count <= 0)
-      {
-        buffer=(unsigned char *) RelinquishMagickMemory(buffer);
-        return(MagickFalse);
-      }
-    if (WritePixelCacheCloneBuffer(clone_info,buffer,count,&extent) ==
-        MagickFalse)
-      {
-        buffer=(unsigned char *) RelinquishMagickMemory(buffer);
-        return(MagickFalse);
-      }
-  }
-  buffer=(unsigned char *) RelinquishMagickMemory(buffer);
-  return(extent == cache_info->length ? MagickTrue : MagickFalse);
+  return(CopyPixelCacheOnDisk(cache_info,clone_info,quantum));
 }
 
 #if defined(MAGICKCORE_OPENMP_SUPPORT)
@@ -350,6 +362,31 @@ static inline MagickBooleanType IsMemoryCachePair(const CacheInfo *cache_info,
     (clone_info->type == MapCache))) ? MagickTrue : MagickFalse);
 }
 
+static Quantum *ClonePixelCacheChannel(
+  const CacheInfo *magick_restrict cache_info,
+  const CacheInfo *magick_restrict clone_info,const Quantum *magick_restrict p,
+  Quantum *magick_restrict q)
+{
+  ssize_t
+    i;
+
+  for (i=0; i < (ssize_t) clone_info->number_channels; i++)
+  {
+    PixelChannel
+      channel;
+
+    PixelTrait
+      traits;
+
+    channel=clone_info->channel_map[i].channel;
+    traits=cache_info->channel_map[channel].traits;
+    if (traits != UndefinedPixelTrait)
+      *q=*(p+cache_info->channel_map[channel].offset);
+    q++;
+  }
+  return(q);
+}
+
 static void ClonePixelCacheChannels(const CacheInfo *magick_restrict cache_info,
   const CacheInfo *magick_restrict clone_info,const Quantum *magick_restrict p,
   Quantum *magick_restrict q)
@@ -359,25 +396,9 @@ static void ClonePixelCacheChannels(const CacheInfo *magick_restrict cache_info,
 
   for (x=0; x < (ssize_t) cache_info->columns; x++)
   {
-    ssize_t
-      i;
-
     if (x == (ssize_t) clone_info->columns)
       break;
-    for (i=0; i < (ssize_t) clone_info->number_channels; i++)
-    {
-      PixelChannel
-        channel;
-
-      PixelTrait
-        traits;
-
-      channel=clone_info->channel_map[i].channel;
-      traits=cache_info->channel_map[channel].traits;
-      if (traits != UndefinedPixelTrait)
-        *q=*(p+cache_info->channel_map[channel].offset);
-      q++;
-    }
+    q=ClonePixelCacheChannel(cache_info,clone_info,p,q);
     p+=(ptrdiff_t) cache_info->number_channels;
   }
 }
@@ -570,13 +591,71 @@ static void LogPixelCacheClone(const CacheInfo *magick_restrict cache_info,
   (void) LogMagickEvent(CacheEvent,GetMagickModule(),"%s",message);
 }
 
+#define cache_number_threads(source,destination,chunk,factor) \
+  num_threads(GetCacheNumberThreads((source),(destination),(chunk),(factor)))
+
+typedef struct _PixelCacheMetacontentClone
+{
+  CacheInfo
+    *cache_info,
+    *clone_info;
+
+  NexusInfo
+    **cache_nexus,
+    **clone_nexus;
+
+  ExceptionInfo
+    *exception;
+} PixelCacheMetacontentClone;
+
+static MagickBooleanType ClonePixelCacheMetacontent(
+  const PixelCacheMetacontentClone *metacontent,MagickBooleanType status)
+{
+  CacheInfo
+    *magick_restrict const cache_info = metacontent->cache_info,
+    *magick_restrict const clone_info = metacontent->clone_info;
+
+  NexusInfo
+    **magick_restrict const cache_nexus = metacontent->cache_nexus,
+    **magick_restrict const clone_nexus = metacontent->clone_nexus;
+
+  ExceptionInfo
+    *const exception = metacontent->exception;
+
+  size_t
+    length;
+
+  ssize_t
+    y;
+
+  if ((cache_info->metacontent_extent != 0) &&
+      (clone_info->metacontent_extent != 0))
+    {
+      /*
+        Clone metacontent.
+      */
+      length=(size_t) MagickMin(cache_info->metacontent_extent,
+        clone_info->metacontent_extent);
+#if defined(MAGICKCORE_OPENMP_SUPPORT)
+      #pragma omp parallel for schedule(static) shared(status) \
+        cache_number_threads(cache_info,clone_info,cache_info->rows,3)
+#endif
+      for (y=0; y < (ssize_t) cache_info->rows; y++)
+      {
+        const PixelCacheMetacontentRow
+          row = { cache_info, clone_info, cache_nexus, clone_nexus, length,
+            exception };
+
+        ClonePixelCacheMetacontentRow(&row,y,&status);
+      }
+    }
+  return(status);
+}
+
 static MagickBooleanType ClonePixelCacheRepository(
   CacheInfo *magick_restrict clone_info,CacheInfo *magick_restrict cache_info,
   ExceptionInfo *exception)
 {
-#define cache_number_threads(source,destination,chunk,factor) \
-  num_threads(GetCacheNumberThreads((source),(destination),(chunk),(factor)))
-
   MagickBooleanType
     optimize,
     returned,
@@ -585,6 +664,9 @@ static MagickBooleanType ClonePixelCacheRepository(
   NexusInfo
     **magick_restrict cache_nexus,
     **magick_restrict clone_nexus;
+
+  PixelCacheMetacontentClone
+    metacontent;
 
   size_t
     length;
@@ -625,27 +707,12 @@ static MagickBooleanType ClonePixelCacheRepository(
 
     ClonePixelCacheRow(&row,y,&status);
   }
-  if ((cache_info->metacontent_extent != 0) &&
-      (clone_info->metacontent_extent != 0))
-    {
-      /*
-        Clone metacontent.
-      */
-      length=(size_t) MagickMin(cache_info->metacontent_extent,
-        clone_info->metacontent_extent);
-#if defined(MAGICKCORE_OPENMP_SUPPORT)
-      #pragma omp parallel for schedule(static) shared(status) \
-        cache_number_threads(cache_info,clone_info,cache_info->rows,3)
-#endif
-      for (y=0; y < (ssize_t) cache_info->rows; y++)
-      {
-        const PixelCacheMetacontentRow
-          row = { cache_info, clone_info, cache_nexus, clone_nexus, length,
-            exception };
-
-        ClonePixelCacheMetacontentRow(&row,y,&status);
-      }
-    }
+  metacontent.cache_info=cache_info;
+  metacontent.clone_info=clone_info;
+  metacontent.cache_nexus=cache_nexus;
+  metacontent.clone_nexus=clone_nexus;
+  metacontent.exception=exception;
+  status=ClonePixelCacheMetacontent(&metacontent,status);
   clone_nexus=DestroyPixelCacheNexus(clone_nexus,clone_info->number_threads);
   cache_nexus=DestroyPixelCacheNexus(cache_nexus,cache_info->number_threads);
   if (cache_info->debug != MagickFalse)

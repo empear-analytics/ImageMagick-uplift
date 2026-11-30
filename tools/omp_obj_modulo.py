@@ -25,12 +25,18 @@ the compiler's whole output, so nothing is lost). Then
       (1) every function on both sides other than CALLER, CALLER's outlined parallel
           regions (`CALLER._omp_fn.N`) and HELPER to be the same instruction text;
       (2) the functions present after but not before to be HELPER alone (or nothing,
-          when HELPER already existed: a reuse step);
+          when HELPER already existed: a reuse step), and HELPER's outlined regions
+          (`HELPER._omp_fn.N`) when the step moved a whole parallel region from CALLER
+          into HELPER (ruling (a) of 2026-11-30 and its afternoon answer);
       (3) no function present before to be missing after, except CALLER's outlined
-          regions renumbered;
+          regions renumbered or moved;
       (4) the file's string directives (`.ascii`, `.asciz`) to be the same multiset;
     and prints MODULO-IDENTICAL and exits 0, or DIFFERENT with the functions that broke
-    the rule, and exits 1.
+    the rule, and exits 1. For each outlined region of HELPER it also says whether its
+    instructions are those of one of CALLER's regions before (owner names aside); a
+    region moved whole usually differs there, since what it receives from the
+    enclosing frame (the shared variables' addresses) is laid out anew, so this line
+    is information for the reader, not part of the verdict.
 
 HDRS=1 compiles the REV side against REV's own MagickCore headers (extracted from git),
 as obj_identical.sh's HDRS=1 does: the proof for a step that changes a header its
@@ -135,13 +141,20 @@ def compare(fa, fb, caller, helper):
     differ, appear or vanish."""
     def own(f):
         return f in ("_" + caller, "_" + helper) or \
-            f.startswith("_" + caller + "._omp_fn.")
+            f.startswith("_" + caller + "._omp_fn.") or \
+            f.startswith("_" + helper + "._omp_fn.")
     problems = [f"{f[1:]} differs" for f in sorted(set(fa) & set(fb))
                 if not own(f) and fa[f] != fb[f]]
     problems += [f"{f[1:]} is new" for f in sorted(set(fb) - set(fa)) if not own(f)]
     problems += [f"{f[1:]} is gone" for f in sorted(set(fa) - set(fb)) if not own(f)]
     same = sum(1 for f in set(fa) & set(fb) if not own(f))
     return problems, same
+
+
+def moved_region(body, owner):
+    """An outlined region's body with its owner's name read as one placeholder, so a
+    region a step moved whole from CALLER into HELPER compares with its old self."""
+    return [line.replace("_" + owner + "._omp_fn.", "_OWNER._omp_fn.") for line in body]
 
 
 def rev_headers(rev, tmp):
@@ -185,6 +198,11 @@ def report(rel, caller, helper, asm):
         print(f"IDENTICAL {rel} (gcc -O2 -fopenmp assembly, {len(fb)} functions)")
         return 0
     problems, same = compare(fa, fb, caller, helper)
+    for f in sorted(f for f in fb if f.startswith("_" + helper + "._omp_fn.")):
+        twins = [g[1:] for g in sorted(fa) if g.startswith("_" + caller + "._omp_fn.")
+                 and moved_region(fa[g], caller) == moved_region(fb[f], helper)]
+        print(f"  {f[1:]}: " + (f"the same instructions as {', '.join(twins)} before"
+                                if twins else "matches no region of the caller before"))
     if literals(a) != literals(b):
         problems.append("the file's string literals differ")
     if problems:
