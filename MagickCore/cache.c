@@ -709,6 +709,42 @@ static MagickBooleanType UsesVirtualPixelColor(
   return(IsEdgeOrTileVirtualPixelMethod(virtual_pixel_method));
 }
 
+typedef struct _VirtualPixelSource
+{
+  const Image
+    *image;
+
+  CacheInfo
+    *cache_info;
+
+  VirtualPixelMethod
+    virtual_pixel_method;
+} VirtualPixelSource;
+
+static MagickBooleanType AcquireVirtualPixelColor(
+  const VirtualPixelSource *source,void *magick_restrict *virtual_metacontent,
+  Quantum *virtual_pixel,ExceptionInfo *exception)
+{
+  const Image
+    *const image = source->image;
+
+  CacheInfo
+    *const cache_info = source->cache_info;
+
+  const VirtualPixelMethod
+    virtual_pixel_method = source->virtual_pixel_method;
+
+  if (UsesVirtualPixelColor(virtual_pixel_method) != MagickFalse)
+    {
+      if (AcquireVirtualMetacontent(image,cache_info,&(*virtual_metacontent),
+            exception) == MagickFalse)
+        return(MagickFalse);
+      SetVirtualPixelColor(image,cache_info,virtual_pixel_method,
+        virtual_pixel);
+    }
+  return(MagickTrue);
+}
+
 MagickPrivate const Quantum *GetVirtualPixelCacheNexus(const Image *image,
   const VirtualPixelMethod virtual_pixel_method,const ssize_t x,const ssize_t y,
   const size_t columns,const size_t rows,NexusInfo *nexus_info,
@@ -781,14 +817,14 @@ MagickPrivate const Quantum *GetVirtualPixelCacheNexus(const Image *image,
   (void) memset(virtual_pixel,0,cache_info->number_channels*
     sizeof(*virtual_pixel));
   virtual_metacontent=(void *) NULL;
-  if (UsesVirtualPixelColor(virtual_pixel_method) != MagickFalse)
-    {
-      if (AcquireVirtualMetacontent(image,cache_info,&virtual_metacontent,
-            exception) == MagickFalse)
-        return((const Quantum *) NULL);
-      SetVirtualPixelColor(image,cache_info,virtual_pixel_method,
-        virtual_pixel);
-    }
+  {
+    const VirtualPixelSource source = { image, cache_info,
+      virtual_pixel_method };
+
+    if (AcquireVirtualPixelColor(&source,&virtual_metacontent,virtual_pixel,
+          exception) == MagickFalse)
+      return((const Quantum *) NULL);
+  }
   {
     const VirtualPixelRows
       virtual_rows = { image, virtual_pixel_method, x, y, columns, rows,
