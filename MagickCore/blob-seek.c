@@ -131,6 +131,42 @@ static inline MagickBooleanType IsBlobOffsetOverflow(
     MagickFalse);
 }
 
+static MagickBooleanType SeekBlobStream(BlobInfo *blob_info,
+  const MagickOffsetType offset,const int whence)
+{
+  switch (whence)
+  {
+    case SEEK_SET:
+    default:
+    {
+      if (offset < 0)
+        return(MagickFalse);
+      blob_info->offset=offset;
+      break;
+    }
+    case SEEK_CUR:
+    {
+      if (IsBlobOffsetOverflow(offset,blob_info) != MagickFalse)
+        {
+          errno=EOVERFLOW;
+          return(MagickFalse);
+        }
+      if ((blob_info->offset+offset) < 0)
+        return(MagickFalse);
+      blob_info->offset+=offset;
+      break;
+    }
+    case SEEK_END:
+    {
+      if (((MagickOffsetType) blob_info->length+offset) < 0)
+        return(MagickFalse);
+      blob_info->offset=(MagickOffsetType) blob_info->length+offset;
+      break;
+    }
+  }
+  return(MagickTrue);
+}
+
 MagickExport MagickOffsetType SeekBlob(Image *image,
   const MagickOffsetType offset,const int whence)
 {
@@ -175,36 +211,8 @@ MagickExport MagickOffsetType SeekBlob(Image *image,
       return(-1);
     case BlobStream:
     {
-      switch (whence)
-      {
-        case SEEK_SET:
-        default:
-        {
-          if (offset < 0)
-            return(-1);
-          blob_info->offset=offset;
-          break;
-        }
-        case SEEK_CUR:
-        {
-          if (IsBlobOffsetOverflow(offset,blob_info) != MagickFalse)
-            {
-              errno=EOVERFLOW;
-              return(-1);
-            }
-          if ((blob_info->offset+offset) < 0)
-            return(-1);
-          blob_info->offset+=offset;
-          break;
-        }
-        case SEEK_END:
-        {
-          if (((MagickOffsetType) blob_info->length+offset) < 0)
-            return(-1);
-          blob_info->offset=(MagickOffsetType) blob_info->length+offset;
-          break;
-        }
-      }
+      if (SeekBlobStream(blob_info,offset,whence) == MagickFalse)
+        return(-1);
       if (blob_info->offset < (MagickOffsetType) ((off_t) blob_info->length))
         {
           blob_info->eof=MagickFalse;
