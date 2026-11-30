@@ -67,10 +67,15 @@ static void RemoveBaseExtension(char *component)
         }
 }
 
-static void GetExtensionComponent(char *component,char *p)
+static void CopyBasenameTail(char *component,const char *p)
 {
   if (IsBasenameSeparator(*p) != MagickFalse)
     (void) CopyMagickString(component,p+1,MagickPathExtent);
+}
+
+static void GetExtensionComponent(char *component,char *p)
+{
+  CopyBasenameTail(component,p);
   if (*component != '\0')
     for (p=component+strlen(component)-1; p > component; p--)
       if (*p == '.')
