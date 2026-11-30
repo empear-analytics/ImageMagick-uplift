@@ -261,8 +261,7 @@ static void SelectPathTailComponent(const char *path,PathType type,
   {
     case BasePath:
     {
-      if (IsBasenameSeparator(*p) != MagickFalse)
-        (void) CopyMagickString(component,p+1,MagickPathExtent);
+      CopyBasenameTail(component,p);
       RemoveBaseExtension(component);
       break;
     }
