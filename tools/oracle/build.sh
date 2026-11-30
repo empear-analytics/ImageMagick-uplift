@@ -24,6 +24,7 @@
 # from the source and not from the build. Prints the path of the built binary
 # on the last line of stdout.
 #
+# MODULES=1 before any flavour builds shared, with loadable modules (see below).
 # WIDE=1 before any flavour adds X11 and OpenCL (--with-x --enable-opencl), for
 # display.c, xwindow.c, widget.c, animate.c, accelerate.c and opencl.c, in
 # build directories of their own: base-wide/<sha>, cand-wide, cov-wide (mull:
@@ -60,6 +61,19 @@ if [ -n "${WIDE:-}" ]; then
 else
   CONFIG_FLAGS+=(--without-x)
 fi
+# MODULES=1: a shared build with loadable coder and filter modules (module.c's
+# MAGICKCORE_MODULES_SUPPORT branches, which the static flavours never compile), in
+# base-mod/<sha>, cand-mod, cov-mod. The oracle points magick at the build's own
+# coders/.libs and filters/.libs (oracle.py, env_for).
+if [ -n "${MODULES:-}" ]; then
+  CONFIG_FLAGS+=(--enable-shared --disable-static --with-modules)
+  # libltdl: Homebrew's libtool on the Mac (keg-only paths); the system's on Linux.
+  if [ "$(uname)" = Darwin ]; then
+    lt=$(brew --prefix libtool)
+    CONFIG_FLAGS+=("CPPFLAGS=-I$lt/include" "LIBS=-L$lt/lib")
+  fi
+  SUFFIX=$SUFFIX-mod
+fi
 OPT_CFLAGS="-O2 -g"
 # Ubuntu's libraw_r.pc links with -fopenmp, which clang resolves to libomp;
 # LibRaw itself is built against GCC's libgomp, so link that one instead.
@@ -87,6 +101,11 @@ configure_and_make() {  # <srcdir> <builddir> <extra cflags> [configure flags...
   fi
   make -C "$bld" -j"$JOBS" "utilities/magick$EXE" > "$bld/make.log" 2>&1 \
     || { tail -30 "$bld/make.log" >&2; echo "build failed, see $bld/make.log" >&2; exit 1; }
+  if [ -n "${MODULES:-}" ]; then  # the loadable coders and filters, which magick does not depend on
+    make -C "$bld" -j"$JOBS" -f Makefile -f <(printf 'oracle-modules: $(coders_LTLIBRARIES) $(filters_LTLIBRARIES)\n') \
+      oracle-modules >> "$bld/make.log" 2>&1 \
+      || { tail -30 "$bld/make.log" >&2; echo "module build failed, see $bld/make.log" >&2; exit 1; }
+  fi
   # imdriver, for the cases that call the API (driver/build.sh); without it those cases
   # fail alike in every run of this build
   "$ROOT/tools/oracle/driver/build.sh" "$bld" > /dev/null 2>> "$bld/make.log" \

@@ -156,6 +156,23 @@ matrix lives in a file. Alone each takes about 9 s on the Mac; in a full run a s
 result, so it made the case diverge on every later run until its entry was removed from
 `build-oracle/work/cache/`; listed, the case is rerun alone on both sides and settles.
 
+### The modules build (`MODULES=1`): base against candidate (2026-11-30)
+
+The oracle's builds are static, so `module.c`'s `MAGICKCORE_MODULES_SUPPORT` code (the module
+loader, almost the whole file) is never compiled in them. `MODULES=1` before `build.sh` or
+`oracle.py` builds shared with `--with-modules` (Homebrew's libltdl on the Mac) in
+`base-mod/<sha>`, `cand-mod` and `cov-mod`, and also builds the coder and filter modules, which
+`magick` does not depend on. `env_for` points `MAGICK_CODER_MODULE_PATH` and
+`MAGICK_FILTER_MODULE_PATH` at the build's own `coders` and `filters`, so every coder is loaded
+through `OpenModule` and `GetMagickModulePath`. `MODULES=1 linecov.py` writes
+`oracle-mod.lcov`, reading the line table from `libMagickCore` rather than the libtool wrapper.
+
+First run (main `8aa22cbe4d` against the candidate one draw-primitive.c commit later): 14,251
+cases, 0 diverged, 6 min. `imdriver` links the static library and is not built here, so the
+2,584 API-driver cases fail alike on both sides; the X11 cases fail alike as well. Line
+coverage: 369 of `module.c`'s 666 lines. The `#else` of `MAGICKCORE_INSTALLED_SUPPORT` (the
+search of an uninstalled tree) is compiled neither here nor by any CI job.
+
 ## What it reaches
 
 Line coverage, measured with a coverage build (`tools/oracle/build.sh cov`,
