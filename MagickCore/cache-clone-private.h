@@ -573,6 +573,18 @@ static MagickBooleanType ClosePixelCacheOnDisk(CacheInfo *cache_info)
   return(status == -1 ? MagickFalse : MagickTrue);
 }
 
+static inline void RelinquishPixelCacheMemory(CacheInfo *cache_info)
+{
+  if (cache_info->mapped == MagickFalse)
+    cache_info->pixels=(Quantum *) RelinquishAlignedMemory(
+      cache_info->pixels);
+  else
+    {
+      (void) UnmapBlob(cache_info->pixels,(size_t) cache_info->length);
+      cache_info->pixels=(Quantum *) NULL;
+    }
+}
+
 static inline void RelinquishPixelCacheFile(CacheInfo *cache_info)
 {
   if ((cache_info->mode != ReadMode) && (cache_info->mode != PersistMode))
@@ -596,14 +608,7 @@ static inline void RelinquishPixelCachePixels(CacheInfo *cache_info)
           break;
         }
 #endif
-      if (cache_info->mapped == MagickFalse)
-        cache_info->pixels=(Quantum *) RelinquishAlignedMemory(
-          cache_info->pixels);
-      else
-        {
-          (void) UnmapBlob(cache_info->pixels,(size_t) cache_info->length);
-          cache_info->pixels=(Quantum *) NULL;
-        }
+      RelinquishPixelCacheMemory(cache_info);
       RelinquishMagickResource(MemoryResource,cache_info->length);
       break;
     }
