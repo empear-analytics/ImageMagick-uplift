@@ -37,6 +37,7 @@ for f in "${files[@]}"; do
     -DHAVE_CONFIG_H -D_REENTRANT -DMAGICKCORE_HDRI_ENABLE=0 -DMAGICKCORE_QUANTUM_DEPTH=16 \
     "${defs[@]+"${defs[@]}"}" \
     -I"$ROOT/build-oracle/ci-gcc-mimic" -I"$CAND" -I"$ROOT" -idirafter /opt/homebrew/opt/libtool/include \
+    -idirafter /opt/homebrew/include -idirafter /opt/homebrew/include/freetype2 -idirafter /opt/homebrew/include/harfbuzz -idirafter /opt/homebrew/include/fribidi \
     "$ROOT/$f" || status=1
 done
 [ $status = 0 ] && echo "ci_gcc_mimic: OK (${#files[@]} file(s))"
