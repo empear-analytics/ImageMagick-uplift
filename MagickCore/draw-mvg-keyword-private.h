@@ -189,39 +189,8 @@ static MagickBooleanType ParseMVGStrokeDasharray(const MVGRenderState *state)
 
 static MagickBooleanType ParseMVGStrokeDashoffset(const MVGRenderState *state)
 {
-  char
-    *next_token,
-    *token = (*state->token);
-
-  const char
-    *q = (*state->q);
-
-  DrawInfo
-    **graphic_context = (*state->graphic_context);
-
-  ExceptionInfo
-    *exception = state->exception;
-
-  MagickStatusType
-    status = (*state->status);
-
-  size_t
-    extent = (*state->extent);
-
-  ssize_t
-    n = (*state->n);
-
-  do
-  {
-    (void) GetNextToken(q,&q,extent,token);
-    graphic_context[n]->dash_offset=GetDrawValue(token,&next_token);
-    if (token == next_token)
-      ThrowPointExpectedException(token,exception);
-    break;
-  } while (0);
-  (*state->q)=q;
-  (*state->status)=status;
-  return(MagickTrue);
+  return(ParseMVGDrawValue(state,
+    &(*state->graphic_context)[*state->n]->dash_offset));
 }
 
 static void SetMVGLinecap(DrawInfo *draw_info,const ssize_t value)
