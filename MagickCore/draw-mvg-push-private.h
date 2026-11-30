@@ -79,20 +79,26 @@ static MagickBooleanType ParseMVGPushClipPath(const MVGRenderState *state)
   return(MagickTrue);
 }
 
-static MagickBooleanType ParseMVGPushDefs(const MVGRenderState *state)
+static MagickBooleanType PushMVGRenderDepth(const MVGRenderState *state,
+  ssize_t *depth)
 {
   DrawInfo
     **graphic_context = (*state->graphic_context);
 
   ssize_t
-    defsDepth = (*state->defsDepth),
+    defsDepth = (*depth),
     n = (*state->n);
 
   defsDepth++;
   graphic_context[n]->render=defsDepth > 0 ? MagickFalse :
     MagickTrue;
-  (*state->defsDepth)=defsDepth;
+  (*depth)=defsDepth;
   return(MagickTrue);
+}
+
+static MagickBooleanType ParseMVGPushDefs(const MVGRenderState *state)
+{
+  return(PushMVGRenderDepth(state,state->defsDepth));
 }
 
 static MagickBooleanType GetMVGSegment(const char **q,const size_t extent,
@@ -364,18 +370,7 @@ static MagickBooleanType ParseMVGPushPattern(const MVGRenderState *state)
 
 static MagickBooleanType ParseMVGPushSymbol(const MVGRenderState *state)
 {
-  DrawInfo
-    **graphic_context = (*state->graphic_context);
-
-  ssize_t
-    n = (*state->n),
-    symbolDepth = (*state->symbolDepth);
-
-  symbolDepth++;
-  graphic_context[n]->render=symbolDepth > 0 ? MagickFalse :
-    MagickTrue;
-  (*state->symbolDepth)=symbolDepth;
-  return(MagickTrue);
+  return(PushMVGRenderDepth(state,state->symbolDepth));
 }
 
 static MagickBooleanType ParseMVGAffine(const MVGRenderState *state)
