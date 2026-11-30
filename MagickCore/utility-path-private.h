@@ -30,11 +30,11 @@ static inline MagickBooleanType IsImageFormatPrefix(const char *component,
 
 static inline MagickBooleanType IsCompressionExtension(const char *extension)
 {
-  return(((LocaleCompare(extension,"bz2") == 0) ||
+  return((MagickBooleanType) ((LocaleCompare(extension,"bz2") == 0) ||
     (LocaleCompare(extension,"gz") == 0) ||
     (LocaleCompare(extension,"svgz") == 0) ||
     (LocaleCompare(extension,"wmz") == 0) ||
-    (LocaleCompare(extension,"Z") == 0)) ? MagickTrue : MagickFalse);
+    (LocaleCompare(extension,"Z") == 0)));
 }
 
 static void RemoveRootExtension(char *component)
