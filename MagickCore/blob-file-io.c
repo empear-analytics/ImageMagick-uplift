@@ -166,6 +166,20 @@ MagickExport MagickBooleanType BlobToFile(char *filename,const void *blob,
   return(MagickTrue);
 }
 
+static size_t GetFileBufferQuantum(int file)
+{
+  size_t
+    quantum;
+
+  struct stat
+    file_stats;
+
+  quantum=(size_t) MagickMaxBufferExtent;
+  if ((fstat(file,&file_stats) == 0) && (file_stats.st_size > 0))
+    quantum=(size_t) MagickMin(file_stats.st_size,MagickMaxBufferExtent);
+  return(quantum);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -416,9 +430,6 @@ MagickExport MagickBooleanType ImageToFile(Image *image,char *filename,
   ssize_t
     count;
 
-  struct stat
-    file_stats;
-
   unsigned char
     *buffer;
 
@@ -441,9 +452,7 @@ MagickExport MagickBooleanType ImageToFile(Image *image,char *filename,
       ThrowFileException(exception,BlobError,"UnableToWriteBlob",filename);
       return(MagickFalse);
     }
-  quantum=(size_t) MagickMaxBufferExtent;
-  if ((fstat(file,&file_stats) == 0) && (file_stats.st_size > 0))
-    quantum=(size_t) MagickMin(file_stats.st_size,MagickMaxBufferExtent);
+  quantum=GetFileBufferQuantum(file);
   buffer=(unsigned char *) AcquireQuantumMemory(quantum,sizeof(*buffer));
   if (buffer == (unsigned char *) NULL)
     {
