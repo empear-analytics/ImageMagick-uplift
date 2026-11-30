@@ -682,10 +682,13 @@ static void XApplyPrintCommand(const XMagickCommandContext *context)
   MagickStatusType
     status;
 
+  const XImageColormapTarget
+    target = { display, resource_info, windows };
+
   /*
     Print image.
   */
-  status=XPrintImage(display,resource_info,windows,*image,exception);
+  status=XPrintImage(&target,*image,exception);
   if (status == MagickFalse)
     {
       char
@@ -778,8 +781,13 @@ static void XApplyPasteCommand(const XMagickCommandContext *context)
   /*
     Paste image.
   */
-  status=XPasteImage(context->display,context->resource_info,
-    context->windows,*context->image,context->exception);
+  {
+    const XImageColormapTarget
+      target = { context->display, context->resource_info,
+        context->windows };
+
+    status=XPasteImage(&target,*context->image,context->exception);
+  }
   XNoticeEditFailure(context,status,"Unable to paste X image");
 }
 

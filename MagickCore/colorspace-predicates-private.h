@@ -57,9 +57,7 @@ static inline MagickBooleanType IsGrayImageType(const ImageType type)
 static inline MagickBooleanType IsHueCompatibleColorspace(
   const ColorspaceType colorspace)
 {
-  if ((colorspace == HCLColorspace) || (colorspace == HCLpColorspace) ||
-      (colorspace == HSBColorspace) || (colorspace == HSIColorspace) ||
-      (colorspace == HSLColorspace) || (colorspace == HSVColorspace))
+  if ((colorspace >= HCLColorspace) && (colorspace <= HSVColorspace))
     return(MagickTrue);
   return(MagickFalse);
 }

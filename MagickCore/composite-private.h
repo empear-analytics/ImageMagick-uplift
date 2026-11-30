@@ -26,6 +26,7 @@
 #include "MagickCore/pixel-accessor.h"
 #include "MagickCore/composite-pixel-over-private.h"
 #include "MagickCore/composite-pixel-blend-private.h"
+#include "MagickCore/composite-pixel-blend-area-private.h"
 
 #if defined(__cplusplus) || defined(c_plusplus)
 extern "C" {

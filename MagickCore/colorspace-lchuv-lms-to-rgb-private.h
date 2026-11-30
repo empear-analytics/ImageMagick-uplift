@@ -24,8 +24,7 @@ extern "C" {
 #endif
 
 static inline void ConvertLCHuvToRGB(const double luma,const double chroma,
-  const double hue,const IlluminantType illuminant,double *red,double *green,
-  double *blue)
+  const double hue,const LabRGBTarget *target)
 {
   double
     X,
@@ -33,31 +32,31 @@ static inline void ConvertLCHuvToRGB(const double luma,const double chroma,
     Z;
 
   const IlluminantRGBTarget
-    rgb = { red, green, blue };
+    rgb = { target->red, target->green, target->blue };
 
   const LuvXYZTarget
-    xyz = { illuminant, (&X), (&Y), (&Z) };
+    xyz = { target->illuminant, (&X), (&Y), (&Z) };
 
   /*
     Convert LCHuv to RGB colorspace.
   */
-  assert(red != (double *) NULL);
-  assert(green != (double *) NULL);
-  assert(blue != (double *) NULL);
+  assert(target->red != (double *) NULL);
+  assert(target->green != (double *) NULL);
+  assert(target->blue != (double *) NULL);
   ConvertLCHuvToXYZ(100.0*luma,255.0*(chroma-0.5),360.0*hue,&xyz);
   ConvertXYZToRGB(X,Y,Z,&rgb);
 }
 
 static inline void ConvertLMSToXYZ(const double L,const double M,const double S,
-  double *X,double *Y,double *Z)
+  const IlluminantXYZTarget *target)
 {
-  *X=1.096123820835514*L-0.278869000218287*M+0.182745179382773*S;
-  *Y=0.454369041975359*L+0.473533154307412*M+0.072097803717229*S;
-  *Z=(-0.009627608738429)*L-0.005698031216113*M+1.015325639954543*S;
+  *target->X=1.096123820835514*L-0.278869000218287*M+0.182745179382773*S;
+  *target->Y=0.454369041975359*L+0.473533154307412*M+0.072097803717229*S;
+  *target->Z=(-0.009627608738429)*L-0.005698031216113*M+1.015325639954543*S;
 }
 
 static inline void ConvertLMSToRGB(const double L,const double M,
-  const double S,double *red,double *green,double *blue)
+  const double S,const IlluminantRGBTarget *target)
 {
   double
     X,
@@ -65,9 +64,12 @@ static inline void ConvertLMSToRGB(const double L,const double M,
     Z;
 
   const IlluminantRGBTarget
-    rgb = { red, green, blue };
+    rgb = { target->red, target->green, target->blue };
 
-  ConvertLMSToXYZ(L,M,S,&X,&Y,&Z);
+  const IlluminantXYZTarget
+    xyz = { (&X), (&Y), (&Z) };
+
+  ConvertLMSToXYZ(L,M,S,&xyz);
   ConvertXYZToRGB(X,Y,Z,&rgb);
 }
 

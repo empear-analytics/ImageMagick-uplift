@@ -119,6 +119,18 @@ static void XROISelectRegion(const ROIContext *context,const ROITargets *targets
   } while (((*state) & ExitState) == 0);
 }
 
+static void XMapROICommand(Display *display,XWindows *windows)
+{
+  (void) CloneString(&windows->command.name,"ROI");
+  windows->command.data=0;
+  (void) XCommandWidget(display,windows,ROIMenu,(XEvent *) NULL);
+  (void) XMapRaised(display,windows->command.id);
+  {
+    const XClientReason reason = { windows->im_update_widget, CurrentTime };
+
+    XClientMessage(display,windows->image.id,windows->im_protocols,&reason);
+  }
+}
 
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -153,10 +165,18 @@ static void XROISelectRegion(const ROIContext *context,const ROITargets *targets
 %    o exception: return any errors or warnings in this structure.
 %
 */
-static MagickBooleanType XROIImage(Display *display,
-  XResourceInfo *resource_info,XWindows *windows,Image **image,
-  ExceptionInfo *exception)
+static MagickBooleanType XROIImage(const XImageColormapTarget *target,
+  Image **image,ExceptionInfo *exception)
 {
+  Display
+    *const display = target->display;
+
+  XResourceInfo
+    *const resource_info = target->resource_info;
+
+  XWindows
+    *const windows = target->windows;
+
   char
     text[MagickPathExtent];
 
@@ -193,15 +213,7 @@ static MagickBooleanType XROIImage(Display *display,
   /*
     Map Command widget.
   */
-  (void) CloneString(&windows->command.name,"ROI");
-  windows->command.data=0;
-  (void) XCommandWidget(display,windows,ROIMenu,(XEvent *) NULL);
-  (void) XMapRaised(display,windows->command.id);
-  {
-    const XClientReason reason = { windows->im_update_widget, CurrentTime };
-
-    XClientMessage(display,windows->image.id,windows->im_protocols,&reason);
-  }
+  XMapROICommand(display,windows);
   /*
     Track pointer until button 1 is pressed.
   */
@@ -446,6 +458,14 @@ static void XSelectRotateDirection(const RotateCommandInput *input,int id,
   *direction=XSelectChopDirection(id,input->DirectionCommands,*direction);
 }
 
+static void XShowRotateHelp(Display *display,XResourceInfo *resource_info,
+  XWindows *windows)
+{
+  const XHelpView view = { display, resource_info, windows, MagickFalse };
+
+  XTextViewHelp(&view,"Help Viewer - Image Rotation",ImageRotateHelp);
+}
+
 static void XRotateCommand(const RotateCommandInput *input,
   ModeType *direction,size_t *state)
 {
@@ -498,11 +518,7 @@ static void XRotateCommand(const RotateCommandInput *input,
     }
     case RotateHelpCommand:
     {
-      {
-        const XHelpView view = { display, resource_info, windows, MagickFalse };
-
-        XTextViewHelp(&view,"Help Viewer - Image Rotation",ImageRotateHelp);
-      }
+      XShowRotateHelp(display,resource_info,windows);
       break;
     }
     case RotateDismissCommand:
@@ -908,6 +924,13 @@ static void XRotateAngle(const XSegment *rotate_info,double *degrees,
       (*rotate_info).y1),(double) ((*rotate_info).x2-(*rotate_info).x1)));
 }
 
+static void XWithdrawRotateInfo(Display *display,XWindows *windows)
+{
+  if (windows->info.mapped != MagickFalse)
+    (void) XWithdrawWindow(display,windows->info.id,
+      windows->info.screen);
+}
+
 static void XRotateDragLine(const RotateLoopInput *loop_input,
   const RotateLineTargets *line_targets,const ModeType direction)
 {
@@ -957,9 +980,7 @@ static void XRotateDragLine(const RotateLoopInput *loop_input,
         XShowRotateInfo(&show);
       }
     else
-      if (windows->info.mapped != MagickFalse)
-        (void) XWithdrawWindow(display,windows->info.id,
-          windows->info.screen);
+      XWithdrawRotateInfo(display,windows);
     /*
       Wait for next event.
     */
@@ -987,6 +1008,20 @@ typedef struct _RotateAngleTargets
   double
     *degrees;
 } RotateAngleTargets;
+
+static void XMapRotateCommand(Display *display,XWindows *windows,
+  const char *const *RotateMenu)
+{
+  (void) CloneString(&windows->command.name,"Rotate");
+  windows->command.data=2;
+  (void) XCommandWidget(display,windows,RotateMenu,(XEvent *) NULL);
+  (void) XMapRaised(display,windows->command.id);
+  {
+    const XClientReason reason = { windows->im_update_widget, CurrentTime };
+
+    XClientMessage(display,windows->image.id,windows->im_protocols,&reason);
+  }
+}
 
 static MagickBooleanType XSelectRotateAngle(
   const RotateLoopInput *loop_input,const RotateAngleTargets *targets)
@@ -1027,15 +1062,7 @@ static MagickBooleanType XSelectRotateAngle(
       /*
         Map Command widget.
       */
-      (void) CloneString(&windows->command.name,"Rotate");
-      windows->command.data=2;
-      (void) XCommandWidget(display,windows,RotateMenu,(XEvent *) NULL);
-      (void) XMapRaised(display,windows->command.id);
-      {
-        const XClientReason reason = { windows->im_update_widget, CurrentTime };
-
-        XClientMessage(display,windows->image.id,windows->im_protocols,&reason);
-      }
+      XMapRotateCommand(display,windows,RotateMenu);
       /*
         Wait for first button press.
       */
@@ -1320,10 +1347,28 @@ static const ModeType
     RotateDismissCommand
   };
 
-static MagickBooleanType XRotateImage(Display *display,
-  XResourceInfo *resource_info,XWindows *windows,double degrees,Image **image,
-  ExceptionInfo *exception)
+static void XNormalizeDegrees(const double degrees,double *normalized_degrees,
+  unsigned int *rotations)
 {
+  *normalized_degrees=degrees;
+  while (*normalized_degrees < -45.0)
+    *normalized_degrees+=360.0;
+  for (*rotations=0; *normalized_degrees > 45.0; (*rotations)++)
+    *normalized_degrees-=90.0;
+}
+
+static MagickBooleanType XRotateImage(const XImageColormapTarget *target,
+  double degrees,Image **image,ExceptionInfo *exception)
+{
+  Display
+    *const display = target->display;
+
+  XResourceInfo
+    *const resource_info = target->resource_info;
+
+  XWindows
+    *const windows = target->windows;
+
   const char
     *const RotateMenu[] =
     {
@@ -1374,11 +1419,7 @@ static MagickBooleanType XRotateImage(Display *display,
   /*
     Rotate image.
   */
-  normalized_degrees=degrees;
-  while (normalized_degrees < -45.0)
-    normalized_degrees+=360.0;
-  for (rotations=0; normalized_degrees > 45.0; rotations++)
-    normalized_degrees-=90.0;
+  XNormalizeDegrees(degrees,&normalized_degrees,&rotations);
   {
     const RotateApplyInput
       apply = { display, resource_info, windows, image, exception, degrees,

@@ -133,7 +133,10 @@ static void XRunRotateCommand(const XMagickCommandContext *context,
   MagickStatusType
     status;
 
-  status=XRotateImage(display,resource_info,windows,degrees,image,exception);
+  const XImageColormapTarget
+    target = { display, resource_info, windows };
+
+  status=XRotateImage(&target,degrees,image,exception);
   if (status == MagickFalse)
     {
       XNoticeWidget(display,windows,"Unable to rotate X image",

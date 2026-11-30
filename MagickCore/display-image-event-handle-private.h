@@ -30,6 +30,14 @@ static time_t XGetDisplayTimer(const Image *display_image)
   return(GetMagickTime()+(time_t) (delay == 0 ? 1 : delay)+1);
 }
 
+static void XLogButtonPress(XResourceInfo *resource_info,XEvent *event)
+{
+  if (resource_info->debug != MagickFalse)
+    (void) LogMagickEvent(X11Event,GetMagickModule(),
+      "Button Press: 0x%lx %u +%d+%d",(*event).xbutton.window,
+      (*event).xbutton.button,(*event).xbutton.x,(*event).xbutton.y);
+}
+
 static void XHandleButtonPress(const DisplayEventContext *context,
   const DisplayEventTargets *targets)
 {
@@ -51,10 +59,7 @@ static void XHandleButtonPress(const DisplayEventContext *context,
   time_t
     *const timer = targets->timer;
 
-  if (resource_info->debug != MagickFalse)
-    (void) LogMagickEvent(X11Event,GetMagickModule(),
-      "Button Press: 0x%lx %u +%d+%d",(*event).xbutton.window,
-      (*event).xbutton.button,(*event).xbutton.x,(*event).xbutton.y);
+  XLogButtonPress(resource_info,event);
   if (((*event).xbutton.button == Button3) &&
       ((*event).xbutton.state & Mod1Mask))
     {
@@ -86,6 +91,15 @@ static void XHandleButtonPress(const DisplayEventContext *context,
       return;
     }
   (*timer)=XGetDisplayTimer((*display_image));
+}
+
+static void XLogClientMessage(XResourceInfo *resource_info,XEvent *event)
+{
+  if (resource_info->debug != MagickFalse)
+    (void) LogMagickEvent(X11Event,GetMagickModule(),
+      "Client Message: 0x%lx 0x%lx %d 0x%lx",(*event).xclient.window,
+      (*event).xclient.message_type,(*event).xclient.format,(unsigned long)
+      (*event).xclient.data.l[0]);
 }
 
 static void XHandleClientMessage(const DisplayEventContext *context,
@@ -124,11 +138,7 @@ static void XHandleClientMessage(const DisplayEventContext *context,
   const XImageColormapTarget
     configure_target = { display, resource_info, windows };
 
-  if (resource_info->debug != MagickFalse)
-    (void) LogMagickEvent(X11Event,GetMagickModule(),
-      "Client Message: 0x%lx 0x%lx %d 0x%lx",(*event).xclient.window,
-      (*event).xclient.message_type,(*event).xclient.format,(unsigned long)
-      (*event).xclient.data.l[0]);
+  XLogClientMessage(resource_info,event);
   if ((*event).xclient.message_type == windows->im_protocols)
     {
       XHandleProtocolMessage(context,(*event),context_values);
@@ -164,6 +174,15 @@ static void XHandleClientMessage(const DisplayEventContext *context,
     }
 }
 
+static void XLogConfigureNotify(XResourceInfo *resource_info,XEvent *event)
+{
+  if (resource_info->debug != MagickFalse)
+    (void) LogMagickEvent(X11Event,GetMagickModule(),
+      "Configure Notify: 0x%lx %dx%d+%d+%d %d",(*event).xconfigure.window,
+      (*event).xconfigure.width,(*event).xconfigure.height,(*event).xconfigure.x,
+      (*event).xconfigure.y,(*event).xconfigure.send_event);
+}
+
 static void XHandleConfigureNotify(const DisplayEventContext *context,
   const DisplayEventTargets *targets)
 {
@@ -185,11 +204,7 @@ static void XHandleConfigureNotify(const DisplayEventContext *context,
   MagickStatusType
     *const status = targets->status;
 
-  if (resource_info->debug != MagickFalse)
-    (void) LogMagickEvent(X11Event,GetMagickModule(),
-      "Configure Notify: 0x%lx %dx%d+%d+%d %d",(*event).xconfigure.window,
-      (*event).xconfigure.width,(*event).xconfigure.height,(*event).xconfigure.x,
-      (*event).xconfigure.y,(*event).xconfigure.send_event);
+  XLogConfigureNotify(resource_info,event);
   if ((*event).xconfigure.window == windows->image.id)
     {
       XConfigureImageWindow(context,(*event),(*display_image),(*vid_info));
@@ -218,6 +233,15 @@ static void XHandleConfigureNotify(const DisplayEventContext *context,
     }
 }
 
+static void XLogExpose(XResourceInfo *resource_info,XEvent *event)
+{
+  if (resource_info->debug != MagickFalse)
+    (void) LogMagickEvent(X11Event,GetMagickModule(),
+      "Expose: 0x%lx %dx%d+%d+%d",(*event).xexpose.window,
+      (*event).xexpose.width,(*event).xexpose.height,(*event).xexpose.x,
+      (*event).xexpose.y);
+}
+
 static void XHandleExpose(const DisplayEventContext *context,
   const DisplayEventTargets *targets)
 {
@@ -242,11 +266,7 @@ static void XHandleExpose(const DisplayEventContext *context,
   time_t
     *const timer = targets->timer;
 
-  if (resource_info->debug != MagickFalse)
-    (void) LogMagickEvent(X11Event,GetMagickModule(),
-      "Expose: 0x%lx %dx%d+%d+%d",(*event).xexpose.window,
-      (*event).xexpose.width,(*event).xexpose.height,(*event).xexpose.x,
-      (*event).xexpose.y);
+  XLogExpose(resource_info,event);
   /*
     Refresh windows that are now exposed.
   */
@@ -273,6 +293,15 @@ static void XHandleExpose(const DisplayEventContext *context,
       XRefreshWindow(display,&windows->icon,event);
       return;
     }
+}
+
+static void XLogKeyPress(XResourceInfo *resource_info,XEvent *event,
+  const KeySym key_symbol,char *command)
+{
+  if (resource_info->debug != MagickFalse)
+    (void) LogMagickEvent(X11Event,GetMagickModule(),
+      "Key press: %d 0x%lx (%s)",(*event).xkey.state,(unsigned long)
+      key_symbol,command);
 }
 
 static void XHandleKeyPress(const DisplayEventContext *context,
@@ -305,10 +334,7 @@ static void XHandleKeyPress(const DisplayEventContext *context,
   const MagnifyWindowInput
     input = { display, windows, exception };
 
-  if (resource_info->debug != MagickFalse)
-    (void) LogMagickEvent(X11Event,GetMagickModule(),
-      "Key press: %d 0x%lx (%s)",(*event).xkey.state,(unsigned long)
-      key_symbol,command);
+  XLogKeyPress(resource_info,event,key_symbol,command);
   if ((*event).xkey.window == windows->image.id)
     {
       XImageWindowKeyPress(context,(*event),key_symbol,
@@ -407,6 +433,13 @@ static void XRecordMappedWindow(const DisplayEventContext *context,
     }
 }
 
+static void XLogMapNotify(XResourceInfo *resource_info,XEvent *event)
+{
+  if (resource_info->debug != MagickFalse)
+    (void) LogMagickEvent(X11Event,GetMagickModule(),"Map Notify: 0x%lx",
+      (*event).xmap.window);
+}
+
 static void XHandleMapNotify(const DisplayEventContext *context,
   const DisplayEventTargets *targets)
 {
@@ -431,9 +464,7 @@ static void XHandleMapNotify(const DisplayEventContext *context,
   XEvent
     *const event = targets->event;
 
-  if (resource_info->debug != MagickFalse)
-    (void) LogMagickEvent(X11Event,GetMagickModule(),"Map Notify: 0x%lx",
-      (*event).xmap.window);
+  XLogMapNotify(resource_info,event);
   if ((*event).xmap.window == windows->backdrop.id)
     {
       (void) XSetInputFocus(display,(*event).xmap.window,RevertToParent,
@@ -456,8 +487,10 @@ static void XHandleMapNotify(const DisplayEventContext *context,
     }
   if ((*event).xmap.window == windows->pan.id)
     {
-      XMakePanImage(display,resource_info,windows,(*display_image),
-        exception);
+      const XImageColormapTarget
+        pan_target = { display, resource_info, windows };
+
+      XMakePanImage(&pan_target,(*display_image),exception);
       windows->pan.mapped=MagickTrue;
       return;
     }
@@ -508,6 +541,13 @@ static void XRecordUnmappedWindow(const DisplayEventContext *context,
     }
 }
 
+static void XLogUnmapNotify(XResourceInfo *resource_info,XEvent *event)
+{
+  if (resource_info->debug != MagickFalse)
+    (void) LogMagickEvent(X11Event,GetMagickModule(),
+      "Unmap Notify: 0x%lx",(*event).xunmap.window);
+}
+
 static void XHandleUnmapNotify(const DisplayEventContext *context,
   const DisplayEventTargets *targets)
 {
@@ -520,9 +560,7 @@ static void XHandleUnmapNotify(const DisplayEventContext *context,
   XEvent
     *const event = targets->event;
 
-  if (resource_info->debug != MagickFalse)
-    (void) LogMagickEvent(X11Event,GetMagickModule(),
-      "Unmap Notify: 0x%lx",(*event).xunmap.window);
+  XLogUnmapNotify(resource_info,event);
   if ((*event).xunmap.window == windows->backdrop.id)
     {
       windows->backdrop.mapped=MagickFalse;
@@ -544,6 +582,14 @@ static void XHandleUnmapNotify(const DisplayEventContext *context,
       return;
     }
   XRecordUnmappedWindow(context,targets);
+}
+
+static void XLogPropertyNotify(XResourceInfo *resource_info,XEvent *event)
+{
+  if (resource_info->debug != MagickFalse)
+    (void) LogMagickEvent(X11Event,GetMagickModule(),
+      "Property Notify: 0x%lx 0x%lx %d",(*event).xproperty.window,
+      (*event).xproperty.atom,(*event).xproperty.state);
 }
 
 static void XHandlePropertyNotify(const DisplayEventContext *context,
@@ -584,10 +630,7 @@ static void XHandlePropertyNotify(const DisplayEventContext *context,
     after,
     length;
 
-  if (resource_info->debug != MagickFalse)
-    (void) LogMagickEvent(X11Event,GetMagickModule(),
-      "Property Notify: 0x%lx 0x%lx %d",(*event).xproperty.window,
-      (*event).xproperty.atom,(*event).xproperty.state);
+  XLogPropertyNotify(resource_info,event);
   if ((*event).xproperty.atom != windows->im_remote_command)
     return;
   /*
