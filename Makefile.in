@@ -471,7 +471,8 @@ am__MagickCore_libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la_SOURC
 	MagickCore/gem-private.h MagickCore/geometry.c MagickCore/geometry-meta.c MagickCore/geometry-parse.c \
 	MagickCore/geometry.h MagickCore/geometry-private.h MagickCore/geometry-meta-private.h MagickCore/geometry-parse-debug-private.h MagickCore/property-set-8bim-private.h MagickCore/property-set-exif-fx-private.h MagickCore/property-set-iptc-private.h MagickCore/property-set-pixel-private.h MagickCore/property-set-xmp-private.h \
 	MagickCore/histogram.c MagickCore/histogram-stretch.c MagickCore/histogram.h \
-	MagickCore/identify.c MagickCore/identify.h MagickCore/image.c MagickCore/image-mask.c MagickCore/image-fill.c MagickCore/image-clone.c MagickCore/image-settings.c MagickCore/image-append.c MagickCore/image-filename.c \
+	MagickCore/identify.c MagickCore/identify.h \
+	MagickCore/identify-print-private.h MagickCore/image.c MagickCore/image-mask.c MagickCore/image-fill.c MagickCore/image-clone.c MagickCore/image-settings.c MagickCore/image-append.c MagickCore/image-filename.c \
 	MagickCore/image.h MagickCore/image-private.h MagickCore/image-filename-private.h \
 	MagickCore/image-view.c MagickCore/image-view.h \
 	MagickCore/layer.c MagickCore/layer-frames.c MagickCore/layer-optimize.c MagickCore/layer-dispose.c MagickCore/layer-composite.c MagickCore/layer-merge.c MagickCore/layer.h MagickCore/layer-frames-bounds-private.h MagickCore/layer-frames-private.h MagickCore/linked-list.c \
@@ -6141,6 +6142,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/histogram.h \
   MagickCore/identify.c \
   MagickCore/identify.h \
+  MagickCore/identify-print-private.h \
   MagickCore/image.c \
   MagickCore/image-mask.c \
   MagickCore/image-fill.c \
@@ -6848,6 +6850,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/property-profile-private.h \
   MagickCore/property-magick-private.h \
   MagickCore/property-interpret-private.h \
+  MagickCore/identify-print-private.h \
   MagickCore/image-private.h \
   MagickCore/image-filename-private.h \
   MagickCore/layer-frames-bounds-private.h \

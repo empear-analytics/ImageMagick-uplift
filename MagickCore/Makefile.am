@@ -444,6 +444,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/histogram.h \
   MagickCore/identify.c \
   MagickCore/identify.h \
+  MagickCore/identify-print-private.h \
   MagickCore/image.c \
   MagickCore/image-mask.c \
   MagickCore/image-fill.c \
@@ -1156,6 +1157,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/property-profile-private.h \
   MagickCore/property-magick-private.h \
   MagickCore/property-interpret-private.h \
+  MagickCore/identify-print-private.h \
   MagickCore/image-private.h \
   MagickCore/image-filename-private.h \
   MagickCore/layer-frames-bounds-private.h \
