@@ -391,12 +391,62 @@ static MagickBooleanType TransferVirtualPixel(
   return(MagickTrue);
 }
 
-static ssize_t GetVirtualPixelRows(const VirtualPixelRows *virtual_rows,
-  Quantum *magick_restrict q,unsigned char *magick_restrict s)
+static MagickBooleanType TransferVirtualPixelRun(
+  const VirtualPixelRows *virtual_rows,const ssize_t x_offset,
+  const ssize_t y_offset,const VirtualPixelTargets *targets)
 {
   const Image
     *const image = virtual_rows->image;
 
+  const VirtualPixelMethod
+    virtual_pixel_method = virtual_rows->virtual_pixel_method;
+
+  CacheInfo
+    *const cache_info = virtual_rows->cache_info;
+
+  NexusInfo
+    *const virtual_nexus = virtual_rows->virtual_nexus;
+
+  ExceptionInfo
+    *const exception = virtual_rows->exception;
+
+  MagickSizeType
+    *const length = targets->length;
+
+  Quantum
+    *magick_restrict *const q = targets->q;
+
+  unsigned char
+    *magick_restrict *const s = targets->s;
+
+  const Quantum
+    *magick_restrict p;
+
+  const void
+    *magick_restrict r;
+
+  /*
+    Transfer a run of pixels.
+  */
+  p=GetVirtualPixelCacheNexus(image,virtual_pixel_method,x_offset,y_offset,
+    (size_t) (*length),1UL,virtual_nexus,exception);
+  if (p == (const Quantum *) NULL)
+    return(MagickFalse);
+  r=GetVirtualMetacontentFromNexus(cache_info,virtual_nexus);
+  (void) memcpy((*q),p,(size_t) (cache_info->number_channels*(*length)*
+    sizeof(*p)));
+  (*q)+=(ptrdiff_t) (cache_info->number_channels*(*length));
+  if ((r != (void *) NULL) && ((*s) != (const void *) NULL))
+    {
+      (void) memcpy((*s),r,(size_t) (*length));
+      (*s)+=(ptrdiff_t) ((*length)*cache_info->metacontent_extent);
+    }
+  return(MagickTrue);
+}
+
+static ssize_t GetVirtualPixelRows(const VirtualPixelRows *virtual_rows,
+  Quantum *magick_restrict q,unsigned char *magick_restrict s)
+{
   const VirtualPixelMethod
     virtual_pixel_method = virtual_rows->virtual_pixel_method;
 
@@ -410,18 +460,6 @@ static ssize_t GetVirtualPixelRows(const VirtualPixelRows *virtual_rows,
 
   CacheInfo
     *const cache_info = virtual_rows->cache_info;
-
-  NexusInfo
-    *const virtual_nexus = virtual_rows->virtual_nexus;
-
-  ExceptionInfo
-    *const exception = virtual_rows->exception;
-
-  const Quantum
-    *magick_restrict p;
-
-  const void
-    *magick_restrict r;
 
   MagickSizeType
     length;
@@ -463,22 +501,9 @@ static ssize_t GetVirtualPixelRows(const VirtualPixelRows *virtual_rows,
       }
       if (broke != MagickFalse)
         break;
-      /*
-        Transfer a run of pixels.
-      */
-      p=GetVirtualPixelCacheNexus(image,virtual_pixel_method,x_offset,y_offset,
-        (size_t) length,1UL,virtual_nexus,exception);
-      if (p == (const Quantum *) NULL)
+      if (TransferVirtualPixelRun(virtual_rows,x_offset,y_offset,&targets) ==
+          MagickFalse)
         break;
-      r=GetVirtualMetacontentFromNexus(cache_info,virtual_nexus);
-      (void) memcpy(q,p,(size_t) (cache_info->number_channels*length*
-        sizeof(*p)));
-      q+=(ptrdiff_t) (cache_info->number_channels*length);
-      if ((r != (void *) NULL) && (s != (const void *) NULL))
-        {
-          (void) memcpy(s,r,(size_t) length);
-          s+=(ptrdiff_t) (length*cache_info->metacontent_extent);
-        }
     }
     if (u < (ssize_t) columns)
       break;
