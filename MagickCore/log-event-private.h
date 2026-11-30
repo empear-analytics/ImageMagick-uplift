@@ -412,9 +412,25 @@ static char *TranslateLogFormat(const LogFormatInput *input,char *text,
   return(text);
 }
 
-static char *TranslateEvent(const LogEventLocation *location,
-  const char *domain,const char *event)
+typedef struct _LogEventRequest
 {
+  const LogEventLocation
+    *location;
+
+  const char
+    *domain,
+    *event;
+} LogEventRequest;
+
+static char *TranslateEvent(const LogEventRequest *request)
+{
+  const LogEventLocation
+    *const location = request->location;
+
+  const char
+    *const domain = request->domain,
+    *const event = request->event;
+
   const char
     *module = location->module,
     *function = location->function;
