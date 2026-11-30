@@ -230,6 +230,29 @@ static void LogPixelCacheExtent(const CacheInfo *magick_restrict cache_info,
     }
 }
 
+static MagickBooleanType ExtendPixelCacheFile(
+  const CacheInfo *magick_restrict cache_info,const MagickOffsetType offset,
+  const MagickSizeType length)
+{
+  MagickOffsetType
+    count,
+    extent;
+
+#if !defined(MAGICKCORE_HAVE_POSIX_FALLOCATE)
+  (void) offset;
+#endif
+  extent=(MagickOffsetType) length-1;
+  count=WritePixelCacheRegion(cache_info,extent,1,(const unsigned char *) "");
+  if (count != 1)
+    return(MagickFalse);
+#if defined(MAGICKCORE_HAVE_POSIX_FALLOCATE)
+  if (cache_info->synchronize != MagickFalse)
+    if (posix_fallocate(cache_info->file,offset+1,extent-offset) != 0)
+      return(MagickFalse);
+#endif
+  return(MagickTrue);
+}
+
 static MagickBooleanType SetPixelCacheExtent(Image *image,MagickSizeType length)
 {
   CacheInfo
@@ -246,22 +269,8 @@ static MagickBooleanType SetPixelCacheExtent(Image *image,MagickSizeType length)
   if (offset < 0)
     return(MagickFalse);
   if ((MagickSizeType) offset < length)
-    {
-      MagickOffsetType
-        count,
-        extent;
-
-      extent=(MagickOffsetType) length-1;
-      count=WritePixelCacheRegion(cache_info,extent,1,(const unsigned char *)
-        "");
-      if (count != 1)
-        return(MagickFalse);
-#if defined(MAGICKCORE_HAVE_POSIX_FALLOCATE)
-      if (cache_info->synchronize != MagickFalse)
-        if (posix_fallocate(cache_info->file,offset+1,extent-offset) != 0)
-          return(MagickFalse);
-#endif
-    }
+    if (ExtendPixelCacheFile(cache_info,offset,length) == MagickFalse)
+      return(MagickFalse);
   offset=(MagickOffsetType) lseek(cache_info->file,0,SEEK_SET);
   if (offset < 0)
     return(MagickFalse);
