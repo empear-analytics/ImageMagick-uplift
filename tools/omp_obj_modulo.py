@@ -17,7 +17,10 @@ the compiler's whole output, so nothing is lost). Then
 
   - the same assembly text: prints IDENTICAL and exits 0;
   - otherwise splits both into functions (a global label `_name:` up to the next one or
-    the next section directive), with every local label (`L...`, `lC...`) numbered away,
+    the next section switch, `.cstring` and `.const` included, so that the string
+    literals the assembler gathers are no function's code), with every local label
+    (`L...`, `lC...`) numbered away and the alignment padding after a function's last
+    instruction left out (it moves with the next function's boundary),
     and requires
       (1) every function on both sides other than CALLER, CALLER's outlined parallel
           regions (`CALLER._omp_fn.N`) and HELPER to be the same instruction text;
@@ -25,6 +28,7 @@ the compiler's whole output, so nothing is lost). Then
           when HELPER already existed: a reuse step);
       (3) no function present before to be missing after, except CALLER's outlined
           regions renumbered;
+      (4) the file's string directives (`.ascii`, `.asciz`) to be the same multiset;
     and prints MODULO-IDENTICAL and exits 0, or DIFFERENT with the functions that broke
     the rule, and exits 1.
 
@@ -39,6 +43,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from collections import Counter
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 FUNC = re.compile(r"^(_[A-Za-z_][\w.]*):$")
@@ -81,8 +86,21 @@ def normalise(line):
     return re.sub(r"\b[Ll][A-Za-z]*\d+\b", "L", line)
 
 
+SECTION = re.compile(r"^\t\.(section|text|cstring|const|data|literal\d+|bss|zerofill)\b")
+PADDING = re.compile(r"^\t\.(p2)?align\b")
+
+
 def ends_function(line):
-    return line.startswith("\t.section") or line.startswith("\t.text")
+    """A section switch: what follows (string literals, tables) is no function's code."""
+    return SECTION.match(line) is not None
+
+
+def trimmed(body):
+    """The body without the alignment padding after its last instruction, which moves
+    with the next function's boundary (as obj_modulo.sh leaves it out)."""
+    while body and PADDING.match(body[-1]):
+        body = body[:-1]
+    return body
 
 
 def functions(asm):
@@ -97,7 +115,14 @@ def functions(asm):
             name = None
         elif name is not None and line.strip():
             funcs[name].append(normalise(line))
-    return funcs
+    return {f: trimmed(b) for f, b in funcs.items()}
+
+
+def literals(asm):
+    """The multiset of string directives (`.ascii`, `.asciz`) of
+    the file: a changed string literal shows here, though no function holds it."""
+    return Counter(normalise(line) for line in asm.split("\n")
+                   if re.match(r"^\t\.(ascii|asciz)\b", line))
 
 
 def compare(fa, fb, caller, helper):
@@ -140,6 +165,8 @@ def report(rel, caller, helper, asm):
         print(f"IDENTICAL {rel} (gcc -O2 -fopenmp assembly, {len(fb)} functions)")
         return 0
     problems, same = compare(fa, fb, caller, helper)
+    if literals(a) != literals(b):
+        problems.append("the file's string literals differ")
     if problems:
         print(f"DIFFERENT {rel}")
         print("\n".join("  " + p for p in problems))
