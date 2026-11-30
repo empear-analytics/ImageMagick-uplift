@@ -970,20 +970,7 @@ MagickExport MagickBooleanType TransferImageViewIterator(ImageView *source,
     sync=SyncCacheViewAuthenticPixels(destination->view,destination->exception);
     if (sync == MagickFalse)
       status=MagickFalse;
-    if (source_image->progress_monitor != (MagickProgressMonitor) NULL)
-      {
-        MagickBooleanType
-          proceed;
-
-#if defined(MAGICKCORE_OPENMP_SUPPORT)
-        #pragma omp atomic
-#endif
-        progress++;
-        proceed=SetImageProgress(source_image,source->description,progress,
-          source->extent.height);
-        if (proceed == MagickFalse)
-          status=MagickFalse;
-      }
+    UpdateImageViewProgress(&status,&progress,source_image,source);
   }
   return(status);
 }
