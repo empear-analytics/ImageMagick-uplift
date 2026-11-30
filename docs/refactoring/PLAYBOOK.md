@@ -4366,6 +4366,17 @@ through a jump or a `return`.
    addresses as the initialiser (`const Targets targets = { &a, &b, &c, &d, &e };`)
    and calls `Helper(&name,&targets);`, so step 6's arguments are the two structs.
    Nothing else in the text changes.
+8. Existing input structs (2026-11-30). When every variable the block only reads is a
+   `const` local that the caller binds once, at the top of its body, from a member of
+   one of the caller's own `const T *` parameters (at most two such parameters, the
+   structs the caller's own caller filled and that nothing writes while it runs), no new
+   struct is made: the new function takes those parameters first, by the same names and
+   types, then the pointers of step 3 (four parameters at most), and binds at the top of
+   its body the same `const` locals from the same members, the caller's binding lines
+   copied verbatim, for the members the block reads. The caller passes its parameters
+   and `&v` for each written variable; a binding the caller no longer reads after the
+   cut is deleted (`-Wunused-variable` shows it, Recipe IP step 5). Locals that only the
+   block used (a `MagickModulo` scratch pair) move with it (Recipe E step 4).
 
 **Before:**
 
@@ -4480,6 +4491,12 @@ illuminant: six arguments under Recipe O. A probe: cc 20 to 13, 146 to 92 lines,
 variable more than step 1 allowed; a probe moving the pops, the run-time address check and
 the nested push test together: ExecuteRPN leaves Bumpy Road Ahead, 3.33 to 3.35. Added by
 Claude Code (Claude Sonnet 5.5) under the mandate of 2026-10-24.
+Step 8 (2026-11-30, campaign B, M145 lane b round 3): `cache-virtual-private.h`'s
+`TransferVirtualPixel`, whose virtual-pixel-method `switch` sets `p` and `r` and reads nine
+locals bound from the members of the caller's `const VirtualPixelRows *virtual_rows` and
+`const VirtualPixelOffsets *offsets`: a new struct would repeat those two member for
+member. A probe: 7.82 to 7.96, the object file of `cache.c` byte-identical. Added by Claude
+Code (Claude Opus 5.5) under the mandate of 2026-10-24.
 
 ---
 
@@ -29746,3 +29763,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-30 | AMEND | PC | *Two levels of evidence*, *Unreached functions: Recipe PC* (new paragraph and the guard-level list): PC may be applied to a parallel loop no case reaches, `Verified: guard`, with PC steps 1 to 5 read and quoted, `refactor_guard.py` `OK` with `--calls` `+2`, `obj_identical.sh` `IDENTICAL` in the oracle build (OpenMP off) and `omp_obj_modulo.py` `IDENTICAL` or `MODULO-IDENTICAL` in the OpenMP build; awaits the owner's confirmation | `image-view.c`'s `DuplexTransferImageViewIterator` (campaign B, M145 lane b round 2, unreached): after Recipe AP its loop keeps the fetch head (cc 14, 77 lines); a probe of the head as a helper: 7.98 to 8.33, object file IDENTICAL with OpenMP off, MODULO-IDENTICAL with it on | owner |
 | 2026-11-30 | AMEND | PS | *Unreached functions: Recipe PC*, last paragraph, and PS's evidence line: PS step 7 (a parallel loop's whole body through `status`'s address) may be applied to a loop no case reaches, `Verified: guard`, on the same items as PC (PS steps 1, 2, 6 and 7 read, `refactor_guard.py` `--calls` `+2`, `obj_identical.sh` `IDENTICAL` with OpenMP off, `omp_obj_modulo.py` with it on; `HDRS=1` through the includer for a private header); awaits the owner's confirmation | `cache-clone-private.h`'s `ClonePixelCacheRepository` (campaign B, M145 lane b round 2): its metacontent loop, which the oracle lcov shows unexecuted; a probe of the body as a row helper: 8.17 to 8.45 | owner |
 | 2026-11-30 | AMEND | RC | Step 3, inner-break form: a `break;` of the `switch` anywhere in the group outside a loop or `switch` of its own (not only its last line) is written `return(F);` in the helper; the `switch` is followed directly by `return(F);`, so the caller returned `F` at once either way | `blob-stream.c`'s `SetBlobExtent` (campaign B, M145 lane a): its `BlobStream` and `FileStream` groups leave through `break;` in mid-group tests (`if ((MagickSizeType) offset >= extent) break;`); probe: the file 8.60 to 9.06 (BlobStream) and 9.11 (both) | owner |
+| 2026-11-30 | AMEND | Z | Step 8, existing input structs: when every input of the block is a `const` local the caller binds from a member of one of its own `const T *` parameters (at most two), the new function takes those parameters and binds the same locals from the same members (the binding lines copied), no new struct; the caller's now unused bindings go | `cache-virtual-private.h`'s `TransferVirtualPixel` (campaign B, M145 lane b round 3): the virtual-pixel-method `switch` writes `p` and `r` and reads nine locals bound from `virtual_rows` and `offsets`; probe 7.82 to 7.96, `cache.c` object IDENTICAL | mandate (2026-10-24) |
