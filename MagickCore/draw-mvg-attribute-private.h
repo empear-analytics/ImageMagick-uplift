@@ -381,18 +381,7 @@ static MagickBooleanType ParseMVGFontWeight(const MVGRenderState *state)
 
 static MagickBooleanType ParseMVGGradientUnits(const MVGRenderState *state)
 {
-  char
-    *token = (*state->token);
-
-  const char
-    *q = (*state->q);
-
-  size_t
-    extent = (*state->extent);
-
-  (void) GetNextToken(q,&q,extent,token);
-  (*state->q)=q;
-  return(MagickTrue);
+  return(SkipMVGToken(state));
 }
 
 static MagickBooleanType ParseMVGGravity(const MVGRenderState *state)
