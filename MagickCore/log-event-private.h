@@ -42,9 +42,25 @@ static char GetLogEscape(const char *p)
   return('\0');
 }
 
-static MagickBooleanType GrowLogEventText(char **text,char **q,
-  size_t *extent)
+typedef struct _LogTextTargets
 {
+  char
+    **text,
+    **q;
+
+  size_t
+    *extent;
+} LogTextTargets;
+
+static MagickBooleanType GrowLogEventText(const LogTextTargets *targets)
+{
+  char
+    **const text = targets->text,
+    **const q = targets->q;
+
+  size_t
+    *const extent = targets->extent;
+
   if ((size_t) ((*q)-(*text)+MagickPathExtent) >= (*extent))
     {
       (*extent)<<=1;
@@ -346,6 +362,9 @@ static char *TranslateLogFormat(const LogFormatInput *input,char *text,
   const char
     *p;
 
+  const LogTextTargets
+    targets = { (&text), (&q), (&extent) };
+
   /*
     Translate event in "human readable" format.
   */
@@ -353,7 +372,7 @@ static char *TranslateLogFormat(const LogFormatInput *input,char *text,
   for (p=format; *p != '\0'; p++)
   {
     *q='\0';
-    if (GrowLogEventText(&text,&q,&extent) == MagickFalse)
+    if (GrowLogEventText(&targets) == MagickFalse)
       return((char *) NULL);
     /*
       The format of the log is defined by embedding special format characters:
