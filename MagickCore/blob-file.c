@@ -128,6 +128,22 @@ static size_t GetFileBufferQuantum(int file)
 %
 */
 
+static int OpenFileToImageSource(const char *filename)
+{
+  int
+    file;
+
+  file=fileno(stdin);
+  if (LocaleCompare(filename,"-") != 0)
+    {
+      int
+        flags = O_RDONLY | O_CLOEXEC | O_BINARY;
+
+      file=open_utf8(filename,flags,0);
+    }
+  return(file);
+}
+
 MagickExport MagickBooleanType FileToImage(Image *image,const char *filename,
   ExceptionInfo *exception)
 {
@@ -151,14 +167,7 @@ MagickExport MagickBooleanType FileToImage(Image *image,const char *filename,
     (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",filename);
   if (IsPathAuthorized(ReadPolicyRights,filename) == MagickFalse)
     ThrowPolicyException(filename,MagickFalse);
-  file=fileno(stdin);
-  if (LocaleCompare(filename,"-") != 0)
-    {
-      int
-        flags = O_RDONLY | O_CLOEXEC | O_BINARY;
-
-      file=open_utf8(filename,flags,0);
-    }
+  file=OpenFileToImageSource(filename);
   if (file == -1)
     {
       ThrowFileException(exception,BlobError,"UnableToOpenBlob",filename);
