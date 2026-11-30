@@ -185,6 +185,15 @@ def assemble_both(rel, rev):
     return a, b
 
 
+def report_moved_regions(fa, fb, caller, helper):
+    """Say, for each outlined region of the helper, which region of the caller it was."""
+    for f in sorted(f for f in fb if f.startswith("_" + helper + "._omp_fn.")):
+        twins = [g[1:] for g in sorted(fa) if g.startswith("_" + caller + "._omp_fn.")
+                 and moved_region(fa[g], caller) == moved_region(fb[f], helper)]
+        print(f"  {f[1:]}: " + (f"the same instructions as {', '.join(twins)} before"
+                                if twins else "matches no region of the caller before"))
+
+
 def report(rel, caller, helper, asm):
     a, b = asm
     fa, fb = functions(a), functions(b)
@@ -198,11 +207,7 @@ def report(rel, caller, helper, asm):
         print(f"IDENTICAL {rel} (gcc -O2 -fopenmp assembly, {len(fb)} functions)")
         return 0
     problems, same = compare(fa, fb, caller, helper)
-    for f in sorted(f for f in fb if f.startswith("_" + helper + "._omp_fn.")):
-        twins = [g[1:] for g in sorted(fa) if g.startswith("_" + caller + "._omp_fn.")
-                 and moved_region(fa[g], caller) == moved_region(fb[f], helper)]
-        print(f"  {f[1:]}: " + (f"the same instructions as {', '.join(twins)} before"
-                                if twins else "matches no region of the caller before"))
+    report_moved_regions(fa, fb, caller, helper)
     if literals(a) != literals(b):
         problems.append("the file's string literals differ")
     if problems:
