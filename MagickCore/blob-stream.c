@@ -208,6 +208,14 @@ static MagickBooleanType ExtendMappedBlobStream(Image *image,
   return(MagickTrue);
 }
 
+static void ResizeBlobStream(BlobInfo *magick_restrict blob_info,
+  const MagickSizeType extent)
+{
+  blob_info->extent=(size_t) extent;
+  blob_info->data=(unsigned char *) ResizeQuantumMemory(blob_info->data,
+    blob_info->extent+1,sizeof(*blob_info->data));
+}
+
 static MagickBooleanType ExtendBlobStream(Image *image,
   BlobInfo *magick_restrict blob_info,const MagickSizeType extent)
 {
@@ -215,9 +223,7 @@ static MagickBooleanType ExtendBlobStream(Image *image,
     return(MagickFalse);
   if (blob_info->mapped != MagickFalse)
     return(ExtendMappedBlobStream(image,blob_info,extent));
-  blob_info->extent=(size_t) extent;
-  blob_info->data=(unsigned char *) ResizeQuantumMemory(blob_info->data,
-    blob_info->extent+1,sizeof(*blob_info->data));
+  ResizeBlobStream(blob_info,extent);
   (void) SyncBlob(image);
   if (blob_info->data == (unsigned char *) NULL)
     {
