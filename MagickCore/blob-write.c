@@ -195,6 +195,16 @@ static ssize_t WriteBlobLSBShortBytes(Image *image,const unsigned short value)
   return(WriteBlobStream(image,2,buffer));
 }
 
+static ssize_t WriteBlobMSBShortBytes(Image *image,const unsigned short value)
+{
+  unsigned char
+    buffer[2];
+
+  buffer[0]=(unsigned char) (value >> 8);
+  buffer[1]=(unsigned char) value;
+  return(WriteBlobStream(image,2,buffer));
+}
+
 static ssize_t WriteBlobLSBLongBytes(Image *image,const unsigned int value)
 {
   unsigned char
@@ -314,18 +324,13 @@ MagickExport ssize_t WriteBlobLongLong(Image *image,const MagickSizeType value)
 */
 MagickExport ssize_t WriteBlobShort(Image *image,const unsigned short value)
 {
-  unsigned char
-    buffer[2];
-
   assert(image != (Image *) NULL);
   assert(image->signature == MagickCoreSignature);
   if (image->endian == LSBEndian)
     {
       return(WriteBlobLSBShortBytes(image,value));
     }
-  buffer[0]=(unsigned char) (value >> 8);
-  buffer[1]=(unsigned char) value;
-  return(WriteBlobStream(image,2,buffer));
+  return(WriteBlobMSBShortBytes(image,value));
 }
 
 /*
@@ -564,15 +569,10 @@ MagickExport ssize_t WriteBlobMSBSignedShort(Image *image,
       signed_value;
   } quantum;
 
-  unsigned char
-    buffer[2];
-
   assert(image != (Image *) NULL);
   assert(image->signature == MagickCoreSignature);
   quantum.signed_value=value;
-  buffer[0]=(unsigned char) (quantum.unsigned_value >> 8);
-  buffer[1]=(unsigned char) quantum.unsigned_value;
-  return(WriteBlobStream(image,2,buffer));
+  return(WriteBlobMSBShortBytes(image,quantum.unsigned_value));
 }
 
 /*
@@ -596,14 +596,9 @@ MagickExport ssize_t WriteBlobMSBSignedShort(Image *image,
 */
 MagickExport ssize_t WriteBlobMSBShort(Image *image,const unsigned short value)
 {
-  unsigned char
-    buffer[2];
-
   assert(image != (Image *) NULL);
   assert(image->signature == MagickCoreSignature);
-  buffer[0]=(unsigned char) (value >> 8);
-  buffer[1]=(unsigned char) value;
-  return(WriteBlobStream(image,2,buffer));
+  return(WriteBlobMSBShortBytes(image,value));
 }
 
 /*
