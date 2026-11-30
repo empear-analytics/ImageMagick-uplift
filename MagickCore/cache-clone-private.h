@@ -496,6 +496,68 @@ static void ClonePixelCacheRow(const PixelCacheCloneRow *row,const ssize_t y,
   (*status)=WritePixelCachePixels(clone_info,clone_nexus[id],exception);
 }
 
+typedef struct _PixelCacheMetacontentRow
+{
+  CacheInfo
+    *cache_info,
+    *clone_info;
+
+  NexusInfo
+    **cache_nexus,
+    **clone_nexus;
+
+  size_t
+    length;
+
+  ExceptionInfo
+    *exception;
+} PixelCacheMetacontentRow;
+
+static void ClonePixelCacheMetacontentRow(const PixelCacheMetacontentRow *row,
+  const ssize_t y,MagickBooleanType *status)
+{
+  CacheInfo
+    *magick_restrict const cache_info = row->cache_info,
+    *magick_restrict const clone_info = row->clone_info;
+
+  NexusInfo
+    **magick_restrict const cache_nexus = row->cache_nexus,
+    **magick_restrict const clone_nexus = row->clone_nexus;
+
+  const size_t
+    length = row->length;
+
+  ExceptionInfo
+    *const exception = row->exception;
+
+  const int
+    id = GetOpenMPThreadId();
+
+  Quantum
+    *pixels;
+
+  if ((*status) == MagickFalse)
+    return;
+  if (y >= (ssize_t) clone_info->rows)
+    return;
+  pixels=SetPixelCacheNexusPixels(cache_info,ReadMode,0,y,
+    cache_info->columns,1,MagickFalse,cache_nexus[id],exception);
+  if (pixels == (Quantum *) NULL)
+    return;
+  (*status)=ReadPixelCacheMetacontent(cache_info,cache_nexus[id],exception);
+  if ((*status) == MagickFalse)
+    return;
+  pixels=SetPixelCacheNexusPixels(clone_info,WriteMode,0,y,
+    clone_info->columns,1,MagickFalse,clone_nexus[id],exception);
+  if (pixels == (Quantum *) NULL)
+    return;
+  if ((clone_nexus[id]->metacontent != (void *) NULL) &&
+      (cache_nexus[id]->metacontent != (void *) NULL))
+    (void) memcpy(clone_nexus[id]->metacontent,
+      cache_nexus[id]->metacontent,length*sizeof(unsigned char));
+  (*status)=WritePixelCacheMetacontent(clone_info,clone_nexus[id],exception);
+}
+
 static void LogPixelCacheClone(const CacheInfo *magick_restrict cache_info,
   const CacheInfo *magick_restrict clone_info)
 {
@@ -577,32 +639,11 @@ static MagickBooleanType ClonePixelCacheRepository(
 #endif
       for (y=0; y < (ssize_t) cache_info->rows; y++)
       {
-        const int
-          id = GetOpenMPThreadId();
+        const PixelCacheMetacontentRow
+          row = { cache_info, clone_info, cache_nexus, clone_nexus, length,
+            exception };
 
-        Quantum
-          *pixels;
-
-        if (status == MagickFalse)
-          continue;
-        if (y >= (ssize_t) clone_info->rows)
-          continue;
-        pixels=SetPixelCacheNexusPixels(cache_info,ReadMode,0,y,
-          cache_info->columns,1,MagickFalse,cache_nexus[id],exception);
-        if (pixels == (Quantum *) NULL)
-          continue;
-        status=ReadPixelCacheMetacontent(cache_info,cache_nexus[id],exception);
-        if (status == MagickFalse)
-          continue;
-        pixels=SetPixelCacheNexusPixels(clone_info,WriteMode,0,y,
-          clone_info->columns,1,MagickFalse,clone_nexus[id],exception);
-        if (pixels == (Quantum *) NULL)
-          continue;
-        if ((clone_nexus[id]->metacontent != (void *) NULL) &&
-            (cache_nexus[id]->metacontent != (void *) NULL))
-          (void) memcpy(clone_nexus[id]->metacontent,
-            cache_nexus[id]->metacontent,length*sizeof(unsigned char));
-        status=WritePixelCacheMetacontent(clone_info,clone_nexus[id],exception);
+        ClonePixelCacheMetacontentRow(&row,y,&status);
       }
     }
   clone_nexus=DestroyPixelCacheNexus(clone_nexus,clone_info->number_threads);

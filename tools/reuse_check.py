@@ -80,6 +80,14 @@ includes directly (`#include "<dir>/<name>-private.h"`, the path read from the r
 root), unchanged against HEAD; its parameters and body are read from there, and the script
 names the header.
 
+A form added 2026-11-30 (Recipe AP, *An atomic progress block shared by several loops*):
+with `--atomic` before FILE, the removed block may hold one orphaned OpenMP atomic
+construct, the three lines `#if defined(MAGICKCORE_OPENMP_SUPPORT)`, `#pragma omp atomic`
+and `#endif` in that order, when HELPER's body holds the same three lines once, in the same
+order, and the statement after them in HELPER is the block's statement after them,
+rewritten as the call binds it (`progress++;` read as `(*progress)++;`). The three lines
+are then compared like any other line; any other preprocessor line still fails.
+
 It prints OK or FAIL with the line that broke the rule. Argument types against
 parameter types, and the OpenMP condition of the step, are checked by reading.
 """
@@ -91,6 +99,7 @@ import sys
 from collections import Counter
 
 TRIVIAL = {"", "{", "}", "/*", "*/"}
+ATOMIC = ("#if defined(MAGICKCORE_OPENMP_SUPPORT)", "#pragma omp atomic", "#endif")
 
 
 def declared_return_type(func):
@@ -288,12 +297,36 @@ def rewrite(line, binds):
     return canonical(line)
 
 
+def atomic_construct(removed, body, binds):
+    """--atomic: the block's one `#if`/`#pragma omp atomic`/`#endif` run and the statement
+    it governs stand in HELPER's body once, in that order, the statement rewritten as the
+    call binds it."""
+    def runs(lines):
+        found = []
+        for i in range(len(lines) - 3):
+            if tuple(lines[i:i + 3]) == ATOMIC:
+                found.append(lines[i + 3])
+        return found
+    hlines = [b.strip() for b in body.splitlines() if b.strip()]
+    mine, theirs = runs([r for r in removed if r]), runs(hlines)
+    if len(mine) != 1 or len(theirs) != 1:
+        return [f"--atomic: {len(mine)} atomic run(s) in the block, {len(theirs)} in the "
+                f"helper; one each expected"]
+    if canonical(rewrite(mine[0], binds)) != canonical(theirs[0]):
+        return [f"--atomic: the atomic governs {mine[0]} in the block but {theirs[0]} "
+                f"in the helper"]
+    return []
+
+
 def canonical(line):
     line = re.sub(r"\(\*(\w+)\)", r"*\1", line)
     return re.sub(r"&\*(\w+)\b(?!\s*[\[.(]|->)", r"\1", line)
 
 
 def main(argv):
+    atomic = len(argv) > 1 and argv[1] == "--atomic"
+    if atomic:
+        argv = argv[:1] + argv[2:]
     if len(argv) != 3:
         raise SystemExit(__doc__)
     path, helper = argv[1], argv[2]
@@ -450,8 +483,12 @@ def main(argv):
     for line in added:
         if line not in allowed:
             problems.append(f"added besides the call: {line}")
+    kept_pp = set()
+    if atomic:
+        problems += atomic_construct(removed, body, binds)
+        kept_pp = set(ATOMIC)
     for line in removed:
-        if line.startswith("#"):
+        if line.startswith("#") and line not in kept_pp:
             problems.append(f"preprocessor line removed: {line}")
     body_lines = [canonical(b) for i, b in enumerate(body_all)
                   if b not in TRIVIAL and i not in dropped]
@@ -489,7 +526,8 @@ def main(argv):
         else:
             body_lines = body_lines[1:]
             note += f", the groups of {caller_switch} after its new default:"
-    rewritten = [rewrite(r, binds) for r in removed if not r.startswith("#")]
+    rewritten = [rewrite(r, binds) for r in removed
+                 if not r.startswith("#") or (atomic and r in ATOMIC)]
     if kept_break:
         rewritten.append("break;")
     if case_tail:
