@@ -189,7 +189,7 @@ start new runs (`mutate.py`, Mull builds, `night3.sh`) to gate a step.
 be refactored, as an earlier campaign refactored a program with no tests at all, but only with the
 recipes whose guard fingerprint is exact: **E, G and P** (and B, N and I with the
 checks of *Unreached functions: B and N* and *Unreached functions: Recipe I* below, SD with
-*Unreached functions: Recipe SD* and BC with *Unreached functions: Recipe BC*, and WP's step 8 for a wrapper no code calls, and W with *Unreached functions: Recipe W*, and the recipes of
+*Unreached functions: Recipe SD* and BC with *Unreached functions: Recipe BC*, and WP's step 8 for a wrapper no code calls, and W with *Unreached functions: Recipe W*, and AP with its step 6, and the recipes of
 *Unreached functions: the worker of a wrapper no code calls* in such a worker). The proof is the build
 and `refactor_guard.py` reporting `OK` with `--calls`; a `WARN` stops the commit.
 For E and P, which add a function, `OK` means the exact fingerprint the guard names as
@@ -7478,6 +7478,164 @@ nested loop (2026-11-05, W14 lane c): `shear-rotate.c`'s `IntegralRotateImage`, 
 after a head that continues on `status` and on a failed queue; PS refuses the pragma
 and step 1 took only the parallel loop's own body. A probe of the whole chain: 7.63 to
 10.00. Added by Claude Code (Claude Opus 5.5) under the mandate of 2026-10-24.
+
+---
+
+## Recipe AP - Extract an Atomic Progress Block Through Pointers to the Progress and the Status
+
+**Use when:** CodeScene reports *Bumpy Road Ahead* (or *Complex Method*, or *Code
+Duplication* between the loops' functions) on functions whose `#pragma omp parallel for`
+row loop ends in the usual progress block: `if (image->progress_monitor !=
+(MagickProgressMonitor) NULL) { MagickBooleanType proceed; #pragma omp atomic progress++;
+proceed=SetImageProgress(...); if (proceed == MagickFalse) status=MagickFalse; }`, the
+`#pragma omp atomic` wrapped in `#if defined(MAGICKCORE_OPENMP_SUPPORT)`. The block nests
+two conditions inside the loop and is one bump of every such function; the same block,
+the same text but for the variables, ends the loops of several functions of the file
+(`image-view.c`'s five iterators).
+
+**Not covered by:** Recipe PS and Recipe PC, whose step 1 refuses a block holding a
+`#pragma omp` line, so the atomic block stays in the caller (PC's *Use when* names it as
+the tail that must stay); Recipe T (the block also writes `progress`); Recipe E (it writes
+two variables declared outside the loop body, `status` and `progress`); Recipe N step 1's
+orphaned atomic and Recipe RP, which move an atomic that lies in no parallel region of its
+function, its statement unchanged, and its variable a local of the new function: here the
+construct lies inside the region and `progress` is the caller's shared variable, so the
+statement must reach it through a pointer; Recipe TG, which unnests the block where it
+stands, and leaves its conditions in the loop.
+
+**How:**
+
+1. The block is the whole progress block, the last statement of the body of a parallel
+   loop (or a statement after which the body runs nothing that reads `progress`), and
+   holds exactly one `#if defined(MAGICKCORE_OPENMP_SUPPORT)` / `#pragma omp atomic` /
+   `#endif` run, which governs a plain increment `progress++;`. It holds no other `#pragma`
+   or preprocessor line, no `return`, `goto`, `break` or `continue`, and its only
+   declaration is `proceed`.
+2. Written variables, checked against the pragma by reading: `progress`, written only in
+   the atomic statement and read by the `SetImageProgress` call, and `status`, written
+   only as `status=MagickFalse;`. Both are shared in the region: named in its `shared(...)`
+   clause, or in no data-sharing clause (`default` shared); neither is `private`,
+   `firstprivate`, `lastprivate` or a `reduction`. Every other variable the block reads it
+   only reads (the image, the view or tag the call reports).
+3. Cut the block into a new `static void` function directly above the first caller (or
+   above the file's first such caller, when several will share it). Its parameters are
+   `MagickBooleanType *status`, `MagickOffsetType *progress` (the variable's exact type),
+   then what the block reads, by value (Recipe E step 3), at most four in all; a
+   read-only pointer may gain `const` on what it points to. In the body every use of
+   `status` becomes `(*status)` and every use of `progress` becomes `(*progress)`, the
+   atomic statement `(*progress)++;` and the call's argument `(*progress)` included. The
+   `#if`, the pragma and the `#endif` lines stay where they stood, before that statement.
+   Nothing else in the text changes.
+4. Where the block stood, write `Helper(&status,&progress,...);` and check every argument
+   against its parameter by reading.
+5. A second copy (the same text once its variables are renamed consistently, the same
+   three preprocessor lines before the same increment) in another function of the file
+   becomes a call of the same helper, one commit per function, as Recipe D's reuse of an
+   existing helper (Recipe W step 7's pattern): `python3 tools/reuse_check.py --atomic
+   <file> <Helper>` prints `OK`.
+6. Unreached functions (`casemap.py` 0 for the caller and each of its callers, the
+   oracle lcov showing the block unexecuted): the step is `Verified: guard` under the
+   owner's ruling of 2026-11-30 (guard-level steps inside unreached OpenMP regions, the
+   OpenMP-build object comparison standing in for `omp_compare`), proven by steps 1 and 2
+   read and quoted, `refactor_guard.py` `OK` with `--calls` moving only `+2` for a new
+   helper (or, at step 5, the replaced block's `SetImageProgress` down by one and the
+   helper up by one), `tools/obj_modulo.sh <file> <Caller> <Helper>` and
+   `python3 tools/omp_obj_modulo.py <file> <Caller> <Helper>` each printing `IDENTICAL`
+   or `MODULO-IDENTICAL`, and at step 5 `reuse_check.py --atomic` printing `OK`.
+7. Reached functions: `Verified: oracle`, under the owner's OpenMP ruling of 2026-11-15
+   (the whole catalogue at 0 diverged, `tools/omp_compare.sh` at one and four threads on
+   cases that start several threads), with the same reading quoted, and the step timed
+   only when the loop's rows are few and cheap (one call per row, not per pixel).
+
+**Before:**
+
+```c
+    if (transfer(source,duplex,destination,y,id,context) == MagickFalse)
+      status=MagickFalse;
+    sync=SyncCacheViewAuthenticPixels(destination->view,destination->exception);
+    if (sync == MagickFalse)
+      status=MagickFalse;
+    if (source_image->progress_monitor != (MagickProgressMonitor) NULL)
+      {
+        MagickBooleanType
+          proceed;
+
+#if defined(MAGICKCORE_OPENMP_SUPPORT)
+        #pragma omp atomic
+#endif
+        progress++;
+        proceed=SetImageProgress(source_image,source->description,progress,
+          source->extent.height);
+        if (proceed == MagickFalse)
+          status=MagickFalse;
+      }
+  }
+```
+
+**After:**
+
+```c
+static void UpdateImageViewProgress(MagickBooleanType *status,
+  MagickOffsetType *progress,const Image *source_image,const ImageView *source)
+{
+  if (source_image->progress_monitor != (MagickProgressMonitor) NULL)
+    {
+      MagickBooleanType
+        proceed;
+
+#if defined(MAGICKCORE_OPENMP_SUPPORT)
+      #pragma omp atomic
+#endif
+      (*progress)++;
+      proceed=SetImageProgress(source_image,source->description,(*progress),
+        source->extent.height);
+      if (proceed == MagickFalse)
+        (*status)=MagickFalse;
+    }
+}
+...
+    if (sync == MagickFalse)
+      status=MagickFalse;
+    UpdateImageViewProgress(&status,&progress,source_image,source);
+  }
+```
+
+**Careful:**
+
+- `#pragma omp atomic` makes its update atomic with respect to every other atomic access
+  of the same storage by any thread (its binding thread set is all threads, OpenMP 4.5
+  2.13.6), whatever function the construct is written in; it does not bind to the region
+  around it. `(*progress)` is the caller's shared `progress` itself, so the update is the
+  same atomic increment of the same object, made by the same thread at the same point of
+  the same iteration. An atomic `x++;` admits any scalar lvalue `x`; `(*progress)` is one.
+  The atomic statement keeps its protection, as the owner's ruling of 2026-11-15 asks of
+  every variable a moved block writes.
+- The `SetImageProgress` call reads `(*progress)` where the block read `progress`: the
+  same unsynchronised read of the shared counter as before (Recipe PS *Careful*; a race
+  in it is not fixed). `(*status)=MagickFalse;` is the plain write of the shared flag the
+  block made, at the same point; nothing is copied or deferred.
+- The helper is called from inside the iteration, by the thread that ran the block; no
+  pragma line of the region moves or changes, and the region's clauses still name the
+  caller's variables, which the helper reaches through their addresses only for the
+  duration of the call.
+- With OpenMP disabled the `#if` drops the pragma, as before, and `(*progress)++` is the
+  plain increment it replaced. The oracle builds that way: it cannot see the atomic,
+  which is why step 6 compares the OpenMP build's machine code as well.
+- A reuse (step 5) is Recipe D's: `reuse_check.py --atomic` proves the replaced block is
+  the helper's body under the call's bindings, the atomic run included and governing the
+  same statement; the OpenMP comparison shows every other function unchanged.
+
+**Evidence level:** guard for an unreached caller (step 6: `refactor_guard.py --calls`,
+`obj_modulo.sh`, `omp_obj_modulo.py`, and `reuse_check.py --atomic` at step 5, steps 1
+and 2 by reading); oracle with `omp_compare.sh` for a reached one (step 7).
+
+**Provenance:** 2026-11-30, from `image-view.c`'s `DuplexTransferImageViewIterator`,
+`GetImageViewIterator`, `SetImageViewIterator`, `TransferImageViewIterator` and
+`UpdateImageViewIterator` (campaign B, M145 lane b round 2), which no case reaches; each
+iterator's two bumps are its fetch guards and this block, and PS and PC refuse the block.
+A probe of the helper in all five: 6.84 to 7.98, every *Bumpy Road Ahead* gone. Added by
+Claude Code (Claude Opus 5.5) under the mandate of 2026-10-24, for the owner's
+confirmation.
 
 ---
 
@@ -29533,3 +29691,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-30 | NEW | OT | Merge Option-Parsing Handlers Through a Worker Taking the Option Table and a Member Setter: `static` functions that are the same text but for the option table they parse a token against and the enumeration member they store the parse in become one worker taking the table and a `static void` setter; each function returns the worker's call | `draw-mvg-attribute-private.h`'s `ParseMVGFillRule`, `-FontStretch`, `-FontStyle`, `-Gravity` (and the push and keyword headers' option handlers): keyword handlers a table calls; a probe: the attribute header 8.03 to 8.54, the four leave *Code Duplication*; campaign B, M145 lane c | mandate (2026-10-24) |
 | 2026-11-30 | AMEND | OT | Step 8, statement-run form: copies that differ in one run of whole statements writing members of one struct local from one parsed value (no exits, no declarations, pure calls only) merge through a worker that calls the run, moved verbatim into a `static void` setter taking the local's address (`a.m` written `a->m`) | `draw-mvg-attribute-private.h`'s `ParseMVGRotate`, `ParseMVGSkewX`, `ParseMVGSkewY` (campaign B, M145 lane c): after Recipe LB on each, the three differ only in their affine statements; a stub probe of the merge scores the header 10.0 | mandate (2026-10-24) |
 | 2026-11-30 | AMEND | SP | Step 6, a conjunction: the predicate may return `A1 && ... && An` (ternary or cast as written); the leading run `A1 && ... && Ak` becomes the new predicate, and the original keeps `(<Name>(...) != MagickFalse) && A(k+1) && ... && An`; *Careful* gives the dual short-circuit argument | `cache-clone-private.h`'s `IsSameCacheMorphology` (campaign B, M145 lane b): cc 10, nine equalities joined by `&&`, the twin of the disjunction SP was written for; probe: the file 7.60 to 7.82 | mandate (2026-10-24) |
+| 2026-11-30 | NEW | AP | Extract an Atomic Progress Block Through Pointers to the Progress and the Status: the progress block that ends a parallel loop body, its `#pragma omp atomic` `progress++` included, moves into a `static void` helper taking `&status` and `&progress` (the atomic statement becomes `(*progress)++`); later copies in other functions reuse it (`reuse_check.py --atomic`); guard level for unreached callers with `obj_modulo.sh` and the OpenMP-build `omp_obj_modulo.py` | `image-view.c`'s five iterators (campaign B, M145 lane b round 2), none reached: PS and PC refuse the atomic block, which is one of each iterator's two bumps; a probe of the helper in all five: 6.84 to 7.98, *Bumpy Road Ahead* gone | mandate (2026-10-24) |
