@@ -103,7 +103,7 @@ def normalise(line):
 
 
 SECTION = re.compile(r"^\t\.(section|text|cstring|const|data|literal\d+|bss|zerofill)\b")
-PADDING = re.compile(r"^\t\.(p2)?align\b")
+PADDING = re.compile(r"^\t\.((p2)?align|globl)\b")
 
 
 def ends_function(line):
@@ -217,8 +217,22 @@ def report_literals(la, lb):
             print(f"  string only {side} (x{n}): {line.strip()}")
 
 
+STRING_LABEL = re.compile(r'^((?:___func__|l\.str)\.\d+):\n\t\.ascii (".*")$', re.M)
+
+
+def canonical_string_labels(asm):
+    """Each string label (`l.str.N`, an assert's expression, and `___func__.N`, its
+    function name) renamed after the string it holds: gcc numbers them in order, so one
+    assert moving to another function renumbers every later one, though no reference
+    changes the string it reaches. The strings themselves are still compared, as
+    literals()."""
+    for label, text in STRING_LABEL.findall(asm):
+        asm = re.sub(re.escape(label) + r"(?![\w.])", "<" + text + ">", asm)
+    return asm
+
+
 def report(rel, caller, helper, asm):
-    a, b = asm
+    a, b = (canonical_string_labels(side) for side in asm)
     fa, fb = functions(a), functions(b)
     omp_a = [f for f in fa if "._omp_fn." in f]
     omp_b = [f for f in fb if "._omp_fn." in f]
