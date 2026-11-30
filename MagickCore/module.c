@@ -568,6 +568,59 @@ static char *GetModuleSearchPath(const char *filename,
   return(module_path);
 }
 
+typedef struct _ModulePathQuery
+{
+  const char
+    *filename;
+
+  char
+    *path;
+} ModulePathQuery;
+
+static MagickBooleanType SearchModulePath(const ModulePathQuery *query,
+  char **module_path)
+{
+  const char
+    *filename = query->filename;
+
+  char
+    *path = query->path;
+
+  char
+    *p,
+    *q;
+
+  for (p=*module_path-1; p != (char *) NULL; )
+  {
+    (void) CopyMagickString(path,p+1,MagickPathExtent);
+    q=strchr(path,DirectoryListSeparator);
+    if (q != (char *) NULL)
+      *q='\0';
+    q=path+strlen(path)-1;
+    if ((q >= path) && (*q != *DirectorySeparator))
+      (void) ConcatenateMagickString(path,DirectorySeparator,
+        MagickPathExtent);
+    (void) ConcatenateMagickString(path,filename,MagickPathExtent);
+    {
+      char
+        *real_path = realpath_utf8(path);
+
+      if (real_path != (char *) NULL)
+        {
+          (void) CopyMagickString(path,real_path,MagickPathExtent);
+          real_path=DestroyString(real_path);
+        }
+    }
+    if (IsPathAccessible(path) != MagickFalse)
+      {
+        *module_path=DestroyString(*module_path);
+        return(MagickFalse);
+      }
+    p=strchr(p+1,DirectoryListSeparator);
+  }
+  return(MagickTrue);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -616,38 +669,13 @@ static MagickBooleanType GetMagickModulePath(const char *filename,
   module_path=GetModuleSearchPath(filename,module_type);
   if (module_path != (char *) NULL)
     {
-      char
-        *p,
-        *q;
+      ModulePathQuery
+        query;
 
-      for (p=module_path-1; p != (char *) NULL; )
-      {
-        (void) CopyMagickString(path,p+1,MagickPathExtent);
-        q=strchr(path,DirectoryListSeparator);
-        if (q != (char *) NULL)
-          *q='\0';
-        q=path+strlen(path)-1;
-        if ((q >= path) && (*q != *DirectorySeparator))
-          (void) ConcatenateMagickString(path,DirectorySeparator,
-            MagickPathExtent);
-        (void) ConcatenateMagickString(path,filename,MagickPathExtent);
-        {
-          char
-            *real_path = realpath_utf8(path);
-
-          if (real_path != (char *) NULL)
-            {
-              (void) CopyMagickString(path,real_path,MagickPathExtent);
-              real_path=DestroyString(real_path);
-            }
-        }
-        if (IsPathAccessible(path) != MagickFalse)
-          {
-            module_path=DestroyString(module_path);
-            return(MagickTrue);
-          }
-        p=strchr(p+1,DirectoryListSeparator);
-      }
+      query.filename=filename;
+      query.path=path;
+      if (SearchModulePath(&query,&module_path) == MagickFalse)
+        return(MagickTrue);
       module_path=DestroyString(module_path);
     }
 #if defined(MAGICKCORE_INSTALLED_SUPPORT)
