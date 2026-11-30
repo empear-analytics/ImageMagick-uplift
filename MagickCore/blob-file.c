@@ -144,6 +144,16 @@ static int OpenFileToImageSource(const char *filename)
   return(file);
 }
 
+static MagickBooleanType CloseFileToImageSource(int file,unsigned char *blob,
+  const char *filename,ExceptionInfo *exception)
+{
+  file=close_utf8(file);
+  if (file == -1)
+    ThrowFileException(exception,BlobError,"UnableToWriteBlob",filename);
+  blob=(unsigned char *) RelinquishMagickMemory(blob);
+  return(MagickTrue);
+}
+
 MagickExport MagickBooleanType FileToImage(Image *image,const char *filename,
   ExceptionInfo *exception)
 {
@@ -197,11 +207,7 @@ MagickExport MagickBooleanType FileToImage(Image *image,const char *filename,
         break;
       }
   }
-  file=close_utf8(file);
-  if (file == -1)
-    ThrowFileException(exception,BlobError,"UnableToWriteBlob",filename);
-  blob=(unsigned char *) RelinquishMagickMemory(blob);
-  return(MagickTrue);
+  return(CloseFileToImageSource(file,blob,filename,exception));
 }
 
 /*
