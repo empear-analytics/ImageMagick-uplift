@@ -189,7 +189,7 @@ start new runs (`mutate.py`, Mull builds, `night3.sh`) to gate a step.
 be refactored, as an earlier campaign refactored a program with no tests at all, but only with the
 recipes whose guard fingerprint is exact: **E, G and P** (and B, N and I with the
 checks of *Unreached functions: B and N* and *Unreached functions: Recipe I* below, SD with
-*Unreached functions: Recipe SD* and BC with *Unreached functions: Recipe BC*, and WP's step 8 for a wrapper no code calls, and W with *Unreached functions: Recipe W*, and the recipes of
+*Unreached functions: Recipe SD* and BC with *Unreached functions: Recipe BC*, and WP's step 8 for a wrapper no code calls, and W with *Unreached functions: Recipe W*, and V with *Unreached functions: Recipe V*, and the recipes of
 *Unreached functions: the worker of a wrapper no code calls* in such a worker). The proof is the build
 and `refactor_guard.py` reporting `OK` with `--calls`; a `WARN` stops the commit.
 For E and P, which add a function, `OK` means the exact fingerprint the guard names as
@@ -381,6 +381,30 @@ block stood), so the library behaves the same on every input, reached by a case 
 one commit per caller, on the same three items (`--calls` then moves the copy's callees
 down and the helper up by one, as for D); `reuse_check.py` does not apply, since the
 caller keeps the block's `return(R);`.
+
+**Unreached functions: Recipe V** (2026-11-30, under the owner's OK of 2026-11-10 to evolve the
+recipes and ruling (a) of 2026-11-30; added by Claude Code, Claude Opus 5.5, campaign B, M145
+lane c; awaits the owner's confirmation). Recipe V may also be applied to a block no case reaches
+(`casemap.py` 0 for the function and its callers, or no line of the block in the oracle lcov; a
+branch this build does not compile counts, checked in a build that compiles it under ruling (c)),
+`Verified: guard`, on the terms of *Unreached functions: Recipe W*, the cleanup jump in place of
+the early return:
+
+1. The step is V's own step, steps 1 to 5 checked by reading as at the oracle level (no OpenMP
+   region, every `goto` to the one label `L`, at most one written variable `v` passed as a
+   pointer and written `*v`, at most four parameters, each argument in the position of its
+   parameter). Steps 6 and 7 are not this form. A block that throws through `GetMagickModule()`
+   does not move at this level.
+2. `refactor_guard.py` prints `OK`, and `--calls` moves nothing but `+2` for the new function.
+3. `sh tools/obj_identical.sh <file>` prints `IDENTICAL` for the whole object file, in a build
+   that compiles the block (`HDRS=1` for a block in a header, compiled through the `.c` file
+   that includes it; `EXTRA_CFLAGS=-D<macro>` with the delegate's include path for a branch
+   ruling (c) admits). `MODULO-IDENTICAL` does not suffice, as for W.
+
+Why this proves the step: as for W, identical bytes are the same compiled code for every
+function of the file, the shortened caller included, so the library behaves the same on every
+input, reached by a case or not. V differs from W only in the exit the caller writes after the
+call (`goto L;` for `return(R);`), which the identical object code covers as well.
 
 **Unreached functions: Recipe BC** (2026-11-14, owner's OK of 2026-11-10 to evolve the recipes; added by
 Claude Sonnet 5.5, campaign A W23 round thirteen lane c; awaits the owner's confirmation). Recipe BC may
@@ -4040,7 +4064,8 @@ static MagickBooleanType AcquireWorkImage(const Image *image,
 **Evidence level:** oracle, with `refactor_guard.py --calls` (`+2` for the new function,
 nothing else moved; under step 7 also `-(k-1)` for each call in `S`, where `k` is the
 number of exits), and steps 1, 2 and 5 (step 7: the identical copies of `S`) checked by
-reading.
+reading. At the guard level (no case reaches the block), steps 1 to 5 only, with the checks of
+*Two levels of evidence*, *Unreached functions: Recipe V* (`obj_identical.sh` `IDENTICAL`).
 
 **Provenance:** 2026-10-29, from `morphology.c`'s `MorphologyApply`, whose deepest sites
 inside its four nested loops (kernel, stage, compound method, kernel iteration) leave
@@ -29533,3 +29558,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-30 | NEW | OT | Merge Option-Parsing Handlers Through a Worker Taking the Option Table and a Member Setter: `static` functions that are the same text but for the option table they parse a token against and the enumeration member they store the parse in become one worker taking the table and a `static void` setter; each function returns the worker's call | `draw-mvg-attribute-private.h`'s `ParseMVGFillRule`, `-FontStretch`, `-FontStyle`, `-Gravity` (and the push and keyword headers' option handlers): keyword handlers a table calls; a probe: the attribute header 8.03 to 8.54, the four leave *Code Duplication*; campaign B, M145 lane c | mandate (2026-10-24) |
 | 2026-11-30 | AMEND | OT | Step 8, statement-run form: copies that differ in one run of whole statements writing members of one struct local from one parsed value (no exits, no declarations, pure calls only) merge through a worker that calls the run, moved verbatim into a `static void` setter taking the local's address (`a.m` written `a->m`) | `draw-mvg-attribute-private.h`'s `ParseMVGRotate`, `ParseMVGSkewX`, `ParseMVGSkewY` (campaign B, M145 lane c): after Recipe LB on each, the three differ only in their affine statements; a stub probe of the merge scores the header 10.0 | mandate (2026-10-24) |
 | 2026-11-30 | AMEND | SP | Step 6, a conjunction: the predicate may return `A1 && ... && An` (ternary or cast as written); the leading run `A1 && ... && Ak` becomes the new predicate, and the original keeps `(<Name>(...) != MagickFalse) && A(k+1) && ... && An`; *Careful* gives the dual short-circuit argument | `cache-clone-private.h`'s `IsSameCacheMorphology` (campaign B, M145 lane b): cc 10, nine equalities joined by `&&`, the twin of the disjunction SP was written for; probe: the file 7.60 to 7.82 | mandate (2026-10-24) |
+| 2026-11-30 | AMEND | V | *Two levels of evidence*, *Unreached functions: Recipe V* (new paragraph, the guard-level list, V's evidence line): V (steps 1 to 5) may be applied to a block no case reaches, `Verified: guard`, with V's steps checked by reading, `refactor_guard.py` `OK` with `--calls` `+2` only, and `obj_identical.sh` printing `IDENTICAL` for the whole object file in a build that compiles the block (W's unreached form, the cleanup jump in place of the early return); awaits the owner's confirmation; campaign B, M145 lane c | `annotate-raqm-private.h`'s `ComplexRaqmTextLayout` (inside `MAGICKCORE_RAQM_DELEGATE`, which the oracle build does not compile): its glyph tail (`raqm_get_glyphs`, the grapheme allocation, the copy loop) leaves through `goto cleanup;`; no guard-level recipe takes a block that jumps to a label with one written variable (I needs two); a probe of V and then JN on the tail: the header 9.25 to 9.38, `annotate.c` object IDENTICAL with `-DMAGICKCORE_RAQM_DELEGATE=1` | mandate (2026-10-24) |
