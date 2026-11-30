@@ -289,6 +289,23 @@ MagickExport FILE *GetBlobFileHandle(const Image *image)
   return((FILE *) NULL);
 }
 
+static MagickSizeType GetCustomStreamExtent(BlobInfo *blob_info)
+{
+  MagickOffsetType
+    offset;
+
+  MagickSizeType
+    extent;
+
+  offset=blob_info->custom_stream->teller(
+    blob_info->custom_stream->data);
+  extent=(MagickSizeType) blob_info->custom_stream->seeker(0,SEEK_END,
+    blob_info->custom_stream->data);
+  (void) blob_info->custom_stream->seeker(offset,SEEK_SET,
+    blob_info->custom_stream->data);
+  return(extent);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -377,17 +394,7 @@ MagickExport MagickSizeType GetBlobSize(const Image *image)
     {
       if ((blob_info->custom_stream->teller != (CustomStreamTeller) NULL) &&
           (blob_info->custom_stream->seeker != (CustomStreamSeeker) NULL))
-        {
-          MagickOffsetType
-            offset;
-
-          offset=blob_info->custom_stream->teller(
-            blob_info->custom_stream->data);
-          extent=(MagickSizeType) blob_info->custom_stream->seeker(0,SEEK_END,
-            blob_info->custom_stream->data);
-          (void) blob_info->custom_stream->seeker(offset,SEEK_SET,
-            blob_info->custom_stream->data);
-        }
+        extent=GetCustomStreamExtent(blob_info);
       break;
     }
   }
