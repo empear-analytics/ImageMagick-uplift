@@ -362,6 +362,31 @@ static inline MagickBooleanType IsMemoryCachePair(const CacheInfo *cache_info,
     (clone_info->type == MapCache))) ? MagickTrue : MagickFalse);
 }
 
+static Quantum *ClonePixelCacheChannel(
+  const CacheInfo *magick_restrict cache_info,
+  const CacheInfo *magick_restrict clone_info,const Quantum *magick_restrict p,
+  Quantum *magick_restrict q)
+{
+  ssize_t
+    i;
+
+  for (i=0; i < (ssize_t) clone_info->number_channels; i++)
+  {
+    PixelChannel
+      channel;
+
+    PixelTrait
+      traits;
+
+    channel=clone_info->channel_map[i].channel;
+    traits=cache_info->channel_map[channel].traits;
+    if (traits != UndefinedPixelTrait)
+      *q=*(p+cache_info->channel_map[channel].offset);
+    q++;
+  }
+  return(q);
+}
+
 static void ClonePixelCacheChannels(const CacheInfo *magick_restrict cache_info,
   const CacheInfo *magick_restrict clone_info,const Quantum *magick_restrict p,
   Quantum *magick_restrict q)
@@ -371,25 +396,9 @@ static void ClonePixelCacheChannels(const CacheInfo *magick_restrict cache_info,
 
   for (x=0; x < (ssize_t) cache_info->columns; x++)
   {
-    ssize_t
-      i;
-
     if (x == (ssize_t) clone_info->columns)
       break;
-    for (i=0; i < (ssize_t) clone_info->number_channels; i++)
-    {
-      PixelChannel
-        channel;
-
-      PixelTrait
-        traits;
-
-      channel=clone_info->channel_map[i].channel;
-      traits=cache_info->channel_map[channel].traits;
-      if (traits != UndefinedPixelTrait)
-        *q=*(p+cache_info->channel_map[channel].offset);
-      q++;
-    }
+    q=ClonePixelCacheChannel(cache_info,clone_info,p,q);
     p+=(ptrdiff_t) cache_info->number_channels;
   }
 }
