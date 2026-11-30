@@ -99,6 +99,39 @@ static void AddRaqmFontFeatures(raqm_t *rq,const Image *image,
     }
 }
 
+static MagickBooleanType GetRaqmGraphemes(raqm_t *rq,GraphemeInfo **grapheme,
+  size_t *extent)
+{
+  raqm_glyph_t
+    *glyphs;
+
+  ssize_t
+    i;
+
+  glyphs=raqm_get_glyphs(rq,extent);
+  if (glyphs == (raqm_glyph_t *) NULL)
+    {
+      *extent=0;
+      return(MagickFalse);
+    }
+  *grapheme=(GraphemeInfo *) AcquireQuantumMemory(*extent,sizeof(**grapheme));
+  if (*grapheme == (GraphemeInfo *) NULL)
+    {
+      *extent=0;
+      return(MagickFalse);
+    }
+  for (i=0; i < (ssize_t) *extent; i++)
+  {
+    (*grapheme)[i].index=glyphs[i].index;
+    (*grapheme)[i].x_offset=glyphs[i].x_offset;
+    (*grapheme)[i].x_advance=glyphs[i].x_advance;
+    (*grapheme)[i].y_offset=glyphs[i].y_offset;
+    (*grapheme)[i].y_advance=glyphs[i].y_advance;
+    (*grapheme)[i].cluster=glyphs[i].cluster;
+  }
+  return(MagickTrue);
+}
+
 static size_t ComplexRaqmTextLayout(const Image *image,
   const DrawInfo *draw_info,const char *text,const size_t length,
   const FT_Face face,GraphemeInfo **grapheme,ExceptionInfo *exception)
@@ -106,14 +139,8 @@ static size_t ComplexRaqmTextLayout(const Image *image,
   raqm_t
     *rq;
 
-  raqm_glyph_t
-    *glyphs;
-
   size_t
     extent;
-
-  ssize_t
-    i;
 
   extent=0;
   rq=raqm_create();
@@ -128,27 +155,8 @@ static size_t ComplexRaqmTextLayout(const Image *image,
   AddRaqmFontFeatures(rq,image,exception);
   if (raqm_layout(rq) == 0)
     goto cleanup;
-  glyphs=raqm_get_glyphs(rq,&extent);
-  if (glyphs == (raqm_glyph_t *) NULL)
-    {
-      extent=0;
-      goto cleanup;
-    }
-  *grapheme=(GraphemeInfo *) AcquireQuantumMemory(extent,sizeof(**grapheme));
-  if (*grapheme == (GraphemeInfo *) NULL)
-    {
-      extent=0;
-      goto cleanup;
-    }
-  for (i=0; i < (ssize_t) extent; i++)
-  {
-    (*grapheme)[i].index=glyphs[i].index;
-    (*grapheme)[i].x_offset=glyphs[i].x_offset;
-    (*grapheme)[i].x_advance=glyphs[i].x_advance;
-    (*grapheme)[i].y_offset=glyphs[i].y_offset;
-    (*grapheme)[i].y_advance=glyphs[i].y_advance;
-    (*grapheme)[i].cluster=glyphs[i].cluster;
-  }
+  if (GetRaqmGraphemes(rq,grapheme,&extent) == MagickFalse)
+    goto cleanup;
 
 cleanup:
   raqm_destroy(rq);
