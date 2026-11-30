@@ -289,16 +289,11 @@ MagickExport void *FileToBlob(const char *filename,const size_t extent,
       size_t
         quantum;
 
-      struct stat
-        file_stats;
-
       /*
         Stream is not seekable.
       */
       offset=(MagickOffsetType) lseek(file,0,SEEK_SET);
-      quantum=(size_t) MagickMaxBufferExtent;
-      if ((fstat(file,&file_stats) == 0) && (file_stats.st_size > 0))
-        quantum=(size_t) MagickMin(file_stats.st_size,MagickMaxBufferExtent);
+      quantum=GetFileBufferQuantum(file);
       blob=(unsigned char *) AcquireQuantumMemory(quantum,sizeof(*blob));
       for (i=0; blob != (unsigned char *) NULL; i+=(size_t) count)
       {
