@@ -560,7 +560,29 @@ static MagickBooleanType ParseMVGOpacity(const MVGRenderState *state)
   return(MagickTrue);
 }
 
-static MagickBooleanType ParseMVGRotate(const MVGRenderState *state)
+typedef void
+  (*SetMVGAngleMethod)(AffineMatrix *,const double);
+
+static void SetMVGRotation(AffineMatrix *affine,const double angle)
+{
+  affine->sx=cos(DegreesToRadians(fmod((double) angle,360.0)));
+  affine->rx=sin(DegreesToRadians(fmod((double) angle,360.0)));
+  affine->ry=(-sin(DegreesToRadians(fmod((double) angle,360.0))));
+  affine->sy=cos(DegreesToRadians(fmod((double) angle,360.0)));
+}
+
+static void SetMVGSkewX(AffineMatrix *affine,const double angle)
+{
+  affine->ry=sin(DegreesToRadians(angle));
+}
+
+static void SetMVGSkewY(AffineMatrix *affine,const double angle)
+{
+  affine->rx=(-tan(DegreesToRadians(angle)/2.0));
+}
+
+static MagickBooleanType ParseMVGAngle(const MVGRenderState *state,
+  SetMVGAngleMethod set_affine)
 {
   AffineMatrix
     affine = (*state->affine);
@@ -587,16 +609,18 @@ static MagickBooleanType ParseMVGRotate(const MVGRenderState *state)
   {
     if (GetMVGValue(&q,extent,token,&angle) == MagickFalse)
       ThrowPointExpectedException(token,exception);
-    affine.sx=cos(DegreesToRadians(fmod((double) angle,360.0)));
-    affine.rx=sin(DegreesToRadians(fmod((double) angle,360.0)));
-    affine.ry=(-sin(DegreesToRadians(fmod((double) angle,360.0))));
-    affine.sy=cos(DegreesToRadians(fmod((double) angle,360.0)));
+    set_affine(&affine,angle);
     break;
   } while (0);
   (*state->affine)=affine;
   (*state->q)=q;
   (*state->status)=status;
   return(MagickTrue);
+}
+
+static MagickBooleanType ParseMVGRotate(const MVGRenderState *state)
+{
+  return(ParseMVGAngle(state,SetMVGRotation));
 }
 
 static MagickBooleanType ParseMVGScale(const MVGRenderState *state)
@@ -638,74 +662,12 @@ static MagickBooleanType ParseMVGScale(const MVGRenderState *state)
 
 static MagickBooleanType ParseMVGSkewX(const MVGRenderState *state)
 {
-  AffineMatrix
-    affine = (*state->affine);
-
-  char
-    *token = (*state->token);
-
-  const char
-    *q = (*state->q);
-
-  double
-    angle;
-
-  ExceptionInfo
-    *exception = state->exception;
-
-  MagickStatusType
-    status = (*state->status);
-
-  size_t
-    extent = (*state->extent);
-
-  do
-  {
-    if (GetMVGValue(&q,extent,token,&angle) == MagickFalse)
-      ThrowPointExpectedException(token,exception);
-    affine.ry=sin(DegreesToRadians(angle));
-    break;
-  } while (0);
-  (*state->affine)=affine;
-  (*state->q)=q;
-  (*state->status)=status;
-  return(MagickTrue);
+  return(ParseMVGAngle(state,SetMVGSkewX));
 }
 
 static MagickBooleanType ParseMVGSkewY(const MVGRenderState *state)
 {
-  AffineMatrix
-    affine = (*state->affine);
-
-  char
-    *token = (*state->token);
-
-  const char
-    *q = (*state->q);
-
-  double
-    angle;
-
-  ExceptionInfo
-    *exception = state->exception;
-
-  MagickStatusType
-    status = (*state->status);
-
-  size_t
-    extent = (*state->extent);
-
-  do
-  {
-    if (GetMVGValue(&q,extent,token,&angle) == MagickFalse)
-      ThrowPointExpectedException(token,exception);
-    affine.rx=(-tan(DegreesToRadians(angle)/2.0));
-    break;
-  } while (0);
-  (*state->affine)=affine;
-  (*state->q)=q;
-  (*state->status)=status;
-  return(MagickTrue);
+  return(ParseMVGAngle(state,SetMVGSkewY));
 }
 
 static MagickBooleanType ParseMVGStopColor(const MVGRenderState *state)
