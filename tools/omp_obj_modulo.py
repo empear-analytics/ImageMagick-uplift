@@ -32,6 +32,10 @@ the compiler's whole output, so nothing is lost). Then
     and prints MODULO-IDENTICAL and exits 0, or DIFFERENT with the functions that broke
     the rule, and exits 1.
 
+HDRS=1 compiles the REV side against REV's own MagickCore headers (extracted from git),
+as obj_identical.sh's HDRS=1 does: the proof for a step that changes a header its
+includer compiles (run it on the including .c file).
+
 It also prints how many outlined OpenMP functions each side holds, so a reader sees that
 the regions were compiled (a file with none is not an OpenMP comparison and the script
 says so). CALLER and HELPER themselves are not compared: their text is checked by
@@ -55,7 +59,7 @@ def compiler():
     return os.environ.get("GCC") or "/opt/homebrew/bin/" + (cands or ["gcc-16"])[-1]
 
 
-def compile_side(src_text, rel, outdir):
+def compile_side(src_text, rel, outdir, hdrs=None):
     cand = os.path.join(ROOT, "build-oracle", "cand")
     base = os.path.basename(rel)
     os.makedirs(outdir)
@@ -67,7 +71,8 @@ def compile_side(src_text, rel, outdir):
            "-DHAVE_CONFIG_H", "-D_REENTRANT", "-pthread", "-D_FILE_OFFSET_BITS=64",
            "-DMAGICKCORE_HDRI_ENABLE=1", "-DMAGICKCORE_QUANTUM_DEPTH=16",
            "-DMAGICKCORE_CHANNEL_MASK_DEPTH=32",
-           "-I" + cand, "-I" + ROOT, "-I" + os.path.join(cand, "config"),
+           "-I" + cand] + (["-I" + hdrs] if hdrs else []) + [
+           "-I" + ROOT, "-I" + os.path.join(cand, "config"),
            "-I" + os.path.join(ROOT, os.path.dirname(rel)),
            "-idirafter", "/opt/homebrew/include",
            "-idirafter", "/opt/homebrew/include/freetype2",
@@ -139,13 +144,28 @@ def compare(fa, fb, caller, helper):
     return problems, same
 
 
+def rev_headers(rev, tmp):
+    """REV's MagickCore headers, extracted under tmp/hdrs (HDRS=1, as in obj_identical.sh)."""
+    hdrs = os.path.join(tmp, "hdrs")
+    os.makedirs(hdrs)
+    names = subprocess.run(["git", "-C", ROOT, "ls-tree", "-r", "--name-only", rev, "--",
+                            "MagickCore"], capture_output=True, text=True,
+                           check=True).stdout.split()
+    archive = subprocess.run(["git", "-C", ROOT, "archive", rev] +
+                             [n for n in names if n.endswith(".h")],
+                             capture_output=True, check=True).stdout
+    subprocess.run(["tar", "-x", "-C", hdrs], input=archive, check=True)
+    return hdrs
+
+
 def assemble_both(rel, rev):
     before_text = subprocess.run(["git", "-C", ROOT, "show", f"{rev}:{rel}"],
                                  capture_output=True, text=True, check=True).stdout
     after_text = open(os.path.join(ROOT, rel)).read()
     tmp = tempfile.mkdtemp()
     try:
-        a = compile_side(before_text, rel, os.path.join(tmp, "before"))
+        hdrs = rev_headers(rev, tmp) if os.environ.get("HDRS") else None
+        a = compile_side(before_text, rel, os.path.join(tmp, "before"), hdrs)
         b = compile_side(after_text, rel, os.path.join(tmp, "after"))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
