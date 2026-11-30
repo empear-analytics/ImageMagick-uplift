@@ -642,7 +642,6 @@ static MagickBooleanType ParseMVGSkewX(const MVGRenderState *state)
     affine = (*state->affine);
 
   char
-    *next_token,
     *token = (*state->token);
 
   const char
@@ -662,9 +661,7 @@ static MagickBooleanType ParseMVGSkewX(const MVGRenderState *state)
 
   do
   {
-    (void) GetNextToken(q,&q,extent,token);
-    angle=GetDrawValue(token,&next_token);
-    if (token == next_token)
+    if (GetMVGValue(&q,extent,token,&angle) == MagickFalse)
       ThrowPointExpectedException(token,exception);
     affine.ry=sin(DegreesToRadians(angle));
     break;
