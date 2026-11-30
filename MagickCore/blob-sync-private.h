@@ -51,7 +51,7 @@ static inline MagickBooleanType IsWriteBlobMode(const BlobInfo *blob_info)
     (blob_info->mode == AppendBinaryBlobMode)) ? MagickTrue : MagickFalse);
 }
 
-static int SyncBlob(const Image *image)
+static int FlushBlobStream(const Image *image)
 {
   BlobInfo
     *magick_restrict blob_info;
@@ -59,13 +59,6 @@ static int SyncBlob(const Image *image)
   int
     status;
 
-  assert(image != (Image *) NULL);
-  assert(image->signature == MagickCoreSignature);
-  assert(image->blob != (BlobInfo *) NULL);
-  if (IsEventLogging() != MagickFalse)
-    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",image->filename);
-  if (EOFBlob(image) != 0)
-    return(0);
   blob_info=image->blob;
   status=0;
   switch (blob_info->type)
@@ -100,6 +93,18 @@ static int SyncBlob(const Image *image)
       break;
   }
   return(status);
+}
+
+static int SyncBlob(const Image *image)
+{
+  assert(image != (Image *) NULL);
+  assert(image->signature == MagickCoreSignature);
+  assert(image->blob != (BlobInfo *) NULL);
+  if (IsEventLogging() != MagickFalse)
+    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",image->filename);
+  if (EOFBlob(image) != 0)
+    return(0);
+  return(FlushBlobStream(image));
 }
 
 #endif
