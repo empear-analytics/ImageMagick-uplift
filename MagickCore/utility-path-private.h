@@ -291,8 +291,8 @@ static void CopyMagickComponent(const char *path,char *component,
 static inline MagickBooleanType IsSubimageComponent(const size_t magick_length,
   const size_t subimage_offset,const size_t subimage_length)
 {
-  return(((subimage_length != 0) && (magick_length < subimage_offset)) ?
-    MagickTrue : MagickFalse);
+  return((MagickBooleanType) ((subimage_length != 0) &&
+    (magick_length < subimage_offset)));
 }
 
 static MagickBooleanType OpenPathComponent(const char *path,char *component)
