@@ -21206,6 +21206,117 @@ Sonnet 5.5) under the mandate of 2026-10-24.
 
 ---
 
+## Recipe DF - Fold Break-Only Groups of an Enumeration Switch into an Added Default
+
+**Use when:** CodeScene reports *Complex Method* on a function whose `switch` over an
+enumeration has no `default:` and lists enumerators in groups that do nothing but `break;`,
+as the blob queries (`blob-query.c`'s `EOFBlob`, `ErrorBlob` and `GetBlobFileHandle`) list
+every `StreamType` (`case UndefinedStream: case StandardStream: break;` ... `case
+BlobStream: break; case CustomStream: break;`) so that clang's `-Wswitch` (in `-Wall`, an
+error in CI) sees each enumerator handled. Each label counts as a branch.
+
+**Not covered by:** Recipe DL, whose labels fall into an existing `default:`; its step 4
+(*No default*) deletes a break-only group without adding anything, which in a `switch` over
+an enumeration leaves enumerators unhandled and draws `-Wswitch` (an error under the CI
+jobs' `-Werror`); Recipe DD, which needs a `default:` group to repeat.
+
+**How:**
+
+1. The `switch` has no `default:` label and its controlling expression has an enumeration
+   type. Take every group whose statements are `break;` alone (comments aside), with every
+   label in front of it: a run of `case X:` labels, then `break;`. No `#` line stands
+   inside such a group, and the group before it does not fall into it (it ends in `break;`,
+   `return`, a `goto`, or there is none).
+2. The group the new label will follow (the last group of the `switch`, once the taken
+   groups are gone) must not fall through: it ends in `break;`, `return` or a `goto`, so
+   that nothing reaches the added label from above.
+3. Delete the taken groups, and add `default:` followed by `break;` as the last group of
+   the `switch`, in the file's layout (`    default:` / `      break;`). Nothing else is
+   written; the order of the other groups does not change.
+4. Why the behaviour is the same: a value that matched a deleted label ran `break;` and
+   left the `switch`; it now matches no label and runs the added `default: break;`, which
+   leaves the `switch` at the same point. A value that matched no label at all (no
+   `default:` before) skipped the body and left the `switch` at its end; it now runs
+   `default: break;` and leaves at the same end. Every kept label selects its group as
+   before, and no group can fall into the added one (step 2).
+5. Run `sh tools/obj_identical.sh <file>`: it must print `IDENTICAL`; otherwise revert. Run
+   `tools/ci_warnings.sh`, `tools/cxx_warnings.sh` and `tools/ci_gcc_mimic.sh` on the file:
+   each `OK` (no `-Wswitch-enum` in the CI flags; a build whose flags hold `-Wswitch-enum`
+   refuses the step, as for DL). A `switch` with a group under a branch the Mac does not
+   compile is checked with `ci_gcc_mimic.sh -D <macro>` too (ruling (c)).
+
+**Before:**
+
+```c
+  switch (blob_info->type)
+  {
+    case UndefinedStream:
+    case StandardStream:
+      break;
+    case FileStream:
+    case PipeStream:
+    {
+      blob_info->error=ferror(blob_info->file_info.file);
+      break;
+    }
+    ...
+    case FifoStream:
+    {
+      blob_info->error=0;
+      break;
+    }
+    case BlobStream:
+      break;
+    case CustomStream:
+      break;
+  }
+```
+
+**After:**
+
+```c
+  switch (blob_info->type)
+  {
+    case FileStream:
+    case PipeStream:
+    {
+      blob_info->error=ferror(blob_info->file_info.file);
+      break;
+    }
+    ...
+    case FifoStream:
+    {
+      blob_info->error=0;
+      break;
+    }
+    default:
+      break;
+  }
+```
+
+**Careful:**
+
+- The labels documented which enumerators the function ignores; the added `default:`
+  now covers them and any enumerator added to the type later, which `-Wswitch` would
+  otherwise have reported in this `switch`. That is the trade the recipe makes; it changes
+  no behaviour of the program as built.
+- A group with any statement besides `break;` stays, even one that only assigns a
+  constant: that is Recipe DD's territory once a `default:` exists.
+- A group whose `case` labels or `break;` stand inside an `#if` arm (a delegate's group)
+  is not break-only in every configuration and stays.
+
+**Evidence level:** guard, with `tools/obj_identical.sh` printing `IDENTICAL` against
+`HEAD`, and `tools/ci_warnings.sh`, `tools/cxx_warnings.sh` and `tools/ci_gcc_mimic.sh`
+printing `OK`.
+
+**Provenance:** 2026-11-30, from `blob-query.c` (campaign B, M145 lane a): `EOFBlob` (cc 14),
+`ErrorBlob` (11) and `GetBlobFileHandle` (10) list every `StreamType`; a probe folding their
+break-only groups into an added `default: break;` took the file 8.32 to 8.90. Added by
+Claude Code (Claude Opus 5.5) under the mandate of 2026-10-24.
+Lane: a
+
+---
+
 ## Recipe KE - Replace a Letter-Keyed Parser Switch by a Table of Records
 
 **Use when:** CodeScene reports *Complex Method* on a function whose loop body is a
@@ -29271,3 +29382,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-28 | AMEND | B | Step 5, *included typedef and the caller's own struct*: the shared-typedef form may take a typedef that an earlier step of this recipe declared in an included private header (`XImageColormapTarget`), when the group has its members' names and exact types; a caller already holding a `const` local of that typedef, initialised with exactly the group's argument expressions, may pass `&local`, when the initialiser holds only plain identifiers nothing assigns up to the call, or when the local is the one declaration of a block-form compound statement directly above the call holding one other call, the changed call moving into it, and its member accesses read a struct behind a pointer-to-`const` parameter that nothing in the caller assigns and the other call cannot reach | `display-image-composite-crop-private.h` (campaign A, W51 round 38, lane b): `XConfigureImage` (34 calls in 18 display headers, 4 in its own, 20 of them directly after `XConfigureImageColormap(&cmap_target,...)` with the same `display, resource_info, windows`) takes `XImageColormapTarget`; a probe filling a new five-member struct in block form at each call drops `display-image-annotate-chop-private.h` and `display-image-tile-load-private.h` to 9.6 and 9.59 (Large Method) and `display-image-annotate-private.h` to 9.38 (Lines of Code; also 9.38 with a new `XImageColormapTarget` block there); with the callers' own structs every caller header keeps its score | mandate (2026-11-19) |
 | 2026-11-28 | NEW | UL | Unswitch a Per-Pixel Loop on a Loop-Invariant Predicate: a window loop whose body starts `if (Pred(x) != MagickFalse) { S; continue; }`, `x` written nowhere, becomes `if (Pred(x) != MagickFalse) { L1 } else { L2 }`; then, in one commit, a callee switching on `x` splits along `Pred`'s label set (the moved groups' last group takes `default:`), each arm calling its own half, and writes only one arm reads sink into it; then Recipe N on an arm | `statistic-image.c`'s `SetStatisticChannel` and `GetStatisticPixel` (campaign A, W54 lane e): stub-probed chain 9.38, 8.38, 8.64, 9.68; the owner's ruling of 2026-11-28 ("Confirm both", PR #136) allowing the unswitch and about +0.20 % Ir on `gaps/94409217df` was granted before this recipe; the chain measures +0.368 % on that case and its N step up to +0.30 % over its parent on 35 cases, held for the owner | mandate (2026-11-19) |
 | 2026-11-29 | AMEND | UL | Step 7, the owner's ruling on `statistic-image.c`'s chain: `gaps/94409217df` may end the chain (steps 2 to 5) up to about +0.37 % over the chain's base Ir, not only about +0.20 % at step 2; any other case may rise over the step's parent by more than 0.01 % only when every such case ends the chain below its base Ir; every other reaching case ends the chain at or below base; other uses keep the 0.01 % cap per step | `statistic-image.c`'s `SetStatisticChannel` and `GetStatisticPixel` (campaign A, W54 lane e): the chain V1, S1, S1M (stub probe 9.38, 8.38, 8.64, 9.68) measured `gaps/94409217df` +0.368 % over base at its end and the Recipe N step up to +0.304 % over its parent on 35 cases, each ending the chain below base; owner, 2026-11-29, answering PR #137: "Yes, accept it" | owner |
+| 2026-11-30 | NEW | DF | Fold Break-Only Groups of an Enumeration Switch into an Added Default: in a `switch` over an enumeration with no `default:`, the groups that only `break;` go and one `default: break;` is added as the last group; proof `obj_identical.sh` IDENTICAL and the CI warning checks | `blob-query.c`'s `EOFBlob`, `ErrorBlob`, `GetBlobFileHandle` (campaign B, M145 lane a): probe 8.32 to 8.90; DL step 4 alone draws `-Wswitch` in an enumeration switch | mandate (2026-10-24) |
