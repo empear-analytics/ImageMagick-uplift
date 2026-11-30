@@ -679,6 +679,37 @@ static void SetFileVirtualMemoryType(MemoryInfo *memory_info)
     }
 }
 
+static void AcquireFileVirtualMemory(MemoryInfo *memory_info,
+  const size_t size)
+{
+  int
+    file;
+
+  /*
+    Anonymous memory mapping failed, try file-backed memory mapping.
+  */
+  file=AcquireUniqueFileResource(memory_info->filename);
+  if (file != -1)
+    {
+      MagickOffsetType
+        offset;
+
+      offset=(MagickOffsetType) lseek(file,(off_t) (size-1),SEEK_SET);
+      if ((offset == (MagickOffsetType) (size-1)) &&
+          (write(file,"",1) == 1))
+        {
+#if !defined(MAGICKCORE_HAVE_POSIX_FALLOCATE)
+          memory_info->blob=MapBlob(file,IOMode,0,size);
+#else
+          if (posix_fallocate(file,0,(MagickOffsetType) size) == 0)
+            memory_info->blob=MapBlob(file,IOMode,0,size);
+#endif
+          SetFileVirtualMemoryType(memory_info);
+        }
+      (void) close_utf8(file);
+    }
+}
+
 MagickExport MemoryInfo *AcquireVirtualMemory(const size_t count,
   const size_t quantum)
 {
@@ -713,34 +744,7 @@ MagickExport MemoryInfo *AcquireVirtualMemory(const size_t count,
       if (memory_info->blob != NULL)
         memory_info->type=MapVirtualMemory;
       else
-        {
-          int
-            file;
-
-          /*
-            Anonymous memory mapping failed, try file-backed memory mapping.
-          */
-          file=AcquireUniqueFileResource(memory_info->filename);
-          if (file != -1)
-            {
-              MagickOffsetType
-                offset;
-
-              offset=(MagickOffsetType) lseek(file,(off_t) (size-1),SEEK_SET);
-              if ((offset == (MagickOffsetType) (size-1)) &&
-                  (write(file,"",1) == 1))
-                {
-#if !defined(MAGICKCORE_HAVE_POSIX_FALLOCATE)
-                  memory_info->blob=MapBlob(file,IOMode,0,size);
-#else
-                  if (posix_fallocate(file,0,(MagickOffsetType) size) == 0)
-                    memory_info->blob=MapBlob(file,IOMode,0,size);
-#endif
-                  SetFileVirtualMemoryType(memory_info);
-                }
-              (void) close_utf8(file);
-            }
-        }
+        AcquireFileVirtualMemory(memory_info,size);
     }
   AcquireUnalignedVirtualMemory(memory_info,size);
   if (memory_info->blob == NULL)
