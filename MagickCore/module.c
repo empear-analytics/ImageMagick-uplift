@@ -890,6 +890,58 @@ static MagickBooleanType IsModuleTreeInstantiated(void)
   return(module_list != (SplayTreeInfo *) NULL ? MagickTrue : MagickFalse);
 }
 
+typedef struct _ImageFilterInvocation
+{
+  const char
+    *tag;
+
+  Image
+    **images;
+
+  int
+    argc;
+
+  const char
+    **argv;
+
+  ExceptionInfo
+    *exception;
+} ImageFilterInvocation;
+
+static void RunImageFilter(const ImageFilterInvocation *invocation,
+  ImageFilterHandler *image_filter)
+{
+  const char
+    *const tag = invocation->tag;
+
+  Image
+    **const images = invocation->images;
+
+  const int
+    argc = invocation->argc;
+
+  const char
+    **const argv = invocation->argv;
+
+  ExceptionInfo
+    *const exception = invocation->exception;
+
+  size_t
+    signature;
+
+  if (IsEventLogging() != MagickFalse)
+    (void) LogMagickEvent(ModuleEvent,GetMagickModule(),
+      "Invoking \"%s\" dynamic image filter",tag);
+  signature=image_filter(images,argc,argv,exception);
+  if (IsEventLogging() != MagickFalse)
+    (void) LogMagickEvent(ModuleEvent,GetMagickModule(),"\"%s\" completes",
+      tag);
+  if (signature != MagickImageFilterSignature)
+    (void) ThrowMagickException(exception,GetMagickModule(),ModuleError,
+      "ImageFilterSignatureMismatch","'%s': %8lx != %8lx",tag,
+      (unsigned long) signature,(unsigned long) MagickImageFilterSignature);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -1000,20 +1052,15 @@ MagickExport MagickBooleanType InvokeDynamicImageFilter(const char *tag,
       "UnableToLoadModule","'%s': %s",name,lt_dlerror());
   else
     {
-      size_t
-        signature;
+      ImageFilterInvocation
+        invocation;
 
-      if (IsEventLogging() != MagickFalse)
-        (void) LogMagickEvent(ModuleEvent,GetMagickModule(),
-          "Invoking \"%s\" dynamic image filter",tag);
-      signature=image_filter(images,argc,argv,exception);
-      if (IsEventLogging() != MagickFalse)
-        (void) LogMagickEvent(ModuleEvent,GetMagickModule(),"\"%s\" completes",
-          tag);
-      if (signature != MagickImageFilterSignature)
-        (void) ThrowMagickException(exception,GetMagickModule(),ModuleError,
-          "ImageFilterSignatureMismatch","'%s': %8lx != %8lx",tag,
-          (unsigned long) signature,(unsigned long) MagickImageFilterSignature);
+      invocation.tag=tag;
+      invocation.images=images;
+      invocation.argc=argc;
+      invocation.argv=argv;
+      invocation.exception=exception;
+      RunImageFilter(&invocation,image_filter);
     }
   /*
     Close the module.
