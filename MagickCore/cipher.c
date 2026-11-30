@@ -820,9 +820,6 @@ MagickExport MagickBooleanType PasskeyDecipherImage(Image *image,
   CacheView
     *image_view;
 
-  CipherRows
-    rows;
-
   QuantumInfo
     *quantum_info;
 
@@ -871,14 +868,13 @@ MagickExport MagickBooleanType PasskeyDecipherImage(Image *image,
   quantum_type=GetQuantumType(image,exception);
   pixels=(unsigned char *) GetQuantumPixels(quantum_info);
   image_view=AcquireAuthenticCacheView(image,exception);
-  rows.image=image;
-  rows.image_view=image_view;
-  rows.quantum_info=quantum_info;
-  rows.quantum_type=quantum_type;
-  rows.pixels=pixels;
-  rows.aes_info=aes_info;
-  rows.tag=DecipherImageTag;
-  y=CipherImageRows(&rows,input_block,output_block,exception);
+  {
+    const CipherRows
+      rows = { image, image_view, quantum_info, quantum_type, pixels,
+        aes_info, DecipherImageTag };
+
+    y=CipherImageRows(&rows,input_block,output_block,exception);
+  }
   image_view=DestroyCacheView(image_view);
   (void) DeleteImageProperty(image,"cipher:type");
   (void) DeleteImageProperty(image,"cipher:mode");
