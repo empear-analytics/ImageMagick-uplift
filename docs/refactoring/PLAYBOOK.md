@@ -189,7 +189,7 @@ start new runs (`mutate.py`, Mull builds, `night3.sh`) to gate a step.
 be refactored, as an earlier campaign refactored a program with no tests at all, but only with the
 recipes whose guard fingerprint is exact: **E, G and P** (and B, N and I with the
 checks of *Unreached functions: B and N* and *Unreached functions: Recipe I* below, SD with
-*Unreached functions: Recipe SD* and BC with *Unreached functions: Recipe BC*, and WP's step 8 for a wrapper no code calls, and W with *Unreached functions: Recipe W*, and AP with its step 6, and PC with *Unreached functions: Recipe PC*, and V with *Unreached functions: Recipe V*, and the recipes of
+*Unreached functions: Recipe SD* and BC with *Unreached functions: Recipe BC*, and WP's step 8 for a wrapper no code calls, and W with *Unreached functions: Recipe W*, and AP with its step 6, and PC with *Unreached functions: Recipe PC*, and GR with its step 7, and V with *Unreached functions: Recipe V*, and the recipes of
 *Unreached functions: the worker of a wrapper no code calls* in such a worker). The proof is the build
 and `refactor_guard.py` reporting `OK` with `--calls`; a `WARN` stops the commit.
 For E and P, which add a function, `OK` means the exact fingerprint the guard names as
@@ -7726,6 +7726,208 @@ iterator's two bumps are its fetch guards and this block, and PS and PC refuse t
 A probe of the helper in all five: 6.84 to 7.98, every *Bumpy Road Ahead* gone. Added by
 Claude Code (Claude Opus 5.5) under the mandate of 2026-10-24, for the owner's
 confirmation.
+
+---
+
+## Recipe GR - Merge Iterator Row Loops into One Generic Row Function with Per-Iterator Adapters
+
+**Use when:** CodeScene reports *Complex Method* and *Code Duplication* on a family of
+public iterators of one file that each run the same parallel row loop: a fetch of one to
+three views' rows (virtual or authentic) whose failure is `status=MagickFalse; continue;`,
+the call of the iterator's own callback (each callback type has its own parameter list),
+an optional sync of the authentic view, and the progress block (or its Recipe AP call).
+`image-view.c`'s `GetImageViewIterator`, `SetImageViewIterator`,
+`TransferImageViewIterator`, `UpdateImageViewIterator` and
+`DuplexTransferImageViewIterator` do this; no case reaches them (no caller in MagickCore,
+MagickWand or the coders), and the owner allowed the merge at guard level (2026-11-30
+night).
+
+**Not covered by:** Recipe PC, which moves one loop's head into a helper of that loop and
+leaves five near-identical heads and loops (the file stayed at 8.33 with *Complex Method*
+on three iterators and *Code Duplication* among them); Recipe D, whose copies differ in
+values, not in which views are fetched and which callback type is called; Recipe CF, whose
+called functions share one type, while each callback here has its own parameter list;
+Recipe WP, which folds prologues but leaves each wrapper's own worker (here, each
+iterator's own loop); Recipe FT, which folds identical twins only.
+
+**How:**
+
+1. The family. Each iterator's body is: the asserts on its first view, `if (callback ==
+   (T) NULL) return(MagickFalse);`, optionally `SetImageStorageClass(image,DirectClass,
+   view->exception)` with `return(MagickFalse)` on failure (or a Recipe W helper that
+   does it), `status=MagickTrue; progress=0;`, the `#pragma omp parallel for
+   schedule(static) shared(progress,status) magick_number_threads(a,b,height,1)` loop
+   over `y` from `view->extent.y` to `view->extent.height` and `return(status);`. The
+   loop body is: `if (status == MagickFalse) continue;`, the row fetches in a fixed order
+   (virtual rows of the source views, then authentic rows of the destination view), each
+   `if (p == NULL) { status=MagickFalse; continue; }`, `if (callback(...) == MagickFalse)
+   status=MagickFalse;`, then at most one sync of the authentic view (either `if (sync ==
+   MagickFalse) status=MagickFalse;` or `status=Sync(...);`), then the progress block.
+   Nothing reads the fetched pointers but the `NULL` tests. Check each by reading.
+2. The row record. A file-scope `typedef void (*ImageViewMethod)(void);` (the one
+   function-pointer type every callback converts to and back, C11 6.3.2.3p8), a record
+   holding the views (`source`, `duplex`, `destination`, `NULL` where the iterator has
+   none), an adapter pointer, a sync pointer, the callback as `ImageViewMethod` and the
+   `context`. One adapter per iterator, `static`, directly above it, whose body is
+   `return(((T) row->method)(...));`, the callback's arguments taken from the record in
+   the order the loop passed them.
+3. The generic row function, from the loop body: `const int id = GetOpenMPThreadId();`,
+   the `(*status)` test, a fetch helper that fetches each non-`NULL` view in step 1's
+   order (virtual for `source` and `duplex`, authentic for `destination`, the same
+   arguments `view->view,view->extent.x,y,view->extent.width,1,view->exception`) and
+   returns `MagickFalse` at the first `NULL`; on failure `(*status)=MagickFalse;
+   return(MagickFalse);`; then `if (row->call(row,y,id) == MagickFalse)
+   (*status)=MagickFalse;`; then `if (row->sync != NULL) row->sync(row,status);`; then
+   `return(MagickTrue);`. Each sync form of step 1 is a small `static void` function
+   writing `(*status)` as the loop wrote `status`.
+4. The driver, from the loop: `static MagickBooleanType Iterate...Rows(const ImageView
+   *source,const Image *destination_image,const Row *row)` holding the declarations,
+   `status=MagickTrue; progress=0;`, the `#if`/pragma lines with
+   `magick_number_threads(source_image,destination_image,height,1)`, the loop whose body
+   is `if (Row(row,y,&status) == MagickFalse) continue;` and the Recipe AP progress
+   call, and `return(status);`. `source` is the view the loop's bounds and progress
+   read; `source_image` is bound from `source->image`, and each iterator passes the
+   pragma's second image (the owner's ruling of 2026-11-30 evening on differing
+   `magick_number_threads` arguments).
+5. The prologue: `static MagickBooleanType IterateImageView(const ImageView
+   *source,ImageView *destination,const Row *row)` holding the iterators' two asserts on
+   `source` verbatim, `if (row->method == (ImageViewMethod) NULL) return(MagickFalse);`
+   (a null callback converts to a null `ImageViewMethod`, C11 6.3.2.3p4), and, when
+   `destination` is not `NULL`, the storage-class test on `destination->image`, then the
+   driver with `destination->image` (or `source->image` when `destination` is `NULL`).
+6. Each iterator becomes the `const` record initialised from its parameters, then
+   `return(IterateImageView(view,direct,&row));` where `direct` is the view whose image
+   it set to `DirectClass` (or `NULL`). An iterator whose asserts name a view other than
+   `source` keeps them, before the call (the prologue's asserts then test the same
+   pointer again). Its signature does not change. One iterator per commit; the first
+   adds steps 2 to 5 and replaces a Recipe PC row helper, if any; a helper the last
+   caller stops using (a Recipe W storage-class helper) is removed in that commit. Stop
+   when the file has no *Code Duplication* or *Complex Method* finding on an iterator:
+   converting one that carries no finding is a flat step (rule 2).
+7. Unreached (`casemap.py` 0 for each iterator, no line of the file in the oracle
+   lcov): `Verified: guard`, the owner's ruling of 2026-11-30 night. Before each commit,
+   quoted in its message: steps 1 to 6 checked by reading (each fetch, its order and its
+   arguments; each callback's arguments in order; each sync form; the pragma's clauses
+   and arguments; `status` and `progress` shared, written as before); `refactor_guard.py`
+   `OK` (literals) and `--calls` showing only the moves the step makes (the fetch and
+   sync calls of the converted loop down, the helpers' definitions and calls up);
+   `sh tools/obj_modulo.sh <file> <Iterator> <H1,H2,...>` and `python3
+   tools/omp_obj_modulo.py <file> <Iterator> <H1,H2,...>` (the new functions listed)
+   showing every other function the same instructions, the only literal difference the
+   moved asserts' `__func__` (the prologue's name in place of the iterator's).
+8. Checks: the build, `ci_warnings.sh`, `cxx_warnings.sh` (the function-pointer casts
+   compile as C++), `ci_gcc_mimic.sh` with and without `-D NDEBUG` (the prologue's
+   `source` stays used without asserts).
+
+**Before:**
+
+```c
+MagickExport MagickBooleanType TransferImageViewIterator(ImageView *source,
+  ImageView *destination,TransferImageViewMethod transfer,void *context)
+{
+  ...
+  assert(source != (ImageView *) NULL);
+  assert(source->signature == MagickCoreSignature);
+  if (transfer == (TransferImageViewMethod) NULL)
+    return(MagickFalse);
+  source_image=source->image;
+  destination_image=destination->image;
+  if (SetImageViewDirectClass(destination_image,destination->exception) ==
+      MagickFalse)
+    return(MagickFalse);
+  status=MagickTrue;
+  progress=0;
+#if defined(MAGICKCORE_OPENMP_SUPPORT)
+  height=source->extent.height-(size_t) source->extent.y;
+  #pragma omp parallel for schedule(static) shared(progress,status) \
+    magick_number_threads(source_image,destination_image,height,1)
+#endif
+  for (y=source->extent.y; y < (ssize_t) source->extent.height; y++)
+  {
+    ...
+    if (status == MagickFalse)
+      continue;
+    pixels=GetCacheViewVirtualPixels(source->view,source->extent.x,y,
+      source->extent.width,1,source->exception);
+    if (pixels == (const Quantum *) NULL)
+      {
+        status=MagickFalse;
+        continue;
+      }
+    destination_pixels=GetCacheViewAuthenticPixels(destination->view,
+      destination->extent.x,y,destination->extent.width,1,
+      destination->exception);
+    if (destination_pixels == (Quantum *) NULL)
+      {
+        status=MagickFalse;
+        continue;
+      }
+    if (transfer(source,destination,y,id,context) == MagickFalse)
+      status=MagickFalse;
+    sync=SyncCacheViewAuthenticPixels(destination->view,destination->exception);
+    if (sync == MagickFalse)
+      status=MagickFalse;
+    UpdateImageViewProgress(&status,&progress,source_image,source);
+  }
+  return(status);
+}
+```
+
+**After:**
+
+```c
+static MagickBooleanType TransferImageViewCall(const ImageViewRowInfo *row,
+  const ssize_t y,const int id)
+{
+  return(((TransferImageViewMethod) row->method)(row->source,
+    row->destination,y,id,row->context));
+}
+
+MagickExport MagickBooleanType TransferImageViewIterator(ImageView *source,
+  ImageView *destination,TransferImageViewMethod transfer,void *context)
+{
+  const ImageViewRowInfo
+    row = { source, (ImageView *) NULL, destination, TransferImageViewCall,
+      SyncImageViewRow, (ImageViewMethod) transfer, context };
+
+  return(IterateImageView(source,destination,&row));
+}
+```
+
+**Careful:**
+
+- Each callback is called through a pointer converted to `ImageViewMethod` and back to
+  its own type before the call, so the call is made through the callback's own type
+  (C11 6.3.2.3p8: the round trip compares equal to the original); calling it through
+  `ImageViewMethod` would be undefined. gcc's `-Wcast-function-type` exempts
+  `void (*)(void)` for this reason.
+- The fetch helper fetches the same views in the same order with the same arguments,
+  and stops at the first failure as the loop's `continue;` did; the fetched pointers
+  were read only by their `NULL` tests. `id` is a pure query of the calling thread.
+- `status` and `progress` stay the region's shared variables, reached through their
+  addresses by the thread that ran the iteration (PS and AP *Careful*); the pragma's
+  clauses are the same text, its `magick_number_threads` arguments the iterator's own
+  values passed in (owner, 2026-11-30 evening).
+- The record is a `const` local of the iterator, outside the region; every thread reads
+  it and none writes it. Initialising it before the asserts reads only the parameters'
+  values, not what they point to.
+- An `assert` that moves into the prologue reports the prologue's name and line when it
+  fails, as WP's prologue does (an abort on a programming error, compiled out under
+  `NDEBUG`); its expression text is unchanged. An iterator whose asserts name another
+  parameter keeps them (step 6), so no assert's expression text changes.
+- `status=Sync(...)` (an iterator that overwrites the shared flag with the sync result)
+  is a sync form of its own, not the `if (sync == MagickFalse)` form: the two differ when
+  the callback failed and the sync succeeded.
+
+**Evidence level:** guard (step 7), for iterators no case reaches, under the owner's
+ruling of 2026-11-30 night; a reached family needs the oracle and `omp_compare.sh`.
+
+**Provenance:** 2026-11-30, from `image-view.c`'s five iterators (campaign B, M145 lane b
+round 4), none reached. After Recipes W, AP and PC the file stood at 8.33 with *Complex
+Method* on three iterators and *Code Duplication* among them; a probe of the end state:
+9.68, only the public iterators' *Excess Number of Function Arguments* left. Added by
+Claude Code (Claude Opus 5.5) under the mandate of 2026-10-24 and the owner's ruling of
+2026-11-30 night.
 
 ---
 
@@ -29796,3 +29998,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-30 | AMEND | V | *Two levels of evidence*, *Unreached functions: Recipe V* (new paragraph, the guard-level list, V's evidence line): V (steps 1 to 5) may be applied to a block no case reaches, `Verified: guard`, with V's steps checked by reading, `refactor_guard.py` `OK` with `--calls` `+2` only, and `obj_identical.sh` printing `IDENTICAL` for the whole object file in a build that compiles the block (W's unreached form, the cleanup jump in place of the early return); awaits the owner's confirmation; campaign B, M145 lane c | `annotate-raqm-private.h`'s `ComplexRaqmTextLayout` (inside `MAGICKCORE_RAQM_DELEGATE`, which the oracle build does not compile): its glyph tail (`raqm_get_glyphs`, the grapheme allocation, the copy loop) leaves through `goto cleanup;`; no guard-level recipe takes a block that jumps to a label with one written variable (I needs two); a probe of V and then JN on the tail: the header 9.25 to 9.38, `annotate.c` object IDENTICAL with `-DMAGICKCORE_RAQM_DELEGATE=1` | mandate (2026-10-24) |
 | 2026-11-30 | AMEND | N | Step 4: a `const` local bound from a member that only an OpenMP clause names (`num_threads((int) number_threads)`) is followed by `(void) v;`, since a build without OpenMP drops the pragma and the binding draws `-Wunused-variable` (an error in the CI jobs); the cast evaluates a `const` local and discards it, no object code changes; campaign B, M145 lane c | `draw-primitive-fill-private.h`'s `DrawPolygonPrimitive` (its unreached draw-point block, a whole parallel row loop whose pragma names `number_threads`): without the statement `ci_gcc_mimic.sh` fails with `unused variable 'number_threads'` | mandate (2026-10-24) |
 | 2026-11-30 | AMEND | Z | Step 8, existing input structs: when every input of the block is a `const` local the caller binds from a member of one of its own `const T *` parameters (at most two), the new function takes those parameters and binds the same locals from the same members (the binding lines copied), no new struct; the caller's now unused bindings go | `cache-virtual-private.h`'s `TransferVirtualPixel` (campaign B, M145 lane b round 3): the virtual-pixel-method `switch` writes `p` and `r` and reads nine locals bound from `virtual_rows` and `offsets`; probe 7.82 to 7.96, `cache.c` object IDENTICAL | mandate (2026-10-24) |
+| 2026-11-30 | NEW | GR | Merge Iterator Row Loops into One Generic Row Function with Per-Iterator Adapters: a family of public iterators whose parallel row loops differ only in which views they fetch, the callback type and the sync form share a row record (views, adapter, sync, the callback as `void (*)(void)`, context), one generic row function (fetch helper, adapter call, sync), one driver and one prologue (asserts, null callback, storage class); each iterator becomes its record and one call; guard level for unreached iterators (`obj_modulo.sh` and `omp_obj_modulo.py` with the new functions listed, the only literal change the moved asserts' `__func__`) | `image-view.c`'s five iterators (campaign B, M145 lane b round 4), none reached: after W, AP and PC the file held at 8.33 (*Complex Method* on three iterators, *Code Duplication*); a probe of the end state 9.68 | owner |
