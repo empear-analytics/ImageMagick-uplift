@@ -202,6 +202,18 @@ static MagickBooleanType WritePixelCacheCloneBuffer(
   return(MagickTrue);
 }
 
+static MagickBooleanType OpenPixelCacheClonePair(
+  CacheInfo *magick_restrict cache_info,CacheInfo *magick_restrict clone_info)
+{
+  if ((OpenPixelCacheOnDisk(cache_info,ReadMode) == MagickFalse) ||
+      (OpenPixelCacheOnDisk(clone_info,IOMode) == MagickFalse))
+    return(MagickFalse);
+  if ((lseek(cache_info->file,0,SEEK_SET) < 0) ||
+      (lseek(clone_info->file,0,SEEK_SET) < 0))
+    return(MagickFalse);
+  return(MagickTrue);
+}
+
 static MagickBooleanType ClonePixelCacheOnDisk(
   CacheInfo *magick_restrict cache_info,CacheInfo *magick_restrict clone_info)
 {
@@ -223,11 +235,7 @@ static MagickBooleanType ClonePixelCacheOnDisk(
   /*
     Clone pixel cache on disk with identical morphology.
   */
-  if ((OpenPixelCacheOnDisk(cache_info,ReadMode) == MagickFalse) ||
-      (OpenPixelCacheOnDisk(clone_info,IOMode) == MagickFalse))
-    return(MagickFalse);
-  if ((lseek(cache_info->file,0,SEEK_SET) < 0) ||
-      (lseek(clone_info->file,0,SEEK_SET) < 0))
+  if (OpenPixelCacheClonePair(cache_info,clone_info) == MagickFalse)
     return(MagickFalse);
   quantum=(size_t) MagickMaxBufferExtent;
   if ((fstat(cache_info->file,&file_stats) == 0) && (file_stats.st_size > 0))
@@ -311,8 +319,8 @@ static inline int GetCacheNumberThreads(const CacheInfo *source,
 }
 #endif
 
-static inline MagickBooleanType IsSameCacheMorphology(
-  const CacheInfo *cache_info,const CacheInfo *clone_info,const size_t length)
+static inline MagickBooleanType IsSameCacheGeometry(
+  const CacheInfo *cache_info,const CacheInfo *clone_info)
 {
   return(((cache_info->storage_class == clone_info->storage_class) &&
     (cache_info->colorspace == clone_info->colorspace) &&
@@ -320,7 +328,14 @@ static inline MagickBooleanType IsSameCacheMorphology(
     (cache_info->channels == clone_info->channels) &&
     (cache_info->columns == clone_info->columns) &&
     (cache_info->rows == clone_info->rows) &&
-    (cache_info->number_channels == clone_info->number_channels) &&
+    (cache_info->number_channels == clone_info->number_channels)) ?
+    MagickTrue : MagickFalse);
+}
+
+static inline MagickBooleanType IsSameCacheMorphology(
+  const CacheInfo *cache_info,const CacheInfo *clone_info,const size_t length)
+{
+  return(((IsSameCacheGeometry(cache_info,clone_info) != MagickFalse) &&
     (memcmp(cache_info->channel_map,clone_info->channel_map,length) == 0) &&
     (cache_info->metacontent_extent == clone_info->metacontent_extent)) ?
     MagickTrue : MagickFalse);
@@ -367,6 +382,132 @@ static void ClonePixelCacheChannels(const CacheInfo *magick_restrict cache_info,
   }
 }
 
+static MagickBooleanType TryCloneSameCacheMorphology(
+  CacheInfo *magick_restrict cache_info,CacheInfo *magick_restrict clone_info,
+  const size_t length,MagickBooleanType *result)
+{
+  if (IsSameCacheMorphology(cache_info,clone_info,length) != MagickFalse)
+    {
+      /*
+        Identical pixel cache morphology.
+      */
+      if (IsMemoryCachePair(cache_info,clone_info) != MagickFalse)
+        {
+          (void) memcpy(clone_info->pixels,cache_info->pixels,
+            cache_info->number_channels*cache_info->columns*cache_info->rows*
+            sizeof(*cache_info->pixels));
+          if ((cache_info->metacontent_extent != 0) &&
+              (clone_info->metacontent_extent != 0))
+            (void) memcpy(clone_info->metacontent,cache_info->metacontent,
+              cache_info->columns*cache_info->rows*
+              clone_info->metacontent_extent*sizeof(unsigned char));
+          (*result)=MagickTrue;
+          return(MagickTrue);
+        }
+      if ((cache_info->type == DiskCache) && (clone_info->type == DiskCache))
+        {
+          (*result)=ClonePixelCacheOnDisk(cache_info,clone_info);
+          return(MagickTrue);
+        }
+    }
+  return(MagickFalse);
+}
+
+typedef struct _PixelCacheCloneRow
+{
+  CacheInfo
+    *cache_info,
+    *clone_info;
+
+  NexusInfo
+    **cache_nexus,
+    **clone_nexus;
+
+  MagickBooleanType
+    optimize;
+
+  size_t
+    length;
+
+  ExceptionInfo
+    *exception;
+} PixelCacheCloneRow;
+
+static void ClonePixelCacheRow(const PixelCacheCloneRow *row,const ssize_t y,
+  MagickBooleanType *status)
+{
+  CacheInfo
+    *magick_restrict const cache_info = row->cache_info,
+    *magick_restrict const clone_info = row->clone_info;
+
+  NexusInfo
+    **magick_restrict const cache_nexus = row->cache_nexus,
+    **magick_restrict const clone_nexus = row->clone_nexus;
+
+  const MagickBooleanType
+    optimize = row->optimize;
+
+  const size_t
+    length = row->length;
+
+  ExceptionInfo
+    *const exception = row->exception;
+
+  const int
+    id = GetOpenMPThreadId();
+
+  Quantum
+    *pixels;
+
+  if ((*status) == MagickFalse)
+    return;
+  if (y >= (ssize_t) clone_info->rows)
+    return;
+  pixels=SetPixelCacheNexusPixels(cache_info,ReadMode,0,y,
+    cache_info->columns,1,MagickFalse,cache_nexus[id],exception);
+  if (pixels == (Quantum *) NULL)
+    return;
+  (*status)=ReadPixelCachePixels(cache_info,cache_nexus[id],exception);
+  if ((*status) == MagickFalse)
+    return;
+  pixels=SetPixelCacheNexusPixels(clone_info,WriteMode,0,y,
+    clone_info->columns,1,MagickFalse,clone_nexus[id],exception);
+  if (pixels == (Quantum *) NULL)
+    return;
+  (void) memset(clone_nexus[id]->pixels,0,(size_t) clone_nexus[id]->length);
+  if (optimize != MagickFalse)
+    (void) memcpy(clone_nexus[id]->pixels,cache_nexus[id]->pixels,length*
+      sizeof(Quantum));
+  else
+    {
+      const Quantum
+        *magick_restrict p;
+
+      Quantum
+        *magick_restrict q;
+
+      /*
+        Mismatched pixel channel map.
+      */
+      p=cache_nexus[id]->pixels;
+      q=clone_nexus[id]->pixels;
+      ClonePixelCacheChannels(cache_info,clone_info,p,q);
+    }
+  (*status)=WritePixelCachePixels(clone_info,clone_nexus[id],exception);
+}
+
+static void LogPixelCacheClone(const CacheInfo *magick_restrict cache_info,
+  const CacheInfo *magick_restrict clone_info)
+{
+  char
+    message[MagickPathExtent];
+
+  (void) FormatLocaleString(message,MagickPathExtent,"%s => %s",
+    CommandOptionToMnemonic(MagickCacheOptions,(ssize_t) cache_info->type),
+    CommandOptionToMnemonic(MagickCacheOptions,(ssize_t) clone_info->type));
+  (void) LogMagickEvent(CacheEvent,GetMagickModule(),"%s",message);
+}
+
 static MagickBooleanType ClonePixelCacheRepository(
   CacheInfo *magick_restrict clone_info,CacheInfo *magick_restrict cache_info,
   ExceptionInfo *exception)
@@ -376,6 +517,7 @@ static MagickBooleanType ClonePixelCacheRepository(
 
   MagickBooleanType
     optimize,
+    returned,
     status;
 
   NexusInfo
@@ -394,26 +536,9 @@ static MagickBooleanType ClonePixelCacheRepository(
   if (cache_info->type == PingCache)
     return(MagickTrue);
   length=cache_info->number_channels*sizeof(*cache_info->channel_map);
-  if (IsSameCacheMorphology(cache_info,clone_info,length) != MagickFalse)
-    {
-      /*
-        Identical pixel cache morphology.
-      */
-      if (IsMemoryCachePair(cache_info,clone_info) != MagickFalse)
-        {
-          (void) memcpy(clone_info->pixels,cache_info->pixels,
-            cache_info->number_channels*cache_info->columns*cache_info->rows*
-            sizeof(*cache_info->pixels));
-          if ((cache_info->metacontent_extent != 0) &&
-              (clone_info->metacontent_extent != 0))
-            (void) memcpy(clone_info->metacontent,cache_info->metacontent,
-              cache_info->columns*cache_info->rows*
-              clone_info->metacontent_extent*sizeof(unsigned char));
-          return(MagickTrue);
-        }
-      if ((cache_info->type == DiskCache) && (clone_info->type == DiskCache))
-        return(ClonePixelCacheOnDisk(cache_info,clone_info));
-    }
+  if (TryCloneSameCacheMorphology(cache_info,clone_info,length,&returned) !=
+      MagickFalse)
+    return(returned);
   /*
     Mismatched pixel cache morphology.
   */
@@ -432,47 +557,11 @@ static MagickBooleanType ClonePixelCacheRepository(
 #endif
   for (y=0; y < (ssize_t) cache_info->rows; y++)
   {
-    const int
-      id = GetOpenMPThreadId();
+    const PixelCacheCloneRow
+      row = { cache_info, clone_info, cache_nexus, clone_nexus, optimize,
+        length, exception };
 
-    Quantum
-      *pixels;
-
-    if (status == MagickFalse)
-      continue;
-    if (y >= (ssize_t) clone_info->rows)
-      continue;
-    pixels=SetPixelCacheNexusPixels(cache_info,ReadMode,0,y,
-      cache_info->columns,1,MagickFalse,cache_nexus[id],exception);
-    if (pixels == (Quantum *) NULL)
-      continue;
-    status=ReadPixelCachePixels(cache_info,cache_nexus[id],exception);
-    if (status == MagickFalse)
-      continue;
-    pixels=SetPixelCacheNexusPixels(clone_info,WriteMode,0,y,
-      clone_info->columns,1,MagickFalse,clone_nexus[id],exception);
-    if (pixels == (Quantum *) NULL)
-      continue;
-    (void) memset(clone_nexus[id]->pixels,0,(size_t) clone_nexus[id]->length);
-    if (optimize != MagickFalse)
-      (void) memcpy(clone_nexus[id]->pixels,cache_nexus[id]->pixels,length*
-        sizeof(Quantum));
-    else
-      {
-        const Quantum
-          *magick_restrict p;
-
-        Quantum
-          *magick_restrict q;
-
-        /*
-          Mismatched pixel channel map.
-        */
-        p=cache_nexus[id]->pixels;
-        q=clone_nexus[id]->pixels;
-        ClonePixelCacheChannels(cache_info,clone_info,p,q);
-      }
-    status=WritePixelCachePixels(clone_info,clone_nexus[id],exception);
+    ClonePixelCacheRow(&row,y,&status);
   }
   if ((cache_info->metacontent_extent != 0) &&
       (clone_info->metacontent_extent != 0))
@@ -519,15 +608,7 @@ static MagickBooleanType ClonePixelCacheRepository(
   clone_nexus=DestroyPixelCacheNexus(clone_nexus,clone_info->number_threads);
   cache_nexus=DestroyPixelCacheNexus(cache_nexus,cache_info->number_threads);
   if (cache_info->debug != MagickFalse)
-    {
-      char
-        message[MagickPathExtent];
-
-      (void) FormatLocaleString(message,MagickPathExtent,"%s => %s",
-        CommandOptionToMnemonic(MagickCacheOptions,(ssize_t) cache_info->type),
-        CommandOptionToMnemonic(MagickCacheOptions,(ssize_t) clone_info->type));
-      (void) LogMagickEvent(CacheEvent,GetMagickModule(),"%s",message);
-    }
+    LogPixelCacheClone(cache_info,clone_info);
   return(status);
 }
 
@@ -547,6 +628,25 @@ static MagickBooleanType ClosePixelCacheOnDisk(CacheInfo *cache_info)
   return(status == -1 ? MagickFalse : MagickTrue);
 }
 
+static inline void RelinquishPixelCacheMemory(CacheInfo *cache_info)
+{
+  if (cache_info->mapped == MagickFalse)
+    cache_info->pixels=(Quantum *) RelinquishAlignedMemory(
+      cache_info->pixels);
+  else
+    {
+      (void) UnmapBlob(cache_info->pixels,(size_t) cache_info->length);
+      cache_info->pixels=(Quantum *) NULL;
+    }
+}
+
+static inline void RelinquishPixelCacheFile(CacheInfo *cache_info)
+{
+  if ((cache_info->mode != ReadMode) && (cache_info->mode != PersistMode))
+    (void) RelinquishUniqueFileResource(cache_info->cache_filename);
+  *cache_info->cache_filename='\0';
+}
+
 static inline void RelinquishPixelCachePixels(CacheInfo *cache_info)
 {
   switch (cache_info->type)
@@ -563,14 +663,7 @@ static inline void RelinquishPixelCachePixels(CacheInfo *cache_info)
           break;
         }
 #endif
-      if (cache_info->mapped == MagickFalse)
-        cache_info->pixels=(Quantum *) RelinquishAlignedMemory(
-          cache_info->pixels);
-      else
-        {
-          (void) UnmapBlob(cache_info->pixels,(size_t) cache_info->length);
-          cache_info->pixels=(Quantum *) NULL;
-        }
+      RelinquishPixelCacheMemory(cache_info);
       RelinquishMagickResource(MemoryResource,cache_info->length);
       break;
     }
@@ -578,9 +671,7 @@ static inline void RelinquishPixelCachePixels(CacheInfo *cache_info)
     {
       (void) UnmapBlob(cache_info->pixels,(size_t) cache_info->length);
       cache_info->pixels=(Quantum *) NULL;
-      if ((cache_info->mode != ReadMode) && (cache_info->mode != PersistMode))
-        (void) RelinquishUniqueFileResource(cache_info->cache_filename);
-      *cache_info->cache_filename='\0';
+      RelinquishPixelCacheFile(cache_info);
       RelinquishMagickResource(MapResource,cache_info->length);
       magick_fallthrough;
     }
@@ -588,9 +679,7 @@ static inline void RelinquishPixelCachePixels(CacheInfo *cache_info)
     {
       if (cache_info->file != -1)
         (void) ClosePixelCacheOnDisk(cache_info);
-      if ((cache_info->mode != ReadMode) && (cache_info->mode != PersistMode))
-        (void) RelinquishUniqueFileResource(cache_info->cache_filename);
-      *cache_info->cache_filename='\0';
+      RelinquishPixelCacheFile(cache_info);
       RelinquishMagickResource(DiskResource,cache_info->length);
       break;
     }

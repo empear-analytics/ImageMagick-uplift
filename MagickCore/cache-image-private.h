@@ -64,8 +64,8 @@ static MagickBooleanType GetDynamicThrottlePolicy(void)
   return(dynamic_throttle);
 }
 
-static inline MagickBooleanType IsCacheMorphologyChanged(const Image *image,
-  const CacheInfo *cache_info,const PixelChannelMap *p,const PixelChannelMap *q)
+static inline MagickBooleanType IsCacheGeometryChanged(const Image *image,
+  const CacheInfo *cache_info)
 {
   return(((image->storage_class != cache_info->storage_class) ||
     (image->colorspace != cache_info->colorspace) ||
@@ -73,7 +73,14 @@ static inline MagickBooleanType IsCacheMorphologyChanged(const Image *image,
     (image->channels != cache_info->channels) ||
     (image->columns != cache_info->columns) ||
     (image->rows != cache_info->rows) ||
-    (image->number_channels != cache_info->number_channels) ||
+    (image->number_channels != cache_info->number_channels)) ? MagickTrue :
+    MagickFalse);
+}
+
+static inline MagickBooleanType IsCacheMorphologyChanged(const Image *image,
+  const CacheInfo *cache_info,const PixelChannelMap *p,const PixelChannelMap *q)
+{
+  return(((IsCacheGeometryChanged(image,cache_info) != MagickFalse) ||
     (memcmp(p,q,image->number_channels*sizeof(*p)) != 0) ||
     (image->metacontent_extent != cache_info->metacontent_extent) ||
     (cache_info->nexus_info == (NexusInfo **) NULL)) ? MagickTrue :

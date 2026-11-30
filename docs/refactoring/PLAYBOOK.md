@@ -15807,6 +15807,12 @@ keeps every operand.
    the remaining operands `|| A(k+1) || ... || An` unchanged and in order.
 5. Run `tools/ci_warnings.sh <file>` and `tools/cxx_warnings.sh <file>` (both `OK`), and
    the oracle for the functions that call the predicate.
+6. A conjunction (2026-11-30). The body may instead return a conjunction `A1 && A2 &&
+   ... && An` under step 1's conditions (`cache-clone-private.h`'s
+   `IsSameCacheMorphology`, nine equalities of two caches). Step 2's leading run is then
+   `A1 && ... && Ak`, the new predicate returns it in step 3's form (`&&` for `||`, the
+   ternary or the cast as the original has it), and step 4 writes `(<Name>(...) !=
+   MagickFalse) && A(k+1) && ... && An`. Nothing else changes.
 
 **Before:**
 
@@ -15845,6 +15851,11 @@ static inline MagickBooleanType IsCacheGeometryChanged(const Image *image,
   or `1`, so the cast gives `MagickTrue` or `MagickFalse`.
 - An operand with a side effect is refused (step 1): its count of evaluations is kept,
   but the step's argument is only made for pure operands.
+- Step 6 is the same argument with `&&`: it evaluates left to right and stops at the
+  first false operand; the new predicate yields `1` exactly when `A1 ... Ak` all held,
+  having evaluated them in order and stopped at the first that failed, so the first
+  operand of the shortened conjunction is false exactly when one of them failed, and
+  `A(k+1) ... An` are evaluated only when all held, as before.
 - The step adds a function: watch the file's function-count threshold.
 
 **Evidence level:** oracle (the cases that reach the predicate's callers).
@@ -15853,6 +15864,11 @@ static inline MagickBooleanType IsCacheGeometryChanged(const Image *image,
 M127): cc 10, the file 6.31 to 6.44. Added by Claude Code (Claude Opus 5.5) under the
 mandate of 2026-10-24.
 Lane: b
+Step 6 (2026-11-30, campaign B, M145 lane b): `cache-clone-private.h`'s
+`IsSameCacheMorphology` (cc 10), the conjunction twin of `IsCacheMorphologyChanged`, which
+step 1's disjunction refused; a probe of the run of seven geometry equalities as
+`IsSameCacheGeometry`: the file 7.60 to 7.82, the predicate leaves *Complex Method*. Added by
+Claude Code (Claude Opus 5.5) under the mandate of 2026-10-24.
 
 ---
 
@@ -29516,3 +29532,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-30 | NEW | DF | Fold Break-Only Groups of an Enumeration Switch into an Added Default: in a `switch` over an enumeration with no `default:`, the groups that only `break;` go and one `default: break;` is added as the last group; proof `obj_identical.sh` IDENTICAL and the CI warning checks | `blob-query.c`'s `EOFBlob`, `ErrorBlob`, `GetBlobFileHandle` (campaign B, M145 lane a): probe 8.32 to 8.90; DL step 4 alone draws `-Wswitch` in an enumeration switch | mandate (2026-10-24) |
 | 2026-11-30 | NEW | OT | Merge Option-Parsing Handlers Through a Worker Taking the Option Table and a Member Setter: `static` functions that are the same text but for the option table they parse a token against and the enumeration member they store the parse in become one worker taking the table and a `static void` setter; each function returns the worker's call | `draw-mvg-attribute-private.h`'s `ParseMVGFillRule`, `-FontStretch`, `-FontStyle`, `-Gravity` (and the push and keyword headers' option handlers): keyword handlers a table calls; a probe: the attribute header 8.03 to 8.54, the four leave *Code Duplication*; campaign B, M145 lane c | mandate (2026-10-24) |
 | 2026-11-30 | AMEND | OT | Step 8, statement-run form: copies that differ in one run of whole statements writing members of one struct local from one parsed value (no exits, no declarations, pure calls only) merge through a worker that calls the run, moved verbatim into a `static void` setter taking the local's address (`a.m` written `a->m`) | `draw-mvg-attribute-private.h`'s `ParseMVGRotate`, `ParseMVGSkewX`, `ParseMVGSkewY` (campaign B, M145 lane c): after Recipe LB on each, the three differ only in their affine statements; a stub probe of the merge scores the header 10.0 | mandate (2026-10-24) |
+| 2026-11-30 | AMEND | SP | Step 6, a conjunction: the predicate may return `A1 && ... && An` (ternary or cast as written); the leading run `A1 && ... && Ak` becomes the new predicate, and the original keeps `(<Name>(...) != MagickFalse) && A(k+1) && ... && An`; *Careful* gives the dual short-circuit argument | `cache-clone-private.h`'s `IsSameCacheMorphology` (campaign B, M145 lane b): cc 10, nine equalities joined by `&&`, the twin of the disjunction SP was written for; probe: the file 7.60 to 7.82 | mandate (2026-10-24) |
