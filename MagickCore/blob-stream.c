@@ -262,6 +262,22 @@ static MagickBooleanType ExtendFileBlob(Image *image,
   return(MagickTrue);
 }
 
+static MagickBooleanType IsUnextendableStream(const StreamType type)
+{
+  switch (type)
+  {
+    case StandardStream:
+    case PipeStream:
+    case ZipStream:
+    case BZipStream:
+    case FifoStream:
+      return(MagickTrue);
+    default:
+      break;
+  }
+  return(MagickFalse);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -301,19 +317,12 @@ MagickExport MagickBooleanType SetBlobExtent(Image *image,
   if (IsEventLogging() != MagickFalse)
     (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",image->filename);
   blob_info=image->blob;
+  if (IsUnextendableStream(blob_info->type) != MagickFalse)
+    return(MagickFalse);
   switch (blob_info->type)
   {
-    case StandardStream:
-      return(MagickFalse);
     case FileStream:
       return(ExtendFileBlob(image,blob_info,extent));
-    case PipeStream:
-    case ZipStream:
-      return(MagickFalse);
-    case BZipStream:
-      return(MagickFalse);
-    case FifoStream:
-      return(MagickFalse);
     case BlobStream:
       return(ExtendBlobStream(image,blob_info,extent));
     default:
