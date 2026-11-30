@@ -291,6 +291,77 @@ static void TraceMVGLineOrRectanglePrimitive(const MVGTraceTile *tile,
   }
 }
 
+static void TraceMVGArcOrEllipsePrimitive(const MVGTraceTile *tile,
+  const MVGTraceTargets *targets)
+{
+  const PrimitiveType
+    primitive_type = tile->primitive_type;
+
+  const ssize_t
+    j = tile->j;
+
+  MagickStatusType
+    *const status = targets->status;
+
+  PrimitiveInfo
+    **const primitive_info = targets->primitive_info;
+
+  ssize_t
+    *const i = targets->i;
+
+  MVGInfo
+    *const mvg_info = targets->mvg_info;
+
+  switch (primitive_type)
+  {
+    default:
+    {
+      TraceMVGLineOrRectanglePrimitive(tile,targets);
+      break;
+    }
+    case ArcPrimitive:
+    {
+      if ((*primitive_info)[j].coordinates != 3)
+        {
+          (*status)=MagickFalse;
+          break;
+        }
+      (*status)&=(MagickStatusType) TraceArc(&(*mvg_info),(*primitive_info)[j].point,
+        (*primitive_info)[j+1].point,(*primitive_info)[j+2].point);
+      (*primitive_info)=(*(*mvg_info).primitive_info);
+      (*i)=GetTracedPrimitiveEnd((*primitive_info),(*status),j,(*i));
+      break;
+    }
+    case EllipsePrimitive:
+    {
+      if (IsInvalidEllipsePoints((*primitive_info),j) != MagickFalse)
+        {
+          (*status)=MagickFalse;
+          break;
+        }
+      (*status)&=(MagickStatusType) TraceEllipse(&(*mvg_info),
+        (*primitive_info)[j].point,(*primitive_info)[j+1].point,
+        (*primitive_info)[j+2].point);
+      (*primitive_info)=(*(*mvg_info).primitive_info);
+      (*i)=GetTracedPrimitiveEnd((*primitive_info),(*status),j,(*i));
+      break;
+    }
+    case CirclePrimitive:
+    {
+      if ((*primitive_info)[j].coordinates != 2)
+        {
+          (*status)=MagickFalse;
+          break;
+        }
+      (*status)&=(MagickStatusType) TraceCircle(&(*mvg_info),
+        (*primitive_info)[j].point,(*primitive_info)[j+1].point);
+      (*primitive_info)=(*(*mvg_info).primitive_info);
+      (*i)=GetTracedPrimitiveEnd((*primitive_info),(*status),j,(*i));
+      break;
+    }
+  }
+}
+
 static void TraceMVGPrimitive(const MVGRenderState *state)
 {
   char
@@ -351,47 +422,7 @@ static void TraceMVGPrimitive(const MVGRenderState *state)
   {
     default:
     {
-      TraceMVGLineOrRectanglePrimitive(&tile,&targets);
-      break;
-    }
-    case ArcPrimitive:
-    {
-      if (primitive_info[j].coordinates != 3)
-        {
-          status=MagickFalse;
-          break;
-        }
-      status&=(MagickStatusType) TraceArc(&mvg_info,primitive_info[j].point,
-        primitive_info[j+1].point,primitive_info[j+2].point);
-      primitive_info=(*mvg_info.primitive_info);
-      i=GetTracedPrimitiveEnd(primitive_info,status,j,i);
-      break;
-    }
-    case EllipsePrimitive:
-    {
-      if (IsInvalidEllipsePoints(primitive_info,j) != MagickFalse)
-        {
-          status=MagickFalse;
-          break;
-        }
-      status&=(MagickStatusType) TraceEllipse(&mvg_info,
-        primitive_info[j].point,primitive_info[j+1].point,
-        primitive_info[j+2].point);
-      primitive_info=(*mvg_info.primitive_info);
-      i=GetTracedPrimitiveEnd(primitive_info,status,j,i);
-      break;
-    }
-    case CirclePrimitive:
-    {
-      if (primitive_info[j].coordinates != 2)
-        {
-          status=MagickFalse;
-          break;
-        }
-      status&=(MagickStatusType) TraceCircle(&mvg_info,
-        primitive_info[j].point,primitive_info[j+1].point);
-      primitive_info=(*mvg_info.primitive_info);
-      i=GetTracedPrimitiveEnd(primitive_info,status,j,i);
+      TraceMVGArcOrEllipsePrimitive(&tile,&targets);
       break;
     }
     case PolylinePrimitive:
