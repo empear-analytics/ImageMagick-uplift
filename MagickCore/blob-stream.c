@@ -271,16 +271,8 @@ static MagickBooleanType ExtendFileBlob(Image *image,
   count=(ssize_t) fwrite((const unsigned char *) "",1,1,
     blob_info->file_info.file);
 #if defined(MAGICKCORE_HAVE_POSIX_FALLOCATE)
-  if (blob_info->synchronize != MagickFalse)
-    {
-      int
-        file;
-
-      file=fileno(blob_info->file_info.file);
-      if ((file == -1) || (offset < 0))
-        return(MagickFalse);
-      (void) posix_fallocate(file,offset,(MagickOffsetType) extent-offset);
-    }
+  if (PreallocateFileBlob(blob_info,offset,extent) == MagickFalse)
+    return(MagickFalse);
 #endif
   offset=SeekBlob(image,offset,SEEK_SET);
   if (count != 1)
