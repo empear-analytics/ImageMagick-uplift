@@ -154,6 +154,72 @@ static void TraceMVGPointOrTextPrimitive(const MVGTraceTile *tile,
   }
 }
 
+static void TraceMVGPaintOrImagePrimitive(const MVGTraceTile *tile,
+  const MVGTraceTargets *targets)
+{
+  const PrimitiveType
+    primitive_type = tile->primitive_type;
+
+  const ssize_t
+    j = tile->j;
+
+  char
+    *const token = tile->token;
+
+  const size_t
+    extent = tile->extent;
+
+  MagickStatusType
+    *const status = targets->status;
+
+  PrimitiveInfo
+    **const primitive_info = targets->primitive_info;
+
+  const char
+    **const q = targets->q;
+
+  switch (primitive_type)
+  {
+    default:
+    {
+      TraceMVGPointOrTextPrimitive(tile,targets);
+      break;
+    }
+    case AlphaPrimitive:
+    case ColorPrimitive:
+    {
+      ssize_t
+        method;
+
+      if ((*primitive_info)[j].coordinates != 1)
+        {
+          (*status)=MagickFalse;
+          break;
+        }
+      (void) GetNextToken((*q),&(*q),extent,token);
+      method=ParseCommandOption(MagickMethodOptions,MagickFalse,token);
+      if (method == -1)
+        {
+          (*status)=MagickFalse;
+          break;
+        }
+      (*primitive_info)[j].method=(PaintMethod) method;
+      break;
+    }
+    case ImagePrimitive:
+    {
+      if ((*primitive_info)[j].coordinates != 2)
+        {
+          (*status)=MagickFalse;
+          break;
+        }
+      (void) GetNextToken((*q),&(*q),extent,token);
+      (void) CloneString(&(*primitive_info)[j].text,token);
+      break;
+    }
+  }
+}
+
 static void TraceMVGPrimitive(const MVGRenderState *state)
 {
   char
@@ -214,7 +280,7 @@ static void TraceMVGPrimitive(const MVGRenderState *state)
   {
     default:
     {
-      TraceMVGPointOrTextPrimitive(&tile,&targets);
+      TraceMVGPaintOrImagePrimitive(&tile,&targets);
       break;
     }
     case LinePrimitive:
@@ -345,38 +411,6 @@ static void TraceMVGPrimitive(const MVGRenderState *state)
           break;
         }
       i=(ssize_t) (j+coordinates);
-      break;
-    }
-    case AlphaPrimitive:
-    case ColorPrimitive:
-    {
-      ssize_t
-        method;
-
-      if (primitive_info[j].coordinates != 1)
-        {
-          status=MagickFalse;
-          break;
-        }
-      (void) GetNextToken(q,&q,extent,token);
-      method=ParseCommandOption(MagickMethodOptions,MagickFalse,token);
-      if (method == -1)
-        {
-          status=MagickFalse;
-          break;
-        }
-      primitive_info[j].method=(PaintMethod) method;
-      break;
-    }
-    case ImagePrimitive:
-    {
-      if (primitive_info[j].coordinates != 2)
-        {
-          status=MagickFalse;
-          break;
-        }
-      (void) GetNextToken(q,&q,extent,token);
-      (void) CloneString(&primitive_info[j].text,token);
       break;
     }
   }
