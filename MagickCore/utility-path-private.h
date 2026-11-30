@@ -245,8 +245,7 @@ static void SelectPathHeadComponent(char *component,PathType type,char *p)
     }
     case TailPath:
     {
-      if (IsBasenameSeparator(*p) != MagickFalse)
-        (void) CopyMagickString(component,p+1,MagickPathExtent);
+      CopyBasenameTail(component,p);
       break;
     }
     default:
