@@ -118,6 +118,8 @@ Code inside `#if defined(...)` branches that this build does not compile - X11,
 OpenCL, Windows, a delegate library that is not installed - cannot be compiled, run or
 measured here. Do not change it, even when the change looks identical to one you made in
 a compiled branch. When a recipe would need to, skip the function and report it.
+A branch that the Linux or Windows CI compiles is the exception the owner granted on
+2026-11-30 (AGENTS.md, ruling (c)): it may change by a recipe, checked as that ruling says.
 
 **Exception: a branch no configuration compiles.** A conditional branch that no build
 ever compiles (`#if 0`) may move, token for token, together with the code that holds it,
