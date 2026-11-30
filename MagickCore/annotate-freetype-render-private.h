@@ -466,8 +466,12 @@ static MagickBooleanType RenderFreetype(const FreetypeTarget *target,
   SelectFreetypeLayoutText(draw_info,&p,&utf8,&length);
 #if defined(MAGICKCORE_RAQM_DELEGATE)
   if (ContainsRaqmParagraphSeparator((const unsigned char *) p,length) == MagickFalse)
-    length=ComplexRaqmTextLayout(image,draw_info,p,length,face,&grapheme,
-      exception);
+    {
+      const RaqmTextLayoutInfo
+        raqm_layout = { image, draw_info, p, length, face, exception };
+
+      length=ComplexRaqmTextLayout(&raqm_layout,&grapheme);
+    }
   else
 #endif
   {
