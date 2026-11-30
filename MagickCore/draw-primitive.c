@@ -500,32 +500,20 @@ static inline ssize_t TraceMiterPoint(const MiterPoint *miter,
 
   PointInfo
     *const box_p = boxes->box_p,
-    *const box_q = boxes->box_q;
+    *const box_q = boxes->box_q,
+    *const box = side == PMiterPointSide ? box_p : box_q;
 
   double
     dot_product;
 
   dot_product=(box_q[4].x-box_p[4].x)*(box_q[4].x-box_p[4].x)+
     (box_q[4].y-box_p[4].y)*(box_q[4].y-box_p[4].y);
-  if (side == PMiterPointSide)
-    {
-      if (dot_product <= miterlimit)
-        stroke[offset++]=box_p[4];
-      else
-        {
-          stroke[offset++]=box_p[1];
-          stroke[offset++]=box_p[2];
-        }
-    }
+  if (dot_product <= miterlimit)
+    stroke[offset++]=box[4];
   else
     {
-      if (dot_product <= miterlimit)
-        stroke[offset++]=box_q[4];
-      else
-        {
-          stroke[offset++]=box_q[1];
-          stroke[offset++]=box_q[2];
-        }
+      stroke[offset++]=box[1];
+      stroke[offset++]=box[2];
     }
   return(offset);
 }
