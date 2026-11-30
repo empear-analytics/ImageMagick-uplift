@@ -138,9 +138,17 @@ static void TranslateLogTimeSpecifier(const LogEventText *event_text,
   }
 }
 
-static void TranslateLogLocationSpecifier(const LogEventText *event_text,
-  const char *p,char **q)
+static void TranslateLogLocationSpecifier(const LogSpecifierInput *specifier)
 {
+  const LogEventText
+    *const event_text = specifier->event_text;
+
+  const char
+    *const p = specifier->p;
+
+  char
+    **const q = specifier->q;
+
   char
     *const text = event_text->text;
 
@@ -220,7 +228,7 @@ static void TranslateLogSpecifier(const LogSpecifierInput *specifier)
     }
     default:
     {
-      TranslateLogLocationSpecifier(event_text,p,q);
+      TranslateLogLocationSpecifier(specifier);
       break;
     }
   }
