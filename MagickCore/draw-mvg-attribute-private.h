@@ -678,7 +678,6 @@ static MagickBooleanType ParseMVGSkewY(const MVGRenderState *state)
     affine = (*state->affine);
 
   char
-    *next_token,
     *token = (*state->token);
 
   const char
@@ -698,9 +697,7 @@ static MagickBooleanType ParseMVGSkewY(const MVGRenderState *state)
 
   do
   {
-    (void) GetNextToken(q,&q,extent,token);
-    angle=GetDrawValue(token,&next_token);
-    if (token == next_token)
+    if (GetMVGValue(&q,extent,token,&angle) == MagickFalse)
       ThrowPointExpectedException(token,exception);
     affine.rx=(-tan(DegreesToRadians(angle)/2.0));
     break;
