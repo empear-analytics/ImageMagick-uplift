@@ -319,18 +319,23 @@ static MagickBooleanType IsUnextendableStream(const StreamType type)
 %    o extent:  the blob maximum extent.
 %
 */
-MagickExport MagickBooleanType SetBlobExtent(Image *image,
-  const MagickSizeType extent)
+static void LogBlobExtentImage(const Image *image)
 {
-  BlobInfo
-    *magick_restrict blob_info;
-
   assert(image != (Image *) NULL);
   assert(image->signature == MagickCoreSignature);
   assert(image->blob != (BlobInfo *) NULL);
   assert(image->blob->type != UndefinedStream);
   if (IsEventLogging() != MagickFalse)
     (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",image->filename);
+}
+
+MagickExport MagickBooleanType SetBlobExtent(Image *image,
+  const MagickSizeType extent)
+{
+  BlobInfo
+    *magick_restrict blob_info;
+
+  LogBlobExtentImage(image);
   blob_info=image->blob;
   if (IsUnextendableStream(blob_info->type) != MagickFalse)
     return(MagickFalse);
