@@ -268,12 +268,7 @@ MagickExport FILE *GetBlobFileHandle(const Image *image)
     case FileStream:
     case PipeStream:
      return(image->blob->file_info.file);
-    case UndefinedStream:
-    case ZipStream:
-    case BZipStream:
-    case FifoStream:
-    case BlobStream:
-    case CustomStream:
+    default:
       break;
   }
   return((FILE *) NULL);
