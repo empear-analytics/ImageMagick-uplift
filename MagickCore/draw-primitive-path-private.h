@@ -69,6 +69,20 @@ static MagickStatusType SetEdgeStrokeColor(const PolygonInfo *polygon_info,
   return(status);
 }
 
+static double GetBoundingRectangleMid(const DrawInfo *clone_info)
+{
+  double
+    mid;
+
+  PointInfo
+    resolution;
+
+  resolution=GetDensityResolution(clone_info);
+  mid=(resolution.x/96.0)*ExpandAffine(&clone_info->affine)*
+    clone_info->stroke_width/2.0;
+  return(mid);
+}
+
 typedef struct _BoundsRectangleDraw
 {
   Image
@@ -151,7 +165,6 @@ static MagickBooleanType DrawBoundingRectangles(Image *image,
 
   PointInfo
     end,
-    resolution,
     start;
 
   PrimitiveInfo
@@ -178,9 +191,7 @@ static MagickBooleanType DrawBoundingRectangles(Image *image,
       clone_info=DestroyDrawInfo(clone_info);
       return(MagickFalse);
     }
-  resolution=GetDensityResolution(clone_info);
-  mid=(resolution.x/96.0)*ExpandAffine(&clone_info->affine)*
-    clone_info->stroke_width/2.0;
+  mid=GetBoundingRectangleMid(clone_info);
   bounds.x1=0.0;
   bounds.y1=0.0;
   bounds.x2=0.0;
