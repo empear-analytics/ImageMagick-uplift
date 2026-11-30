@@ -454,12 +454,6 @@ MagickExport MagickBooleanType IsBlobSeekable(const Image *image)
       break;
 #endif
     }
-    case UndefinedStream:
-    case BZipStream:
-    case FifoStream:
-    case PipeStream:
-    case StandardStream:
-      break;
     case CustomStream:
     {
       if ((blob_info->custom_stream->seeker != (CustomStreamSeeker) NULL) &&
