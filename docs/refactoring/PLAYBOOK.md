@@ -7814,7 +7814,13 @@ iterator's own loop); Recipe FT, which folds identical twins only.
    `sh tools/obj_modulo.sh <file> <Iterator> <H1,H2,...>` and `python3
    tools/omp_obj_modulo.py <file> <Iterator> <H1,H2,...>` (the new functions listed)
    showing every other function the same instructions, the only literal difference the
-   moved asserts' `__func__` (the prologue's name in place of the iterator's).
+   moved asserts' `__func__` (the prologue's name in place of the iterator's). The guard
+   takes `--fnptr <callback>` (the callback is now called through the adapter's cast) and
+   `--renamed Old=New` for a replaced PC row helper (`=ImageViewRow`) or a removed W
+   helper (`=` its callee). An iterator converted earlier may differ in the object code
+   only by an inlining or cloning decision on the shared prologue or driver (`bl
+   _IterateImageView.constprop.0` becoming `bl _IterateImageView`), its text unchanged:
+   quote that diff.
 8. Checks: the build, `ci_warnings.sh`, `cxx_warnings.sh` (the function-pointer casts
    compile as C++), `ci_gcc_mimic.sh` with and without `-D NDEBUG` (the prologue's
    `source` stays used without asserts).
@@ -29999,3 +30005,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-30 | AMEND | N | Step 4: a `const` local bound from a member that only an OpenMP clause names (`num_threads((int) number_threads)`) is followed by `(void) v;`, since a build without OpenMP drops the pragma and the binding draws `-Wunused-variable` (an error in the CI jobs); the cast evaluates a `const` local and discards it, no object code changes; campaign B, M145 lane c | `draw-primitive-fill-private.h`'s `DrawPolygonPrimitive` (its unreached draw-point block, a whole parallel row loop whose pragma names `number_threads`): without the statement `ci_gcc_mimic.sh` fails with `unused variable 'number_threads'` | mandate (2026-10-24) |
 | 2026-11-30 | AMEND | Z | Step 8, existing input structs: when every input of the block is a `const` local the caller binds from a member of one of its own `const T *` parameters (at most two), the new function takes those parameters and binds the same locals from the same members (the binding lines copied), no new struct; the caller's now unused bindings go | `cache-virtual-private.h`'s `TransferVirtualPixel` (campaign B, M145 lane b round 3): the virtual-pixel-method `switch` writes `p` and `r` and reads nine locals bound from `virtual_rows` and `offsets`; probe 7.82 to 7.96, `cache.c` object IDENTICAL | mandate (2026-10-24) |
 | 2026-11-30 | NEW | GR | Merge Iterator Row Loops into One Generic Row Function with Per-Iterator Adapters: a family of public iterators whose parallel row loops differ only in which views they fetch, the callback type and the sync form share a row record (views, adapter, sync, the callback as `void (*)(void)`, context), one generic row function (fetch helper, adapter call, sync), one driver and one prologue (asserts, null callback, storage class); each iterator becomes its record and one call; guard level for unreached iterators (`obj_modulo.sh` and `omp_obj_modulo.py` with the new functions listed, the only literal change the moved asserts' `__func__`) | `image-view.c`'s five iterators (campaign B, M145 lane b round 4), none reached: after W, AP and PC the file held at 8.33 (*Complex Method* on three iterators, *Code Duplication*); a probe of the end state 9.68 | owner |
+| 2026-11-30 | WORDING | GR | Step 7: the guard flags a GR step needs (`--fnptr` for the callback, `--renamed` for a replaced PC helper or a removed W helper) and the object difference allowed in an iterator converted earlier (its call of the shared prologue or driver changing only by inlining or cloning, its text unchanged, the diff quoted) | `image-view.c`'s `TransferImageViewIterator` and `UpdateImageViewIterator` steps (campaign B, M145 lane b round 4) | mandate (2026-10-24) |
