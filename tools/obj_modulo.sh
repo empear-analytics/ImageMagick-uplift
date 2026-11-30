@@ -19,6 +19,9 @@
 #           body calls, or that CALLER's body calls and whose definition is the same
 #           text on both sides (a different inlining decision, not a change of code);
 #     and prints MODULO-IDENTICAL and exits 0, or DIFFERENT and exits 1.
+# HELPER may be a comma-separated list, for a step that adds several functions at
+# once (a generic row function and its adapters, Recipe GR): each listed name is
+# read as HELPER in (1) to (3).
 # NOINLINE=F1,F2 in the environment keeps those existing functions out of line on
 # both sides (see below).
 # CALLER and HELPER themselves are not compared here: their text is checked by
@@ -191,9 +194,13 @@ only_after=$(comm -13 "$tmp/before.syms" "$tmp/after.syms" | tr '\n' ' ')
 only_before=$(comm -23 "$tmp/before.syms" "$tmp/after.syms" | tr '\n' ' ')
 echo "functions only after: ${only_after:-none}"
 echo "functions only before: ${only_before:-none}"
+is_helper() {  # is_helper NAME: NAME is one of the comma-separated HELPERs
+  case ",$helper," in *",$1,"*) return 0 ;; esac
+  return 1
+}
 for f in $only_after
 do
-  [ "$f" = "$helper" ] || { echo "  unexpected new function $f"; rc=1; }
+  is_helper "$f" || { echo "  unexpected new function $f"; rc=1; }
 done
 fn_text() {  # fn_text NAME FILE: the definition of NAME in FILE
   awk -v h="$1" '
@@ -201,7 +208,7 @@ fn_text() {  # fn_text NAME FILE: the definition of NAME in FILE
     on { print }
     on && /^}/ { exit }' "$2"
 }
-body=$(fn_text "$helper" "$root/$file")
+body=$(for h in $(echo "$helper" | tr ',' ' '); do fn_text "$h" "$root/$file"; done)
 caller_body=$(fn_text "$caller" "$root/$file")
 for f in $only_before
 do
@@ -223,7 +230,7 @@ compared=0
 for f in $(comm -12 "$tmp/before.syms" "$tmp/after.syms")
 do
   [ "$f" = "$caller" ] && continue
-  [ "$f" = "$helper" ] && continue
+  is_helper "$f" && continue
   compared=$((compared+1))
   cmp -s "$tmp/before.fn/$f" "$tmp/after.fn/$f" ||
     { echo "  $f differs"; diff "$tmp/before.fn/$f" "$tmp/after.fn/$f" | head -6; rc=1; }

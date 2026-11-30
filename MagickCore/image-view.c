@@ -188,19 +188,6 @@ MagickExport ImageView *DestroyImageView(ImageView *image_view)
 %    o context: the user defined context.
 %
 */
-static MagickBooleanType SetImageViewDirectClass(Image *destination_image,
-  ExceptionInfo *exception)
-{
-  MagickBooleanType
-    status;
-
-  status=SetImageStorageClass(destination_image,DirectClass,
-    exception);
-  if (status == MagickFalse)
-    return(MagickFalse);
-  return(MagickTrue);
-}
-
 static void UpdateImageViewProgress(MagickBooleanType *status,
   MagickOffsetType *progress,const Image *source_image,const ImageView *source)
 {
@@ -220,91 +207,96 @@ static void UpdateImageViewProgress(MagickBooleanType *status,
     }
 }
 
-typedef struct _DuplexTransferImageViewRowInfo
+typedef void
+  (*ImageViewMethod)(void);
+
+typedef struct _ImageViewRowInfo
+  ImageViewRowInfo;
+
+typedef MagickBooleanType
+  (*ImageViewRowCall)(const ImageViewRowInfo *,const ssize_t,const int);
+
+typedef void
+  (*ImageViewRowSync)(const ImageViewRowInfo *,MagickBooleanType *);
+
+struct _ImageViewRowInfo
 {
   ImageView
     *source,
     *duplex,
     *destination;
 
-  DuplexTransferImageViewMethod
-    transfer;
+  ImageViewRowCall
+    call;
+
+  ImageViewRowSync
+    sync;
+
+  ImageViewMethod
+    method;
 
   void
     *context;
-} DuplexTransferImageViewRowInfo;
+};
 
-static MagickBooleanType DuplexTransferImageViewRow(
-  const DuplexTransferImageViewRowInfo *row,const ssize_t y,
-  MagickBooleanType *status)
+static MagickBooleanType FetchImageViewRow(const ImageViewRowInfo *row,
+  const ssize_t y)
 {
-  ImageView
-    *const source = row->source;
-
-  ImageView
-    *const duplex = row->duplex;
-
-  ImageView
-    *const destination = row->destination;
-
-  const DuplexTransferImageViewMethod
-    transfer = row->transfer;
-
-  void
-    *const context = row->context;
-
-  const int
-    id = GetOpenMPThreadId();
-
-  MagickBooleanType
-    sync;
-
-  const Quantum
-    *magick_restrict duplex_pixels,
-    *magick_restrict pixels;
-
-  Quantum
-    *magick_restrict destination_pixels;
-
-  if ((*status) == MagickFalse)
+  if ((row->source != (ImageView *) NULL) &&
+      (GetCacheViewVirtualPixels(row->source->view,row->source->extent.x,y,
+         row->source->extent.width,1,row->source->exception) ==
+       (const Quantum *) NULL))
     return(MagickFalse);
-  pixels=GetCacheViewVirtualPixels(source->view,source->extent.x,y,
-    source->extent.width,1,source->exception);
-  if (pixels == (const Quantum *) NULL)
-    {
-      (*status)=MagickFalse;
-      return(MagickFalse);
-    }
-  duplex_pixels=GetCacheViewVirtualPixels(duplex->view,duplex->extent.x,y,
-    duplex->extent.width,1,duplex->exception);
-  if (duplex_pixels == (const Quantum *) NULL)
-    {
-      (*status)=MagickFalse;
-      return(MagickFalse);
-    }
-  destination_pixels=GetCacheViewAuthenticPixels(destination->view,
-    destination->extent.x,y,destination->extent.width,1,
-    destination->exception);
-  if (destination_pixels == (Quantum *) NULL)
-    {
-      (*status)=MagickFalse;
-      return(MagickFalse);
-    }
-  if (transfer(source,duplex,destination,y,id,context) == MagickFalse)
-    (*status)=MagickFalse;
-  sync=SyncCacheViewAuthenticPixels(destination->view,destination->exception);
-  if (sync == MagickFalse)
-    (*status)=MagickFalse;
+  if ((row->duplex != (ImageView *) NULL) &&
+      (GetCacheViewVirtualPixels(row->duplex->view,row->duplex->extent.x,y,
+         row->duplex->extent.width,1,row->duplex->exception) ==
+       (const Quantum *) NULL))
+    return(MagickFalse);
+  if ((row->destination != (ImageView *) NULL) &&
+      (GetCacheViewAuthenticPixels(row->destination->view,
+         row->destination->extent.x,y,row->destination->extent.width,1,
+         row->destination->exception) == (Quantum *) NULL))
+    return(MagickFalse);
   return(MagickTrue);
 }
 
-MagickExport MagickBooleanType DuplexTransferImageViewIterator(
-  ImageView *source,ImageView *duplex,ImageView *destination,
-  DuplexTransferImageViewMethod transfer,void *context)
+static void SyncImageViewRow(const ImageViewRowInfo *row,
+  MagickBooleanType *status)
 {
-  Image
-    *destination_image,
-    *source_image;
+  MagickBooleanType
+    sync;
+
+  sync=SyncCacheViewAuthenticPixels(row->destination->view,
+    row->destination->exception);
+  if (sync == MagickFalse)
+    (*status)=MagickFalse;
+}
+
+static MagickBooleanType ImageViewRow(const ImageViewRowInfo *row,
+  const ssize_t y,MagickBooleanType *status)
+{
+  const int
+    id = GetOpenMPThreadId();
+
+  if ((*status) == MagickFalse)
+    return(MagickFalse);
+  if (FetchImageViewRow(row,y) == MagickFalse)
+    {
+      (*status)=MagickFalse;
+      return(MagickFalse);
+    }
+  if (row->call(row,y,id) == MagickFalse)
+    (*status)=MagickFalse;
+  if (row->sync != (ImageViewRowSync) NULL)
+    row->sync(row,status);
+  return(MagickTrue);
+}
+
+static MagickBooleanType IterateImageViewRows(const ImageView *source,
+  const Image *destination_image,const ImageViewRowInfo *row)
+{
+  const Image
+    *const source_image = source->image;
 
   MagickBooleanType
     status;
@@ -320,15 +312,7 @@ MagickExport MagickBooleanType DuplexTransferImageViewIterator(
   ssize_t
     y;
 
-  assert(source != (ImageView *) NULL);
-  assert(source->signature == MagickCoreSignature);
-  if (transfer == (DuplexTransferImageViewMethod) NULL)
-    return(MagickFalse);
-  source_image=source->image;
-  destination_image=destination->image;
-  if (SetImageViewDirectClass(destination_image,destination->exception) ==
-      MagickFalse)
-    return(MagickFalse);
+  (void) destination_image;
   status=MagickTrue;
   progress=0;
 #if defined(MAGICKCORE_OPENMP_SUPPORT)
@@ -338,14 +322,44 @@ MagickExport MagickBooleanType DuplexTransferImageViewIterator(
 #endif
   for (y=source->extent.y; y < (ssize_t) source->extent.height; y++)
   {
-    const DuplexTransferImageViewRowInfo
-      row = { source, duplex, destination, transfer, context };
-
-    if (DuplexTransferImageViewRow(&row,y,&status) == MagickFalse)
+    if (ImageViewRow(row,y,&status) == MagickFalse)
       continue;
     UpdateImageViewProgress(&status,&progress,source_image,source);
   }
   return(status);
+}
+
+static MagickBooleanType IterateImageView(const ImageView *source,
+  ImageView *destination,const ImageViewRowInfo *row)
+{
+  assert(source != (ImageView *) NULL);
+  assert(source->signature == MagickCoreSignature);
+  if (row->method == (ImageViewMethod) NULL)
+    return(MagickFalse);
+  if (destination == (ImageView *) NULL)
+    return(IterateImageViewRows(source,source->image,row));
+  if (SetImageStorageClass(destination->image,DirectClass,
+        destination->exception) == MagickFalse)
+    return(MagickFalse);
+  return(IterateImageViewRows(source,destination->image,row));
+}
+
+static MagickBooleanType DuplexTransferImageViewCall(
+  const ImageViewRowInfo *row,const ssize_t y,const int id)
+{
+  return(((DuplexTransferImageViewMethod) row->method)(row->source,
+    row->duplex,row->destination,y,id,row->context));
+}
+
+MagickExport MagickBooleanType DuplexTransferImageViewIterator(
+  ImageView *source,ImageView *duplex,ImageView *destination,
+  DuplexTransferImageViewMethod transfer,void *context)
+{
+  const ImageViewRowInfo
+    row = { source, duplex, destination, DuplexTransferImageViewCall,
+      SyncImageViewRow, (ImageViewMethod) transfer, context };
+
+  return(IterateImageView(source,destination,&row));
 }
 
 /*
@@ -830,70 +844,23 @@ MagickExport void SetImageViewDescription(ImageView *image_view,
 %    o context: the user defined context.
 %
 */
+static MagickBooleanType SetImageViewCall(const ImageViewRowInfo *row,
+  const ssize_t y,const int id)
+{
+  return(((SetImageViewMethod) row->method)(row->destination,y,id,
+    row->context));
+}
+
 MagickExport MagickBooleanType SetImageViewIterator(ImageView *destination,
   SetImageViewMethod set,void *context)
 {
-  Image
-    *destination_image;
-
-  MagickBooleanType
-    status;
-
-  MagickOffsetType
-    progress;
-
-#if defined(MAGICKCORE_OPENMP_SUPPORT)
-  size_t
-    height;
-#endif
-
-  ssize_t
-    y;
+  const ImageViewRowInfo
+    row = { (ImageView *) NULL, (ImageView *) NULL, destination,
+      SetImageViewCall, SyncImageViewRow, (ImageViewMethod) set, context };
 
   assert(destination != (ImageView *) NULL);
   assert(destination->signature == MagickCoreSignature);
-  if (set == (SetImageViewMethod) NULL)
-    return(MagickFalse);
-  destination_image=destination->image;
-  status=SetImageStorageClass(destination_image,DirectClass,
-    destination->exception);
-  if (status == MagickFalse)
-    return(MagickFalse);
-  status=MagickTrue;
-  progress=0;
-#if defined(MAGICKCORE_OPENMP_SUPPORT)
-  height=destination->extent.height-(size_t) destination->extent.y;
-  #pragma omp parallel for schedule(static) shared(progress,status) \
-    magick_number_threads(destination_image,destination_image,height,1)
-#endif
-  for (y=destination->extent.y; y < (ssize_t) destination->extent.height; y++)
-  {
-    const int
-      id = GetOpenMPThreadId();
-
-    MagickBooleanType
-      sync;
-
-    Quantum
-      *magick_restrict pixels;
-
-    if (status == MagickFalse)
-      continue;
-    pixels=GetCacheViewAuthenticPixels(destination->view,destination->extent.x,
-      y,destination->extent.width,1,destination->exception);
-    if (pixels == (Quantum *) NULL)
-      {
-        status=MagickFalse;
-        continue;
-      }
-    if (set(destination,y,id,context) == MagickFalse)
-      status=MagickFalse;
-    sync=SyncCacheViewAuthenticPixels(destination->view,destination->exception);
-    if (sync == MagickFalse)
-      status=MagickFalse;
-    UpdateImageViewProgress(&status,&progress,destination_image,destination);
-  }
-  return(status);
+  return(IterateImageView(destination,destination,&row));
 }
 
 /*
@@ -938,82 +905,21 @@ MagickExport MagickBooleanType SetImageViewIterator(ImageView *destination,
 %    o context: the user defined context.
 %
 */
+static MagickBooleanType TransferImageViewCall(const ImageViewRowInfo *row,
+  const ssize_t y,const int id)
+{
+  return(((TransferImageViewMethod) row->method)(row->source,
+    row->destination,y,id,row->context));
+}
+
 MagickExport MagickBooleanType TransferImageViewIterator(ImageView *source,
   ImageView *destination,TransferImageViewMethod transfer,void *context)
 {
-  Image
-    *destination_image,
-    *source_image;
+  const ImageViewRowInfo
+    row = { source, (ImageView *) NULL, destination, TransferImageViewCall,
+      SyncImageViewRow, (ImageViewMethod) transfer, context };
 
-  MagickBooleanType
-    status;
-
-  MagickOffsetType
-    progress;
-
-#if defined(MAGICKCORE_OPENMP_SUPPORT)
-  size_t
-    height;
-#endif
-
-  ssize_t
-    y;
-
-  assert(source != (ImageView *) NULL);
-  assert(source->signature == MagickCoreSignature);
-  if (transfer == (TransferImageViewMethod) NULL)
-    return(MagickFalse);
-  source_image=source->image;
-  destination_image=destination->image;
-  if (SetImageViewDirectClass(destination_image,destination->exception) ==
-      MagickFalse)
-    return(MagickFalse);
-  status=MagickTrue;
-  progress=0;
-#if defined(MAGICKCORE_OPENMP_SUPPORT)
-  height=source->extent.height-(size_t) source->extent.y;
-  #pragma omp parallel for schedule(static) shared(progress,status) \
-    magick_number_threads(source_image,destination_image,height,1)
-#endif
-  for (y=source->extent.y; y < (ssize_t) source->extent.height; y++)
-  {
-    const int
-      id = GetOpenMPThreadId();
-
-    MagickBooleanType
-      sync;
-
-    const Quantum
-      *magick_restrict pixels;
-
-    Quantum
-      *magick_restrict destination_pixels;
-
-    if (status == MagickFalse)
-      continue;
-    pixels=GetCacheViewVirtualPixels(source->view,source->extent.x,y,
-      source->extent.width,1,source->exception);
-    if (pixels == (const Quantum *) NULL)
-      {
-        status=MagickFalse;
-        continue;
-      }
-    destination_pixels=GetCacheViewAuthenticPixels(destination->view,
-      destination->extent.x,y,destination->extent.width,1,
-      destination->exception);
-    if (destination_pixels == (Quantum *) NULL)
-      {
-        status=MagickFalse;
-        continue;
-      }
-    if (transfer(source,destination,y,id,context) == MagickFalse)
-      status=MagickFalse;
-    sync=SyncCacheViewAuthenticPixels(destination->view,destination->exception);
-    if (sync == MagickFalse)
-      status=MagickFalse;
-    UpdateImageViewProgress(&status,&progress,source_image,source);
-  }
-  return(status);
+  return(IterateImageView(source,destination,&row));
 }
 
 /*
@@ -1053,62 +959,27 @@ MagickExport MagickBooleanType TransferImageViewIterator(ImageView *source,
 %    o context: the user defined context.
 %
 */
+static MagickBooleanType UpdateImageViewCall(const ImageViewRowInfo *row,
+  const ssize_t y,const int id)
+{
+  return(((UpdateImageViewMethod) row->method)(row->destination,y,id,
+    row->context));
+}
+
+static void SetImageViewSyncStatus(const ImageViewRowInfo *row,
+  MagickBooleanType *status)
+{
+  (*status)=SyncCacheViewAuthenticPixels(row->destination->view,
+    row->destination->exception);
+}
+
 MagickExport MagickBooleanType UpdateImageViewIterator(ImageView *source,
   UpdateImageViewMethod update,void *context)
 {
-  Image
-    *source_image;
+  const ImageViewRowInfo
+    row = { (ImageView *) NULL, (ImageView *) NULL, source,
+      UpdateImageViewCall, SetImageViewSyncStatus, (ImageViewMethod) update,
+      context };
 
-  MagickBooleanType
-    status;
-
-  MagickOffsetType
-    progress;
-
-#if defined(MAGICKCORE_OPENMP_SUPPORT)
-  size_t
-    height;
-#endif
-
-  ssize_t
-    y;
-
-  assert(source != (ImageView *) NULL);
-  assert(source->signature == MagickCoreSignature);
-  if (update == (UpdateImageViewMethod) NULL)
-    return(MagickFalse);
-  source_image=source->image;
-  status=SetImageStorageClass(source_image,DirectClass,source->exception);
-  if (status == MagickFalse)
-    return(MagickFalse);
-  status=MagickTrue;
-  progress=0;
-#if defined(MAGICKCORE_OPENMP_SUPPORT)
-  height=source->extent.height-(size_t) source->extent.y;
-  #pragma omp parallel for schedule(static) shared(progress,status) \
-    magick_number_threads(source_image,source_image,height,1)
-#endif
-  for (y=source->extent.y; y < (ssize_t) source->extent.height; y++)
-  {
-    const int
-      id = GetOpenMPThreadId();
-
-    Quantum
-      *magick_restrict pixels;
-
-    if (status == MagickFalse)
-      continue;
-    pixels=GetCacheViewAuthenticPixels(source->view,source->extent.x,y,
-      source->extent.width,1,source->exception);
-    if (pixels == (Quantum *) NULL)
-      {
-        status=MagickFalse;
-        continue;
-      }
-    if (update(source,y,id,context) == MagickFalse)
-      status=MagickFalse;
-    status=SyncCacheViewAuthenticPixels(source->view,source->exception);
-    UpdateImageViewProgress(&status,&progress,source_image,source);
-  }
-  return(status);
+  return(IterateImageView(source,source,&row));
 }
