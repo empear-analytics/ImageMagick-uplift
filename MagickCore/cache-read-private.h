@@ -78,6 +78,18 @@ static MagickBooleanType LockPixelCacheOnDisk(CacheInfo *cache_info,
   return(MagickTrue);
 }
 
+static void LogPixelCacheNexusRegion(
+  const CacheInfo *magick_restrict cache_info,
+  const NexusInfo *magick_restrict nexus_info)
+{
+  if ((cache_info->debug != MagickFalse) &&
+      (CacheTick(nexus_info->region.y,cache_info->rows) != MagickFalse))
+    (void) LogMagickEvent(CacheEvent,GetMagickModule(),
+      "%s[%.17gx%.17g%+.20g%+.20g]",cache_info->filename,(double)
+      nexus_info->region.width,(double) nexus_info->region.height,(double)
+      nexus_info->region.x,(double) nexus_info->region.y);
+}
+
 static MagickBooleanType ReadPixelCacheMetacontent(
   CacheInfo *magick_restrict cache_info,NexusInfo *magick_restrict nexus_info,
   ExceptionInfo *exception)
@@ -213,12 +225,7 @@ static MagickBooleanType ReadPixelCacheMetacontent(
         cache_info->cache_filename);
       return(MagickFalse);
     }
-  if ((cache_info->debug != MagickFalse) &&
-      (CacheTick(nexus_info->region.y,cache_info->rows) != MagickFalse))
-    (void) LogMagickEvent(CacheEvent,GetMagickModule(),
-      "%s[%.17gx%.17g%+.20g%+.20g]",cache_info->filename,(double)
-      nexus_info->region.width,(double) nexus_info->region.height,(double)
-      nexus_info->region.x,(double) nexus_info->region.y);
+  LogPixelCacheNexusRegion(cache_info,nexus_info);
   return(MagickTrue);
 }
 
