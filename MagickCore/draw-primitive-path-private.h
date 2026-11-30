@@ -83,6 +83,18 @@ static double GetBoundingRectangleMid(const DrawInfo *clone_info)
   return(mid);
 }
 
+static SegmentInfo GetEmptyBoundingRectangle(void)
+{
+  SegmentInfo
+    bounds;
+
+  bounds.x1=0.0;
+  bounds.y1=0.0;
+  bounds.x2=0.0;
+  bounds.y2=0.0;
+  return(bounds);
+}
+
 typedef struct _BoundsRectangleDraw
 {
   Image
@@ -192,10 +204,7 @@ static MagickBooleanType DrawBoundingRectangles(Image *image,
       return(MagickFalse);
     }
   mid=GetBoundingRectangleMid(clone_info);
-  bounds.x1=0.0;
-  bounds.y1=0.0;
-  bounds.x2=0.0;
-  bounds.y2=0.0;
+  bounds=GetEmptyBoundingRectangle();
   if (polygon_info != (PolygonInfo *) NULL)
     {
       bounds=GetPolygonBounds(image,polygon_info,mid);
