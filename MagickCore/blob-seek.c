@@ -166,6 +166,36 @@ static MagickBooleanType SeekBlobStream(BlobInfo *blob_info,
   return(MagickTrue);
 }
 
+static MagickBooleanType SeekMemoryBlob(BlobInfo *blob_info,
+  const MagickOffsetType offset,const int whence)
+{
+  switch (blob_info->type)
+  {
+    case BlobStream:
+    {
+      if (SeekBlobStream(blob_info,offset,whence) == MagickFalse)
+        return(MagickFalse);
+      if (blob_info->offset < (MagickOffsetType) ((off_t) blob_info->length))
+        {
+          blob_info->eof=MagickFalse;
+          break;
+        }
+      break;
+    }
+    case CustomStream:
+    {
+      if (blob_info->custom_stream->seeker == (CustomStreamSeeker) NULL)
+        return(MagickFalse);
+      blob_info->offset=blob_info->custom_stream->seeker(offset,whence,
+        blob_info->custom_stream->data);
+      break;
+    }
+    default:
+      break;
+  }
+  return(MagickTrue);
+}
+
 static MagickBooleanType SeekFileBlob(Image *image,BlobInfo *blob_info,
   const MagickOffsetType offset,const int whence)
 {
@@ -189,27 +219,8 @@ static MagickBooleanType SeekFileBlob(Image *image,BlobInfo *blob_info,
       blob_info->offset=TellBlob(image);
       break;
     }
-    case BlobStream:
-    {
-      if (SeekBlobStream(blob_info,offset,whence) == MagickFalse)
-        return(MagickFalse);
-      if (blob_info->offset < (MagickOffsetType) ((off_t) blob_info->length))
-        {
-          blob_info->eof=MagickFalse;
-          break;
-        }
-      break;
-    }
-    case CustomStream:
-    {
-      if (blob_info->custom_stream->seeker == (CustomStreamSeeker) NULL)
-        return(MagickFalse);
-      blob_info->offset=blob_info->custom_stream->seeker(offset,whence,
-        blob_info->custom_stream->data);
-      break;
-    }
     default:
-      break;
+      return(SeekMemoryBlob(blob_info,offset,whence));
   }
   return(MagickTrue);
 }
