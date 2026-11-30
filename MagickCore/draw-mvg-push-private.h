@@ -787,18 +787,7 @@ static MagickBooleanType ParseMVGCompliance(const MVGRenderState *state)
 
 static MagickBooleanType ParseMVGCurrentColor(const MVGRenderState *state)
 {
-  char
-    *token = (*state->token);
-
-  const char
-    *q = (*state->q);
-
-  size_t
-    extent = (*state->extent);
-
-  (void) GetNextToken(q,&q,extent,token);
-  (*state->q)=q;
-  return(MagickTrue);
+  return(SkipMVGToken(state));
 }
 
 static MagickBooleanType ParseMVGDecorate(const MVGRenderState *state)
