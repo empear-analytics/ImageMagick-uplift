@@ -293,15 +293,10 @@ static MagickBooleanType DrawPolygonPrimitive(Image *image,
   if ((primitive_info->coordinates == 1) ||
       (polygon_info[0]->number_edges == 0))
     {
-      PolygonPointFill
-        point_fill;
+      const PolygonPointFill
+        point_fill = { image, draw_info, primitive_info, poly_extent,
+          number_threads, exception };
 
-      point_fill.image=image;
-      point_fill.draw_info=draw_info;
-      point_fill.primitive_info=primitive_info;
-      point_fill.poly_extent=poly_extent;
-      point_fill.number_threads=number_threads;
-      point_fill.exception=exception;
       return(DrawPolygonPoints(&point_fill,image_view,polygon_info,status));
     }
   /*
