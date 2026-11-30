@@ -272,16 +272,11 @@ MagickExport MagickOffsetType TellBlob(const Image *image)
   offset=(-1);
   switch (blob_info->type)
   {
-    case UndefinedStream:
-    case StandardStream:
-      break;
     case FileStream:
     {
       offset=ftell(blob_info->file_info.file);
       break;
     }
-    case PipeStream:
-      break;
     case ZipStream:
     {
 #if defined(MAGICKCORE_ZLIB_DELEGATE)
@@ -289,10 +284,6 @@ MagickExport MagickOffsetType TellBlob(const Image *image)
 #endif
       break;
     }
-    case BZipStream:
-      break;
-    case FifoStream:
-      break;
     case BlobStream:
     {
       offset=blob_info->offset;
@@ -304,6 +295,8 @@ MagickExport MagickOffsetType TellBlob(const Image *image)
         offset=blob_info->custom_stream->teller(blob_info->custom_stream->data);
       break;
     }
+    default:
+      break;
   }
   return(offset);
 }
