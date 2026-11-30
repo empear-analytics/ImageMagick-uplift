@@ -1020,6 +1020,19 @@ static void TraceStrokeJoinQ(const DrawInfo *draw_info,const StrokeBoxes *boxes,
   }
 }
 
+static PrimitiveInfo *ThrowStrokeAllocationFailure(PointInfo *stroke_p,
+  PointInfo *stroke_q,PrimitiveInfo *polygon_primitive,
+  ExceptionInfo *exception)
+{
+  stroke_p=(PointInfo *) RelinquishMagickMemory(stroke_p);
+  stroke_q=(PointInfo *) RelinquishMagickMemory(stroke_q);
+  polygon_primitive=(PrimitiveInfo *)
+    RelinquishMagickMemory(polygon_primitive);
+  (void) ThrowMagickException(exception,GetMagickModule(),
+    ResourceLimitError,"MemoryAllocationFailed","`%s'","");
+  return((PrimitiveInfo *) NULL);
+}
+
 static PrimitiveInfo *TraceStrokePolygon(const DrawInfo *draw_info,
   const PrimitiveInfo *primitive_info,ExceptionInfo *exception)
 {
@@ -1125,15 +1138,8 @@ static PrimitiveInfo *TraceStrokePolygon(const DrawInfo *draw_info,
   stroke_q=(PointInfo *) AcquireQuantumMemory((size_t) extent_q+MaxStrokePad,
     sizeof(*stroke_q));
   if ((stroke_p == (PointInfo *) NULL) || (stroke_q == (PointInfo *) NULL))
-    {
-      stroke_p=(PointInfo *) RelinquishMagickMemory(stroke_p);
-      stroke_q=(PointInfo *) RelinquishMagickMemory(stroke_q);
-      polygon_primitive=(PrimitiveInfo *)
-        RelinquishMagickMemory(polygon_primitive);
-      (void) ThrowMagickException(exception,GetMagickModule(),
-        ResourceLimitError,"MemoryAllocationFailed","`%s'","");
-      return((PrimitiveInfo *) NULL);
-    }
+    return(ThrowStrokeAllocationFailure(stroke_p,stroke_q,polygon_primitive,
+      exception));
   GetStrokeSlope(dx.p,dy.p,&slope.p,&inverse_slope.p);
   mid=ExpandAffine(&draw_info->affine)*draw_info->stroke_width/2.0;
   miterlimit=(double) (draw_info->miterlimit*draw_info->miterlimit*mid*mid);
