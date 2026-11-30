@@ -87,7 +87,8 @@ static MagickBooleanType ParseMVGStroke(const MVGRenderState *state)
   return(MagickTrue);
 }
 
-static MagickBooleanType ParseMVGStrokeAntialias(const MVGRenderState *state)
+static MagickBooleanType ParseMVGAntialias(const MVGRenderState *state,
+  MagickBooleanType *value)
 {
   char
     *token = (*state->token);
@@ -95,20 +96,20 @@ static MagickBooleanType ParseMVGStrokeAntialias(const MVGRenderState *state)
   const char
     *q = (*state->q);
 
-  DrawInfo
-    **graphic_context = (*state->graphic_context);
-
   size_t
     extent = (*state->extent);
 
-  ssize_t
-    n = (*state->n);
-
   (void) GetNextToken(q,&q,extent,token);
-  graphic_context[n]->stroke_antialias=StringToLong(token) != 0 ?
+  (*value)=StringToLong(token) != 0 ?
     MagickTrue : MagickFalse;
   (*state->q)=q;
   return(MagickTrue);
+}
+
+static MagickBooleanType ParseMVGStrokeAntialias(const MVGRenderState *state)
+{
+  return(ParseMVGAntialias(state,
+    &(*state->graphic_context)[*state->n]->stroke_antialias));
 }
 
 static MagickBooleanType ParseMVGStrokeDasharray(const MVGRenderState *state)
@@ -365,26 +366,8 @@ static MagickBooleanType ParseMVGTextAnchor(const MVGRenderState *state)
 
 static MagickBooleanType ParseMVGTextAntialias(const MVGRenderState *state)
 {
-  char
-    *token = (*state->token);
-
-  const char
-    *q = (*state->q);
-
-  DrawInfo
-    **graphic_context = (*state->graphic_context);
-
-  size_t
-    extent = (*state->extent);
-
-  ssize_t
-    n = (*state->n);
-
-  (void) GetNextToken(q,&q,extent,token);
-  graphic_context[n]->text_antialias=StringToLong(token) != 0 ?
-    MagickTrue : MagickFalse;
-  (*state->q)=q;
-  return(MagickTrue);
+  return(ParseMVGAntialias(state,
+    &(*state->graphic_context)[*state->n]->text_antialias));
 }
 
 static MagickBooleanType ParseMVGTextUndercolor(const MVGRenderState *state)
