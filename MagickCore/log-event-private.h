@@ -288,9 +288,20 @@ static LogInfo *GetDefaultLogInfo(void)
   return(log_info);
 }
 
-static char *TranslateLogFormat(const char *format,char *text,size_t extent,
-  LogEventText *event_text,const char *domain)
+typedef struct _LogFormatInput
 {
+  const char
+    *format,
+    *domain;
+} LogFormatInput;
+
+static char *TranslateLogFormat(const LogFormatInput *input,char *text,
+  size_t extent,LogEventText *event_text)
+{
+  const char
+    *const format = input->format,
+    *const domain = input->domain;
+
   char
     *q;
 
@@ -392,7 +403,12 @@ static char *TranslateEvent(const LogEventLocation *location,
       FormatLogEventXML(&event_text,domain);
       return(text);
     }
-  return(TranslateLogFormat(log_info->format,text,extent,&event_text,domain));
+  {
+    const LogFormatInput
+      input = { log_info->format, domain };
+
+    return(TranslateLogFormat(&input,text,extent,&event_text));
+  }
 }
 
 static void RotateLogFiles(LogInfo *log_info)
