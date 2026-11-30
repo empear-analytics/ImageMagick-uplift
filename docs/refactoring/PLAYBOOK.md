@@ -189,7 +189,7 @@ start new runs (`mutate.py`, Mull builds, `night3.sh`) to gate a step.
 be refactored, as an earlier campaign refactored a program with no tests at all, but only with the
 recipes whose guard fingerprint is exact: **E, G and P** (and B, N and I with the
 checks of *Unreached functions: B and N* and *Unreached functions: Recipe I* below, SD with
-*Unreached functions: Recipe SD* and BC with *Unreached functions: Recipe BC*, and WP's step 8 for a wrapper no code calls, and W with *Unreached functions: Recipe W*, and AP with its step 6, and the recipes of
+*Unreached functions: Recipe SD* and BC with *Unreached functions: Recipe BC*, and WP's step 8 for a wrapper no code calls, and W with *Unreached functions: Recipe W*, and AP with its step 6, and PC with *Unreached functions: Recipe PC*, and the recipes of
 *Unreached functions: the worker of a wrapper no code calls* in such a worker). The proof is the build
 and `refactor_guard.py` reporting `OK` with `--calls`; a `WARN` stops the commit.
 For E and P, which add a function, `OK` means the exact fingerprint the guard names as
@@ -412,6 +412,39 @@ exits BC step 3 rewrites, and that the call passes the parameters by name in the
 statement was edited, added or dropped and no argument transposed. What it leaves to reading is BC step
 1 (every path of the block ends the iteration through a `break;` or `continue;` of that loop) and the
 types. Planted errors on a synthetic fixture (`tools/test_loop_tail_check.py`) were each caught.
+
+
+**Unreached functions: Recipe PC** (2026-11-30, under the owner's ruling of 2026-11-30 that code no
+case reaches may take guard-level steps inside OpenMP regions, the OpenMP-build object comparison
+standing in for `omp_compare`; added by Claude Code, Claude Opus 5.5, campaign B, M145 lane b round
+2; awaits the owner's confirmation). Recipe PC may also be applied to a parallel loop no case
+reaches (`casemap.py` 0 for the function and each of its callers, and no executed line of the loop
+in the oracle lcov), `Verified: guard`. Each of these is run before the commit and quoted in its
+message:
+
+1. The step is PC's own step, steps 1 to 5 checked by reading and quoted: the pragma's
+   data-sharing clauses for `status` (shared, not private or a reduction), every `continue;` of
+   the head one of the parallel loop, no `#pragma` line in the head, the tail (an atomic progress
+   block, or a Recipe AP call) unchanged, and each argument and initialiser member in the
+   position of its parameter or member. A head that throws through `GetMagickModule()` does not
+   move at this level.
+2. `refactor_guard.py` prints `OK`, and `--calls` moves nothing but `+2` for the new function.
+3. `sh tools/obj_identical.sh <file>` prints `IDENTICAL` for the whole object file in the oracle
+   build (OpenMP off): the compiler inlined the helper back where the head stood, so the step
+   compiles to the same code there, the struct, the rewritten exits and every `(*status)`
+   included (W's guard-level proof; `MODULO-IDENTICAL` does not suffice).
+4. `python3 tools/omp_obj_modulo.py <file> <Caller> <Helper>` prints `IDENTICAL` or
+   `MODULO-IDENTICAL`: in the OpenMP build every function but the caller, its outlined regions
+   and the helper is unchanged.
+
+Why this proves the step: item 3 proves it for every input of the build without OpenMP. With
+OpenMP on, the head's statements differ from that build only where the region makes them differ,
+and the step changes none of those: `(*status)` is the region's shared flag reached through its
+address, read and written at the same points (PS *Careful*); the row struct is the iteration's
+own `const` local; `GetOpenMPThreadId()`, when the head's `id` moves into the helper with its
+initialiser (Recipe E step 4: only the head reads it), is a pure query of the calling thread,
+now made after the leading `status` test by the same thread; and item 4 shows that nothing outside
+the caller and the helper changed. What it leaves to reading is item 1.
 
 
 **Unreached functions: the worker of a wrapper no code calls** (mandate (2026-11-19), added
@@ -7462,7 +7495,8 @@ static MagickBooleanType OpaquePaintLine(const OpaquePaintRow *row,
   reading.
 
 **Evidence level:** oracle, with `refactor_guard.py --calls`, and steps 1 and 2 checked by
-reading.
+reading; or, for a parallel loop no case reaches, guard (*Two levels of evidence*, *Unreached
+functions: Recipe PC*: `obj_identical.sh` and `omp_obj_modulo.py`).
 
 **Provenance:** 2026-11-04, from `paint.c`'s `OpaquePaintImage`, `TransparentPaintImage`
 and `OilPaintImage` (campaign A, W13), whose parallel loop bodies are a guard, a failed
@@ -29692,3 +29726,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-30 | AMEND | OT | Step 8, statement-run form: copies that differ in one run of whole statements writing members of one struct local from one parsed value (no exits, no declarations, pure calls only) merge through a worker that calls the run, moved verbatim into a `static void` setter taking the local's address (`a.m` written `a->m`) | `draw-mvg-attribute-private.h`'s `ParseMVGRotate`, `ParseMVGSkewX`, `ParseMVGSkewY` (campaign B, M145 lane c): after Recipe LB on each, the three differ only in their affine statements; a stub probe of the merge scores the header 10.0 | mandate (2026-10-24) |
 | 2026-11-30 | AMEND | SP | Step 6, a conjunction: the predicate may return `A1 && ... && An` (ternary or cast as written); the leading run `A1 && ... && Ak` becomes the new predicate, and the original keeps `(<Name>(...) != MagickFalse) && A(k+1) && ... && An`; *Careful* gives the dual short-circuit argument | `cache-clone-private.h`'s `IsSameCacheMorphology` (campaign B, M145 lane b): cc 10, nine equalities joined by `&&`, the twin of the disjunction SP was written for; probe: the file 7.60 to 7.82 | mandate (2026-10-24) |
 | 2026-11-30 | NEW | AP | Extract an Atomic Progress Block Through Pointers to the Progress and the Status: the progress block that ends a parallel loop body, its `#pragma omp atomic` `progress++` included, moves into a `static void` helper taking `&status` and `&progress` (the atomic statement becomes `(*progress)++`); later copies in other functions reuse it (`reuse_check.py --atomic`); guard level for unreached callers with `obj_modulo.sh` and the OpenMP-build `omp_obj_modulo.py` | `image-view.c`'s five iterators (campaign B, M145 lane b round 2), none reached: PS and PC refuse the atomic block, which is one of each iterator's two bumps; a probe of the helper in all five: 6.84 to 7.98, *Bumpy Road Ahead* gone | mandate (2026-10-24) |
+| 2026-11-30 | AMEND | PC | *Two levels of evidence*, *Unreached functions: Recipe PC* (new paragraph and the guard-level list): PC may be applied to a parallel loop no case reaches, `Verified: guard`, with PC steps 1 to 5 read and quoted, `refactor_guard.py` `OK` with `--calls` `+2`, `obj_identical.sh` `IDENTICAL` in the oracle build (OpenMP off) and `omp_obj_modulo.py` `IDENTICAL` or `MODULO-IDENTICAL` in the OpenMP build; awaits the owner's confirmation | `image-view.c`'s `DuplexTransferImageViewIterator` (campaign B, M145 lane b round 2, unreached): after Recipe AP its loop keeps the fetch head (cc 14, 77 lines); a probe of the head as a helper: 7.98 to 8.33, object file IDENTICAL with OpenMP off, MODULO-IDENTICAL with it on | mandate (2026-10-24) |
