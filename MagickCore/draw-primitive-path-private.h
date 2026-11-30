@@ -517,12 +517,6 @@ static MagickBooleanType DrawDashPolygon(const DrawInfo *draw_info,
   ssize_t
     i;
 
-  DashOffsetInput
-    dash;
-
-  DashSegmentPendingInput
-    pending;
-
   size_t
     number_vertices;
 
@@ -547,10 +541,12 @@ static MagickBooleanType DrawDashPolygon(const DrawInfo *draw_info,
   length=scale*draw_info->dash_pattern[0];
   offset=fabs(draw_info->dash_offset) >= MagickEpsilon ?
     scale*draw_info->dash_offset : 0.0;
-  dash.draw_info=draw_info;
-  dash.scale=scale;
-  dash.offset=offset;
-  SkipDashOffset(&dash,&length,&n,&j);
+  {
+    const DashOffsetInput
+      dash = { draw_info, scale, offset };
+
+    SkipDashOffset(&dash,&length,&n,&j);
+  }
   status=MagickTrue;
   maximum_length=0.0;
   total_length=0.0;
@@ -596,24 +592,24 @@ static MagickBooleanType DrawDashPolygon(const DrawInfo *draw_info,
     dash_polygon[j].coordinates=1;
     j++;
   }
-  pending.status=status;
-  pending.total_length=total_length;
-  pending.maximum_length=maximum_length;
-  pending.n=n;
-  pending.j=j;
-  if (IsDashSegmentPending(&pending) != MagickFalse)
-    {
-      dash_polygon[j]=primitive_info[i-1];
-      dash_polygon[j].closed_subpath=MagickFalse;
-      dash_polygon[j].point.x+=MagickEpsilon;
-      dash_polygon[j].point.y+=MagickEpsilon;
-      dash_polygon[j].coordinates=1;
-      j++;
-      dash_polygon[0].coordinates=(size_t) j;
-      dash_polygon[j].primitive=UndefinedPrimitive;
-      status&=(MagickStatusType) DrawStrokePolygon(image,clone_info,
-        dash_polygon,exception);
-    }
+  {
+    const DashSegmentPendingInput
+      pending = { status, total_length, maximum_length, n, j };
+
+    if (IsDashSegmentPending(&pending) != MagickFalse)
+      {
+        dash_polygon[j]=primitive_info[i-1];
+        dash_polygon[j].closed_subpath=MagickFalse;
+        dash_polygon[j].point.x+=MagickEpsilon;
+        dash_polygon[j].point.y+=MagickEpsilon;
+        dash_polygon[j].coordinates=1;
+        j++;
+        dash_polygon[0].coordinates=(size_t) j;
+        dash_polygon[j].primitive=UndefinedPrimitive;
+        status&=(MagickStatusType) DrawStrokePolygon(image,clone_info,
+          dash_polygon,exception);
+      }
+  }
   dash_polygon=(PrimitiveInfo *) RelinquishMagickMemory(dash_polygon);
   clone_info=DestroyDrawInfo(clone_info);
   if (draw_info->debug != MagickFalse)
