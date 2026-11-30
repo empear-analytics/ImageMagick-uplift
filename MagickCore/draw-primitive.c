@@ -1033,6 +1033,14 @@ static PrimitiveInfo *ThrowStrokeAllocationFailure(PointInfo *stroke_p,
   return((PrimitiveInfo *) NULL);
 }
 
+static PrimitiveInfo *ThrowStrokePathAllocationFailure(
+  ExceptionInfo *exception)
+{
+  (void) ThrowMagickException(exception,GetMagickModule(),
+    ResourceLimitError,"MemoryAllocationFailed","`%s'","");
+  return((PrimitiveInfo *) NULL);
+}
+
 static PrimitiveInfo *TraceStrokePolygon(const DrawInfo *draw_info,
   const PrimitiveInfo *primitive_info,ExceptionInfo *exception)
 {
@@ -1100,11 +1108,7 @@ static PrimitiveInfo *TraceStrokePolygon(const DrawInfo *draw_info,
   polygon_primitive=(PrimitiveInfo *) AcquireQuantumMemory((size_t)
     number_vertices+2UL,sizeof(*polygon_primitive));
   if (polygon_primitive == (PrimitiveInfo *) NULL)
-    {
-      (void) ThrowMagickException(exception,GetMagickModule(),
-        ResourceLimitError,"MemoryAllocationFailed","`%s'","");
-      return((PrimitiveInfo *) NULL);
-    }
+    return(ThrowStrokePathAllocationFailure(exception));
   (void) memcpy(polygon_primitive,primitive_info,(size_t) number_vertices*
     sizeof(*polygon_primitive));
   offset.x=primitive_info[number_vertices-1].point.x-primitive_info[0].point.x;
