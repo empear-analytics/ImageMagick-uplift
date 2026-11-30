@@ -311,8 +311,8 @@ static inline int GetCacheNumberThreads(const CacheInfo *source,
 }
 #endif
 
-static inline MagickBooleanType IsSameCacheMorphology(
-  const CacheInfo *cache_info,const CacheInfo *clone_info,const size_t length)
+static inline MagickBooleanType IsSameCacheGeometry(
+  const CacheInfo *cache_info,const CacheInfo *clone_info)
 {
   return(((cache_info->storage_class == clone_info->storage_class) &&
     (cache_info->colorspace == clone_info->colorspace) &&
@@ -320,7 +320,14 @@ static inline MagickBooleanType IsSameCacheMorphology(
     (cache_info->channels == clone_info->channels) &&
     (cache_info->columns == clone_info->columns) &&
     (cache_info->rows == clone_info->rows) &&
-    (cache_info->number_channels == clone_info->number_channels) &&
+    (cache_info->number_channels == clone_info->number_channels)) ?
+    MagickTrue : MagickFalse);
+}
+
+static inline MagickBooleanType IsSameCacheMorphology(
+  const CacheInfo *cache_info,const CacheInfo *clone_info,const size_t length)
+{
+  return(((IsSameCacheGeometry(cache_info,clone_info) != MagickFalse) &&
     (memcmp(cache_info->channel_map,clone_info->channel_map,length) == 0) &&
     (cache_info->metacontent_extent == clone_info->metacontent_extent)) ?
     MagickTrue : MagickFalse);
