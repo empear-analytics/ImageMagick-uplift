@@ -588,20 +588,26 @@ static const MVGKeywordInfo *GetMVGKeywordInfo(const MVGKeywordInfo *keywords,
   return((const MVGKeywordInfo *) NULL);
 }
 
-static MagickBooleanType ParseMVGPopDefs(const MVGRenderState *state)
+static MagickBooleanType PopMVGRenderDepth(const MVGRenderState *state,
+  ssize_t *depth)
 {
   DrawInfo
     **graphic_context = (*state->graphic_context);
 
   ssize_t
-    defsDepth = (*state->defsDepth),
+    defsDepth = (*depth),
     n = (*state->n);
 
   defsDepth--;
   graphic_context[n]->render=defsDepth > 0 ? MagickFalse :
     MagickTrue;
-  (*state->defsDepth)=defsDepth;
+  (*depth)=defsDepth;
   return(MagickTrue);
+}
+
+static MagickBooleanType ParseMVGPopDefs(const MVGRenderState *state)
+{
+  return(PopMVGRenderDepth(state,state->defsDepth));
 }
 
 static inline MagickBooleanType IsNonSVGClipMask(const DrawInfo *draw_info)
@@ -656,18 +662,7 @@ static MagickBooleanType ParseMVGPopGraphicContext(const MVGRenderState *state)
 
 static MagickBooleanType ParseMVGPopSymbol(const MVGRenderState *state)
 {
-  DrawInfo
-    **graphic_context = (*state->graphic_context);
-
-  ssize_t
-    n = (*state->n),
-    symbolDepth = (*state->symbolDepth);
-
-  symbolDepth--;
-  graphic_context[n]->render=symbolDepth > 0 ? MagickFalse :
-    MagickTrue;
-  (*state->symbolDepth)=symbolDepth;
-  return(MagickTrue);
+  return(PopMVGRenderDepth(state,state->symbolDepth));
 }
 
 static const char *FindMVGPopKeyword(const char **q,const size_t extent,

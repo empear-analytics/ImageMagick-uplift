@@ -143,45 +143,24 @@ static MagickBooleanType ParseMVGFillOpacity(const MVGRenderState *state)
   return(MagickTrue);
 }
 
+static void SetMVGStretch(DrawInfo *draw_info,const ssize_t value)
+{
+  draw_info->stretch=(StretchType) value;
+}
+
+static void SetMVGStyle(DrawInfo *draw_info,const ssize_t value)
+{
+  draw_info->style=(StyleType) value;
+}
+
+static void SetMVGGravity(DrawInfo *draw_info,const ssize_t value)
+{
+  draw_info->gravity=(GravityType) value;
+}
+
 static MagickBooleanType ParseMVGFillRule(const MVGRenderState *state)
 {
-  char
-    *token = (*state->token);
-
-  const char
-    *q = (*state->q);
-
-  DrawInfo
-    **graphic_context = (*state->graphic_context);
-
-  MagickStatusType
-    status = (*state->status);
-
-  size_t
-    extent = (*state->extent);
-
-  ssize_t
-    n = (*state->n);
-
-  do
-  {
-    ssize_t
-      fill_rule;
-
-    (void) GetNextToken(q,&q,extent,token);
-    fill_rule=ParseCommandOption(MagickFillRuleOptions,MagickFalse,
-      token);
-    if (fill_rule == -1)
-      {
-        status=MagickFalse;
-        break;
-      }
-    graphic_context[n]->fill_rule=(FillRule) fill_rule;
-    break;
-  } while (0);
-  (*state->q)=q;
-  (*state->status)=status;
-  return(MagickTrue);
+  return(ParseMVGOptionMember(state,MagickFillRuleOptions,SetMVGFillRule));
 }
 
 static MagickBooleanType ParseMVGFont(const MVGRenderState *state)
@@ -233,7 +212,8 @@ static MagickBooleanType ParseMVGFontFamily(const MVGRenderState *state)
   return(MagickTrue);
 }
 
-static MagickBooleanType ParseMVGFontSize(const MVGRenderState *state)
+static MagickBooleanType ParseMVGDrawValue(const MVGRenderState *state,
+  double *value)
 {
   char
     *next_token,
@@ -241,9 +221,6 @@ static MagickBooleanType ParseMVGFontSize(const MVGRenderState *state)
 
   const char
     *q = (*state->q);
-
-  DrawInfo
-    **graphic_context = (*state->graphic_context);
 
   ExceptionInfo
     *exception = state->exception;
@@ -254,13 +231,10 @@ static MagickBooleanType ParseMVGFontSize(const MVGRenderState *state)
   size_t
     extent = (*state->extent);
 
-  ssize_t
-    n = (*state->n);
-
   do
   {
     (void) GetNextToken(q,&q,extent,token);
-    graphic_context[n]->pointsize=GetDrawValue(token,&next_token);
+    (*value)=GetDrawValue(token,&next_token);
     if (token == next_token)
       ThrowPointExpectedException(token,exception);
     break;
@@ -270,84 +244,20 @@ static MagickBooleanType ParseMVGFontSize(const MVGRenderState *state)
   return(MagickTrue);
 }
 
+static MagickBooleanType ParseMVGFontSize(const MVGRenderState *state)
+{
+  return(ParseMVGDrawValue(state,
+    &(*state->graphic_context)[*state->n]->pointsize));
+}
+
 static MagickBooleanType ParseMVGFontStretch(const MVGRenderState *state)
 {
-  char
-    *token = (*state->token);
-
-  const char
-    *q = (*state->q);
-
-  DrawInfo
-    **graphic_context = (*state->graphic_context);
-
-  MagickStatusType
-    status = (*state->status);
-
-  size_t
-    extent = (*state->extent);
-
-  ssize_t
-    n = (*state->n);
-
-  do
-  {
-    ssize_t
-      stretch;
-
-    (void) GetNextToken(q,&q,extent,token);
-    stretch=ParseCommandOption(MagickStretchOptions,MagickFalse,token);
-    if (stretch == -1)
-      {
-        status=MagickFalse;
-        break;
-      }
-    graphic_context[n]->stretch=(StretchType) stretch;
-    break;
-  } while (0);
-  (*state->q)=q;
-  (*state->status)=status;
-  return(MagickTrue);
+  return(ParseMVGOptionMember(state,MagickStretchOptions,SetMVGStretch));
 }
 
 static MagickBooleanType ParseMVGFontStyle(const MVGRenderState *state)
 {
-  char
-    *token = (*state->token);
-
-  const char
-    *q = (*state->q);
-
-  DrawInfo
-    **graphic_context = (*state->graphic_context);
-
-  MagickStatusType
-    status = (*state->status);
-
-  size_t
-    extent = (*state->extent);
-
-  ssize_t
-    n = (*state->n);
-
-  do
-  {
-    ssize_t
-      style;
-
-    (void) GetNextToken(q,&q,extent,token);
-    style=ParseCommandOption(MagickStyleOptions,MagickFalse,token);
-    if (style == -1)
-      {
-        status=MagickFalse;
-        break;
-      }
-    graphic_context[n]->style=(StyleType) style;
-    break;
-  } while (0);
-  (*state->q)=q;
-  (*state->status)=status;
-  return(MagickTrue);
+  return(ParseMVGOptionMember(state,MagickStyleOptions,SetMVGStyle));
 }
 
 static MagickBooleanType ParseMVGFontWeight(const MVGRenderState *state)
@@ -381,58 +291,12 @@ static MagickBooleanType ParseMVGFontWeight(const MVGRenderState *state)
 
 static MagickBooleanType ParseMVGGradientUnits(const MVGRenderState *state)
 {
-  char
-    *token = (*state->token);
-
-  const char
-    *q = (*state->q);
-
-  size_t
-    extent = (*state->extent);
-
-  (void) GetNextToken(q,&q,extent,token);
-  (*state->q)=q;
-  return(MagickTrue);
+  return(SkipMVGToken(state));
 }
 
 static MagickBooleanType ParseMVGGravity(const MVGRenderState *state)
 {
-  char
-    *token = (*state->token);
-
-  const char
-    *q = (*state->q);
-
-  DrawInfo
-    **graphic_context = (*state->graphic_context);
-
-  MagickStatusType
-    status = (*state->status);
-
-  size_t
-    extent = (*state->extent);
-
-  ssize_t
-    n = (*state->n);
-
-  do
-  {
-    ssize_t
-      gravity;
-
-    (void) GetNextToken(q,&q,extent,token);
-    gravity=ParseCommandOption(MagickGravityOptions,MagickFalse,token);
-    if (gravity == -1)
-      {
-        status=MagickFalse;
-        break;
-      }
-    graphic_context[n]->gravity=(GravityType) gravity;
-    break;
-  } while (0);
-  (*state->q)=q;
-  (*state->status)=status;
-  return(MagickTrue);
+  return(ParseMVGOptionMember(state,MagickGravityOptions,SetMVGGravity));
 }
 
 static MagickBooleanType ParseMVGImage(const MVGRenderState *state)
@@ -482,115 +346,20 @@ static MagickBooleanType ParseMVGImage(const MVGRenderState *state)
 
 static MagickBooleanType ParseMVGInterlineSpacing(const MVGRenderState *state)
 {
-  char
-    *next_token,
-    *token = (*state->token);
-
-  const char
-    *q = (*state->q);
-
-  DrawInfo
-    **graphic_context = (*state->graphic_context);
-
-  ExceptionInfo
-    *exception = state->exception;
-
-  MagickStatusType
-    status = (*state->status);
-
-  size_t
-    extent = (*state->extent);
-
-  ssize_t
-    n = (*state->n);
-
-  do
-  {
-    (void) GetNextToken(q,&q,extent,token);
-    graphic_context[n]->interline_spacing=GetDrawValue(token,
-      &next_token);
-    if (token == next_token)
-      ThrowPointExpectedException(token,exception);
-    break;
-  } while (0);
-  (*state->q)=q;
-  (*state->status)=status;
-  return(MagickTrue);
+  return(ParseMVGDrawValue(state,
+    &(*state->graphic_context)[*state->n]->interline_spacing));
 }
 
 static MagickBooleanType ParseMVGInterwordSpacing(const MVGRenderState *state)
 {
-  char
-    *next_token,
-    *token = (*state->token);
-
-  const char
-    *q = (*state->q);
-
-  DrawInfo
-    **graphic_context = (*state->graphic_context);
-
-  ExceptionInfo
-    *exception = state->exception;
-
-  MagickStatusType
-    status = (*state->status);
-
-  size_t
-    extent = (*state->extent);
-
-  ssize_t
-    n = (*state->n);
-
-  do
-  {
-    (void) GetNextToken(q,&q,extent,token);
-    graphic_context[n]->interword_spacing=GetDrawValue(token,
-      &next_token);
-    if (token == next_token)
-      ThrowPointExpectedException(token,exception);
-    break;
-  } while (0);
-  (*state->q)=q;
-  (*state->status)=status;
-  return(MagickTrue);
+  return(ParseMVGDrawValue(state,
+    &(*state->graphic_context)[*state->n]->interword_spacing));
 }
 
 static MagickBooleanType ParseMVGKerning(const MVGRenderState *state)
 {
-  char
-    *next_token,
-    *token = (*state->token);
-
-  const char
-    *q = (*state->q);
-
-  DrawInfo
-    **graphic_context = (*state->graphic_context);
-
-  ExceptionInfo
-    *exception = state->exception;
-
-  MagickStatusType
-    status = (*state->status);
-
-  size_t
-    extent = (*state->extent);
-
-  ssize_t
-    n = (*state->n);
-
-  do
-  {
-    (void) GetNextToken(q,&q,extent,token);
-    graphic_context[n]->kerning=GetDrawValue(token,&next_token);
-    if (token == next_token)
-      ThrowPointExpectedException(token,exception);
-    break;
-  } while (0);
-  (*state->q)=q;
-  (*state->status)=status;
-  return(MagickTrue);
+  return(ParseMVGDrawValue(state,
+    &(*state->graphic_context)[*state->n]->kerning));
 }
 
 static MagickBooleanType ParseMVGLetterSpacing(const MVGRenderState *state)
@@ -791,13 +560,34 @@ static MagickBooleanType ParseMVGOpacity(const MVGRenderState *state)
   return(MagickTrue);
 }
 
-static MagickBooleanType ParseMVGRotate(const MVGRenderState *state)
+typedef void
+  (*SetMVGAngleMethod)(AffineMatrix *,const double);
+
+static void SetMVGRotation(AffineMatrix *affine,const double angle)
+{
+  affine->sx=cos(DegreesToRadians(fmod((double) angle,360.0)));
+  affine->rx=sin(DegreesToRadians(fmod((double) angle,360.0)));
+  affine->ry=(-sin(DegreesToRadians(fmod((double) angle,360.0))));
+  affine->sy=cos(DegreesToRadians(fmod((double) angle,360.0)));
+}
+
+static void SetMVGSkewX(AffineMatrix *affine,const double angle)
+{
+  affine->ry=sin(DegreesToRadians(angle));
+}
+
+static void SetMVGSkewY(AffineMatrix *affine,const double angle)
+{
+  affine->rx=(-tan(DegreesToRadians(angle)/2.0));
+}
+
+static MagickBooleanType ParseMVGAngle(const MVGRenderState *state,
+  SetMVGAngleMethod set_affine)
 {
   AffineMatrix
     affine = (*state->affine);
 
   char
-    *next_token,
     *token = (*state->token);
 
   const char
@@ -817,20 +607,20 @@ static MagickBooleanType ParseMVGRotate(const MVGRenderState *state)
 
   do
   {
-    (void) GetNextToken(q,&q,extent,token);
-    angle=GetDrawValue(token,&next_token);
-    if (token == next_token)
+    if (GetMVGValue(&q,extent,token,&angle) == MagickFalse)
       ThrowPointExpectedException(token,exception);
-    affine.sx=cos(DegreesToRadians(fmod((double) angle,360.0)));
-    affine.rx=sin(DegreesToRadians(fmod((double) angle,360.0)));
-    affine.ry=(-sin(DegreesToRadians(fmod((double) angle,360.0))));
-    affine.sy=cos(DegreesToRadians(fmod((double) angle,360.0)));
+    set_affine(&affine,angle);
     break;
   } while (0);
   (*state->affine)=affine;
   (*state->q)=q;
   (*state->status)=status;
   return(MagickTrue);
+}
+
+static MagickBooleanType ParseMVGRotate(const MVGRenderState *state)
+{
+  return(ParseMVGAngle(state,SetMVGRotation));
 }
 
 static MagickBooleanType ParseMVGScale(const MVGRenderState *state)
@@ -872,80 +662,12 @@ static MagickBooleanType ParseMVGScale(const MVGRenderState *state)
 
 static MagickBooleanType ParseMVGSkewX(const MVGRenderState *state)
 {
-  AffineMatrix
-    affine = (*state->affine);
-
-  char
-    *next_token,
-    *token = (*state->token);
-
-  const char
-    *q = (*state->q);
-
-  double
-    angle;
-
-  ExceptionInfo
-    *exception = state->exception;
-
-  MagickStatusType
-    status = (*state->status);
-
-  size_t
-    extent = (*state->extent);
-
-  do
-  {
-    (void) GetNextToken(q,&q,extent,token);
-    angle=GetDrawValue(token,&next_token);
-    if (token == next_token)
-      ThrowPointExpectedException(token,exception);
-    affine.ry=sin(DegreesToRadians(angle));
-    break;
-  } while (0);
-  (*state->affine)=affine;
-  (*state->q)=q;
-  (*state->status)=status;
-  return(MagickTrue);
+  return(ParseMVGAngle(state,SetMVGSkewX));
 }
 
 static MagickBooleanType ParseMVGSkewY(const MVGRenderState *state)
 {
-  AffineMatrix
-    affine = (*state->affine);
-
-  char
-    *next_token,
-    *token = (*state->token);
-
-  const char
-    *q = (*state->q);
-
-  double
-    angle;
-
-  ExceptionInfo
-    *exception = state->exception;
-
-  MagickStatusType
-    status = (*state->status);
-
-  size_t
-    extent = (*state->extent);
-
-  do
-  {
-    (void) GetNextToken(q,&q,extent,token);
-    angle=GetDrawValue(token,&next_token);
-    if (token == next_token)
-      ThrowPointExpectedException(token,exception);
-    affine.rx=(-tan(DegreesToRadians(angle)/2.0));
-    break;
-  } while (0);
-  (*state->affine)=affine;
-  (*state->q)=q;
-  (*state->status)=status;
-  return(MagickTrue);
+  return(ParseMVGAngle(state,SetMVGSkewY));
 }
 
 static MagickBooleanType ParseMVGStopColor(const MVGRenderState *state)

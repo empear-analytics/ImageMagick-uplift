@@ -978,9 +978,25 @@ static inline MagickBooleanType IsIncludeElementOpen(const char *token,
     MagickTrue : MagickFalse);
 }
 
-static void GetIncludePath(const char *filename,const char *token,
-  char *path)
+typedef struct _IncludePathInput
 {
+  const char
+    *filename,
+    *token;
+
+  char
+    *path;
+} IncludePathInput;
+
+static void GetIncludePath(const IncludePathInput *input)
+{
+  const char
+    *const filename = input->filename,
+    *const token = input->token;
+
+  char
+    *const path = input->path;
+
   GetPathComponent(filename,HeadPath,path);
   if (*path != '\0')
     (void) ConcatenateMagickString(path,DirectorySeparator,
@@ -1004,8 +1020,11 @@ static MagickBooleanType LoadConfigureInclude(const ConfigureLoadTarget *target,
   MagickBooleanType
     status;
 
+  const IncludePathInput
+    include_path = { filename, token, path };
+
   status=MagickTrue;
-  GetIncludePath(filename,token,path);
+  GetIncludePath(&include_path);
   file_xml=FileToXML(path,~0UL);
   if (file_xml != (char *) NULL)
     {

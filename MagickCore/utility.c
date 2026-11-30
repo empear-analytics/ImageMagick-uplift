@@ -1193,7 +1193,10 @@ MagickPrivate char **ListFiles(const char *directory,const char *pattern,
   FileListDirectoryTargets
     directory_targets;
 
-  CheckListFilesArguments(directory,pattern,number_entries);
+  const ListFilesArguments
+    arguments = { directory, pattern, number_entries };
+
+  CheckListFilesArguments(&arguments);
   directory_targets.current_directory=(&current_directory);
   directory_targets.max_entries=(&max_entries);
   directory_targets.filelist=(&filelist);

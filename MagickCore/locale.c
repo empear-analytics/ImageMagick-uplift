@@ -1316,22 +1316,6 @@ static MagickStatusType AddLocaleMessage(SplayTreeInfo *cache,
   return(status);
 }
 
-static MagickStatusType LoadIncludedLocaleFile(const LocaleLoadTarget *target,
-  const char *filename,const char *token,const size_t depth,
-  MagickStatusType status)
-{
-  ExceptionInfo
-    *exception = target->exception;
-
-  if (depth >= MagickMaxRecursionDepth)
-    (void) ThrowMagickException(exception,GetMagickModule(),
-      ConfigureError,"IncludeElementNestedTooDeeply","`%s'",token);
-  else
-    status&=(MagickStatusType) LoadLocaleInclude(target,filename,
-      token,depth);
-  return(status);
-}
-
 typedef struct _LocaleIncludeScan
 {
   const LocaleLoadTarget
@@ -1351,8 +1335,8 @@ typedef struct _LocaleIncludeScan
     *locale;
 } LocaleIncludeScan;
 
-static void LoadLocaleIncludeElement(const LocaleIncludeScan *scan,
-  const char **q,MagickStatusType *status)
+static MagickStatusType LoadIncludedLocaleFile(const LocaleIncludeScan *scan,
+  MagickStatusType status)
 {
   const LocaleLoadTarget
     *const target = scan->target;
@@ -1360,8 +1344,28 @@ static void LoadLocaleIncludeElement(const LocaleIncludeScan *scan,
   const char
     *const filename = scan->filename;
 
+  const char
+    *const token = scan->token;
+
   const size_t
-    depth = scan->depth,
+    depth = scan->depth;
+
+  ExceptionInfo
+    *exception = target->exception;
+
+  if (depth >= MagickMaxRecursionDepth)
+    (void) ThrowMagickException(exception,GetMagickModule(),
+      ConfigureError,"IncludeElementNestedTooDeeply","`%s'",token);
+  else
+    status&=(MagickStatusType) LoadLocaleInclude(target,filename,
+      token,depth);
+  return(status);
+}
+
+static void LoadLocaleIncludeElement(const LocaleIncludeScan *scan,
+  const char **q,MagickStatusType *status)
+{
+  const size_t
     extent = scan->extent;
 
   char
@@ -1371,7 +1375,7 @@ static void LoadLocaleIncludeElement(const LocaleIncludeScan *scan,
     *const locale = scan->locale;
 
   while (NextIncludeFile(q,extent,token,locale) != MagickFalse)
-    (*status)=LoadIncludedLocaleFile(target,filename,token,depth,(*status));
+    (*status)=LoadIncludedLocaleFile(scan,(*status));
 }
 
 typedef struct _LocaleConfigureInput

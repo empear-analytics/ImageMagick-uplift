@@ -18227,6 +18227,137 @@ Lane: c
 
 ---
 
+## Recipe OT - Merge Option-Parsing Handlers Through a Worker Taking the Option Table and a Member Setter
+
+**Use when:** CodeScene reports *Code Duplication* between two or more `static` functions of
+one file or private header that are the same text but for the option table they parse a
+token against, the name of the local that holds the parse, and the member (with its
+enumeration type) they store it in: `draw-mvg-attribute-private.h`'s `ParseMVGFillRule`,
+`ParseMVGFontStretch`, `ParseMVGFontStyle` and `ParseMVGGravity`, keyword handlers whose
+addresses stand in `MVGKeywords`, each `GetNextToken`, `x=ParseCommandOption(O,MagickFalse,
+token)`, `status=MagickFalse` and leave when `x == -1`, else `graphic_context[n]->m=(E) x`.
+Each handler must stay a function (a table holds its address), and a shared worker that
+returned the parse for each handler to store would leave every handler a clone of the
+others (a probe: 13-line wrappers, still reported), or move the store after the worker's
+write-backs.
+
+**Not covered by:** Recipe KM, whose arms are blocks of one function selected by a key and
+become table rows (here the handlers are whole functions, already selected through a table);
+Recipe D, whose copies differ in one value (here in a constant, a member and a type);
+Recipe MA, whose copies are blocks of one function updating members of one type, passed by
+pointer (here each member has its own enumeration type, so no pointer to it can be shared);
+Recipe CF, whose copies differ only in the function they call; Recipes MT and MS, which
+merge two copies through a selector and keep each copy's statements.
+
+**How:**
+
+1. Copies. Two or more `static` functions `F1 ... Fk` of the file (or of private headers
+   one translation unit includes, the worker defined in the first one included), outside
+   every OpenMP region, with no `#` line inside. Check by script that their texts are the
+   same token sequence once each copy's option table `O`, local `x`, member `m` and type `E`
+   (in `x=ParseCommandOption(O,MagickFalse,token)` and `e->m=(E) x;`) are set aside, and
+   that `x` is used nowhere else than in those statements and its test.
+2. Setters. For each distinct pair (`m`, `E`), directly above the worker, `static void
+   Set<M>(T *e,const ssize_t value)` whose body is `e->m=(E) value;`, `T` the type `e`
+   designates (`DrawInfo`), `ssize_t` the type of `x`. Two copies with the same `m` and `E`
+   share one setter. Above them, `typedef void (*Name)(T *,const ssize_t);`.
+3. The worker. Directly below the typedef, a `static` function of the copies' return type
+   taking the copies' parameters, then `const CommandOption option` and the setter (at most
+   four parameters in all); its body is one copy's text with `O` written `option`, `x`
+   written `value`, and `e->m=(E) x;` written `set_member(e,value);`, nothing else changed.
+4. Each copy keeps its name and parameters; its body becomes `return(Worker(<parameters>,
+   O,Set<M>));` with its own table and setter.
+5. Check by script that the worker's body, with each copy's `O`, `x` and its setter's body
+   substituted back, is that copy's token sequence. All copies of one file go in one commit;
+   copies in a second file reuse the worker and the setters in a commit of their own.
+6. Why the behaviour is the same: each copy's statements run in the worker in the same
+   order on the same objects; the store `e->m=(E) x;` runs in the setter at the point where
+   the copy ran it, with the same `e`, the parsed value unconverted (`ssize_t`), and the
+   same cast; nothing is reordered. The handler returns what the worker returns, which is
+   what the copy returned.
+7. Checks: `refactor_guard.py` (`WARN`, copies removed, every value present) and `--calls`
+   (`GetNextToken` and `ParseCommandOption` down by the copies removed but one; the worker
+   and each setter gain their definition and their calls), the CI and C++ warning checks
+   on every includer, and the oracle with `--function` for each copy, every copy reached.
+8. *Statement-run form* (2026-11-30). The copies may instead differ in one run of whole
+   statements at one place, nothing else (after step 1's script, with the run set aside):
+   the run holds no declaration, no `return`, `break`, `continue` or `goto`, reads one
+   value the copies computed before it (`angle`, read by `GetMVGValue` in each) and
+   otherwise only constants and pure functions (`sin`, `cos`, `tan`, `fmod`,
+   `DegreesToRadians`), and writes only members of one struct local `a` of the copy
+   (`affine.sx`, `affine.rx`), never taking its address. Each run moves verbatim into
+   `static void Set<X>(T *a,const V v)` (`T` the local's type, `V` the value's), every
+   `a.m` written `a->m`, nothing else changed; the typedef is `typedef void (*Name)(T *,
+   const V);`; the worker is one copy with its run written `set_x(&a,v);`, its other
+   parameters as step 3. `ParseMVGRotate`, `ParseMVGSkewX` and `ParseMVGSkewY` (each
+   reads an angle and rewrites the affine members it sets) are the case. Why the
+   behaviour is the same: the setter runs the run's statements in their order, at the
+   point the run stood, on the copy's own local through its address (`a->m` is `(*a).m`,
+   the same object), with the same value; nothing the run read changed in between.
+
+**Before:** (`draw-mvg-attribute-private.h`)
+
+```c
+static MagickBooleanType ParseMVGGravity(const MVGRenderState *state)
+{
+  ...
+  do
+  {
+    ssize_t
+      gravity;
+
+    (void) GetNextToken(q,&q,extent,token);
+    gravity=ParseCommandOption(MagickGravityOptions,MagickFalse,token);
+    if (gravity == -1)
+      {
+        status=MagickFalse;
+        break;
+      }
+    graphic_context[n]->gravity=(GravityType) gravity;
+    break;
+  } while (0);
+  (*state->q)=q;
+  (*state->status)=status;
+  return(MagickTrue);
+}
+```
+
+**After:**
+
+```c
+static void SetMVGGravity(DrawInfo *draw_info,const ssize_t value)
+{
+  draw_info->gravity=(GravityType) value;
+}
+
+static MagickBooleanType ParseMVGGravity(const MVGRenderState *state)
+{
+  return(ParseMVGOptionMember(state,MagickGravityOptions,SetMVGGravity));
+}
+```
+
+**Careful:**
+
+- The setter takes `ssize_t`, so the value reaches the cast unconverted, and the cast is the
+  copy's own.
+- The store is not moved: it runs inside the worker where the copy ran it, before the
+  write-backs through `state`. A worker that returned the parse for the handler to store
+  would run the store after them, a reordering of side effects this recipe avoids.
+- The setter is called through a pointer once per keyword, never per pixel.
+
+**Evidence level:** oracle, with the step-1 and step-5 scripts.
+
+**Provenance:** 2026-11-30, from `draw-mvg-attribute-private.h` (`ParseMVGFillRule`,
+`ParseMVGFontStretch`, `ParseMVGFontStyle`, `ParseMVGGravity`), `draw-mvg-push-private.h`
+(`ParseMVGClipRule`, `ParseMVGDecorate`) and `draw-mvg-keyword-private.h`
+(`ParseMVGStrokeLinecap`, `ParseMVGStrokeLinejoin`, `ParseMVGTextAlign`,
+`ParseMVGTextAnchor`): MVG keyword handlers that `draw.c`'s keyword tables call. A probe on
+the attribute header: the four handlers leave *Code Duplication*, 8.03 to 8.54. Added by
+Claude Code (Claude Opus 5.5), campaign B, M145 lane c, under the mandate of 2026-10-24.
+Lane: c
+
+---
+
 ## Recipe NC - Share a NULL-Tested Copy Through a Helper Taking the Destination
 
 **Use when:** CodeScene reports *Overall Code Complexity* (the mean cyclomatic
@@ -29383,3 +29514,5 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-28 | NEW | UL | Unswitch a Per-Pixel Loop on a Loop-Invariant Predicate: a window loop whose body starts `if (Pred(x) != MagickFalse) { S; continue; }`, `x` written nowhere, becomes `if (Pred(x) != MagickFalse) { L1 } else { L2 }`; then, in one commit, a callee switching on `x` splits along `Pred`'s label set (the moved groups' last group takes `default:`), each arm calling its own half, and writes only one arm reads sink into it; then Recipe N on an arm | `statistic-image.c`'s `SetStatisticChannel` and `GetStatisticPixel` (campaign A, W54 lane e): stub-probed chain 9.38, 8.38, 8.64, 9.68; the owner's ruling of 2026-11-28 ("Confirm both", PR #136) allowing the unswitch and about +0.20 % Ir on `gaps/94409217df` was granted before this recipe; the chain measures +0.368 % on that case and its N step up to +0.30 % over its parent on 35 cases, held for the owner | mandate (2026-11-19) |
 | 2026-11-29 | AMEND | UL | Step 7, the owner's ruling on `statistic-image.c`'s chain: `gaps/94409217df` may end the chain (steps 2 to 5) up to about +0.37 % over the chain's base Ir, not only about +0.20 % at step 2; any other case may rise over the step's parent by more than 0.01 % only when every such case ends the chain below its base Ir; every other reaching case ends the chain at or below base; other uses keep the 0.01 % cap per step | `statistic-image.c`'s `SetStatisticChannel` and `GetStatisticPixel` (campaign A, W54 lane e): the chain V1, S1, S1M (stub probe 9.38, 8.38, 8.64, 9.68) measured `gaps/94409217df` +0.368 % over base at its end and the Recipe N step up to +0.304 % over its parent on 35 cases, each ending the chain below base; owner, 2026-11-29, answering PR #137: "Yes, accept it" | owner |
 | 2026-11-30 | NEW | DF | Fold Break-Only Groups of an Enumeration Switch into an Added Default: in a `switch` over an enumeration with no `default:`, the groups that only `break;` go and one `default: break;` is added as the last group; proof `obj_identical.sh` IDENTICAL and the CI warning checks | `blob-query.c`'s `EOFBlob`, `ErrorBlob`, `GetBlobFileHandle` (campaign B, M145 lane a): probe 8.32 to 8.90; DL step 4 alone draws `-Wswitch` in an enumeration switch | mandate (2026-10-24) |
+| 2026-11-30 | NEW | OT | Merge Option-Parsing Handlers Through a Worker Taking the Option Table and a Member Setter: `static` functions that are the same text but for the option table they parse a token against and the enumeration member they store the parse in become one worker taking the table and a `static void` setter; each function returns the worker's call | `draw-mvg-attribute-private.h`'s `ParseMVGFillRule`, `-FontStretch`, `-FontStyle`, `-Gravity` (and the push and keyword headers' option handlers): keyword handlers a table calls; a probe: the attribute header 8.03 to 8.54, the four leave *Code Duplication*; campaign B, M145 lane c | mandate (2026-10-24) |
+| 2026-11-30 | AMEND | OT | Step 8, statement-run form: copies that differ in one run of whole statements writing members of one struct local from one parsed value (no exits, no declarations, pure calls only) merge through a worker that calls the run, moved verbatim into a `static void` setter taking the local's address (`a.m` written `a->m`) | `draw-mvg-attribute-private.h`'s `ParseMVGRotate`, `ParseMVGSkewX`, `ParseMVGSkewY` (campaign B, M145 lane c): after Recipe LB on each, the three differ only in their affine statements; a stub probe of the merge scores the header 10.0 | mandate (2026-10-24) |

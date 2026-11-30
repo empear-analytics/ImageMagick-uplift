@@ -483,6 +483,14 @@ MagickExport const char *GetImageProperty(const Image *image,
 
 #include "MagickCore/property-magick-private.h"
 
+static void AssertMagickPropertyRequest(const ImageInfo *image_info,
+  const Image *image,const char *property)
+{
+  assert(property != (const char *) NULL);
+  assert(property[0] != '\0');
+  assert(image != (Image *) NULL || image_info != (ImageInfo *) NULL );
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -586,9 +594,7 @@ MagickExport const char *GetMagickProperty(ImageInfo *image_info,
   MagickPropertyRequest
     request;
 
-  assert(property != (const char *) NULL);
-  assert(property[0] != '\0');
-  assert(image != (Image *) NULL || image_info != (ImageInfo *) NULL );
+  AssertMagickPropertyRequest(image_info,image,property);
   if (property[1] == '\0')  /* single letter property request */
     return(GetMagickPropertyLetter(image_info,image,*property,exception));
   LogMagickPropertyRequest(image_info,image);

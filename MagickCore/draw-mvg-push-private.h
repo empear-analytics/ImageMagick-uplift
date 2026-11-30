@@ -79,20 +79,26 @@ static MagickBooleanType ParseMVGPushClipPath(const MVGRenderState *state)
   return(MagickTrue);
 }
 
-static MagickBooleanType ParseMVGPushDefs(const MVGRenderState *state)
+static MagickBooleanType PushMVGRenderDepth(const MVGRenderState *state,
+  ssize_t *depth)
 {
   DrawInfo
     **graphic_context = (*state->graphic_context);
 
   ssize_t
-    defsDepth = (*state->defsDepth),
+    defsDepth = (*depth),
     n = (*state->n);
 
   defsDepth++;
   graphic_context[n]->render=defsDepth > 0 ? MagickFalse :
     MagickTrue;
-  (*state->defsDepth)=defsDepth;
+  (*depth)=defsDepth;
   return(MagickTrue);
+}
+
+static MagickBooleanType ParseMVGPushDefs(const MVGRenderState *state)
+{
+  return(PushMVGRenderDepth(state,state->defsDepth));
 }
 
 static MagickBooleanType GetMVGSegment(const char **q,const size_t extent,
@@ -271,7 +277,7 @@ static MagickBooleanType ParseMVGPushGraphicContext(const MVGRenderState *state)
   return(MagickTrue);
 }
 
-static MagickBooleanType ParseMVGPushMask(const MVGRenderState *state)
+static MagickBooleanType SkipMVGToken(const MVGRenderState *state)
 {
   char
     *token = (*state->token);
@@ -285,6 +291,11 @@ static MagickBooleanType ParseMVGPushMask(const MVGRenderState *state)
   (void) GetNextToken(q,&q,extent,token);
   (*state->q)=q;
   return(MagickTrue);
+}
+
+static MagickBooleanType ParseMVGPushMask(const MVGRenderState *state)
+{
+  return(SkipMVGToken(state));
 }
 
 static MagickBooleanType ParseMVGPushPattern(const MVGRenderState *state)
@@ -364,18 +375,7 @@ static MagickBooleanType ParseMVGPushPattern(const MVGRenderState *state)
 
 static MagickBooleanType ParseMVGPushSymbol(const MVGRenderState *state)
 {
-  DrawInfo
-    **graphic_context = (*state->graphic_context);
-
-  ssize_t
-    n = (*state->n),
-    symbolDepth = (*state->symbolDepth);
-
-  symbolDepth++;
-  graphic_context[n]->render=symbolDepth > 0 ? MagickFalse :
-    MagickTrue;
-  (*state->symbolDepth)=symbolDepth;
-  return(MagickTrue);
+  return(PushMVGRenderDepth(state,state->symbolDepth));
 }
 
 static MagickBooleanType ParseMVGAffine(const MVGRenderState *state)
@@ -657,7 +657,21 @@ static MagickBooleanType ParseMVGClipPath(const MVGRenderState *state)
   return(MagickTrue);
 }
 
-static MagickBooleanType ParseMVGClipRule(const MVGRenderState *state)
+typedef void
+  (*SetMVGOptionMethod)(DrawInfo *,const ssize_t);
+
+static void SetMVGFillRule(DrawInfo *draw_info,const ssize_t value)
+{
+  draw_info->fill_rule=(FillRule) value;
+}
+
+static void SetMVGDecorate(DrawInfo *draw_info,const ssize_t value)
+{
+  draw_info->decorate=(DecorationType) value;
+}
+
+static MagickBooleanType ParseMVGOptionMember(const MVGRenderState *state,
+  const CommandOption option,SetMVGOptionMethod set_member)
 {
   char
     *token = (*state->token);
@@ -680,22 +694,26 @@ static MagickBooleanType ParseMVGClipRule(const MVGRenderState *state)
   do
   {
     ssize_t
-      fill_rule;
+      value;
 
     (void) GetNextToken(q,&q,extent,token);
-    fill_rule=ParseCommandOption(MagickFillRuleOptions,MagickFalse,
-      token);
-    if (fill_rule == -1)
+    value=ParseCommandOption(option,MagickFalse,token);
+    if (value == -1)
       {
         status=MagickFalse;
         break;
       }
-    graphic_context[n]->fill_rule=(FillRule) fill_rule;
+    set_member(graphic_context[n],value);
     break;
   } while (0);
   (*state->q)=q;
   (*state->status)=status;
   return(MagickTrue);
+}
+
+static MagickBooleanType ParseMVGClipRule(const MVGRenderState *state)
+{
+  return(ParseMVGOptionMember(state,MagickFillRuleOptions,SetMVGFillRule));
 }
 
 static MagickBooleanType ParseMVGClipUnits(const MVGRenderState *state)
@@ -787,59 +805,12 @@ static MagickBooleanType ParseMVGCompliance(const MVGRenderState *state)
 
 static MagickBooleanType ParseMVGCurrentColor(const MVGRenderState *state)
 {
-  char
-    *token = (*state->token);
-
-  const char
-    *q = (*state->q);
-
-  size_t
-    extent = (*state->extent);
-
-  (void) GetNextToken(q,&q,extent,token);
-  (*state->q)=q;
-  return(MagickTrue);
+  return(SkipMVGToken(state));
 }
 
 static MagickBooleanType ParseMVGDecorate(const MVGRenderState *state)
 {
-  char
-    *token = (*state->token);
-
-  const char
-    *q = (*state->q);
-
-  DrawInfo
-    **graphic_context = (*state->graphic_context);
-
-  MagickStatusType
-    status = (*state->status);
-
-  size_t
-    extent = (*state->extent);
-
-  ssize_t
-    n = (*state->n);
-
-  do
-  {
-    ssize_t
-      decorate;
-
-    (void) GetNextToken(q,&q,extent,token);
-    decorate=ParseCommandOption(MagickDecorateOptions,MagickFalse,
-      token);
-    if (decorate == -1)
-      {
-        status=MagickFalse;
-        break;
-      }
-    graphic_context[n]->decorate=(DecorationType) decorate;
-    break;
-  } while (0);
-  (*state->q)=q;
-  (*state->status)=status;
-  return(MagickTrue);
+  return(ParseMVGOptionMember(state,MagickDecorateOptions,SetMVGDecorate));
 }
 
 static MagickBooleanType ParseMVGDensity(const MVGRenderState *state)
