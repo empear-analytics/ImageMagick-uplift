@@ -621,6 +621,42 @@ static MagickBooleanType SearchModulePath(const ModulePathQuery *query,
   return(MagickTrue);
 }
 
+#if defined(MAGICKCORE_INSTALLED_SUPPORT) && defined(MAGICKCORE_CODER_PATH)
+static MagickBooleanType GetCoderPathModulePath(const char *filename,
+  MagickModuleType module_type,char *path,ExceptionInfo *exception)
+{
+  const char
+    *directory;
+
+  /*
+    Search hard coded paths.
+  */
+  switch (module_type)
+  {
+    case MagickImageCoderModule:
+    default:
+    {
+      directory=MAGICKCORE_CODER_PATH;
+      break;
+    }
+    case MagickImageFilterModule:
+    {
+      directory=MAGICKCORE_FILTER_PATH;
+      break;
+    }
+  }
+  (void) FormatLocaleString(path,MagickPathExtent,"%s%s",directory,
+    filename);
+  if (IsPathAccessible(path) == MagickFalse)
+    {
+      ThrowFileException(exception,ConfigureWarning,
+        "UnableToOpenModuleFile",path);
+      return(MagickFalse);
+    }
+  return(MagickTrue);
+}
+#endif
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -681,37 +717,7 @@ static MagickBooleanType GetMagickModulePath(const char *filename,
 #if defined(MAGICKCORE_INSTALLED_SUPPORT)
   else
 #if defined(MAGICKCORE_CODER_PATH)
-    {
-      const char
-        *directory;
-
-      /*
-        Search hard coded paths.
-      */
-      switch (module_type)
-      {
-        case MagickImageCoderModule:
-        default:
-        {
-          directory=MAGICKCORE_CODER_PATH;
-          break;
-        }
-        case MagickImageFilterModule:
-        {
-          directory=MAGICKCORE_FILTER_PATH;
-          break;
-        }
-      }
-      (void) FormatLocaleString(path,MagickPathExtent,"%s%s",directory,
-        filename);
-      if (IsPathAccessible(path) == MagickFalse)
-        {
-          ThrowFileException(exception,ConfigureWarning,
-            "UnableToOpenModuleFile",path);
-          return(MagickFalse);
-        }
-      return(MagickTrue);
-    }
+    return(GetCoderPathModulePath(filename,module_type,path,exception));
 #else
 #if defined(MAGICKCORE_WINDOWS_SUPPORT)
     {
