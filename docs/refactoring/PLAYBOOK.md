@@ -15807,6 +15807,12 @@ keeps every operand.
    the remaining operands `|| A(k+1) || ... || An` unchanged and in order.
 5. Run `tools/ci_warnings.sh <file>` and `tools/cxx_warnings.sh <file>` (both `OK`), and
    the oracle for the functions that call the predicate.
+6. A conjunction (2026-11-30). The body may instead return a conjunction `A1 && A2 &&
+   ... && An` under step 1's conditions (`cache-clone-private.h`'s
+   `IsSameCacheMorphology`, nine equalities of two caches). Step 2's leading run is then
+   `A1 && ... && Ak`, the new predicate returns it in step 3's form (`&&` for `||`, the
+   ternary or the cast as the original has it), and step 4 writes `(<Name>(...) !=
+   MagickFalse) && A(k+1) && ... && An`. Nothing else changes.
 
 **Before:**
 
@@ -15845,6 +15851,11 @@ static inline MagickBooleanType IsCacheGeometryChanged(const Image *image,
   or `1`, so the cast gives `MagickTrue` or `MagickFalse`.
 - An operand with a side effect is refused (step 1): its count of evaluations is kept,
   but the step's argument is only made for pure operands.
+- Step 6 is the same argument with `&&`: it evaluates left to right and stops at the
+  first false operand; the new predicate yields `1` exactly when `A1 ... Ak` all held,
+  having evaluated them in order and stopped at the first that failed, so the first
+  operand of the shortened conjunction is false exactly when one of them failed, and
+  `A(k+1) ... An` are evaluated only when all held, as before.
 - The step adds a function: watch the file's function-count threshold.
 
 **Evidence level:** oracle (the cases that reach the predicate's callers).
@@ -15853,6 +15864,11 @@ static inline MagickBooleanType IsCacheGeometryChanged(const Image *image,
 M127): cc 10, the file 6.31 to 6.44. Added by Claude Code (Claude Opus 5.5) under the
 mandate of 2026-10-24.
 Lane: b
+Step 6 (2026-11-30, campaign B, M145 lane b): `cache-clone-private.h`'s
+`IsSameCacheMorphology` (cc 10), the conjunction twin of `IsCacheMorphologyChanged`, which
+step 1's disjunction refused; a probe of the run of seven geometry equalities as
+`IsSameCacheGeometry`: the file 7.60 to 7.82, the predicate leaves *Complex Method*. Added by
+Claude Code (Claude Opus 5.5) under the mandate of 2026-10-24.
 
 ---
 
@@ -29271,3 +29287,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-28 | AMEND | B | Step 5, *included typedef and the caller's own struct*: the shared-typedef form may take a typedef that an earlier step of this recipe declared in an included private header (`XImageColormapTarget`), when the group has its members' names and exact types; a caller already holding a `const` local of that typedef, initialised with exactly the group's argument expressions, may pass `&local`, when the initialiser holds only plain identifiers nothing assigns up to the call, or when the local is the one declaration of a block-form compound statement directly above the call holding one other call, the changed call moving into it, and its member accesses read a struct behind a pointer-to-`const` parameter that nothing in the caller assigns and the other call cannot reach | `display-image-composite-crop-private.h` (campaign A, W51 round 38, lane b): `XConfigureImage` (34 calls in 18 display headers, 4 in its own, 20 of them directly after `XConfigureImageColormap(&cmap_target,...)` with the same `display, resource_info, windows`) takes `XImageColormapTarget`; a probe filling a new five-member struct in block form at each call drops `display-image-annotate-chop-private.h` and `display-image-tile-load-private.h` to 9.6 and 9.59 (Large Method) and `display-image-annotate-private.h` to 9.38 (Lines of Code; also 9.38 with a new `XImageColormapTarget` block there); with the callers' own structs every caller header keeps its score | mandate (2026-11-19) |
 | 2026-11-28 | NEW | UL | Unswitch a Per-Pixel Loop on a Loop-Invariant Predicate: a window loop whose body starts `if (Pred(x) != MagickFalse) { S; continue; }`, `x` written nowhere, becomes `if (Pred(x) != MagickFalse) { L1 } else { L2 }`; then, in one commit, a callee switching on `x` splits along `Pred`'s label set (the moved groups' last group takes `default:`), each arm calling its own half, and writes only one arm reads sink into it; then Recipe N on an arm | `statistic-image.c`'s `SetStatisticChannel` and `GetStatisticPixel` (campaign A, W54 lane e): stub-probed chain 9.38, 8.38, 8.64, 9.68; the owner's ruling of 2026-11-28 ("Confirm both", PR #136) allowing the unswitch and about +0.20 % Ir on `gaps/94409217df` was granted before this recipe; the chain measures +0.368 % on that case and its N step up to +0.30 % over its parent on 35 cases, held for the owner | mandate (2026-11-19) |
 | 2026-11-29 | AMEND | UL | Step 7, the owner's ruling on `statistic-image.c`'s chain: `gaps/94409217df` may end the chain (steps 2 to 5) up to about +0.37 % over the chain's base Ir, not only about +0.20 % at step 2; any other case may rise over the step's parent by more than 0.01 % only when every such case ends the chain below its base Ir; every other reaching case ends the chain at or below base; other uses keep the 0.01 % cap per step | `statistic-image.c`'s `SetStatisticChannel` and `GetStatisticPixel` (campaign A, W54 lane e): the chain V1, S1, S1M (stub probe 9.38, 8.38, 8.64, 9.68) measured `gaps/94409217df` +0.368 % over base at its end and the Recipe N step up to +0.304 % over its parent on 35 cases, each ending the chain below base; owner, 2026-11-29, answering PR #137: "Yes, accept it" | owner |
+| 2026-11-30 | AMEND | SP | Step 6, a conjunction: the predicate may return `A1 && ... && An` (ternary or cast as written); the leading run `A1 && ... && Ak` becomes the new predicate, and the original keeps `(<Name>(...) != MagickFalse) && A(k+1) && ... && An`; *Careful* gives the dual short-circuit argument | `cache-clone-private.h`'s `IsSameCacheMorphology` (campaign B, M145 lane b): cc 10, nine equalities joined by `&&`, the twin of the disjunction SP was written for; probe: the file 7.60 to 7.82 | mandate (2026-10-24) |
