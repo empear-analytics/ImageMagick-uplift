@@ -20,6 +20,140 @@
 #ifndef MAGICKCORE_DRAW_MVG_TRACE_PRIVATE_H
 #define MAGICKCORE_DRAW_MVG_TRACE_PRIVATE_H
 
+typedef struct _MVGTraceTile
+{
+  PrimitiveType
+    primitive_type;
+
+  ssize_t
+    j;
+
+  char
+    *token;
+
+  size_t
+    extent;
+
+  DrawInfo
+    **graphic_context;
+
+  ssize_t
+    n;
+
+  Image
+    *image;
+
+  ExceptionInfo
+    *exception;
+} MVGTraceTile;
+
+typedef struct _MVGTraceTargets
+{
+  MagickStatusType
+    *status;
+
+  PrimitiveInfo
+    **primitive_info;
+
+  ssize_t
+    *i;
+
+  const char
+    **q;
+
+  MVGInfo
+    *mvg_info;
+
+  double
+    *cursor;
+} MVGTraceTargets;
+
+static void TraceMVGPointOrTextPrimitive(const MVGTraceTile *tile,
+  const MVGTraceTargets *targets)
+{
+  const PrimitiveType
+    primitive_type = tile->primitive_type;
+
+  const ssize_t
+    j = tile->j;
+
+  char
+    *const token = tile->token;
+
+  const size_t
+    extent = tile->extent;
+
+  DrawInfo
+    **const graphic_context = tile->graphic_context;
+
+  const ssize_t
+    n = tile->n;
+
+  Image
+    *const image = tile->image;
+
+  ExceptionInfo
+    *const exception = tile->exception;
+
+  MagickStatusType
+    *const status = targets->status;
+
+  PrimitiveInfo
+    **const primitive_info = targets->primitive_info;
+
+  ssize_t
+    *const i = targets->i;
+
+  const char
+    **const q = targets->q;
+
+  MVGInfo
+    *const mvg_info = targets->mvg_info;
+
+  double
+    *const cursor = targets->cursor;
+
+  switch (primitive_type)
+  {
+    case PointPrimitive:
+    default:
+    {
+      if ((*primitive_info)[j].coordinates != 1)
+        {
+          (*status)=MagickFalse;
+          break;
+        }
+      (*status)&=(MagickStatusType) TracePoint((*primitive_info)+j,
+        (*primitive_info)[j].point);
+      (*primitive_info)=(*(*mvg_info).primitive_info);
+      (*i)=GetTracedPrimitiveEnd((*primitive_info),(*status),j,(*i));
+      break;
+    }
+    case TextPrimitive:
+    {
+      if ((*primitive_info)[j].coordinates != 1)
+        {
+          (*status)=MagickFalse;
+          break;
+        }
+      if (*token != ',')
+        (void) GetNextToken((*q),&(*q),extent,token);
+      (void) CloneString(&(*primitive_info)[j].text,token);
+      /*
+        Compute text cursor offset.
+      */
+      {
+        const MVGTextInput
+          text = { graphic_context, n, (*primitive_info), token, image,
+            exception };
+
+        AdvanceMVGTextCursor(&text,&(*mvg_info),&(*cursor),&(*status));
+      }
+      break;
+    }
+  }
+}
+
 static void TraceMVGPrimitive(const MVGRenderState *state)
 {
   char
@@ -61,21 +195,26 @@ static void TraceMVGPrimitive(const MVGRenderState *state)
     j = (*state->j),
     n = (*state->n);
 
+  MVGTraceTile
+    tile;
+
+  const MVGTraceTargets
+    targets = { &status, &primitive_info, &i, &q, &mvg_info, &cursor };
+
   mvg_info.offset=j;
+  tile.primitive_type=primitive_type;
+  tile.j=j;
+  tile.token=token;
+  tile.extent=extent;
+  tile.graphic_context=graphic_context;
+  tile.n=n;
+  tile.image=image;
+  tile.exception=exception;
   switch (primitive_type)
   {
-    case PointPrimitive:
     default:
     {
-      if (primitive_info[j].coordinates != 1)
-        {
-          status=MagickFalse;
-          break;
-        }
-      status&=(MagickStatusType) TracePoint(primitive_info+j,
-        primitive_info[j].point);
-      primitive_info=(*mvg_info.primitive_info);
-      i=GetTracedPrimitiveEnd(primitive_info,status,j,i);
+      TraceMVGPointOrTextPrimitive(&tile,&targets);
       break;
     }
     case LinePrimitive:
@@ -227,28 +366,6 @@ static void TraceMVGPrimitive(const MVGRenderState *state)
           break;
         }
       primitive_info[j].method=(PaintMethod) method;
-      break;
-    }
-    case TextPrimitive:
-    {
-      if (primitive_info[j].coordinates != 1)
-        {
-          status=MagickFalse;
-          break;
-        }
-      if (*token != ',')
-        (void) GetNextToken(q,&q,extent,token);
-      (void) CloneString(&primitive_info[j].text,token);
-      /*
-        Compute text cursor offset.
-      */
-      {
-        const MVGTextInput
-          text = { graphic_context, n, primitive_info, token, image,
-            exception };
-
-        AdvanceMVGTextCursor(&text,&mvg_info,&cursor,&status);
-      }
       break;
     }
     case ImagePrimitive:
