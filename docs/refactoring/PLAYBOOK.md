@@ -22718,6 +22718,20 @@ is declared and filled, not how an existing fill is rewritten.
    up to and including `L`. The tail holds no `#` line, no label and no `case` label of an
    enclosing `switch`, and lies outside every OpenMP region (it holds no `#pragma omp` line
    and `B` is no parallel body), so nothing jumps into the middle of it.
+   *Conditional groups in the tail* (2026-11-30): the tail may hold whole conditional groups,
+   each `#if` ... `#endif` (with any `#elif`/`#else`) opened and closed inside it, its
+   directive lines at column 0 and left where they are (step 4 re-indents only the lines
+   between them). The braces step 4 adds stand outside every group, so every configuration
+   sees one compound statement around the tail; a group whose arm names `name` passes `&name`
+   to a pointer-to-`const` parameter there too (step 3, checked by reading). Step 6's object
+   comparison is made in the oracle build and, for an arm it does not compile, in a build that
+   does, or with `tools/ci_gcc_mimic.sh -D <macro>` where only CI compiles it (ruling (c)).
+   *Closing at the function's end* (2026-11-30): when `B` is the function's body and its last
+   statement is a `return`, the compound statement may close after that `return` instead of
+   after `L`, the statements between `L` and it moving inside, re-indented as the tail is.
+   Nothing runs after the closing brace in either form, so the statements run in the same
+   order on every path; the struct only stays in scope longer. This is the form a following
+   Recipe SM (or E step 7) extraction of the whole tail needs.
 4. Delete the declaration of `name` (with the blank line after it; a type line left with no
    name under it goes too). Replace the run by a compound statement at the run's
    indentation: `{`, then `const Name name = { e1, e2, ... };` as Recipe FI step 4 writes it
@@ -22804,6 +22818,11 @@ function keeps *Large Method* at 156 lines, of which the `setup` and `event_cont
 several calls) and FB refuses the several calls. A probe of both: `IDENTICAL` object code, 156 to
 129 lines, 8.01 to 8.13. Added by Claude Code (Claude Sonnet 5.5) under the owner's OK of
 2026-11-10 to evolve the recipes.
+Step 3's conditional groups (2026-11-30, campaign B, M146 lane a): `blob-open.c`'s `OpenBlob`,
+whose `request` fill is followed by a tail holding the `MAGICKCORE_PIPES_SUPPORT` and
+`S_ISFIFO` groups, the shape Recipe SM then extracts; a probe of the chain 8.94 to 10.0. Added
+by Claude Code (Claude Opus 5.5) under the mandate of 2026-10-24.
+Lane: a
 
 ---
 
@@ -30299,3 +30318,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-30 | NEW | GR | Merge Iterator Row Loops into One Generic Row Function with Per-Iterator Adapters: a family of public iterators whose parallel row loops differ only in which views they fetch, the callback type and the sync form share a row record (views, adapter, sync, the callback as `void (*)(void)`, context), one generic row function (fetch helper, adapter call, sync), one driver and one prologue (asserts, null callback, storage class); each iterator becomes its record and one call; guard level for unreached iterators (`obj_modulo.sh` and `omp_obj_modulo.py` with the new functions listed, the only literal change the moved asserts' `__func__`) | `image-view.c`'s five iterators (campaign B, M145 lane b round 4), none reached: after W, AP and PC the file held at 8.33 (*Complex Method* on three iterators, *Code Duplication*); a probe of the end state 9.68 | owner |
 | 2026-11-30 | WORDING | GR | Step 7: the guard flags a GR step needs (`--fnptr` for the callback, `--renamed` for a replaced PC helper or a removed W helper) and the object difference allowed in an iterator converted earlier (its call of the shared prologue or driver changing only by inlining or cloning, its text unchanged, the diff quoted) | `image-view.c`'s `TransferImageViewIterator` and `UpdateImageViewIterator` steps (campaign B, M145 lane b round 4) | mandate (2026-10-24) |
 | 2026-11-30 | AMEND | SR | Step 2, adjacent moved groups: a moved group whose closing `break;` stands inside an `#if` arm, so that a build without the macro falls into the next group, may move when that next group moves too and stays directly after it in the new `switch`; checked in a build without the macro (`ci_gcc_mimic.sh`) | `blob-read.c`'s `ReadBlobString` (cc 11): its `ZipStream` group breaks only under `MAGICKCORE_ZLIB_DELEGATE` and falls into `default:` otherwise; moving StandardStream/FileStream, ZipStream and `default` together, a probe 8.28 to 8.54 (campaign B, M146 lane a) | mandate (2026-10-24) |
+| 2026-11-30 | AMEND | FU | Step 3, conditional groups in the tail: the tail may hold whole `#if` ... `#endif` groups opened and closed inside it, directives left at column 0; the added braces stand outside every group; the object comparison is made in a build that compiles each arm (or `ci_gcc_mimic.sh -D <macro>` for a CI-only arm). Closing at the function's end: when `B` is the function's body ending in a `return`, the compound statement may close after that `return` instead of after `L` | `blob-open.c`'s `OpenBlob`: the tail after the `request` fill holds the pipe (`MAGICKCORE_PIPES_SUPPORT`) and FIFO (`S_ISFIFO`) groups; FU there, then Recipe SM on the tail, a probe 8.94 to 10.0 with the file's DT steps (campaign B, M146 lane a) | mandate (2026-10-24) |
