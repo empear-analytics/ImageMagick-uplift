@@ -692,6 +692,46 @@ static MagickBooleanType OpenDescriptorBlob(const BlobOpenRequest *request,
   return(SetStreamBuffering(image_info,blob_info));
 }
 
+#if defined(MAGICKCORE_HAVE_POPEN) && defined(MAGICKCORE_PIPES_SUPPORT)
+static MagickBooleanType OpenPipeBlob(const BlobOpenRequest *request,
+  BlobInfo *magick_restrict blob_info,const char *filename)
+{
+  const ImageInfo
+    *const image_info = request->image_info;
+
+  const char
+    *const type = request->type;
+
+  ExceptionInfo
+    *const exception = request->exception;
+
+  char
+    fileMode[MagickPathExtent],
+    *sanitize_command;
+
+  /*
+    Pipe image to or from a system command.
+  */
+#if defined(SIGPIPE)
+  if (*type == 'w')
+    (void) signal(SIGPIPE,SIG_IGN);
+#endif
+  *fileMode=(*type);
+  fileMode[1]='\0';
+  sanitize_command=SanitizeString(filename+1);
+  blob_info->file_info.file=(FILE *) popen_utf8(sanitize_command,fileMode);
+  sanitize_command=DestroyString(sanitize_command);
+  if (blob_info->file_info.file == (FILE *) NULL)
+    {
+      ThrowFileException(exception,BlobError,"UnableToOpenBlob",filename);
+      return(MagickFalse);
+    }
+  blob_info->type=PipeStream;
+  blob_info->exempt=MagickTrue;
+  return(SetStreamBuffering(image_info,blob_info));
+}
+#endif
+
 #if defined(S_ISFIFO)
 static MagickBooleanType OpenFifoBlob(const BlobOpenRequest *request,
   BlobInfo *magick_restrict blob_info,const char *filename)
@@ -982,32 +1022,7 @@ MagickExport MagickBooleanType OpenBlob(const ImageInfo *image_info,
     return(OpenDescriptorBlob(&request,blob_info,filename));
 #if defined(MAGICKCORE_HAVE_POPEN) && defined(MAGICKCORE_PIPES_SUPPORT)
   if (*filename == '|')
-    {
-      char
-        fileMode[MagickPathExtent],
-        *sanitize_command;
-
-      /*
-        Pipe image to or from a system command.
-      */
-#if defined(SIGPIPE)
-      if (*type == 'w')
-        (void) signal(SIGPIPE,SIG_IGN);
-#endif
-      *fileMode=(*type);
-      fileMode[1]='\0';
-      sanitize_command=SanitizeString(filename+1);
-      blob_info->file_info.file=(FILE *) popen_utf8(sanitize_command,fileMode);
-      sanitize_command=DestroyString(sanitize_command);
-      if (blob_info->file_info.file == (FILE *) NULL)
-        {
-          ThrowFileException(exception,BlobError,"UnableToOpenBlob",filename);
-          return(MagickFalse);
-        }
-      blob_info->type=PipeStream;
-      blob_info->exempt=MagickTrue;
-      return(SetStreamBuffering(image_info,blob_info));
-    }
+    return(OpenPipeBlob(&request,blob_info,filename));
 #endif
   status=GetPathAttributes(filename,&blob_info->properties);
 #if defined(S_ISFIFO)
