@@ -61,9 +61,6 @@ static void TraceMVGPrimitive(const MVGRenderState *state)
     j = (*state->j),
     n = (*state->n);
 
-  MVGTextInput
-    text;
-
   mvg_info.offset=j;
   switch (primitive_type)
   {
@@ -245,13 +242,13 @@ static void TraceMVGPrimitive(const MVGRenderState *state)
       /*
         Compute text cursor offset.
       */
-      text.graphic_context=graphic_context;
-      text.n=n;
-      text.primitive_info=primitive_info;
-      text.token=token;
-      text.image=image;
-      text.exception=exception;
-      AdvanceMVGTextCursor(&text,&mvg_info,&cursor,&status);
+      {
+        const MVGTextInput
+          text = { graphic_context, n, primitive_info, token, image,
+            exception };
+
+        AdvanceMVGTextCursor(&text,&mvg_info,&cursor,&status);
+      }
       break;
     }
     case ImagePrimitive:
