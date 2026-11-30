@@ -181,6 +181,64 @@ typedef struct _VirtualPixelTargets
     *magick_restrict *s;
 } VirtualPixelTargets;
 
+static void SelectVirtualPixelEdge(const VirtualPixelRows *virtual_rows,
+  const VirtualPixelOffsets *offsets,const Quantum *magick_restrict *p,
+  const void *magick_restrict *r)
+{
+  const Image
+    *const image = virtual_rows->image;
+
+  const VirtualPixelMethod
+    virtual_pixel_method = virtual_rows->virtual_pixel_method;
+
+  const ssize_t
+    x_offset = offsets->x_offset,
+    y_offset = offsets->y_offset;
+
+  CacheInfo
+    *const cache_info = virtual_rows->cache_info;
+
+  NexusInfo
+    *const virtual_nexus = virtual_rows->virtual_nexus;
+
+  ExceptionInfo
+    *const exception = virtual_rows->exception;
+
+  switch (virtual_pixel_method)
+  {
+    case EdgeVirtualPixelMethod:
+    default:
+    {
+      (*p)=GetVirtualPixelCacheNexus(image,virtual_pixel_method,
+        EdgeX(x_offset,cache_info->columns),
+        EdgeY(y_offset,cache_info->rows),1UL,1UL,virtual_nexus,
+        exception);
+      (*r)=GetVirtualMetacontentFromNexus(cache_info,virtual_nexus);
+      break;
+    }
+    case RandomVirtualPixelMethod:
+    {
+      if (cache_info->random_info == (RandomInfo *) NULL)
+        cache_info->random_info=AcquireRandomInfo();
+      (*p)=GetVirtualPixelCacheNexus(image,virtual_pixel_method,
+        RandomX(cache_info->random_info,cache_info->columns),
+        RandomY(cache_info->random_info,cache_info->rows),1UL,1UL,
+        virtual_nexus,exception);
+      (*r)=GetVirtualMetacontentFromNexus(cache_info,virtual_nexus);
+      break;
+    }
+    case DitherVirtualPixelMethod:
+    {
+      (*p)=GetVirtualPixelCacheNexus(image,virtual_pixel_method,
+        DitherX(x_offset,cache_info->columns),
+        DitherY(y_offset,cache_info->rows),1UL,1UL,virtual_nexus,
+        exception);
+      (*r)=GetVirtualMetacontentFromNexus(cache_info,virtual_nexus);
+      break;
+    }
+  }
+}
+
 static void SelectVirtualPixelModulo(const VirtualPixelRows *virtual_rows,
   const VirtualPixelOffsets *offsets,const Quantum *magick_restrict *p,
   const void *magick_restrict *r)
@@ -216,34 +274,9 @@ static void SelectVirtualPixelModulo(const VirtualPixelRows *virtual_rows,
 
   switch (virtual_pixel_method)
   {
-    case EdgeVirtualPixelMethod:
     default:
     {
-      (*p)=GetVirtualPixelCacheNexus(image,virtual_pixel_method,
-        EdgeX(x_offset,cache_info->columns),
-        EdgeY(y_offset,cache_info->rows),1UL,1UL,virtual_nexus,
-        exception);
-      (*r)=GetVirtualMetacontentFromNexus(cache_info,virtual_nexus);
-      break;
-    }
-    case RandomVirtualPixelMethod:
-    {
-      if (cache_info->random_info == (RandomInfo *) NULL)
-        cache_info->random_info=AcquireRandomInfo();
-      (*p)=GetVirtualPixelCacheNexus(image,virtual_pixel_method,
-        RandomX(cache_info->random_info,cache_info->columns),
-        RandomY(cache_info->random_info,cache_info->rows),1UL,1UL,
-        virtual_nexus,exception);
-      (*r)=GetVirtualMetacontentFromNexus(cache_info,virtual_nexus);
-      break;
-    }
-    case DitherVirtualPixelMethod:
-    {
-      (*p)=GetVirtualPixelCacheNexus(image,virtual_pixel_method,
-        DitherX(x_offset,cache_info->columns),
-        DitherY(y_offset,cache_info->rows),1UL,1UL,virtual_nexus,
-        exception);
-      (*r)=GetVirtualMetacontentFromNexus(cache_info,virtual_nexus);
+      SelectVirtualPixelEdge(virtual_rows,offsets,p,r);
       break;
     }
     case TileVirtualPixelMethod:
