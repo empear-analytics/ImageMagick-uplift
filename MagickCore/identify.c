@@ -99,6 +99,7 @@
 #include "MagickCore/utility.h"
 #include "MagickCore/utility-private.h"
 #include "MagickCore/version.h"
+#include "MagickCore/identify-channel-private.h"
 #include "MagickCore/identify-print-private.h"
 
 static double GetStatisticsScale(const Image *image)
