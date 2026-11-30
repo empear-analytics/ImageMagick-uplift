@@ -585,6 +585,64 @@ static void LogPixelCacheClone(const CacheInfo *magick_restrict cache_info,
 #define cache_number_threads(source,destination,chunk,factor) \
   num_threads(GetCacheNumberThreads((source),(destination),(chunk),(factor)))
 
+typedef struct _PixelCacheMetacontentClone
+{
+  CacheInfo
+    *cache_info,
+    *clone_info;
+
+  NexusInfo
+    **cache_nexus,
+    **clone_nexus;
+
+  ExceptionInfo
+    *exception;
+} PixelCacheMetacontentClone;
+
+static MagickBooleanType ClonePixelCacheMetacontent(
+  const PixelCacheMetacontentClone *metacontent,MagickBooleanType status)
+{
+  CacheInfo
+    *magick_restrict const cache_info = metacontent->cache_info,
+    *magick_restrict const clone_info = metacontent->clone_info;
+
+  NexusInfo
+    **magick_restrict const cache_nexus = metacontent->cache_nexus,
+    **magick_restrict const clone_nexus = metacontent->clone_nexus;
+
+  ExceptionInfo
+    *const exception = metacontent->exception;
+
+  size_t
+    length;
+
+  ssize_t
+    y;
+
+  if ((cache_info->metacontent_extent != 0) &&
+      (clone_info->metacontent_extent != 0))
+    {
+      /*
+        Clone metacontent.
+      */
+      length=(size_t) MagickMin(cache_info->metacontent_extent,
+        clone_info->metacontent_extent);
+#if defined(MAGICKCORE_OPENMP_SUPPORT)
+      #pragma omp parallel for schedule(static) shared(status) \
+        cache_number_threads(cache_info,clone_info,cache_info->rows,3)
+#endif
+      for (y=0; y < (ssize_t) cache_info->rows; y++)
+      {
+        const PixelCacheMetacontentRow
+          row = { cache_info, clone_info, cache_nexus, clone_nexus, length,
+            exception };
+
+        ClonePixelCacheMetacontentRow(&row,y,&status);
+      }
+    }
+  return(status);
+}
+
 static MagickBooleanType ClonePixelCacheRepository(
   CacheInfo *magick_restrict clone_info,CacheInfo *magick_restrict cache_info,
   ExceptionInfo *exception)
@@ -597,6 +655,9 @@ static MagickBooleanType ClonePixelCacheRepository(
   NexusInfo
     **magick_restrict cache_nexus,
     **magick_restrict clone_nexus;
+
+  PixelCacheMetacontentClone
+    metacontent;
 
   size_t
     length;
@@ -637,27 +698,12 @@ static MagickBooleanType ClonePixelCacheRepository(
 
     ClonePixelCacheRow(&row,y,&status);
   }
-  if ((cache_info->metacontent_extent != 0) &&
-      (clone_info->metacontent_extent != 0))
-    {
-      /*
-        Clone metacontent.
-      */
-      length=(size_t) MagickMin(cache_info->metacontent_extent,
-        clone_info->metacontent_extent);
-#if defined(MAGICKCORE_OPENMP_SUPPORT)
-      #pragma omp parallel for schedule(static) shared(status) \
-        cache_number_threads(cache_info,clone_info,cache_info->rows,3)
-#endif
-      for (y=0; y < (ssize_t) cache_info->rows; y++)
-      {
-        const PixelCacheMetacontentRow
-          row = { cache_info, clone_info, cache_nexus, clone_nexus, length,
-            exception };
-
-        ClonePixelCacheMetacontentRow(&row,y,&status);
-      }
-    }
+  metacontent.cache_info=cache_info;
+  metacontent.clone_info=clone_info;
+  metacontent.cache_nexus=cache_nexus;
+  metacontent.clone_nexus=clone_nexus;
+  metacontent.exception=exception;
+  status=ClonePixelCacheMetacontent(&metacontent,status);
   clone_nexus=DestroyPixelCacheNexus(clone_nexus,clone_info->number_threads);
   cache_nexus=DestroyPixelCacheNexus(cache_nexus,cache_info->number_threads);
   if (cache_info->debug != MagickFalse)
