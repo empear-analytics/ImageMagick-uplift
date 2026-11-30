@@ -573,6 +573,13 @@ static MagickBooleanType ClosePixelCacheOnDisk(CacheInfo *cache_info)
   return(status == -1 ? MagickFalse : MagickTrue);
 }
 
+static inline void RelinquishPixelCacheFile(CacheInfo *cache_info)
+{
+  if ((cache_info->mode != ReadMode) && (cache_info->mode != PersistMode))
+    (void) RelinquishUniqueFileResource(cache_info->cache_filename);
+  *cache_info->cache_filename='\0';
+}
+
 static inline void RelinquishPixelCachePixels(CacheInfo *cache_info)
 {
   switch (cache_info->type)
@@ -604,9 +611,7 @@ static inline void RelinquishPixelCachePixels(CacheInfo *cache_info)
     {
       (void) UnmapBlob(cache_info->pixels,(size_t) cache_info->length);
       cache_info->pixels=(Quantum *) NULL;
-      if ((cache_info->mode != ReadMode) && (cache_info->mode != PersistMode))
-        (void) RelinquishUniqueFileResource(cache_info->cache_filename);
-      *cache_info->cache_filename='\0';
+      RelinquishPixelCacheFile(cache_info);
       RelinquishMagickResource(MapResource,cache_info->length);
       magick_fallthrough;
     }
@@ -614,9 +619,7 @@ static inline void RelinquishPixelCachePixels(CacheInfo *cache_info)
     {
       if (cache_info->file != -1)
         (void) ClosePixelCacheOnDisk(cache_info);
-      if ((cache_info->mode != ReadMode) && (cache_info->mode != PersistMode))
-        (void) RelinquishUniqueFileResource(cache_info->cache_filename);
-      *cache_info->cache_filename='\0';
+      RelinquishPixelCacheFile(cache_info);
       RelinquishMagickResource(DiskResource,cache_info->length);
       break;
     }
