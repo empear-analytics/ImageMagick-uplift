@@ -487,13 +487,10 @@ static MagickBooleanType ReserveModuleListEntry(char ***modules,
   return(MagickTrue);
 }
 
-MagickExport char **GetModuleList(const char *pattern,
-  const MagickModuleType type,size_t *number_modules,ExceptionInfo *exception)
+static DIR *OpenModuleListDirectory(const MagickModuleType type,
+  const size_t max_entries,char ***modules,ExceptionInfo *exception)
 {
-#define MaxModules  511
-
   char
-    **modules,
     module_path[MagickPathExtent],
     path[MagickPathExtent];
 
@@ -502,6 +499,35 @@ MagickExport char **GetModuleList(const char *pattern,
 
   MagickBooleanType
     status;
+
+  /*
+    Locate all modules in the image coder or filter path.
+  */
+  status=GetModuleListPath(type,module_path,exception);
+  if (status == MagickFalse)
+    return((DIR *) NULL);
+  GetPathComponent(module_path,HeadPath,path);
+  (*modules)=(char **) AcquireQuantumMemory((size_t) max_entries+1UL,
+    sizeof(*(*modules)));
+  if ((*modules) == (char **) NULL)
+    return((DIR *) NULL);
+  *(*modules)=(char *) NULL;
+  directory=opendir(path);
+  if (directory == (DIR *) NULL)
+    (*modules)=(char **) RelinquishMagickMemory((*modules));
+  return(directory);
+}
+
+MagickExport char **GetModuleList(const char *pattern,
+  const MagickModuleType type,size_t *number_modules,ExceptionInfo *exception)
+{
+#define MaxModules  511
+
+  char
+    **modules;
+
+  DIR
+    *directory;
 
   ssize_t
     i;
@@ -513,25 +539,10 @@ MagickExport char **GetModuleList(const char *pattern,
     *buffer,
     *entry;
 
-  /*
-    Locate all modules in the image coder or filter path.
-  */
-  status=GetModuleListPath(type,module_path,exception);
-  if (status == MagickFalse)
-    return((char **) NULL);
-  GetPathComponent(module_path,HeadPath,path);
   max_entries=MaxModules;
-  modules=(char **) AcquireQuantumMemory((size_t) max_entries+1UL,
-    sizeof(*modules));
-  if (modules == (char **) NULL)
-    return((char **) NULL);
-  *modules=(char *) NULL;
-  directory=opendir(path);
+  directory=OpenModuleListDirectory(type,max_entries,&modules,exception);
   if (directory == (DIR *) NULL)
-    {
-      modules=(char **) RelinquishMagickMemory(modules);
-      return((char **) NULL);
-    }
+    return((char **) NULL);
   buffer=(struct dirent *) AcquireMagickMemory(sizeof(*buffer)+FILENAME_MAX+1);
   if (buffer == (struct dirent *) NULL)
     ThrowFatalException(ResourceLimitFatalError,"MemoryAllocationFailed");
