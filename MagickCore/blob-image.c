@@ -374,6 +374,13 @@ static MagickBooleanType CheckCustomStreamDecoder(
   return(MagickTrue);
 }
 
+static inline MagickBooleanType IsNativeCustomStream(
+  const MagickInfo *magick_info,const ImageInfo *blob_info)
+{
+  return(((GetMagickBlobSupport(magick_info) != MagickFalse) ||
+      (*blob_info->filename != '\0')) ? MagickTrue : MagickFalse);
+}
+
 MagickExport Image *CustomStreamToImage(const ImageInfo *image_info,
   ExceptionInfo *exception)
 {
@@ -394,8 +401,7 @@ MagickExport Image *CustomStreamToImage(const ImageInfo *image_info,
   if (CheckCustomStreamDecoder(magick_info,blob_info,exception) == MagickFalse)
     return((Image *) NULL);
   image=(Image *) NULL;
-  if ((GetMagickBlobSupport(magick_info) != MagickFalse) ||
-      (*blob_info->filename != '\0'))
+  if (IsNativeCustomStream(magick_info,blob_info) != MagickFalse)
     image=ReadNativeCustomStream(blob_info,exception);
   else
     {
