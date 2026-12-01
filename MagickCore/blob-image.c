@@ -381,6 +381,13 @@ static inline MagickBooleanType IsNativeCustomStream(
       (*blob_info->filename != '\0')) ? MagickTrue : MagickFalse);
 }
 
+static void RestoreCustomStreamImage(const ImageInfo *image_info,
+  const MagickInfo *magick_info,Image *image)
+{
+  if (image != (Image *) NULL)
+    RestoreCustomStreamFilenames(image_info,magick_info,image);
+}
+
 MagickExport Image *CustomStreamToImage(const ImageInfo *image_info,
   ExceptionInfo *exception)
 {
@@ -448,8 +455,7 @@ MagickExport Image *CustomStreamToImage(const ImageInfo *image_info,
           (void) FormatLocaleString(clone_info->filename,MagickPathExtent,
             "%s:%s",blob_info->magick,unique);
           image=ReadImage(clone_info,exception);
-          if (image != (Image *) NULL)
-            RestoreCustomStreamFilenames(image_info,magick_info,image);
+          RestoreCustomStreamImage(image_info,magick_info,image);
         }
       clone_info=DestroyImageInfo(clone_info);
       blob=(unsigned char *) RelinquishMagickMemory(blob);
