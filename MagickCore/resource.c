@@ -1013,6 +1013,17 @@ static void SetResourceLimitFromEnvironment(const ResourceType type,
     }
 }
 
+static size_t GetDefaultThreadLimit(void)
+{
+  ssize_t
+    number_threads;
+
+  number_threads=(ssize_t) GetOpenMPMaximumThreads();
+  if (number_threads > 1)
+    number_threads--;  /* reserve core for OS */
+  return((size_t) number_threads);
+}
+
 static void SetTimeLimitFromEnvironment(void)
 {
   char
@@ -1035,7 +1046,6 @@ MagickPrivate MagickBooleanType ResourceComponentGenesis(void)
   ssize_t
     files,
     i,
-    number_threads,
     pages,
     pagesize;
 
@@ -1075,10 +1085,7 @@ MagickPrivate MagickBooleanType ResourceComponentGenesis(void)
   (void) SetMagickResourceLimit(FileResource,MagickMax((size_t)
     (3*files/4),64));
   SetResourceLimitFromEnvironment(FileResource,"MAGICK_FILE_LIMIT");
-  number_threads=(ssize_t) GetOpenMPMaximumThreads();
-  if (number_threads > 1)
-    number_threads--;  /* reserve core for OS */
-  (void) SetMagickResourceLimit(ThreadResource,(size_t) number_threads);
+  (void) SetMagickResourceLimit(ThreadResource,GetDefaultThreadLimit());
   SetResourceLimitFromEnvironment(ThreadResource,"MAGICK_THREAD_LIMIT");
   (void) SetMagickResourceLimit(ThrottleResource,0);
   SetResourceLimitFromEnvironment(ThrottleResource,"MAGICK_THROTTLE_LIMIT");
