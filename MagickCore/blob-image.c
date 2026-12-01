@@ -337,6 +337,21 @@ static void LogCustomStreamToImage(const ImageInfo *image_info,
       image_info->filename);
 }
 
+static void CopyCustomStreamToFile(const ImageInfo *image_info,
+  unsigned char *blob,const int file)
+{
+  ssize_t
+    count;
+
+  count=(ssize_t) MagickMaxBufferExtent;
+  while (count == (ssize_t) MagickMaxBufferExtent)
+  {
+    count=image_info->custom_stream->reader(blob,MagickMaxBufferExtent,
+      image_info->custom_stream->data);
+    count=(ssize_t) write(file,(const char *) blob,(size_t) count);
+  }
+}
+
 MagickExport Image *CustomStreamToImage(const ImageInfo *image_info,
   ExceptionInfo *exception)
 {
@@ -406,16 +421,7 @@ MagickExport Image *CustomStreamToImage(const ImageInfo *image_info,
       blob_info->file=fdopen(file,"wb+");
       if (blob_info->file != (FILE *) NULL)
         {
-          ssize_t
-            count;
-
-          count=(ssize_t) MagickMaxBufferExtent;
-          while (count == (ssize_t) MagickMaxBufferExtent)
-          {
-            count=image_info->custom_stream->reader(blob,MagickMaxBufferExtent,
-              image_info->custom_stream->data);
-            count=(ssize_t) write(file,(const char *) blob,(size_t) count);
-          }
+          CopyCustomStreamToFile(image_info,blob,file);
           (void) fclose(blob_info->file);
           (void) FormatLocaleString(clone_info->filename,MagickPathExtent,
             "%s:%s",blob_info->magick,unique);
