@@ -420,19 +420,32 @@ static inline MagickBooleanType IsExecutableToken(const char *token)
   return(MagickFalse);
 }
 
-static void DestroyDelegateArguments(char **arguments,
-  const int number_arguments)
+typedef struct _DelegateRun
+{
+  char
+    **arguments,
+    *message,
+    *sanitize_command;
+
+  const char
+    *command;
+
+  int
+    number_arguments;
+} DelegateRun;
+
+static void DestroyDelegateArguments(const DelegateRun *run)
 {
   ssize_t
     i;
 
-  for (i=0; i < (ssize_t) number_arguments; i++)
-    arguments[i]=DestroyString(arguments[i]);
-  (void) RelinquishMagickMemory(arguments);
+  for (i=0; i < (ssize_t) run->number_arguments; i++)
+    run->arguments[i]=DestroyString(run->arguments[i]);
+  (void) RelinquishMagickMemory(run->arguments);
 }
 
-static MagickBooleanType AuthorizeDelegateArguments(char **arguments,
-  const int number_arguments,ExceptionInfo *exception)
+static MagickBooleanType AuthorizeDelegateArguments(const DelegateRun *run,
+  ExceptionInfo *exception)
 {
   PolicyDomain
     domain;
@@ -445,16 +458,16 @@ static MagickBooleanType AuthorizeDelegateArguments(char **arguments,
 
   rights=ExecutePolicyRights;
   domain=DelegatePolicyDomain;
-  for (i=1; i < (ssize_t) number_arguments; i++)
+  for (i=1; i < (ssize_t) run->number_arguments; i++)
   {
-    if ((i != 1) && (IsExecutableToken(arguments[i]) == MagickFalse))
+    if ((i != 1) && (IsExecutableToken(run->arguments[i]) == MagickFalse))
       continue;
-    if (IsRightsAuthorized(domain,rights,arguments[i]) == MagickFalse)
+    if (IsRightsAuthorized(domain,rights,run->arguments[i]) == MagickFalse)
       {
         errno=EPERM;
         (void) ThrowMagickException(exception,GetMagickModule(),PolicyError,
-          "NotAuthorized","`%s'",arguments[i]);
-        DestroyDelegateArguments(arguments,number_arguments);
+          "NotAuthorized","`%s'",run->arguments[i]);
+        DestroyDelegateArguments(run);
         return(MagickFalse);
       }
   }
@@ -482,7 +495,7 @@ static int WaitForDelegateChild(const pid_t child_pid)
   return(status);
 }
 
-static int RunDelegateProgram(char **arguments,const char *sanitize_command)
+static int RunDelegateProgram(const DelegateRun *run)
 {
   pid_t
     child_pid;
@@ -492,16 +505,16 @@ static int RunDelegateProgram(char **arguments,const char *sanitize_command)
   */
   child_pid=(pid_t) fork();
   if (child_pid == (pid_t) -1)
-    return(system(sanitize_command));
+    return(system(run->sanitize_command));
   if (child_pid != 0)
     return(WaitForDelegateChild(child_pid));
-  (void) execvp(arguments[1],arguments+1);
+  (void) execvp(run->arguments[1],run->arguments+1);
   _exit(1);
 }
 #endif
 
 #if defined(MAGICKCORE_POSIX_SUPPORT) && defined(MAGICKCORE_HAVE_POPEN)
-static int ReadDelegateOutput(const char *sanitize_command,char *message)
+static int ReadDelegateOutput(const DelegateRun *run)
 {
   FILE
     *file;
@@ -509,78 +522,75 @@ static int ReadDelegateOutput(const char *sanitize_command,char *message)
   size_t
     offset = 0;
 
-  file=popen_utf8(sanitize_command,"r");
+  file=popen_utf8(run->sanitize_command,"r");
   if (file == (FILE *) NULL)
-    return(system(sanitize_command));
+    return(system(run->sanitize_command));
   while ((offset < MagickPathExtent) &&
-         (fgets(message+offset,(int) (MagickPathExtent-offset),file) != NULL))
-    offset+=strlen(message);
+         (fgets(run->message+offset,(int) (MagickPathExtent-offset),file) !=
+          NULL))
+    offset+=strlen(run->message);
   return(pclose(file));
 }
 
 static MagickBooleanType IsCapturedDelegateOutput(
-  const MagickBooleanType asynchronous,const char *message)
+  const MagickBooleanType asynchronous,const DelegateRun *run)
 {
   return((MagickBooleanType) ((asynchronous == MagickFalse) &&
-    (message !=  (char *) NULL)));
+    (run->message !=  (char *) NULL)));
 }
 #endif
 
-static MagickBooleanType AcceptDelegateArguments(char **arguments,
-  const int number_arguments,ExceptionInfo *exception)
+static MagickBooleanType AcceptDelegateArguments(const DelegateRun *run,
+  ExceptionInfo *exception)
 {
-  if (*arguments[1] == '\0')
+  if (*run->arguments[1] == '\0')
     {
-      DestroyDelegateArguments(arguments,number_arguments);
+      DestroyDelegateArguments(run);
       return(MagickFalse);
     }
-  if (AuthorizeDelegateArguments(arguments,number_arguments,exception) ==
-      MagickFalse)
+  if (AuthorizeDelegateArguments(run,exception) == MagickFalse)
     return(MagickFalse);
   return(MagickTrue);
 }
 
-static char *PrepareDelegateCommand(const MagickBooleanType asynchronous,
-  const MagickBooleanType verbose,const char *command,char *message)
+static void PrepareDelegateCommand(const MagickBooleanType asynchronous,
+  const MagickBooleanType verbose,DelegateRun *run)
 {
-  char
-    *sanitize_command;
-
   if (verbose != MagickFalse)
     {
-      (void) FormatLocaleFile(stderr,"%s\n",command);
+      (void) FormatLocaleFile(stderr,"%s\n",run->command);
       (void) fflush(stderr);
     }
-  sanitize_command=SanitizeString(command);
+  run->sanitize_command=SanitizeString(run->command);
   if (asynchronous != MagickFalse)
-    (void) ConcatenateMagickString(sanitize_command,"&",MagickPathExtent);
-  if (message != (char *) NULL)
-    *message='\0';
-  return(sanitize_command);
+    (void) ConcatenateMagickString(run->sanitize_command,"&",
+      MagickPathExtent);
+  if (run->message != (char *) NULL)
+    *run->message='\0';
 }
 
-static void ReportDelegateFailure(const char *sanitize_command,
-  const char *message,const int status,ExceptionInfo *exception)
+static void ReportDelegateFailure(const DelegateRun *run,const int status,
+  ExceptionInfo *exception)
 {
   if (status < 0)
     {
-      if ((message != (char *) NULL) && (*message != '\0'))
+      if ((run->message != (char *) NULL) && (*run->message != '\0'))
         (void) ThrowMagickException(exception,GetMagickModule(),DelegateError,
-          "FailedToExecuteCommand","`%s' (%s)",sanitize_command,message);
+          "FailedToExecuteCommand","`%s' (%s)",run->sanitize_command,
+          run->message);
       else
         (void) ThrowMagickException(exception,GetMagickModule(),DelegateError,
-          "FailedToExecuteCommand","`%s' (%d)",sanitize_command,status);
+          "FailedToExecuteCommand","`%s' (%d)",run->sanitize_command,status);
     }
 }
 
-static MagickBooleanType AcquireDelegateArguments(const char *command,
-  char ***arguments,int *number_arguments,ExceptionInfo *exception)
+static MagickBooleanType AcquireDelegateArguments(DelegateRun *run,
+  ExceptionInfo *exception)
 {
-  (*arguments)=StringToArgv(command,number_arguments);
-  if ((*arguments) == (char **) NULL)
+  run->arguments=StringToArgv(run->command,&run->number_arguments);
+  if (run->arguments == (char **) NULL)
     return(MagickFalse);
-  if (AcceptDelegateArguments((*arguments),(*number_arguments),exception) ==
-      MagickFalse)
+  if (AcceptDelegateArguments(run,exception) == MagickFalse)
     return(MagickFalse);
   return(MagickTrue);
 }
@@ -590,23 +600,23 @@ MagickExport int ExternalDelegateCommand(const MagickBooleanType asynchronous,
   ExceptionInfo *exception)
 {
   char
-    **arguments,
     *sanitize_command;
 
+  DelegateRun
+    run = { (char **) NULL,message,(char *) NULL,command,0 };
+
   int
-    number_arguments,
     status;
 
   status=(-1);
-  if (AcquireDelegateArguments(command,&arguments,&number_arguments,
-      exception) == MagickFalse)
+  if (AcquireDelegateArguments(&run,exception) == MagickFalse)
     return(status);
-  sanitize_command=PrepareDelegateCommand(asynchronous,verbose,command,
-    message);
+  PrepareDelegateCommand(asynchronous,verbose,&run);
+  sanitize_command=run.sanitize_command;
 #if defined(MAGICKCORE_POSIX_SUPPORT)
 #if defined(MAGICKCORE_HAVE_POPEN)
-  if (IsCapturedDelegateOutput(asynchronous,message) != MagickFalse)
-    status=ReadDelegateOutput(sanitize_command,message);
+  if (IsCapturedDelegateOutput(asynchronous,&run) != MagickFalse)
+    status=ReadDelegateOutput(&run);
   else
 #endif
     {
@@ -617,7 +627,7 @@ MagickExport int ExternalDelegateCommand(const MagickBooleanType asynchronous,
           (strpbrk(sanitize_command,"&;<>|") != (char *) NULL))
         status=system(sanitize_command);
       else
-        status=RunDelegateProgram(arguments,sanitize_command);
+        status=RunDelegateProgram(&run);
 #endif
     }
 #elif defined(MAGICKCORE_WINDOWS_SUPPORT)
@@ -648,9 +658,9 @@ MagickExport int ExternalDelegateCommand(const MagickBooleanType asynchronous,
 #else
 #  error No suitable system() method.
 #endif
-  ReportDelegateFailure(sanitize_command,message,status,exception);
+  ReportDelegateFailure(&run,status,exception);
   sanitize_command=DestroyString(sanitize_command);
-  DestroyDelegateArguments(arguments,number_arguments);
+  DestroyDelegateArguments(&run);
   return(status);
 }
 
@@ -1267,26 +1277,6 @@ MagickExport MagickBooleanType ListDelegateInfo(FILE *file,
 %    o depth: depth of <include /> statements.
 %
 */
-static inline MagickBooleanType IsIncludeElementOpen(const char *token,
-  const char *q)
-{
-  return((MagickBooleanType) (((*token != '/') && (*(token+1) != '>')) &&
-    (*q != '\0')));
-}
-
-static void GetIncludePath(const char *filename,const char *token,
-  char *path)
-{
-  GetPathComponent(filename,HeadPath,path);
-  if (*path != '\0')
-    (void) ConcatenateMagickString(path,DirectorySeparator,
-      MagickPathExtent);
-  if (*token == *DirectorySeparator)
-    (void) CopyMagickString(path,token,MagickPathExtent);
-  else
-    (void) ConcatenateMagickString(path,token,MagickPathExtent);
-}
-
 typedef struct _DelegateInclude
 {
   LinkedListInfo
@@ -1307,6 +1297,25 @@ typedef struct _DelegateInclude
     extent;
 } DelegateInclude;
 
+static inline MagickBooleanType IsIncludeElementOpen(
+  const DelegateInclude *include,const char *q)
+{
+  return((MagickBooleanType) (((*include->token != '/') &&
+    (*(include->token+1) != '>')) && (*q != '\0')));
+}
+
+static void GetIncludePath(const DelegateInclude *include,char *path)
+{
+  GetPathComponent(include->filename,HeadPath,path);
+  if (*path != '\0')
+    (void) ConcatenateMagickString(path,DirectorySeparator,
+      MagickPathExtent);
+  if (*include->token == *DirectorySeparator)
+    (void) CopyMagickString(path,include->token,MagickPathExtent);
+  else
+    (void) ConcatenateMagickString(path,include->token,MagickPathExtent);
+}
+
 static void LoadDelegateInclude(const DelegateInclude *include,
   MagickStatusType *status)
 {
@@ -1315,9 +1324,6 @@ static void LoadDelegateInclude(const DelegateInclude *include,
 
   ExceptionInfo
     *const exception = include->exception;
-
-  const char
-    *const filename = include->filename;
 
   char
     *const token = include->token;
@@ -1337,7 +1343,7 @@ static void LoadDelegateInclude(const DelegateInclude *include,
         path[MagickPathExtent],
         *file_xml;
 
-      GetIncludePath(filename,token,path);
+      GetIncludePath(include,path);
       file_xml=FileToXML(path,~0UL);
       if (file_xml != (char *) NULL)
         {
@@ -1383,11 +1389,11 @@ static const char *SkipDoctypeElement(const char *q)
   return(q);
 }
 
-static const char *SkipCommentElement(const char *q,const size_t extent,
-  char *token)
+static const char *SkipCommentElement(const char *q,
+  const DelegateInclude *scan)
 {
   while ((LocaleNCompare(q,"->",2) != 0) && (*q != '\0'))
-    (void) GetNextToken(q,&q,extent,token);
+    (void) GetNextToken(q,&q,scan->extent,scan->token);
   return(q);
 }
 
@@ -1438,8 +1444,13 @@ static void SetDelegateMode(DelegateInfo *delegate_info,const char *token)
 }
 
 static void SetDelegateInfoAttribute(DelegateInfo *delegate_info,
-  const char *keyword,const char *token)
+  const DelegateInclude *element)
 {
+  const char
+    *const keyword = element->keyword,
+    *const token = element->token;
+
+
   if (LocaleCompare((char *) keyword,"command") == 0)
     SetDelegateCommands(delegate_info,token);
   else if (LocaleCompare((char *) keyword,"decode") == 0)
@@ -1462,10 +1473,10 @@ static void SetDelegateInfoAttribute(DelegateInfo *delegate_info,
     SetDelegateThreadSupport(delegate_info,token);
 }
 
-static MagickBooleanType SkipDelegateElement(const char **q,
-  const char *keyword,const size_t extent,char *token)
+static MagickBooleanType SkipDelegateElement(const DelegateInclude *scan,
+  const char **q)
 {
-  if (LocaleNCompare(keyword,"<!DOCTYPE",9) == 0)
+  if (LocaleNCompare(scan->keyword,"<!DOCTYPE",9) == 0)
     {
       /*
         DOCTYPE element.
@@ -1473,12 +1484,12 @@ static MagickBooleanType SkipDelegateElement(const char **q,
       *q=SkipDoctypeElement(*q);
       return(MagickTrue);
     }
-  if (LocaleNCompare(keyword,"<!--",4) == 0)
+  if (LocaleNCompare(scan->keyword,"<!--",4) == 0)
     {
       /*
         Comment element.
       */
-      *q=SkipCommentElement(*q,extent,token);
+      *q=SkipCommentElement(*q,scan);
       return(MagickTrue);
     }
   return(MagickFalse);
@@ -1490,24 +1501,23 @@ static inline MagickBooleanType IsDelegateEnd(const char *keyword)
     (LocaleCompare(keyword,"</policy>") == 0)));
 }
 
-static MagickBooleanType IsIncludeFileAttribute(const char **q,
-  const size_t extent,char *keyword,char *token)
+static MagickBooleanType IsIncludeFileAttribute(const DelegateInclude *include,
+  const char **q)
 {
-  (void) CopyMagickString(keyword,token,MagickPathExtent);
-  (void) GetNextToken(*q,q,extent,token);
-  if (*token != '=')
+  (void) CopyMagickString(include->keyword,include->token,MagickPathExtent);
+  (void) GetNextToken(*q,q,include->extent,include->token);
+  if (*include->token != '=')
     return(MagickFalse);
-  (void) GetNextToken(*q,q,extent,token);
-  return((MagickBooleanType) (LocaleCompare(keyword,"file") == 0));
+  (void) GetNextToken(*q,q,include->extent,include->token);
+  return((MagickBooleanType) (LocaleCompare(include->keyword,"file") == 0));
 }
 
 static void LoadDelegateIncludeElement(const DelegateInclude *include,
   const char **q,MagickStatusType *status)
 {
-  while (IsIncludeElementOpen(include->token,*q) != MagickFalse)
+  while (IsIncludeElementOpen(include,*q) != MagickFalse)
   {
-    if (IsIncludeFileAttribute(q,include->extent,include->keyword,
-        include->token) != MagickFalse)
+    if (IsIncludeFileAttribute(include,q) != MagickFalse)
       LoadDelegateInclude(include,status);
   }
 }
@@ -1540,26 +1550,7 @@ static MagickStatusType AppendDelegateElement(LinkedListInfo *cache,
   return(status);
 }
 
-typedef struct _DelegateElementInput
-{
-  LinkedListInfo
-    *cache;
-
-  ExceptionInfo
-    *exception;
-
-  const char
-    *filename;
-
-  char
-    *keyword,
-    *token;
-
-  size_t
-    extent;
-} DelegateElementInput;
-
-static void ParseDelegateElement(const DelegateElementInput *element,
+static void ParseDelegateElement(const DelegateInclude *element,
   DelegateInfo **delegate_info,MagickStatusType *status,const char **q)
 {
   LinkedListInfo
@@ -1599,7 +1590,7 @@ static void ParseDelegateElement(const DelegateElementInput *element,
     return;
   (void) GetNextToken((*q),q,extent,token);
   (void) GetNextToken((*q),q,extent,token);
-  SetDelegateInfoAttribute((*delegate_info),keyword,token);
+  SetDelegateInfoAttribute((*delegate_info),element);
 }
 
 static MagickBooleanType LoadDelegateCache(const DelegateLoadTarget *target,
@@ -1624,6 +1615,9 @@ static MagickBooleanType LoadDelegateCache(const DelegateLoadTarget *target,
   MagickStatusType
     status;
 
+  DelegateInclude
+    scan;
+
   size_t
     extent;
 
@@ -1638,11 +1632,15 @@ static MagickBooleanType LoadDelegateCache(const DelegateLoadTarget *target,
   delegate_info=(DelegateInfo *) NULL;
   token=AcquireString(xml);
   extent=strlen(token)+MagickPathExtent;
+  scan.cache=cache;
+  scan.exception=exception;
+  scan.filename=filename;
+  scan.keyword=keyword;
+  scan.token=token;
+  scan.depth=depth;
+  scan.extent=extent;
   for (q=(const char *) xml; *q != '\0'; )
   {
-    DelegateElementInput
-      element;
-
     /*
       Interpret XML.
     */
@@ -1650,27 +1648,17 @@ static MagickBooleanType LoadDelegateCache(const DelegateLoadTarget *target,
     if (*token == '\0')
       break;
     (void) CopyMagickString(keyword,token,MagickPathExtent);
-    if (SkipDelegateElement(&q,keyword,extent,token) != MagickFalse)
+    if (SkipDelegateElement(&scan,&q) != MagickFalse)
       continue;
     if (LocaleCompare(keyword,"<include") == 0)
       {
         /*
           Include element.
         */
-        const DelegateInclude
-          include = { cache, exception, filename, keyword, token, depth,
-            extent };
-
-        LoadDelegateIncludeElement(&include,&q,&status);
+        LoadDelegateIncludeElement(&scan,&q,&status);
         continue;
       }
-    element.cache=cache;
-    element.exception=exception;
-    element.filename=filename;
-    element.keyword=keyword;
-    element.token=token;
-    element.extent=extent;
-    ParseDelegateElement(&element,&delegate_info,&status,&q);
+    ParseDelegateElement(&scan,&delegate_info,&status,&q);
   }
   token=(char *) RelinquishMagickMemory(token);
   return((MagickBooleanType) (status != 0));
