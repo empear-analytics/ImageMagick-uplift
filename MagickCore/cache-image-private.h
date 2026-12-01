@@ -79,11 +79,10 @@ static inline MagickBooleanType IsCacheGeometryChanged(const Image *image,
 static inline MagickBooleanType IsCacheMorphologyChanged(const Image *image,
   const CacheInfo *cache_info,const PixelChannelMap *p,const PixelChannelMap *q)
 {
-  return(((IsCacheGeometryChanged(image,cache_info) != MagickFalse) ||
+  return((MagickBooleanType) ((IsCacheGeometryChanged(image,cache_info) != MagickFalse) ||
     (memcmp(p,q,image->number_channels*sizeof(*p)) != 0) ||
     (image->metacontent_extent != cache_info->metacontent_extent) ||
-    (cache_info->nexus_info == (NexusInfo **) NULL)) ? MagickTrue :
-    MagickFalse);
+    (cache_info->nexus_info == (NexusInfo **) NULL)));
 }
 
 static inline MagickBooleanType ValidatePixelCacheMorphology(
