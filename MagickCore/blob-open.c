@@ -971,8 +971,8 @@ static PolicyRights CopyOpenBlobFilename(const Image *image,const char *type,
 
 static inline MagickBooleanType IsDescriptorBlobName(const char *filename)
 {
-  return(((LocaleNCompare(filename,"fd:",3) == 0) &&
-    (IsGeometry(filename+3) != MagickFalse)) ? MagickTrue : MagickFalse);
+  return((MagickBooleanType) ((LocaleNCompare(filename,"fd:",3) == 0) &&
+    (IsGeometry(filename+3) != MagickFalse)));
 }
 
 static MagickBooleanType OpenNamedBlob(const BlobOpenRequest *request,
