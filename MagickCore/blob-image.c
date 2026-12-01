@@ -352,6 +352,14 @@ static void CopyCustomStreamToFile(const ImageInfo *image_info,
   }
 }
 
+static Image *CloseCustomStreamImage(Image *image)
+{
+  if (image != (Image *) NULL)
+    if (CloseBlob(image) == MagickFalse)
+      image=DestroyImageList(image);
+  return(image);
+}
+
 MagickExport Image *CustomStreamToImage(const ImageInfo *image_info,
   ExceptionInfo *exception)
 {
@@ -434,9 +442,7 @@ MagickExport Image *CustomStreamToImage(const ImageInfo *image_info,
       (void) RelinquishUniqueFileResource(unique);
     }
   blob_info=DestroyImageInfo(blob_info);
-  if (image != (Image *) NULL)
-    if (CloseBlob(image) == MagickFalse)
-      image=DestroyImageList(image);
+  image=CloseCustomStreamImage(image);
   return(image);
 }
 
