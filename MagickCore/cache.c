@@ -1355,14 +1355,27 @@ static MagickBooleanType ApplyPixelCacheNexusMasks(Image *image,
 %    o exception: return any errors or warnings in this structure.
 %
 */
+static MagickBooleanType WriteNexusToPixelCache(Image *image,
+  CacheInfo *magick_restrict cache_info,NexusInfo *magick_restrict nexus_info,
+  ExceptionInfo *exception)
+{
+  MagickBooleanType
+    status;
+
+  status=WritePixelCachePixels(cache_info,nexus_info,exception);
+  if ((cache_info->metacontent_extent != 0) &&
+      (WritePixelCacheMetacontent(cache_info,nexus_info,exception) == MagickFalse))
+    return(MagickFalse);
+  if ((status != MagickFalse) && (image->taint == MagickFalse))
+    image->taint=MagickTrue;
+  return(status);
+}
+
 MagickPrivate MagickBooleanType SyncAuthenticPixelCacheNexus(Image *image,
   NexusInfo *magick_restrict nexus_info,ExceptionInfo *exception)
 {
   CacheInfo
     *magick_restrict cache_info;
-
-  MagickBooleanType
-    status;
 
   /*
     Transfer pixels to the cache.
@@ -1384,13 +1397,7 @@ MagickPrivate MagickBooleanType SyncAuthenticPixelCacheNexus(Image *image,
       return(MagickTrue);
     }
   assert(cache_info->signature == MagickCoreSignature);
-  status=WritePixelCachePixels(cache_info,nexus_info,exception);
-  if ((cache_info->metacontent_extent != 0) &&
-      (WritePixelCacheMetacontent(cache_info,nexus_info,exception) == MagickFalse))
-    return(MagickFalse);
-  if ((status != MagickFalse) && (image->taint == MagickFalse))
-    image->taint=MagickTrue;
-  return(status);
+  return(WriteNexusToPixelCache(image,cache_info,nexus_info,exception));
 }
 
 
