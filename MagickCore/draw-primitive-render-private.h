@@ -302,8 +302,8 @@ static MagickStatusType FloodfillAlphaChannel(
   return(status);
 }
 
-static MagickStatusType DrawAlphaPrimitive(const DrawPrimitiveContext *context,
-  MagickStatusType status)
+static MagickStatusType DrawFillPrimitive(const DrawPrimitiveContext *context,
+  MagickStatusType status,const FillPixelsSide side)
 {
   Image
     *image = context->image;
@@ -324,13 +324,14 @@ static MagickStatusType DrawAlphaPrimitive(const DrawPrimitiveContext *context,
   ExceptionInfo
     *exception = context->exception;
 
-  status=EnsureBlendAlphaChannel(image,status,exception);
+  if (side == AlphaFillPixels)
+    status=EnsureBlendAlphaChannel(image,status,exception);
   switch (primitive_info->method)
   {
     case PointMethod:
     default:
     {
-      status=DrawFillPoint(context,status,AlphaFillPixels);
+      status=DrawFillPoint(context,status,side);
       break;
     }
     case ReplaceMethod:
@@ -347,7 +348,7 @@ static MagickStatusType DrawAlphaPrimitive(const DrawPrimitiveContext *context,
       scan.image_view=image_view;
       scan.draw_info=draw_info;
       scan.exception=exception;
-      status=ReplaceFillPixels(&scan,target,status,AlphaFillPixels);
+      status=ReplaceFillPixels(&scan,target,status,side);
       break;
     }
     case FloodfillMethod:
@@ -359,7 +360,10 @@ static MagickStatusType DrawAlphaPrimitive(const DrawPrimitiveContext *context,
       status&=(MagickStatusType) GetOneVirtualPixelInfo(image,
         TileVirtualPixelMethod,x,y,&target,exception);
       SetFillToBorderTarget(primitive_info,draw_info,&target);
-      status=FloodfillAlphaChannel(context,&target,status);
+      ((side == AlphaFillPixels) ? (status=FloodfillAlphaChannel(context,
+        &target,status)) : (status&=(MagickStatusType) FloodfillPaintImage(
+        image,draw_info,&target,x,y,primitive_info->method == FloodfillMethod ?
+        MagickFalse : MagickTrue,exception)));
       break;
     }
     case ResetMethod:
@@ -367,80 +371,7 @@ static MagickStatusType DrawAlphaPrimitive(const DrawPrimitiveContext *context,
       const PrimitiveScanInfo
         scan = { image, image_view, draw_info, exception };
 
-      status=ResetFillPixels(&scan,status,AlphaFillPixels);
-      break;
-    }
-  }
-  return(status);
-}
-
-static MagickStatusType DrawColorPrimitive(const DrawPrimitiveContext *context,
-  MagickStatusType status)
-{
-  Image
-    *image = context->image;
-
-  const DrawInfo
-    *draw_info = context->draw_info;
-
-  const PrimitiveInfo
-    *primitive_info = context->primitive_info;
-
-  CacheView
-    *image_view = context->image_view;
-
-  const ssize_t
-    x = context->x,
-    y = context->y;
-
-  ExceptionInfo
-    *exception = context->exception;
-
-  switch (primitive_info->method)
-  {
-    case PointMethod:
-    default:
-    {
-      status=DrawFillPoint(context,status,ColorFillPixels);
-      break;
-    }
-    case ReplaceMethod:
-    {
-      PixelInfo
-        target;
-
-      PrimitiveScanInfo
-        scan;
-
-      status&=(MagickStatusType) GetOneCacheViewVirtualPixelInfo(image_view,
-        x,y,&target,exception);
-      scan.image=image;
-      scan.image_view=image_view;
-      scan.draw_info=draw_info;
-      scan.exception=exception;
-      status=ReplaceFillPixels(&scan,target,status,ColorFillPixels);
-      break;
-    }
-    case FloodfillMethod:
-    case FillToBorderMethod:
-    {
-      PixelInfo
-        target;
-
-      status&=(MagickStatusType) GetOneVirtualPixelInfo(image,
-        TileVirtualPixelMethod,x,y,&target,exception);
-      SetFillToBorderTarget(primitive_info,draw_info,&target);
-      status&=(MagickStatusType) FloodfillPaintImage(image,draw_info,
-        &target,x,y,primitive_info->method == FloodfillMethod ?
-        MagickFalse : MagickTrue,exception);
-      break;
-    }
-    case ResetMethod:
-    {
-      const PrimitiveScanInfo
-        scan = { image, image_view, draw_info, exception };
-
-      status=ResetFillPixels(&scan,status,ColorFillPixels);
+      status=ResetFillPixels(&scan,status,side);
       break;
     }
   }
@@ -791,12 +722,12 @@ static MagickStatusType DrawPrimitiveByType(
   {
     case AlphaPrimitive:
     {
-      status=DrawAlphaPrimitive(context,status);
+      status=DrawFillPrimitive(context,status,AlphaFillPixels);
       break;
     }
     case ColorPrimitive:
     {
-      status=DrawColorPrimitive(context,status);
+      status=DrawFillPrimitive(context,status,ColorFillPixels);
       break;
     }
     case ImagePrimitive:
