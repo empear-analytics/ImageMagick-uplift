@@ -199,6 +199,21 @@ static void ThrottlePixelCacheCPU(MagickSizeType *cpu_throttle,
   (*cycles)++;
 }
 
+static MagickBooleanType CheckImagePixelCacheTTL(const Image *image,
+  ExceptionInfo *exception)
+{
+  if (IsImageTTLExpired(image) != MagickFalse)
+    {
+#if defined(ESTALE)
+      errno=ESTALE;
+#endif
+      (void) ThrowMagickException(exception,GetMagickModule(),
+        ResourceLimitError,"TimeLimitExceeded","`%s'",image->filename);
+      return(MagickFalse);
+    }
+  return(MagickTrue);
+}
+
 static MagickBooleanType SyncPixelCacheMorphology(Image *image,
   MagickBooleanType status,ExceptionInfo *exception)
 {
@@ -236,15 +251,8 @@ static Cache GetImagePixelCache(Image *image,const MagickBooleanType clone,
     cpu_throttle = MagickResourceInfinity,
     cycles = 0;
 
-  if (IsImageTTLExpired(image) != MagickFalse)
-    {
-#if defined(ESTALE)
-      errno=ESTALE;
-#endif
-      (void) ThrowMagickException(exception,GetMagickModule(),
-        ResourceLimitError,"TimeLimitExceeded","`%s'",image->filename);
-      return((Cache) NULL);
-    }
+  if (CheckImagePixelCacheTTL(image,exception) == MagickFalse)
+    return((Cache) NULL);
   ThrottlePixelCacheCPU(&cpu_throttle,&cycles);
   LockSemaphoreInfo(image->semaphore);
   assert(image->cache != (Cache) NULL);
