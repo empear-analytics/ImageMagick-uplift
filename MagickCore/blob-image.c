@@ -322,6 +322,21 @@ static Image *ReadNativeCustomStream(ImageInfo *blob_info,
   return(image);
 }
 
+static void LogCustomStreamToImage(const ImageInfo *image_info,
+  const ExceptionInfo *exception)
+{
+  assert(image_info != (ImageInfo *) NULL);
+  assert(image_info->signature == MagickCoreSignature);
+  assert(image_info->custom_stream != (CustomStreamInfo *) NULL);
+  assert(image_info->custom_stream->signature == MagickCoreSignature);
+  assert(image_info->custom_stream->reader != (CustomStreamHandler) NULL);
+  assert(exception != (ExceptionInfo *) NULL);
+  (void) exception;
+  if (IsEventLogging() != MagickFalse)
+    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",
+      image_info->filename);
+}
+
 MagickExport Image *CustomStreamToImage(const ImageInfo *image_info,
   ExceptionInfo *exception)
 {
@@ -334,15 +349,7 @@ MagickExport Image *CustomStreamToImage(const ImageInfo *image_info,
   ImageInfo
     *blob_info;
 
-  assert(image_info != (ImageInfo *) NULL);
-  assert(image_info->signature == MagickCoreSignature);
-  assert(image_info->custom_stream != (CustomStreamInfo *) NULL);
-  assert(image_info->custom_stream->signature == MagickCoreSignature);
-  assert(image_info->custom_stream->reader != (CustomStreamHandler) NULL);
-  assert(exception != (ExceptionInfo *) NULL);
-  if (IsEventLogging() != MagickFalse)
-    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",
-      image_info->filename);
+  LogCustomStreamToImage(image_info,exception);
   blob_info=CloneImageInfo(image_info);
   if (*blob_info->magick == '\0')
     (void) SetImageInfo(blob_info,0,exception);
