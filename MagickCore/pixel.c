@@ -1372,6 +1372,24 @@ static MagickBooleanType SortPixelsLine(const SortPixelsRow *row,
   return(MagickTrue);
 }
 
+static void UpdateSortProgress(MagickBooleanType *status,
+  MagickOffsetType *progress,const Image *image,const char *tag)
+{
+  if (image->progress_monitor != (MagickProgressMonitor) NULL)
+    {
+      MagickBooleanType
+        proceed;
+
+#if defined(MAGICKCORE_OPENMP_SUPPORT)
+      #pragma omp atomic
+#endif
+      (*progress)++;
+      proceed=SetImageProgress(image,tag,(*progress),image->rows);
+      if (proceed == MagickFalse)
+        (*status)=MagickFalse;
+    }
+}
+
 MagickExport MagickBooleanType SortImagePixels(Image *image,
   ExceptionInfo *exception)
 {
@@ -1410,19 +1428,7 @@ MagickExport MagickBooleanType SortImagePixels(Image *image,
 
     if (SortPixelsLine(&row,y,&status) == MagickFalse)
       continue;
-    if (image->progress_monitor != (MagickProgressMonitor) NULL)
-      {
-        MagickBooleanType
-          proceed;
-
-#if defined(MAGICKCORE_OPENMP_SUPPORT)
-        #pragma omp atomic
-#endif
-        progress++;
-        proceed=SetImageProgress(image,SolarizeImageTag,progress,image->rows);
-        if (proceed == MagickFalse)
-          status=MagickFalse;
-      }
+    UpdateSortProgress(&status,&progress,image,SolarizeImageTag);
   }
   image_view=DestroyCacheView(image_view);
   return(status);
