@@ -335,6 +335,23 @@ static inline uint64_t U8TO64_LE(const uint8_t *p)
          ((uint64_t) p[6] << 48) | ((uint64_t) p[7] << 56));
 }
 
+static inline uint64_t AddSIPTailBytes(uint64_t b,const uint8_t *message,
+  const size_t length)
+{
+  switch (length & 0x07)
+  {
+    case 7: b|=((uint64_t) message[6]) << 48; magick_fallthrough;
+    case 6: b|=((uint64_t) message[5]) << 40; magick_fallthrough;
+    case 5: b|=((uint64_t) message[4]) << 32; magick_fallthrough;
+    case 4: b|=((uint64_t) message[3]) << 24; magick_fallthrough;
+    case 3: b|=((uint64_t) message[2]) << 16; magick_fallthrough;
+    case 2: b|=((uint64_t) message[1]) << 8; magick_fallthrough;
+    case 1: b|=((uint64_t) message[0]); magick_fallthrough;
+    default: break;
+  }
+  return(b);
+}
+
 static inline uint64_t SIPHash24(const uint8_t key[16],const uint8_t *message,
   const size_t length)
 {
@@ -367,17 +384,7 @@ static inline uint64_t SIPHash24(const uint8_t key[16],const uint8_t *message,
     }
     v0^=m;
   }
-  switch (length & 0x07)
-  {
-    case 7: b|=((uint64_t) message[6]) << 48; magick_fallthrough;
-    case 6: b|=((uint64_t) message[5]) << 40; magick_fallthrough;
-    case 5: b|=((uint64_t) message[4]) << 32; magick_fallthrough;
-    case 4: b|=((uint64_t) message[3]) << 24; magick_fallthrough;
-    case 3: b|=((uint64_t) message[2]) << 16; magick_fallthrough;
-    case 2: b|=((uint64_t) message[1]) << 8; magick_fallthrough;
-    case 1: b|=((uint64_t) message[0]); magick_fallthrough;
-    default: break;
-  }
+  b=AddSIPTailBytes(b,message,length);
   v3^=b;
   for (i=0; i < 2; i++)
   {
