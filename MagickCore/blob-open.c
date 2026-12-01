@@ -408,8 +408,8 @@ static inline MagickBooleanType IsSharedListFilename(const char *filename,
 
 static inline MagickBooleanType IsGzipMagick(const unsigned char *magick)
 {
-  return((((int) magick[0] == 0x1F) && ((int) magick[1] == 0x8B) &&
-    ((int) magick[2] == 0x08)) ? MagickTrue : MagickFalse);
+  return((MagickBooleanType) (((int) magick[0] == 0x1F) &&
+    ((int) magick[1] == 0x8B) && ((int) magick[2] == 0x08)));
 }
 
 static inline MagickBooleanType IsCompressedSVGExtension(const char *extension)
