@@ -547,6 +547,31 @@ MagickExport MagickBooleanType IsFileResourceIdentityValid(const char *path)
   return(status);
 }
 
+static void GetLockedResourceLimitTail(const ResourceType type,
+  MagickSizeType *resource)
+{
+  switch (type)
+  {
+    case MapResource:
+    {
+      *resource=resource_info.map_limit;
+      break;
+    }
+    case MemoryResource:
+    {
+      *resource=resource_info.memory_limit;
+      break;
+    }
+    case TimeResource:
+    {
+      *resource=resource_info.time_limit;
+      break;
+    }
+    default:
+      break;
+  }
+}
+
 static MagickSizeType GetLockedResourceLimit(const ResourceType type)
 {
   MagickSizeType
@@ -568,23 +593,11 @@ static MagickSizeType GetLockedResourceLimit(const ResourceType type)
       resource=resource_info.file_limit;
       break;
     }
-    case MapResource:
-    {
-      resource=resource_info.map_limit;
-      break;
-    }
-    case MemoryResource:
-    {
-      resource=resource_info.memory_limit;
-      break;
-    }
-    case TimeResource:
-    {
-      resource=resource_info.time_limit;
-      break;
-    }
     default:
+    {
+      GetLockedResourceLimitTail(type,&resource);
       break;
+    }
   }
   UnlockSemaphoreInfo(resource_semaphore[type]);
   return(resource);
