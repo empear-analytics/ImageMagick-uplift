@@ -62,6 +62,7 @@ MagickCore/transform-private.h 9bc354f911881abab635f0d84794a150ae078012  # decla
 MagickCore/type-private.h 4b5718a1095d83f6d783e59065adb6c8395d58d5  # declarations only
 MagickCore/utility-gnu-path-private.h 2ab609670fdf372bfbc3ec68bb50dc267ee7c817  # Recipe UB fragment: GetExecutionPath's #if defined(__GNU__) block, no function
 MagickCore/utility-vms-list-private.h d936bcdf8143bf2d04cfd09929121be5a0769fe3  # Recipe UB fragment: ListFiles's #if defined(vms) block, no function
+MagickCore/utility-vms-template-private.h ba6e4aa4479b52844fb0b5efe9df5519c248db42  # Recipe UB fragment: GetPathTemplate's #if defined(__VMS) block, no function
 MagickCore/version-private.h 70c7df120efbe81d94324663a038de725e5c35ac  # declarations only
 MagickCore/xwindow-image-private.h 17c260a1f0a3ea5496d5e8d4df4b4d34fdfd9262  # declarations only
 MagickWand/mogrify-private.h 0544ce6ae8e3a70f4e35db68d5586455a0b8d896  # image-stack statement macros and a struct

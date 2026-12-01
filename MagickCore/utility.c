@@ -1034,10 +1034,7 @@ MagickExport MagickBooleanType GetPathTemplate(char *path)
   if (directory == (char *) NULL)
     directory=GetEnvironmentValue("TEMP");
 #endif
-#if defined(__VMS)
-  if (directory == (char *) NULL)
-    directory=GetEnvironmentValue("MTMPDIR");
-#endif
+#include "MagickCore/utility-vms-template-private.h"
 #if defined(P_tmpdir)
   if (directory == (char *) NULL)
     directory=ConstantString(P_tmpdir);

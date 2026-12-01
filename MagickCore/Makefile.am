@@ -721,6 +721,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/utility-base64-private.h \
   MagickCore/utility-gnu-path-private.h \
   MagickCore/utility-vms-list-private.h \
+  MagickCore/utility-vms-template-private.h \
   MagickCore/version.c \
   MagickCore/version.h \
   MagickCore/version-private.h \
@@ -1265,6 +1266,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/utility-base64-private.h \
   MagickCore/utility-gnu-path-private.h \
   MagickCore/utility-vms-list-private.h \
+  MagickCore/utility-vms-template-private.h \
   MagickCore/version-private.h \
   MagickCore/vision-components-object-private.h \
   MagickCore/vision-components-label-private.h \
