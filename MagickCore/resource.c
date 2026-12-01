@@ -651,6 +651,13 @@ MagickExport MagickSizeType GetMagickResourceLimit(const ResourceType type)
   return(GetLockedResourceLimit(type));
 }
 
+static void FormatUnlimitedSize(const MagickSizeType size,char *format)
+{
+  (void) CopyMagickString(format,"unlimited",MagickFormatExtent);
+  if (size != MagickResourceInfinity)
+    (void) FormatMagickSize(size,MagickTrue,"B",MagickFormatExtent,format);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -752,18 +759,12 @@ MagickExport MagickBooleanType ListMagickResourceInfo(FILE *file,
     MagickFormatExtent,height_limit);
   (void) FormatMagickSize(resource_info.area_limit,MagickFalse,"P",
     MagickFormatExtent,area_limit);
-  (void) CopyMagickString(list_length_limit,"unlimited",MagickFormatExtent);
-  if (resource_info.list_length_limit != MagickResourceInfinity)
-    (void) FormatMagickSize(resource_info.list_length_limit,MagickTrue,"B",
-      MagickFormatExtent,list_length_limit);
+  FormatUnlimitedSize(resource_info.list_length_limit,list_length_limit);
   (void) FormatMagickSize(resource_info.memory_limit,MagickTrue,"B",
     MagickFormatExtent,memory_limit);
   (void) FormatMagickSize(resource_info.map_limit,MagickTrue,"B",
     MagickFormatExtent,map_limit);
-  (void) CopyMagickString(disk_limit,"unlimited",MagickFormatExtent);
-  if (resource_info.disk_limit != MagickResourceInfinity)
-    (void) FormatMagickSize(resource_info.disk_limit,MagickTrue,"B",
-      MagickFormatExtent,disk_limit);
+  FormatUnlimitedSize(resource_info.disk_limit,disk_limit);
   (void) CopyMagickString(time_limit,"unlimited",MagickFormatExtent);
   if (resource_info.time_limit != MagickResourceInfinity)
     FormatTimeToLive(resource_info.time_limit,time_limit);
