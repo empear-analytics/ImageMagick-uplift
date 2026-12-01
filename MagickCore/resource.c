@@ -1013,11 +1013,22 @@ static void SetResourceLimitFromEnvironment(const ResourceType type,
     }
 }
 
-MagickPrivate MagickBooleanType ResourceComponentGenesis(void)
+static void SetTimeLimitFromEnvironment(void)
 {
   char
     *limit;
 
+  limit=GetEnvironmentValue("MAGICK_TIME_LIMIT");
+  if (limit != (char *) NULL)
+    {
+      (void) SetMagickResourceLimit(TimeResource,(MagickSizeType)
+        ParseMagickTimeToLive(limit));
+      limit=DestroyString(limit);
+    }
+}
+
+MagickPrivate MagickBooleanType ResourceComponentGenesis(void)
+{
   MagickSizeType
     memory;
 
@@ -1072,13 +1083,7 @@ MagickPrivate MagickBooleanType ResourceComponentGenesis(void)
   (void) SetMagickResourceLimit(ThrottleResource,0);
   SetResourceLimitFromEnvironment(ThrottleResource,"MAGICK_THROTTLE_LIMIT");
   (void) SetMagickResourceLimit(TimeResource,MagickResourceInfinity);
-  limit=GetEnvironmentValue("MAGICK_TIME_LIMIT");
-  if (limit != (char *) NULL)
-    {
-      (void) SetMagickResourceLimit(TimeResource,(MagickSizeType)
-        ParseMagickTimeToLive(limit));
-      limit=DestroyString(limit);
-    }
+  SetTimeLimitFromEnvironment();
   (void) SetMagickResourceLimit(ListLengthResource,MagickResourceInfinity);
   SetResourceLimitFromEnvironment(ListLengthResource,"MAGICK_LIST_LENGTH_LIMIT");
   return(MagickTrue);
