@@ -1291,18 +1291,9 @@ static void SetMagickResourceLimitMiddle(const ResourceType type,
   }
 }
 
-MagickExport MagickBooleanType SetMagickResourceLimit(const ResourceType type,
-  const MagickSizeType limit)
+static void SetMagickResourceLimitFront(const ResourceType type,
+  const MagickSizeType limit,char **value,MagickBooleanType *status)
 {
-  char
-    *value;
-
-  MagickBooleanType
-    status;
-
-  status=MagickTrue;
-  value=(char *) NULL;
-  LockResourceSemaphore(type);
   switch (type)
   {
     case AreaResource:
@@ -1320,6 +1311,28 @@ MagickExport MagickBooleanType SetMagickResourceLimit(const ResourceType type,
       resource_info.file_limit=GetPolicyLimit("resource:file",limit);
       break;
     }
+    default:
+    {
+      SetMagickResourceLimitMiddle(type,limit,value,status);
+      break;
+    }
+  }
+}
+
+MagickExport MagickBooleanType SetMagickResourceLimit(const ResourceType type,
+  const MagickSizeType limit)
+{
+  char
+    *value;
+
+  MagickBooleanType
+    status;
+
+  status=MagickTrue;
+  value=(char *) NULL;
+  LockResourceSemaphore(type);
+  switch (type)
+  {
     case HeightResource:
     {
       resource_info.height_limit=GetPolicyLimit("resource:height",limit);
@@ -1334,7 +1347,7 @@ MagickExport MagickBooleanType SetMagickResourceLimit(const ResourceType type,
     }
     default:
     {
-      SetMagickResourceLimitMiddle(type,limit,&value,&status);
+      SetMagickResourceLimitFront(type,limit,&value,&status);
       break;
     }
   }
