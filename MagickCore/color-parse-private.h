@@ -205,10 +205,22 @@ static const char *SkipDoctypeElement(const char *q)
   return(q);
 }
 
-static MagickStatusType LoadIncludeElement(const ColorLoadTarget *target,
-  const char *filename,const size_t depth,const size_t extent,char *token,
+static MagickStatusType LoadIncludeElement(const ColorConfigureInput *input,
   const char **q,MagickStatusType status)
 {
+  const ColorLoadTarget
+    *const target = input->target;
+
+  const char
+    *const filename = input->filename;
+
+  const size_t
+    depth = input->depth,
+    extent = input->extent;
+
+  char
+    *const token = input->token;
+
   char
     keyword[MagickPathExtent];
 
@@ -299,8 +311,7 @@ static void ParseColorConfigureToken(const ColorConfigureInput *input,
       /*
         Include element.
       */
-      (*status)=LoadIncludeElement(input->target,input->filename,input->depth,
-        input->extent,input->token,q,(*status));
+      (*status)=LoadIncludeElement(input,q,(*status));
       return;
     }
   if (LocaleCompare(input->keyword,"<color") == 0)
