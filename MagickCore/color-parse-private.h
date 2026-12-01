@@ -137,10 +137,19 @@ typedef struct _ColorConfigureInput
     *token;
 } ColorConfigureInput;
 
-static MagickStatusType LoadIncludedColorFile(const ColorLoadTarget *target,
-  const char *filename,const char *token,const size_t depth,
+static MagickStatusType LoadIncludedColorFile(const ColorConfigureInput *input,
   MagickStatusType status)
 {
+  const ColorLoadTarget
+    *const target = input->target;
+
+  const char
+    *const filename = input->filename,
+    *const token = input->token;
+
+  const size_t
+    depth = input->depth;
+
   LinkedListInfo
     *cache = target->cache;
 
@@ -208,14 +217,7 @@ static const char *SkipDoctypeElement(const char *q)
 static MagickStatusType LoadIncludeElement(const ColorConfigureInput *input,
   const char **q,MagickStatusType status)
 {
-  const ColorLoadTarget
-    *const target = input->target;
-
-  const char
-    *const filename = input->filename;
-
   const size_t
-    depth = input->depth,
     extent = input->extent;
 
   char
@@ -232,7 +234,7 @@ static MagickStatusType LoadIncludeElement(const ColorConfigureInput *input,
       continue;
     (void) GetNextToken(*q,q,extent,token);
     if (LocaleCompare(keyword,"file") == 0)
-      status=LoadIncludedColorFile(target,filename,token,depth,status);
+      status=LoadIncludedColorFile(input,status);
   }
   return(status);
 }
