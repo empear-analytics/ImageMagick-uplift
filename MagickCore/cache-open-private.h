@@ -809,15 +809,56 @@ static void ApplyPixelCacheMemoryPolicy(const Image *image,
     }
 }
 
+static MagickBooleanType OpenDiskPixelCache(CacheInfo *cache_info,
+  const PixelCacheOpenInfo *open_info,CacheInfo source_info)
+{
+  Image
+    *const image = open_info->image;
+
+  const MapMode
+    mode = open_info->mode;
+
+  ExceptionInfo
+    *const exception = open_info->exception;
+
+  const char
+    *hosts;
+
+  MagickBooleanType
+    status;
+
+  status=AcquireMagickResource(DiskResource,cache_info->length);
+  hosts=(const char *) GetImageRegistry(StringRegistryType,"cache:hosts",
+    exception);
+  if ((status == MagickFalse) && (hosts != (const char *) NULL))
+    return(DistributePixelCache(cache_info,open_info,source_info));
+  /*
+    Create pixel cache on disk.
+  */
+  if (status == MagickFalse)
+    return(ExhaustPixelCacheResources(cache_info,open_info,source_info));
+  if (IsCacheClonePending(source_info,mode,cache_info) != MagickFalse)
+    {
+      (void) ClosePixelCacheOnDisk(cache_info);
+      *cache_info->cache_filename='\0';
+    }
+  if (OpenPixelCacheOnDisk(cache_info,mode) == MagickFalse)
+    return(FailPixelCacheOnDisk(cache_info,open_info,source_info,
+      "UnableToOpenPixelCache"));
+  status=SetPixelCacheExtent(image,(MagickSizeType) cache_info->offset+
+    cache_info->length);
+  if (status == MagickFalse)
+    return(FailPixelCacheOnDisk(cache_info,open_info,source_info,
+      "UnableToExtendCache"));
+  return(MapDiskPixelCache(cache_info,open_info,source_info));
+}
+
 static MagickBooleanType OpenPixelCache(Image *image,const MapMode mode,
   ExceptionInfo *exception)
 {
   CacheInfo
     *magick_restrict cache_info,
     source_info;
-
-  const char
-    *hosts;
 
   MagickBooleanType
     returned,
@@ -911,30 +952,7 @@ static MagickBooleanType OpenPixelCache(Image *image,const MapMode mode,
   memory_attempt.source_info=source_info;
   if (TryMemoryPixelCache(&memory_attempt,&returned) != MagickFalse)
     return(returned);
-  status=AcquireMagickResource(DiskResource,cache_info->length);
-  hosts=(const char *) GetImageRegistry(StringRegistryType,"cache:hosts",
-    exception);
-  if ((status == MagickFalse) && (hosts != (const char *) NULL))
-    return(DistributePixelCache(cache_info,&open_info,source_info));
-  /*
-    Create pixel cache on disk.
-  */
-  if (status == MagickFalse)
-    return(ExhaustPixelCacheResources(cache_info,&open_info,source_info));
-  if (IsCacheClonePending(source_info,mode,cache_info) != MagickFalse)
-    {
-      (void) ClosePixelCacheOnDisk(cache_info);
-      *cache_info->cache_filename='\0';
-    }
-  if (OpenPixelCacheOnDisk(cache_info,mode) == MagickFalse)
-    return(FailPixelCacheOnDisk(cache_info,&open_info,source_info,
-      "UnableToOpenPixelCache"));
-  status=SetPixelCacheExtent(image,(MagickSizeType) cache_info->offset+
-    cache_info->length);
-  if (status == MagickFalse)
-    return(FailPixelCacheOnDisk(cache_info,&open_info,source_info,
-      "UnableToExtendCache"));
-  return(MapDiskPixelCache(cache_info,&open_info,source_info));
+  return(OpenDiskPixelCache(cache_info,&open_info,source_info));
 }
 
 static CacheInfo *AcquirePersistentPixelCache(
