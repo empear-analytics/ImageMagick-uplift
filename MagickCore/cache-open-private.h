@@ -778,6 +778,37 @@ static MagickBooleanType MapDiskPixelCache(CacheInfo *cache_info,
   return(MagickTrue);
 }
 
+static void ApplyPixelCacheMemoryPolicy(const Image *image,
+  ExceptionInfo *exception)
+{
+  (void) image;
+  (void) exception;
+  if (cache_anonymous_memory < 0)
+    {
+      char
+        *value;
+
+      /*
+        Does the security policy require anonymous mapping for pixel cache?
+      */
+      cache_anonymous_memory=0;
+      value=GetPolicyValue("pixel-cache-memory");
+      if (value == (char *) NULL)
+        value=GetPolicyValue("cache:memory-map");
+      if (LocaleCompare(value,"anonymous") == 0)
+        {
+#if defined(MAGICKCORE_HAVE_MMAP) && defined(MAP_ANONYMOUS)
+          cache_anonymous_memory=1;
+#else
+          (void) ThrowMagickException(exception,GetMagickModule(),
+            MissingDelegateError,"DelegateLibrarySupportNotBuiltIn",
+            "`%s' (policy requires anonymous memory mapping)",image->filename);
+#endif
+        }
+      value=DestroyString(value);
+    }
+}
+
 static MagickBooleanType OpenPixelCache(Image *image,const MapMode mode,
   ExceptionInfo *exception)
 {
@@ -811,30 +842,7 @@ static MagickBooleanType OpenPixelCache(Image *image,const MapMode mode,
   assert(image->cache != (Cache) NULL);
   if (IsEventLogging() != MagickFalse)
     (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",image->filename);
-  if (cache_anonymous_memory < 0)
-    {
-      char
-        *value;
-
-      /*
-        Does the security policy require anonymous mapping for pixel cache?
-      */
-      cache_anonymous_memory=0;
-      value=GetPolicyValue("pixel-cache-memory");
-      if (value == (char *) NULL)
-        value=GetPolicyValue("cache:memory-map");
-      if (LocaleCompare(value,"anonymous") == 0)
-        {
-#if defined(MAGICKCORE_HAVE_MMAP) && defined(MAP_ANONYMOUS)
-          cache_anonymous_memory=1;
-#else
-          (void) ThrowMagickException(exception,GetMagickModule(),
-            MissingDelegateError,"DelegateLibrarySupportNotBuiltIn",
-            "`%s' (policy requires anonymous memory mapping)",image->filename);
-#endif
-        }
-      value=DestroyString(value);
-    }
+  ApplyPixelCacheMemoryPolicy(image,exception);
   if ((image->columns == 0) || (image->rows == 0))
     ThrowBinaryException(CacheError,"NoPixelsDefinedInCache",image->filename);
   cache_info=(CacheInfo *) image->cache;
