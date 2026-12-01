@@ -969,6 +969,12 @@ static PolicyRights CopyOpenBlobFilename(const Image *image,const char *type,
   return(rights);
 }
 
+static inline MagickBooleanType IsDescriptorBlobName(const char *filename)
+{
+  return(((LocaleNCompare(filename,"fd:",3) == 0) &&
+    (IsGeometry(filename+3) != MagickFalse)) ? MagickTrue : MagickFalse);
+}
+
 static MagickBooleanType OpenNamedBlob(const BlobOpenRequest *request,
   Image *image,BlobInfo *blob_info,char *filename)
 {
@@ -984,8 +990,7 @@ static MagickBooleanType OpenNamedBlob(const BlobOpenRequest *request,
   MagickBooleanType
     status;
 
-  if ((LocaleNCompare(filename,"fd:",3) == 0) &&
-      (IsGeometry(filename+3) != MagickFalse))
+  if (IsDescriptorBlobName(filename) != MagickFalse)
     return(OpenDescriptorBlob(request,blob_info,filename));
 #if defined(MAGICKCORE_HAVE_POPEN) && defined(MAGICKCORE_PIPES_SUPPORT)
   if (*filename == '|')
