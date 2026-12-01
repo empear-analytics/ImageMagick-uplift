@@ -853,6 +853,20 @@ static MagickBooleanType OpenDiskPixelCache(CacheInfo *cache_info,
   return(MapDiskPixelCache(cache_info,open_info,source_info));
 }
 
+static MagickBooleanType CheckPixelCacheImage(const Image *image,
+  ExceptionInfo *exception)
+{
+  assert(image != (const Image *) NULL);
+  assert(image->signature == MagickCoreSignature);
+  assert(image->cache != (Cache) NULL);
+  if (IsEventLogging() != MagickFalse)
+    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",image->filename);
+  ApplyPixelCacheMemoryPolicy(image,exception);
+  if ((image->columns == 0) || (image->rows == 0))
+    ThrowBinaryException(CacheError,"NoPixelsDefinedInCache",image->filename);
+  return(MagickTrue);
+}
+
 static MagickBooleanType OpenPixelCache(Image *image,const MapMode mode,
   ExceptionInfo *exception)
 {
@@ -878,14 +892,8 @@ static MagickBooleanType OpenPixelCache(Image *image,const MapMode mode,
   PixelCacheOpenInfo
     open_info;
 
-  assert(image != (const Image *) NULL);
-  assert(image->signature == MagickCoreSignature);
-  assert(image->cache != (Cache) NULL);
-  if (IsEventLogging() != MagickFalse)
-    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",image->filename);
-  ApplyPixelCacheMemoryPolicy(image,exception);
-  if ((image->columns == 0) || (image->rows == 0))
-    ThrowBinaryException(CacheError,"NoPixelsDefinedInCache",image->filename);
+  if (CheckPixelCacheImage(image,exception) == MagickFalse)
+    return(MagickFalse);
   cache_info=(CacheInfo *) image->cache;
   assert(cache_info->signature == MagickCoreSignature);
   if (CheckPixelCacheGeometryLimits(image,cache_info,exception) == MagickFalse)
