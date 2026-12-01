@@ -116,11 +116,11 @@
 static inline MagickBooleanType IsWrittenBlobFailure(const int status,
   const BlobInfo *blob_info)
 {
-  return(((status != 0) &&
+  return((MagickBooleanType) ((status != 0) &&
     ((blob_info->mode == WriteBlobMode) ||
     (blob_info->mode == WriteBinaryBlobMode) ||
     (blob_info->mode == AppendBlobMode) ||
-    (blob_info->mode == AppendBinaryBlobMode))) ? MagickTrue : MagickFalse);
+    (blob_info->mode == AppendBinaryBlobMode))));
 }
 
 static void CloseBlobFile(BlobInfo *blob_info)
@@ -366,7 +366,7 @@ static inline MagickBooleanType SetStreamBuffering(const ImageInfo *image_info,
     size=StringToUnsignedLong(option);
   status=setvbuf(blob_info->file_info.file,(char *) NULL,size == 0 ?
     _IONBF : _IOFBF,size);
-  return(status == 0 ? MagickTrue : MagickFalse);
+  return((MagickBooleanType) (status == 0));
 }
 
 #if defined(MAGICKCORE_ZLIB_DELEGATE)
@@ -394,30 +394,29 @@ static inline gzFile gzopen_utf8(const char *path,const char *mode)
 static inline MagickBooleanType IsStandardStreamName(const char *filename,
   const ImageInfo *image_info)
 {
-  return(((LocaleCompare(filename,"-") == 0) ||
-    ((*filename == '\0') && (image_info->file == (FILE *) NULL))) ? MagickTrue :
-    MagickFalse);
+  return((MagickBooleanType) ((LocaleCompare(filename,"-") == 0) ||
+    ((*filename == '\0') && (image_info->file == (FILE *) NULL))));
 }
 
 static inline MagickBooleanType IsSharedListFilename(const char *filename,
   const Image *image)
 {
-  return(((LocaleCompare(filename,image->filename) == 0) &&
+  return((MagickBooleanType) ((LocaleCompare(filename,image->filename) == 0) &&
     ((GetPreviousImageInList(image) != (Image *) NULL) ||
-    (GetNextImageInList(image) != (Image *) NULL))) ? MagickTrue : MagickFalse);
+    (GetNextImageInList(image) != (Image *) NULL))));
 }
 
 static inline MagickBooleanType IsGzipMagick(const unsigned char *magick)
 {
-  return((((int) magick[0] == 0x1F) && ((int) magick[1] == 0x8B) &&
-    ((int) magick[2] == 0x08)) ? MagickTrue : MagickFalse);
+  return((MagickBooleanType) (((int) magick[0] == 0x1F) &&
+    ((int) magick[1] == 0x8B) && ((int) magick[2] == 0x08)));
 }
 
 static inline MagickBooleanType IsCompressedSVGExtension(const char *extension)
 {
-  return(((LocaleCompare(extension,"gz") == 0) ||
+  return((MagickBooleanType) ((LocaleCompare(extension,"gz") == 0) ||
     (LocaleCompare(extension,"wmz") == 0) ||
-    (LocaleCompare(extension,"svgz") == 0)) ? MagickTrue : MagickFalse);
+    (LocaleCompare(extension,"svgz") == 0)));
 }
 
 static inline MagickBooleanType CanMapBlobFile(
@@ -969,17 +968,66 @@ static PolicyRights CopyOpenBlobFilename(const Image *image,const char *type,
   return(rights);
 }
 
+static inline MagickBooleanType IsDescriptorBlobName(const char *filename)
+{
+  return((MagickBooleanType) ((LocaleNCompare(filename,"fd:",3) == 0) &&
+    (IsGeometry(filename+3) != MagickFalse)));
+}
+
+static MagickBooleanType OpenNamedBlob(const BlobOpenRequest *request,
+  Image *image,BlobInfo *blob_info,char *filename)
+{
+  ExceptionInfo
+    *const exception = request->exception;
+
+  const PolicyRights
+    rights = request->rights;
+
+  char
+    extension[MagickPathExtent];
+
+  MagickBooleanType
+    status;
+
+  if (IsDescriptorBlobName(filename) != MagickFalse)
+    return(OpenDescriptorBlob(request,blob_info,filename));
+#if defined(MAGICKCORE_HAVE_POPEN) && defined(MAGICKCORE_PIPES_SUPPORT)
+  if (*filename == '|')
+    return(OpenPipeBlob(request,blob_info,filename));
+#endif
+  status=GetPathAttributes(filename,&blob_info->properties);
+#if defined(S_ISFIFO)
+  if ((status != MagickFalse) && S_ISFIFO(blob_info->properties.st_mode))
+    return(OpenFifoBlob(request,blob_info,filename));
+#endif
+  GetPathComponent(image->filename,ExtensionPath,extension);
+  if (FormWriteBlobFilename(request,image,extension,filename) == MagickFalse)
+    return(MagickFalse);
+  OpenBlobFileStream(request,blob_info,filename,extension);
+  if (IsPathAuthorized(rights,filename) == MagickFalse)
+    ThrowPolicyException(filename,MagickFalse);
+  return(FinishOpenBlob(image,blob_info,filename,exception));
+}
+
+static void LogOpenBlob(const ImageInfo *image_info,const Image *image)
+{
+  assert(image_info != (ImageInfo *) NULL);
+  assert(image_info->signature == MagickCoreSignature);
+  assert(image != (Image *) NULL);
+  assert(image->signature == MagickCoreSignature);
+  (void) image;
+  if (IsEventLogging() != MagickFalse)
+    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",
+      image_info->filename);
+}
+
 MagickExport MagickBooleanType OpenBlob(const ImageInfo *image_info,
   Image *image,const BlobMode mode,ExceptionInfo *exception)
 {
   BlobInfo
     *magick_restrict blob_info;
 
-  BlobOpenRequest
-    request;
-
   char
-    extension[MagickPathExtent],
     filename[MagickPathExtent];
 
   const char
@@ -988,19 +1036,10 @@ MagickExport MagickBooleanType OpenBlob(const ImageInfo *image_info,
   int
     flags = O_RDONLY | O_CLOEXEC;
 
-  MagickBooleanType
-    status;
-
   PolicyRights
     rights;
 
-  assert(image_info != (ImageInfo *) NULL);
-  assert(image_info->signature == MagickCoreSignature);
-  assert(image != (Image *) NULL);
-  assert(image->signature == MagickCoreSignature);
-  if (IsEventLogging() != MagickFalse)
-    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",
-      image_info->filename);
+  LogOpenBlob(image_info,image);
   blob_info=image->blob;
   if (image_info->blob != (void *) NULL)
     return(AttachImageInfoBlob(image_info,blob_info));
@@ -1022,28 +1061,10 @@ MagickExport MagickBooleanType OpenBlob(const ImageInfo *image_info,
     ThrowPolicyException(filename,MagickFalse);
   if (IsStandardStreamName(filename,image_info) != MagickFalse)
     return(OpenStandardBlob(image_info,blob_info,type));
-  request.image_info=image_info;
-  request.type=type;
-  request.exception=exception;
-  request.flags=flags;
-  request.rights=rights;
-  if ((LocaleNCompare(filename,"fd:",3) == 0) &&
-      (IsGeometry(filename+3) != MagickFalse))
-    return(OpenDescriptorBlob(&request,blob_info,filename));
-#if defined(MAGICKCORE_HAVE_POPEN) && defined(MAGICKCORE_PIPES_SUPPORT)
-  if (*filename == '|')
-    return(OpenPipeBlob(&request,blob_info,filename));
-#endif
-  status=GetPathAttributes(filename,&blob_info->properties);
-#if defined(S_ISFIFO)
-  if ((status != MagickFalse) && S_ISFIFO(blob_info->properties.st_mode))
-    return(OpenFifoBlob(&request,blob_info,filename));
-#endif
-  GetPathComponent(image->filename,ExtensionPath,extension);
-  if (FormWriteBlobFilename(&request,image,extension,filename) == MagickFalse)
-    return(MagickFalse);
-  OpenBlobFileStream(&request,blob_info,filename,extension);
-  if (IsPathAuthorized(rights,filename) == MagickFalse)
-    ThrowPolicyException(filename,MagickFalse);
-  return(FinishOpenBlob(image,blob_info,filename,exception));
+  {
+    const BlobOpenRequest
+      request = { image_info, type, exception, flags, rights };
+
+    return(OpenNamedBlob(&request,image,blob_info,filename));
+  }
 }

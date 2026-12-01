@@ -322,6 +322,72 @@ static Image *ReadNativeCustomStream(ImageInfo *blob_info,
   return(image);
 }
 
+static void LogCustomStreamToImage(const ImageInfo *image_info,
+  const ExceptionInfo *exception)
+{
+  assert(image_info != (ImageInfo *) NULL);
+  assert(image_info->signature == MagickCoreSignature);
+  assert(image_info->custom_stream != (CustomStreamInfo *) NULL);
+  assert(image_info->custom_stream->signature == MagickCoreSignature);
+  assert(image_info->custom_stream->reader != (CustomStreamHandler) NULL);
+  assert(exception != (ExceptionInfo *) NULL);
+  (void) exception;
+  if (IsEventLogging() != MagickFalse)
+    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",
+      image_info->filename);
+}
+
+static void CopyCustomStreamToFile(const ImageInfo *image_info,
+  unsigned char *blob,const int file)
+{
+  ssize_t
+    count;
+
+  count=(ssize_t) MagickMaxBufferExtent;
+  while (count == (ssize_t) MagickMaxBufferExtent)
+  {
+    count=image_info->custom_stream->reader(blob,MagickMaxBufferExtent,
+      image_info->custom_stream->data);
+    count=(ssize_t) write(file,(const char *) blob,(size_t) count);
+  }
+}
+
+static Image *CloseCustomStreamImage(Image *image)
+{
+  if (image != (Image *) NULL)
+    if (CloseBlob(image) == MagickFalse)
+      image=DestroyImageList(image);
+  return(image);
+}
+
+static MagickBooleanType CheckCustomStreamDecoder(
+  const MagickInfo *magick_info,ImageInfo *blob_info,ExceptionInfo *exception)
+{
+  if (magick_info == (const MagickInfo *) NULL)
+    {
+      (void) ThrowMagickException(exception,GetMagickModule(),
+        MissingDelegateError,"NoDecodeDelegateForThisImageFormat","`%s'",
+        blob_info->magick);
+      blob_info=DestroyImageInfo(blob_info);
+      return(MagickFalse);
+    }
+  return(MagickTrue);
+}
+
+static inline MagickBooleanType IsNativeCustomStream(
+  const MagickInfo *magick_info,const ImageInfo *blob_info)
+{
+  return(((GetMagickBlobSupport(magick_info) != MagickFalse) ||
+      (*blob_info->filename != '\0')) ? MagickTrue : MagickFalse);
+}
+
+static void RestoreCustomStreamImage(const ImageInfo *image_info,
+  const MagickInfo *magick_info,Image *image)
+{
+  if (image != (Image *) NULL)
+    RestoreCustomStreamFilenames(image_info,magick_info,image);
+}
+
 MagickExport Image *CustomStreamToImage(const ImageInfo *image_info,
   ExceptionInfo *exception)
 {
@@ -334,30 +400,15 @@ MagickExport Image *CustomStreamToImage(const ImageInfo *image_info,
   ImageInfo
     *blob_info;
 
-  assert(image_info != (ImageInfo *) NULL);
-  assert(image_info->signature == MagickCoreSignature);
-  assert(image_info->custom_stream != (CustomStreamInfo *) NULL);
-  assert(image_info->custom_stream->signature == MagickCoreSignature);
-  assert(image_info->custom_stream->reader != (CustomStreamHandler) NULL);
-  assert(exception != (ExceptionInfo *) NULL);
-  if (IsEventLogging() != MagickFalse)
-    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",
-      image_info->filename);
+  LogCustomStreamToImage(image_info,exception);
   blob_info=CloneImageInfo(image_info);
   if (*blob_info->magick == '\0')
     (void) SetImageInfo(blob_info,0,exception);
   magick_info=GetMagickInfo(blob_info->magick,exception);
-  if (magick_info == (const MagickInfo *) NULL)
-    {
-      (void) ThrowMagickException(exception,GetMagickModule(),
-        MissingDelegateError,"NoDecodeDelegateForThisImageFormat","`%s'",
-        blob_info->magick);
-      blob_info=DestroyImageInfo(blob_info);
-      return((Image *) NULL);
-    }
+  if (CheckCustomStreamDecoder(magick_info,blob_info,exception) == MagickFalse)
+    return((Image *) NULL);
   image=(Image *) NULL;
-  if ((GetMagickBlobSupport(magick_info) != MagickFalse) ||
-      (*blob_info->filename != '\0'))
+  if (IsNativeCustomStream(magick_info,blob_info) != MagickFalse)
     image=ReadNativeCustomStream(blob_info,exception);
   else
     {
@@ -399,31 +450,19 @@ MagickExport Image *CustomStreamToImage(const ImageInfo *image_info,
       blob_info->file=fdopen(file,"wb+");
       if (blob_info->file != (FILE *) NULL)
         {
-          ssize_t
-            count;
-
-          count=(ssize_t) MagickMaxBufferExtent;
-          while (count == (ssize_t) MagickMaxBufferExtent)
-          {
-            count=image_info->custom_stream->reader(blob,MagickMaxBufferExtent,
-              image_info->custom_stream->data);
-            count=(ssize_t) write(file,(const char *) blob,(size_t) count);
-          }
+          CopyCustomStreamToFile(image_info,blob,file);
           (void) fclose(blob_info->file);
           (void) FormatLocaleString(clone_info->filename,MagickPathExtent,
             "%s:%s",blob_info->magick,unique);
           image=ReadImage(clone_info,exception);
-          if (image != (Image *) NULL)
-            RestoreCustomStreamFilenames(image_info,magick_info,image);
+          RestoreCustomStreamImage(image_info,magick_info,image);
         }
       clone_info=DestroyImageInfo(clone_info);
       blob=(unsigned char *) RelinquishMagickMemory(blob);
       (void) RelinquishUniqueFileResource(unique);
     }
   blob_info=DestroyImageInfo(blob_info);
-  if (image != (Image *) NULL)
-    if (CloseBlob(image) == MagickFalse)
-      image=DestroyImageList(image);
+  image=CloseCustomStreamImage(image);
   return(image);
 }
 

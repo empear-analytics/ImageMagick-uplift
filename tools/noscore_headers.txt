@@ -19,6 +19,7 @@ MagickCore/annotate-private.h dc6ede4f864d86b7fdef189a435b78bd97d1bb82  # declar
 MagickCore/blob-info-private.h 01070d79f80193346cc4b83331fb09237c3dbdc3  # macros, a union and structs (blob.c's define and typedef blocks)
 MagickCore/blob-private.h 7e08e6884804d639e534a980bb2c9c071a6faa7c  # enums, macros and declarations
 MagickCore/coder-private.h 228dd338c5b9319afb4d23af8df8cb113eab55b8  # declarations only
+MagickCore/configure-paths-uninstalled-private.h 91b18ca4af277bdc89793b04923b061b10f6dea9  # Recipe UB fragment: statements of the #else arm of GetConfigurePaths's #if defined(MAGICKCORE_INSTALLED_SUPPORT), no function
 MagickCore/configure-private.h 25a0dace172e9a8ef83f18039c2c942301996f85  # declarations only
 MagickCore/display-image-declarations-private.h 9ab0cfe051ffe8db397455fe195c1766fca022cd  # typedefs, defines, static const tables, structs and forward declarations (display-image.c's declaration block), no function
 MagickCore/display-private.h 26fb158c606bb08f20c8b521c091646f8a849935  # declarations only
@@ -50,6 +51,7 @@ MagickCore/property-set-exif-fx-private.h 80f4a8a74b50b0356d5498efe2defe9f11753a
 MagickCore/property-set-iptc-private.h 5fba6243527b87602fb74ab97cb660d2391446e5  # Recipe UB fragment: an #if 0 block of SetImageProperty's switch, no function
 MagickCore/property-set-pixel-private.h b91619f983e7f0a2eec65d7662744b608dc69bf2  # Recipe UB fragment: an #if 0 block of SetImageProperty's switch, no function
 MagickCore/property-set-xmp-private.h ed747d1e61829595c43d3ad6baa4799ef7fd6449  # Recipe UB fragment: an #if 0 block of SetImageProperty's switch, no function
+MagickCore/random-clock-hr-private.h c0e99d9b42c2945915357d47844fdaf28578803a  # Recipe UB fragment: AppendTimeOfDayEntropy's (from GenerateEntropicChaos) #if defined(MAGICKCORE_HAVE_CLOCK_GETTIME) && defined(CLOCK_REALTIME_HR) block, no function
 MagickCore/registry-private.h 02378c83f0c1ee59cf033d651c83e31a293e5554  # declarations only
 MagickCore/resample-filter-private.h 86e181d9a472b361f5609e1daa4378ae07317da8  # macros and a struct (resample.c's EWA option defines and struct _ResampleFilter)
 MagickCore/resize-private.h 638b891ee4631624c433973f49f1f7c3b30a1308  # an enum and declarations
@@ -59,6 +61,9 @@ MagickCore/signature-private.h 14a5dcc6c252130bb0e2f0586a863b5dbc4a506c  # macro
 MagickCore/stream-private.h 85c6790218a0efe848f516489f9e2ce6a9749e74  # declarations only
 MagickCore/transform-private.h 9bc354f911881abab635f0d84794a150ae078012  # declarations only
 MagickCore/type-private.h 4b5718a1095d83f6d783e59065adb6c8395d58d5  # declarations only
+MagickCore/utility-gnu-path-private.h 2ab609670fdf372bfbc3ec68bb50dc267ee7c817  # Recipe UB fragment: GetExecutionPath's #if defined(__GNU__) block, no function
+MagickCore/utility-vms-list-private.h d936bcdf8143bf2d04cfd09929121be5a0769fe3  # Recipe UB fragment: ListFiles's #if defined(vms) block, no function
+MagickCore/utility-vms-template-private.h ba6e4aa4479b52844fb0b5efe9df5519c248db42  # Recipe UB fragment: GetPathTemplate's #if defined(__VMS) block, no function
 MagickCore/version-private.h 70c7df120efbe81d94324663a038de725e5c35ac  # declarations only
 MagickCore/xwindow-image-private.h 17c260a1f0a3ea5496d5e8d4df4b4d34fdfd9262  # declarations only
 MagickWand/mogrify-private.h 0544ce6ae8e3a70f4e35db68d5586455a0b8d896  # image-stack statement macros and a struct

@@ -136,7 +136,6 @@ static MagickBooleanType SeekBlobStream(BlobInfo *blob_info,
 {
   switch (whence)
   {
-    case SEEK_SET:
     default:
     {
       if (offset < 0)
@@ -167,6 +166,65 @@ static MagickBooleanType SeekBlobStream(BlobInfo *blob_info,
   return(MagickTrue);
 }
 
+static MagickBooleanType SeekMemoryBlob(BlobInfo *blob_info,
+  const MagickOffsetType offset,const int whence)
+{
+  switch (blob_info->type)
+  {
+    case BlobStream:
+    {
+      if (SeekBlobStream(blob_info,offset,whence) == MagickFalse)
+        return(MagickFalse);
+      if (blob_info->offset < (MagickOffsetType) ((off_t) blob_info->length))
+        {
+          blob_info->eof=MagickFalse;
+          break;
+        }
+      break;
+    }
+    case CustomStream:
+    {
+      if (blob_info->custom_stream->seeker == (CustomStreamSeeker) NULL)
+        return(MagickFalse);
+      blob_info->offset=blob_info->custom_stream->seeker(offset,whence,
+        blob_info->custom_stream->data);
+      break;
+    }
+    default:
+      break;
+  }
+  return(MagickTrue);
+}
+
+static MagickBooleanType SeekFileBlob(Image *image,BlobInfo *blob_info,
+  const MagickOffsetType offset,const int whence)
+{
+  switch (blob_info->type)
+  {
+    case FileStream:
+    {
+      if ((offset < 0) && (whence == SEEK_SET))
+        return(MagickFalse);
+      if (fseek(blob_info->file_info.file,offset,whence) < 0)
+        return(MagickFalse);
+      blob_info->offset=TellBlob(image);
+      break;
+    }
+    case ZipStream:
+    {
+#if defined(MAGICKCORE_ZLIB_DELEGATE)
+      if (gzseek(blob_info->file_info.gzfile,(long) offset,whence) < 0)
+        return(MagickFalse);
+#endif
+      blob_info->offset=TellBlob(image);
+      break;
+    }
+    default:
+      return(SeekMemoryBlob(blob_info,offset,whence));
+  }
+  return(MagickTrue);
+}
+
 MagickExport MagickOffsetType SeekBlob(Image *image,
   const MagickOffsetType offset,const int whence)
 {
@@ -182,50 +240,17 @@ MagickExport MagickOffsetType SeekBlob(Image *image,
   blob_info=image->blob;
   switch (blob_info->type)
   {
-    case UndefinedStream:
-      break;
     case StandardStream:
     case PipeStream:
       return(-1);
-    case FileStream:
-    {
-      if ((offset < 0) && (whence == SEEK_SET))
-        return(-1);
-      if (fseek(blob_info->file_info.file,offset,whence) < 0)
-        return(-1);
-      blob_info->offset=TellBlob(image);
-      break;
-    }
-    case ZipStream:
-    {
-#if defined(MAGICKCORE_ZLIB_DELEGATE)
-      if (gzseek(blob_info->file_info.gzfile,(long) offset,whence) < 0)
-        return(-1);
-#endif
-      blob_info->offset=TellBlob(image);
-      break;
-    }
     case BZipStream:
       return(-1);
     case FifoStream:
       return(-1);
-    case BlobStream:
+    default:
     {
-      if (SeekBlobStream(blob_info,offset,whence) == MagickFalse)
+      if (SeekFileBlob(image,blob_info,offset,whence) == MagickFalse)
         return(-1);
-      if (blob_info->offset < (MagickOffsetType) ((off_t) blob_info->length))
-        {
-          blob_info->eof=MagickFalse;
-          break;
-        }
-      break;
-    }
-    case CustomStream:
-    {
-      if (blob_info->custom_stream->seeker == (CustomStreamSeeker) NULL)
-        return(-1);
-      blob_info->offset=blob_info->custom_stream->seeker(offset,whence,
-        blob_info->custom_stream->data);
       break;
     }
   }
