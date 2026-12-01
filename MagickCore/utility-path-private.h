@@ -298,12 +298,17 @@ static inline MagickBooleanType IsSubimageComponent(const size_t magick_length,
     (magick_length < subimage_offset)));
 }
 
+static void LogPathComponent(const char *path)
+{
+  if (IsEventLogging() != MagickFalse)
+    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",path);
+}
+
 static MagickBooleanType OpenPathComponent(const char *path,char *component)
 {
   assert(path != (const char *) NULL);
   assert(component != (char *) NULL);
-  if (IsEventLogging() != MagickFalse)
-    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",path);
+  LogPathComponent(path);
   if (*path == '\0')
     {
       *component='\0';
