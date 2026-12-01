@@ -658,6 +658,16 @@ static void FormatUnlimitedSize(const MagickSizeType size,char *format)
     (void) FormatMagickSize(size,MagickTrue,"B",MagickFormatExtent,format);
 }
 
+static void PrintCountResourceLimits(FILE *file)
+{
+  (void) FormatLocaleFile(file,"  File: %.17g\n",(double) ((MagickOffsetType)
+    resource_info.file_limit));
+  (void) FormatLocaleFile(file,"  Thread: %.17g\n",(double) ((MagickOffsetType)
+    resource_info.thread_limit));
+  (void) FormatLocaleFile(file,"  Throttle: %.17g\n",(double)
+    ((MagickOffsetType) resource_info.throttle_limit));
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -776,12 +786,7 @@ MagickExport MagickBooleanType ListMagickResourceInfo(FILE *file,
   (void) FormatLocaleFile(file,"  Memory: %s\n",memory_limit);
   (void) FormatLocaleFile(file,"  Map: %s\n",map_limit);
   (void) FormatLocaleFile(file,"  Disk: %s\n",disk_limit);
-  (void) FormatLocaleFile(file,"  File: %.17g\n",(double) ((MagickOffsetType)
-    resource_info.file_limit));
-  (void) FormatLocaleFile(file,"  Thread: %.17g\n",(double) ((MagickOffsetType)
-    resource_info.thread_limit));
-  (void) FormatLocaleFile(file,"  Throttle: %.17g\n",(double)
-    ((MagickOffsetType) resource_info.throttle_limit));
+  PrintCountResourceLimits(file);
   (void) FormatLocaleFile(file,"  Time: %s\n",time_limit);
   (void) fflush(file);
   UnlockSemaphoreInfo(resource_semaphore[FileResource]);
