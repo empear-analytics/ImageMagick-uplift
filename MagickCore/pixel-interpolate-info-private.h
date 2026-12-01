@@ -315,6 +315,28 @@ static void SetBlendedPixelInfo(double *alpha,const PixelInfo *pixels,
   pixel->alpha=gamma*pixels[0].alpha;   /* divide by number of pixels */
 }
 
+static double BlendPixelInfoRows(const PixelInfoInterpolation *grid,
+  double *alpha,PixelInfo *pixels,double gamma)
+{
+  if ((grid->x-grid->x_offset) >= 0.75)
+    {
+      alpha[0]=alpha[1];
+      pixels[0]=pixels[1];
+    }
+  else
+    if ((grid->x-grid->x_offset) > 0.25)
+      {
+        gamma*=2.0;  /* blend both rows */
+        alpha[0]+= alpha[1];  /* add up alpha weights */
+        pixels[0].red+=pixels[1].red;
+        pixels[0].green+=pixels[1].green;
+        pixels[0].blue+=pixels[1].blue;
+        pixels[0].black+=pixels[1].black;
+        pixels[0].alpha+=pixels[1].alpha;
+      }
+  return(gamma);
+}
+
 static MagickBooleanType InterpolateBlendPixelInfo(
   const PixelInfoInterpolation *grid,PixelInfo *pixels,PixelInfo *pixel,
   MagickBooleanType status)
@@ -363,22 +385,7 @@ static MagickBooleanType InterpolateBlendPixelInfo(
           pixels[i].alpha+=pixels[i+2].alpha;
         }
   }
-  if ((grid->x-grid->x_offset) >= 0.75)
-    {
-      alpha[0]=alpha[1];
-      pixels[0]=pixels[1];
-    }
-  else
-    if ((grid->x-grid->x_offset) > 0.25)
-      {
-        gamma*=2.0;  /* blend both rows */
-        alpha[0]+= alpha[1];  /* add up alpha weights */
-        pixels[0].red+=pixels[1].red;
-        pixels[0].green+=pixels[1].green;
-        pixels[0].blue+=pixels[1].blue;
-        pixels[0].black+=pixels[1].black;
-        pixels[0].alpha+=pixels[1].alpha;
-      }
+  gamma=BlendPixelInfoRows(grid,alpha,pixels,gamma);
   SetBlendedPixelInfo(alpha,pixels,gamma,pixel);
   return(status);
 }
