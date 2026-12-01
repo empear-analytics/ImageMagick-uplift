@@ -969,6 +969,18 @@ static PolicyRights CopyOpenBlobFilename(const Image *image,const char *type,
   return(rights);
 }
 
+static void LogOpenBlob(const ImageInfo *image_info,const Image *image)
+{
+  assert(image_info != (ImageInfo *) NULL);
+  assert(image_info->signature == MagickCoreSignature);
+  assert(image != (Image *) NULL);
+  assert(image->signature == MagickCoreSignature);
+  (void) image;
+  if (IsEventLogging() != MagickFalse)
+    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",
+      image_info->filename);
+}
+
 MagickExport MagickBooleanType OpenBlob(const ImageInfo *image_info,
   Image *image,const BlobMode mode,ExceptionInfo *exception)
 {
@@ -994,13 +1006,7 @@ MagickExport MagickBooleanType OpenBlob(const ImageInfo *image_info,
   PolicyRights
     rights;
 
-  assert(image_info != (ImageInfo *) NULL);
-  assert(image_info->signature == MagickCoreSignature);
-  assert(image != (Image *) NULL);
-  assert(image->signature == MagickCoreSignature);
-  if (IsEventLogging() != MagickFalse)
-    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",
-      image_info->filename);
+  LogOpenBlob(image_info,image);
   blob_info=image->blob;
   if (image_info->blob != (void *) NULL)
     return(AttachImageInfoBlob(image_info,blob_info));
