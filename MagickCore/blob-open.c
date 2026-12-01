@@ -401,9 +401,9 @@ static inline MagickBooleanType IsStandardStreamName(const char *filename,
 static inline MagickBooleanType IsSharedListFilename(const char *filename,
   const Image *image)
 {
-  return(((LocaleCompare(filename,image->filename) == 0) &&
+  return((MagickBooleanType) ((LocaleCompare(filename,image->filename) == 0) &&
     ((GetPreviousImageInList(image) != (Image *) NULL) ||
-    (GetNextImageInList(image) != (Image *) NULL))) ? MagickTrue : MagickFalse);
+    (GetNextImageInList(image) != (Image *) NULL))));
 }
 
 static inline MagickBooleanType IsGzipMagick(const unsigned char *magick)
