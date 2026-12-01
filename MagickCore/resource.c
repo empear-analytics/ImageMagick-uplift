@@ -925,6 +925,16 @@ MagickExport void RelinquishMagickResource(const ResourceType type,
     }
 }
 
+static MagickStatusType ShredAndRemoveFile(const char *path)
+{
+  MagickStatusType
+    status;
+
+  status=(MagickStatusType) ShredFile(path);
+  status|=(MagickStatusType) remove_utf8(path);
+  return(status);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -966,15 +976,9 @@ MagickExport MagickBooleanType RelinquishUniqueFileResource(const char *path)
   (void) CopyMagickString(cache_path,path,MagickPathExtent);
   AppendImageFormat("cache",cache_path);
   if (access_utf8(cache_path,F_OK) == 0)
-    {
-      status=ShredFile(cache_path);
-      status|=(MagickStatusType) remove_utf8(cache_path);
-    }
+    status=ShredAndRemoveFile(cache_path);
   if (status == MagickFalse)
-    {
-      status=ShredFile(path);
-      status|=(MagickStatusType) remove_utf8(path);
-    }
+    status=ShredAndRemoveFile(path);
   return(status == 0 ? MagickFalse : MagickTrue);
 }
 
