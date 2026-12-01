@@ -366,7 +366,7 @@ static inline MagickBooleanType SetStreamBuffering(const ImageInfo *image_info,
     size=StringToUnsignedLong(option);
   status=setvbuf(blob_info->file_info.file,(char *) NULL,size == 0 ?
     _IONBF : _IOFBF,size);
-  return(status == 0 ? MagickTrue : MagickFalse);
+  return((MagickBooleanType) (status == 0));
 }
 
 #if defined(MAGICKCORE_ZLIB_DELEGATE)
