@@ -475,6 +475,18 @@ static void GrowModuleList(char ***modules,size_t *max_entries)
   (*max_entries)<<=1;
 }
 
+static MagickBooleanType ReserveModuleListEntry(char ***modules,
+  size_t *max_entries,const ssize_t i)
+{
+  if (i >= (ssize_t) *max_entries)
+    {
+      GrowModuleList(modules,max_entries);
+      if (*modules == (char **) NULL)
+        return(MagickFalse);
+    }
+  return(MagickTrue);
+}
+
 MagickExport char **GetModuleList(const char *pattern,
   const MagickModuleType type,size_t *number_modules,ExceptionInfo *exception)
 {
@@ -529,12 +541,8 @@ MagickExport char **GetModuleList(const char *pattern,
   {
     if (IsModuleMatch(entry->d_name,pattern,type) == MagickFalse)
       continue;
-    if (i >= (ssize_t) max_entries)
-      {
-        GrowModuleList(&modules,&max_entries);
-        if (modules == (char **) NULL)
-          break;
-      }
+    if (ReserveModuleListEntry(&modules,&max_entries,i) == MagickFalse)
+      break;
     /*
       Add new module name to list.
     */
