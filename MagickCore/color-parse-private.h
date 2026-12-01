@@ -114,6 +114,29 @@ static ColorInfo *AcquireColorInfo(const char *filename)
   return(color_info);
 }
 
+typedef struct _ColorConfigureInput
+{
+  const ColorLoadTarget
+    *target;
+
+  LinkedListInfo
+    *cache;
+
+  ExceptionInfo
+    *exception;
+
+  const char
+    *filename;
+
+  size_t
+    depth,
+    extent;
+
+  char
+    *keyword,
+    *token;
+} ColorConfigureInput;
+
 static MagickStatusType LoadIncludedColorFile(const ColorLoadTarget *target,
   const char *filename,const char *token,const size_t depth,
   MagickStatusType status)
@@ -263,29 +286,6 @@ static MagickBooleanType SkipMarkupElement(const char *keyword,
     }
   return(MagickFalse);
 }
-
-typedef struct _ColorConfigureInput
-{
-  const ColorLoadTarget
-    *target;
-
-  LinkedListInfo
-    *cache;
-
-  ExceptionInfo
-    *exception;
-
-  const char
-    *filename;
-
-  size_t
-    depth,
-    extent;
-
-  char
-    *keyword,
-    *token;
-} ColorConfigureInput;
 
 static void ParseColorConfigureToken(const ColorConfigureInput *input,
   const char **q,MagickStatusType *status,ColorInfo **color_info)
