@@ -1192,19 +1192,7 @@ MagickPrivate char **ListFiles(const char *directory,const char *pattern,
         targets.filelist=(&filelist);
         if (ExtendFileList(number_entries,&targets) == MagickFalse)
           break;
-#if defined(vms)
-        {
-          char
-            *p;
-
-          p=strchr(entry->d_name,';');
-          if (p)
-            *p='\0';
-          if (*number_entries > 0)
-            if (LocaleCompare(entry->d_name,filelist[*number_entries-1]) == 0)
-              continue;
-        }
-#endif
+#include "MagickCore/utility-vms-list-private.h"
         filelist[*number_entries]=(char *) AcquireString(entry->d_name);
         (*number_entries)++;
       }
