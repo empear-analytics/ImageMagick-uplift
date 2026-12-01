@@ -1257,6 +1257,16 @@ static MagickSizeType GetPolicyLimit(const char *name,
   return(policy_limit);
 }
 
+static void SetTimeResourceLimit(const MagickSizeType limit,char **value)
+{
+  *value=GetPolicyValue("resource:time");
+  if (*value == (char *) NULL)
+    resource_info.time_limit=limit;
+  else
+    resource_info.time_limit=MagickMin(limit,(MagickSizeType)
+      ParseMagickTimeToLive(*value));
+}
+
 static void SetMagickResourceLimitTail(const ResourceType type,
   const MagickSizeType limit,char **value,MagickBooleanType *status)
 {
@@ -1274,12 +1284,7 @@ static void SetMagickResourceLimitTail(const ResourceType type,
     }
     case TimeResource:
     {
-      *value=GetPolicyValue("resource:time");
-      if (*value == (char *) NULL)
-        resource_info.time_limit=limit;
-      else
-        resource_info.time_limit=MagickMin(limit,(MagickSizeType)
-          ParseMagickTimeToLive(*value));
+      SetTimeResourceLimit(limit,value);
       break;
     }
     case WidthResource:
