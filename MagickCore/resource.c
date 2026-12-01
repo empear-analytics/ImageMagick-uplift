@@ -157,48 +157,7 @@ static SemaphoreInfo
 static SplayTreeInfo
   *temporary_resources = (SplayTreeInfo *) NULL;
 
-static void LockResourceSemaphore(const ResourceType type)
-{
-  switch (type)
-  {
-    case DiskResource:
-    case FileResource:
-    case MapResource:
-    case MemoryResource:
-    case TimeResource:
-    {
-      if (resource_semaphore[type] == (SemaphoreInfo *) NULL)
-        ActivateSemaphoreInfo(&resource_semaphore[type]);
-      LockSemaphoreInfo(resource_semaphore[type]);
-      break;
-    }
-    default: ;
-  }
-}
-
-static void FormatResourceSize(const MagickSizeType size,
-  const MagickBooleanType bi,char *format)
-{
-  (void) FormatMagickSize(size,bi,(bi != MagickFalse) ? "B" :
-    (const char *) NULL,MagickFormatExtent,format);
-}
-
-static void UnlockResourceSemaphore(const ResourceType type)
-{
-  switch (type)
-  {
-    case DiskResource:
-    case FileResource:
-    case MapResource:
-    case MemoryResource:
-    case TimeResource:
-    {
-      UnlockSemaphoreInfo(resource_semaphore[type]);
-      break;
-    }
-    default: ;
-  }
-}
+#include "MagickCore/resource-acquire-private.h"
 
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -227,167 +186,6 @@ static void UnlockResourceSemaphore(const ResourceType type)
 %    o size: the number of bytes needed from for this resource.
 %
 */
-static MagickBooleanType IsSizeWithinLimit(const MagickSizeType size,
-  const MagickSizeType limit)
-{
-  return(((limit == MagickResourceInfinity) || (size < limit)) ? MagickTrue :
-    MagickFalse);
-}
-
-static MagickBooleanType IsOffsetWithinLimit(const MagickOffsetType value,
-  const MagickSizeType limit)
-{
-  return(((limit == MagickResourceInfinity) ||
-    (value < (MagickOffsetType) limit)) ? MagickTrue : MagickFalse);
-}
-
-static MagickBooleanType AcquireResourceCounter(MagickOffsetType *counter,
-  const MagickOffsetType request,const MagickSizeType limit)
-{
-  if (*counter > (MagickOffsetMax-request))
-    return(MagickFalse);
-  *counter+=request;
-  if (IsOffsetWithinLimit(*counter,limit) != MagickFalse)
-    return(MagickTrue);
-  *counter-=request;
-  return(MagickFalse);
-}
-
-static void AcquireFileResourceCounter(const MagickOffsetType request,
-  MagickSizeType *limit,MagickBooleanType *status,MagickOffsetType *current)
-{
-  *limit=resource_info.file_limit;
-  if (resource_info.file <= (MagickOffsetMax-request))
-    {
-      resource_info.file+=request;
-      if ((*limit == MagickResourceInfinity) ||
-          (resource_info.file < (MagickOffsetType) *limit))
-        *status=MagickTrue;
-    }
-  *current=resource_info.file;
-}
-
-typedef struct _AcquireTargets
-{
-  MagickSizeType
-    *limit;
-
-  MagickBooleanType
-    *status;
-
-  MagickOffsetType
-    *current;
-
-  MagickBooleanType
-    *bi;
-} AcquireTargets;
-
-static void AcquireMagickResourceTail(const ResourceType type,
-  const MagickSizeType size,const MagickOffsetType request,
-  const AcquireTargets *targets)
-{
-  MagickBooleanType
-    *const bi = targets->bi,
-    *const status = targets->status;
-
-  MagickOffsetType
-    *const current = targets->current;
-
-  MagickSizeType
-    *const limit = targets->limit;
-
-  switch (type)
-  {
-    case ThreadResource:
-    {
-      (*limit)=resource_info.thread_limit;
-      (*status)=IsOffsetWithinLimit(resource_info.thread,(*limit));
-      break;
-    }
-    case ThrottleResource:
-    {
-      (*limit)=resource_info.throttle_limit;
-      (*status)=IsOffsetWithinLimit(resource_info.throttle,(*limit));
-      break;
-    }
-    case TimeResource:
-    {
-      (*limit)=resource_info.time_limit;
-      (*status)=AcquireResourceCounter(&resource_info.time,request,(*limit));
-      (*current)=resource_info.time;
-      break;
-    }
-    case WidthResource:
-    {
-      (*bi)=MagickTrue;
-      resource_info.width=request;
-      (*limit)=resource_info.width_limit;
-      (*status)=IsSizeWithinLimit(size,(*limit));
-      break;
-    }
-    default:
-    {
-      (*current)=0;
-      break;
-    }
-  }
-}
-
-static void AcquireMagickResourceMiddle(const ResourceType type,
-  const MagickSizeType size,const MagickOffsetType request,
-  const AcquireTargets *targets)
-{
-  MagickBooleanType
-    *const bi = targets->bi,
-    *const status = targets->status;
-
-  MagickOffsetType
-    *const current = targets->current;
-
-  MagickSizeType
-    *const limit = targets->limit;
-
-  switch (type)
-  {
-    case HeightResource:
-    {
-      (*bi)=MagickTrue;
-      resource_info.height=request;
-      (*limit)=resource_info.height_limit;
-      (*status)=IsSizeWithinLimit(size,(*limit));
-      break;
-    }
-    case ListLengthResource:
-    {
-      resource_info.list_length=request;
-      (*limit)=resource_info.list_length_limit;
-      (*status)=IsSizeWithinLimit(size,(*limit));
-      break;
-    }
-    case MapResource:
-    {
-      (*bi)=MagickTrue;
-      (*limit)=resource_info.map_limit;
-      (*status)=AcquireResourceCounter(&resource_info.map,request,(*limit));
-      (*current)=resource_info.map;
-      break;
-    }
-    case MemoryResource:
-    {
-      (*bi)=MagickTrue;
-      (*limit)=resource_info.memory_limit;
-      (*status)=AcquireResourceCounter(&resource_info.memory,request,(*limit));
-      (*current)=resource_info.memory;
-      break;
-    }
-    default:
-    {
-      AcquireMagickResourceTail(type,size,request,targets);
-      break;
-    }
-  }
-}
-
 MagickExport MagickBooleanType AcquireMagickResource(const ResourceType type,
   const MagickSizeType size)
 {
@@ -502,6 +300,13 @@ MagickExport void AsynchronousResourceComponentTerminus(void)
 
 #include "MagickCore/resource-unique-private.h"
 
+static int OpenUniqueFileExclusive(char *path)
+{
+  FillPathTemplate(path,strlen(MagickPathTemplate));
+  return(open_utf8(path,O_RDWR | O_CLOEXEC | O_CREAT | O_EXCL | O_BINARY | O_NOFOLLOW,
+    S_MODE));
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -559,9 +364,7 @@ MagickExport int AcquireUniqueFileResource(char *path)
         break;
       }
 #endif
-    FillPathTemplate(path,strlen(MagickPathTemplate));
-    file=open_utf8(path,O_RDWR | O_CLOEXEC | O_CREAT | O_EXCL | O_BINARY | O_NOFOLLOW,
-      S_MODE);
+    file=OpenUniqueFileExclusive(path);
     if ((file >= 0) || (errno != EEXIST))
       break;
   }
@@ -570,6 +373,31 @@ MagickExport int AcquireUniqueFileResource(char *path)
   return(RegisterUniqueFileResource(path,file));
 }
 
+static void GetMagickResourceLast(const ResourceType type,
+  MagickSizeType *resource)
+{
+  switch (type)
+  {
+    case ThreadResource:
+    {
+      *resource=(MagickSizeType) resource_info.thread;
+      break;
+    }
+    case ThrottleResource:
+    {
+      *resource=(MagickSizeType) resource_info.throttle;
+      break;
+    }
+    case WidthResource:
+    {
+      *resource=(MagickSizeType) resource_info.width;
+      break;
+    }
+    default:
+      break;
+  }
+}
+
 static void GetMagickResourceTail(const ResourceType type,
   MagickSizeType *resource)
 {
@@ -590,23 +418,11 @@ static void GetMagickResourceTail(const ResourceType type,
       *resource=(MagickSizeType) resource_info.time;
       break;
     }
-    case ThreadResource:
-    {
-      *resource=(MagickSizeType) resource_info.thread;
-      break;
-    }
-    case ThrottleResource:
-    {
-      *resource=(MagickSizeType) resource_info.throttle;
-      break;
-    }
-    case WidthResource:
-    {
-      *resource=(MagickSizeType) resource_info.width;
-      break;
-    }
     default:
+    {
+      GetMagickResourceLast(type,resource);
       break;
+    }
   }
 }
 
@@ -736,6 +552,31 @@ MagickExport MagickBooleanType IsFileResourceIdentityValid(const char *path)
   return(status);
 }
 
+static void GetLockedResourceLimitTail(const ResourceType type,
+  MagickSizeType *resource)
+{
+  switch (type)
+  {
+    case MapResource:
+    {
+      *resource=resource_info.map_limit;
+      break;
+    }
+    case MemoryResource:
+    {
+      *resource=resource_info.memory_limit;
+      break;
+    }
+    case TimeResource:
+    {
+      *resource=resource_info.time_limit;
+      break;
+    }
+    default:
+      break;
+  }
+}
+
 static MagickSizeType GetLockedResourceLimit(const ResourceType type)
 {
   MagickSizeType
@@ -757,23 +598,11 @@ static MagickSizeType GetLockedResourceLimit(const ResourceType type)
       resource=resource_info.file_limit;
       break;
     }
-    case MapResource:
-    {
-      resource=resource_info.map_limit;
-      break;
-    }
-    case MemoryResource:
-    {
-      resource=resource_info.memory_limit;
-      break;
-    }
-    case TimeResource:
-    {
-      resource=resource_info.time_limit;
-      break;
-    }
     default:
+    {
+      GetLockedResourceLimitTail(type,&resource);
       break;
+    }
   }
   UnlockSemaphoreInfo(resource_semaphore[type]);
   return(resource);
@@ -822,6 +651,23 @@ MagickExport MagickSizeType GetMagickResourceLimit(const ResourceType type)
   return(GetLockedResourceLimit(type));
 }
 
+static void FormatUnlimitedSize(const MagickSizeType size,char *format)
+{
+  (void) CopyMagickString(format,"unlimited",MagickFormatExtent);
+  if (size != MagickResourceInfinity)
+    (void) FormatMagickSize(size,MagickTrue,"B",MagickFormatExtent,format);
+}
+
+static void PrintCountResourceLimits(FILE *file)
+{
+  (void) FormatLocaleFile(file,"  File: %.17g\n",(double) ((MagickOffsetType)
+    resource_info.file_limit));
+  (void) FormatLocaleFile(file,"  Thread: %.17g\n",(double) ((MagickOffsetType)
+    resource_info.thread_limit));
+  (void) FormatLocaleFile(file,"  Throttle: %.17g\n",(double)
+    ((MagickOffsetType) resource_info.throttle_limit));
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -923,18 +769,12 @@ MagickExport MagickBooleanType ListMagickResourceInfo(FILE *file,
     MagickFormatExtent,height_limit);
   (void) FormatMagickSize(resource_info.area_limit,MagickFalse,"P",
     MagickFormatExtent,area_limit);
-  (void) CopyMagickString(list_length_limit,"unlimited",MagickFormatExtent);
-  if (resource_info.list_length_limit != MagickResourceInfinity)
-    (void) FormatMagickSize(resource_info.list_length_limit,MagickTrue,"B",
-      MagickFormatExtent,list_length_limit);
+  FormatUnlimitedSize(resource_info.list_length_limit,list_length_limit);
   (void) FormatMagickSize(resource_info.memory_limit,MagickTrue,"B",
     MagickFormatExtent,memory_limit);
   (void) FormatMagickSize(resource_info.map_limit,MagickTrue,"B",
     MagickFormatExtent,map_limit);
-  (void) CopyMagickString(disk_limit,"unlimited",MagickFormatExtent);
-  if (resource_info.disk_limit != MagickResourceInfinity)
-    (void) FormatMagickSize(resource_info.disk_limit,MagickTrue,"B",
-      MagickFormatExtent,disk_limit);
+  FormatUnlimitedSize(resource_info.disk_limit,disk_limit);
   (void) CopyMagickString(time_limit,"unlimited",MagickFormatExtent);
   if (resource_info.time_limit != MagickResourceInfinity)
     FormatTimeToLive(resource_info.time_limit,time_limit);
@@ -946,12 +786,7 @@ MagickExport MagickBooleanType ListMagickResourceInfo(FILE *file,
   (void) FormatLocaleFile(file,"  Memory: %s\n",memory_limit);
   (void) FormatLocaleFile(file,"  Map: %s\n",map_limit);
   (void) FormatLocaleFile(file,"  Disk: %s\n",disk_limit);
-  (void) FormatLocaleFile(file,"  File: %.17g\n",(double) ((MagickOffsetType)
-    resource_info.file_limit));
-  (void) FormatLocaleFile(file,"  Thread: %.17g\n",(double) ((MagickOffsetType)
-    resource_info.thread_limit));
-  (void) FormatLocaleFile(file,"  Throttle: %.17g\n",(double)
-    ((MagickOffsetType) resource_info.throttle_limit));
+  PrintCountResourceLimits(file);
   (void) FormatLocaleFile(file,"  Time: %s\n",time_limit);
   (void) fflush(file);
   UnlockSemaphoreInfo(resource_semaphore[FileResource]);
@@ -1101,6 +936,16 @@ MagickExport void RelinquishMagickResource(const ResourceType type,
     }
 }
 
+static MagickStatusType ShredAndRemoveFile(const char *path)
+{
+  MagickStatusType
+    status;
+
+  status=(MagickStatusType) ShredFile(path);
+  status|=(MagickStatusType) remove_utf8(path);
+  return(status);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -1142,15 +987,9 @@ MagickExport MagickBooleanType RelinquishUniqueFileResource(const char *path)
   (void) CopyMagickString(cache_path,path,MagickPathExtent);
   AppendImageFormat("cache",cache_path);
   if (access_utf8(cache_path,F_OK) == 0)
-    {
-      status=ShredFile(cache_path);
-      status|=(MagickStatusType) remove_utf8(cache_path);
-    }
+    status=ShredAndRemoveFile(cache_path);
   if (status == MagickFalse)
-    {
-      status=ShredFile(path);
-      status|=(MagickStatusType) remove_utf8(path);
-    }
+    status=ShredAndRemoveFile(path);
   return(status == 0 ? MagickFalse : MagickTrue);
 }
 
@@ -1173,6 +1012,18 @@ MagickExport MagickBooleanType RelinquishUniqueFileResource(const char *path)
 %
 */
 
+#if defined(MAGICKCORE_HAVE_GETRLIMIT) && defined(RLIMIT_NOFILE)
+static ssize_t GetRLimitOpenFiles(void)
+{
+  struct rlimit
+    resources;
+
+  if (getrlimit(RLIMIT_NOFILE,&resources) == -1)
+    return(-1);
+  return((ssize_t) resources.rlim_cur);
+}
+#endif
+
 static ssize_t GetOpenFileLimit(void)
 {
   ssize_t
@@ -1184,13 +1035,7 @@ static ssize_t GetOpenFileLimit(void)
 #endif
 #if defined(MAGICKCORE_HAVE_GETRLIMIT) && defined(RLIMIT_NOFILE)
   if (files < 0)
-    {
-      struct rlimit
-        resources;
-
-      if (getrlimit(RLIMIT_NOFILE,&resources) != -1)
-        files=(ssize_t) resources.rlim_cur;
-  }
+    files=GetRLimitOpenFiles();
 #endif
 #if defined(MAGICKCORE_HAVE_GETDTABLESIZE) && defined(MAGICKCORE_POSIX_SUPPORT)
   if (files < 0)
@@ -1215,27 +1060,55 @@ static void SetResourceLimitFromEnvironment(const ResourceType type,
     }
 }
 
-MagickPrivate MagickBooleanType ResourceComponentGenesis(void)
+static void AcquireResourceSemaphores(void)
+{
+  ssize_t
+    i;
+
+  for (i=0; i < (ssize_t) NumberOfResourceTypes; i++)
+    if (resource_semaphore[i] == (SemaphoreInfo *) NULL)
+      resource_semaphore[i]=AcquireSemaphoreInfo();
+}
+
+static size_t GetDefaultThreadLimit(void)
+{
+  ssize_t
+    number_threads;
+
+  number_threads=(ssize_t) GetOpenMPMaximumThreads();
+  if (number_threads > 1)
+    number_threads--;  /* reserve core for OS */
+  return((size_t) number_threads);
+}
+
+static void SetTimeLimitFromEnvironment(void)
 {
   char
     *limit;
 
+  limit=GetEnvironmentValue("MAGICK_TIME_LIMIT");
+  if (limit != (char *) NULL)
+    {
+      (void) SetMagickResourceLimit(TimeResource,(MagickSizeType)
+        ParseMagickTimeToLive(limit));
+      limit=DestroyString(limit);
+    }
+}
+
+MagickPrivate MagickBooleanType ResourceComponentGenesis(void)
+{
   MagickSizeType
     memory;
 
   ssize_t
     files,
-    i,
-    number_threads,
     pages,
     pagesize;
 
   /*
     Set Magick resource limits.
   */
-  for (i=0; i < (ssize_t) NumberOfResourceTypes; i++)
-    if (resource_semaphore[i] == (SemaphoreInfo *) NULL)
-      resource_semaphore[i]=AcquireSemaphoreInfo();
+  AcquireResourceSemaphores();
   (void) SetMagickResourceLimit(WidthResource,resource_info.width_limit);
   SetResourceLimitFromEnvironment(WidthResource,"MAGICK_WIDTH_LIMIT");
   (void) SetMagickResourceLimit(HeightResource,resource_info.height_limit);
@@ -1266,21 +1139,12 @@ MagickPrivate MagickBooleanType ResourceComponentGenesis(void)
   (void) SetMagickResourceLimit(FileResource,MagickMax((size_t)
     (3*files/4),64));
   SetResourceLimitFromEnvironment(FileResource,"MAGICK_FILE_LIMIT");
-  number_threads=(ssize_t) GetOpenMPMaximumThreads();
-  if (number_threads > 1)
-    number_threads--;  /* reserve core for OS */
-  (void) SetMagickResourceLimit(ThreadResource,(size_t) number_threads);
+  (void) SetMagickResourceLimit(ThreadResource,GetDefaultThreadLimit());
   SetResourceLimitFromEnvironment(ThreadResource,"MAGICK_THREAD_LIMIT");
   (void) SetMagickResourceLimit(ThrottleResource,0);
   SetResourceLimitFromEnvironment(ThrottleResource,"MAGICK_THROTTLE_LIMIT");
   (void) SetMagickResourceLimit(TimeResource,MagickResourceInfinity);
-  limit=GetEnvironmentValue("MAGICK_TIME_LIMIT");
-  if (limit != (char *) NULL)
-    {
-      (void) SetMagickResourceLimit(TimeResource,(MagickSizeType)
-        ParseMagickTimeToLive(limit));
-      limit=DestroyString(limit);
-    }
+  SetTimeLimitFromEnvironment();
   (void) SetMagickResourceLimit(ListLengthResource,MagickResourceInfinity);
   SetResourceLimitFromEnvironment(ListLengthResource,"MAGICK_LIST_LENGTH_LIMIT");
   return(MagickTrue);
@@ -1346,9 +1210,7 @@ MagickPrivate void ResourceComponentTerminus(void)
   ssize_t
     i;
 
-  for (i=0; i < (ssize_t) NumberOfResourceTypes; i++)
-    if (resource_semaphore[i] == (SemaphoreInfo *) NULL)
-      resource_semaphore[i]=AcquireSemaphoreInfo();
+  AcquireResourceSemaphores();
   LockSemaphoreInfo(resource_semaphore[FileResource]);
   if (temporary_resources != (SplayTreeInfo *) NULL)
     temporary_resources=DestroySplayTree(temporary_resources);
@@ -1401,6 +1263,16 @@ static MagickSizeType GetPolicyLimit(const char *name,
   return(policy_limit);
 }
 
+static void SetTimeResourceLimit(const MagickSizeType limit,char **value)
+{
+  *value=GetPolicyValue("resource:time");
+  if (*value == (char *) NULL)
+    resource_info.time_limit=limit;
+  else
+    resource_info.time_limit=MagickMin(limit,(MagickSizeType)
+      ParseMagickTimeToLive(*value));
+}
+
 static void SetMagickResourceLimitTail(const ResourceType type,
   const MagickSizeType limit,char **value,MagickBooleanType *status)
 {
@@ -1418,12 +1290,7 @@ static void SetMagickResourceLimitTail(const ResourceType type,
     }
     case TimeResource:
     {
-      *value=GetPolicyValue("resource:time");
-      if (*value == (char *) NULL)
-        resource_info.time_limit=limit;
-      else
-        resource_info.time_limit=MagickMin(limit,(MagickSizeType)
-          ParseMagickTimeToLive(*value));
+      SetTimeResourceLimit(limit,value);
       break;
     }
     case WidthResource:
@@ -1474,18 +1341,9 @@ static void SetMagickResourceLimitMiddle(const ResourceType type,
   }
 }
 
-MagickExport MagickBooleanType SetMagickResourceLimit(const ResourceType type,
-  const MagickSizeType limit)
+static void SetMagickResourceLimitFront(const ResourceType type,
+  const MagickSizeType limit,char **value,MagickBooleanType *status)
 {
-  char
-    *value;
-
-  MagickBooleanType
-    status;
-
-  status=MagickTrue;
-  value=(char *) NULL;
-  LockResourceSemaphore(type);
   switch (type)
   {
     case AreaResource:
@@ -1503,6 +1361,28 @@ MagickExport MagickBooleanType SetMagickResourceLimit(const ResourceType type,
       resource_info.file_limit=GetPolicyLimit("resource:file",limit);
       break;
     }
+    default:
+    {
+      SetMagickResourceLimitMiddle(type,limit,value,status);
+      break;
+    }
+  }
+}
+
+MagickExport MagickBooleanType SetMagickResourceLimit(const ResourceType type,
+  const MagickSizeType limit)
+{
+  char
+    *value;
+
+  MagickBooleanType
+    status;
+
+  status=MagickTrue;
+  value=(char *) NULL;
+  LockResourceSemaphore(type);
+  switch (type)
+  {
     case HeightResource:
     {
       resource_info.height_limit=GetPolicyLimit("resource:height",limit);
@@ -1517,7 +1397,7 @@ MagickExport MagickBooleanType SetMagickResourceLimit(const ResourceType type,
     }
     default:
     {
-      SetMagickResourceLimitMiddle(type,limit,&value,&status);
+      SetMagickResourceLimitFront(type,limit,&value,&status);
       break;
     }
   }
