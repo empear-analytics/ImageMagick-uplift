@@ -1013,6 +1013,16 @@ static void SetResourceLimitFromEnvironment(const ResourceType type,
     }
 }
 
+static void AcquireResourceSemaphores(void)
+{
+  ssize_t
+    i;
+
+  for (i=0; i < (ssize_t) NumberOfResourceTypes; i++)
+    if (resource_semaphore[i] == (SemaphoreInfo *) NULL)
+      resource_semaphore[i]=AcquireSemaphoreInfo();
+}
+
 static size_t GetDefaultThreadLimit(void)
 {
   ssize_t
@@ -1045,16 +1055,13 @@ MagickPrivate MagickBooleanType ResourceComponentGenesis(void)
 
   ssize_t
     files,
-    i,
     pages,
     pagesize;
 
   /*
     Set Magick resource limits.
   */
-  for (i=0; i < (ssize_t) NumberOfResourceTypes; i++)
-    if (resource_semaphore[i] == (SemaphoreInfo *) NULL)
-      resource_semaphore[i]=AcquireSemaphoreInfo();
+  AcquireResourceSemaphores();
   (void) SetMagickResourceLimit(WidthResource,resource_info.width_limit);
   SetResourceLimitFromEnvironment(WidthResource,"MAGICK_WIDTH_LIMIT");
   (void) SetMagickResourceLimit(HeightResource,resource_info.height_limit);
