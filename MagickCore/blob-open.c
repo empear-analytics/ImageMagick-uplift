@@ -987,9 +987,6 @@ MagickExport MagickBooleanType OpenBlob(const ImageInfo *image_info,
   BlobInfo
     *magick_restrict blob_info;
 
-  BlobOpenRequest
-    request;
-
   char
     extension[MagickPathExtent],
     filename[MagickPathExtent];
@@ -1028,28 +1025,28 @@ MagickExport MagickBooleanType OpenBlob(const ImageInfo *image_info,
     ThrowPolicyException(filename,MagickFalse);
   if (IsStandardStreamName(filename,image_info) != MagickFalse)
     return(OpenStandardBlob(image_info,blob_info,type));
-  request.image_info=image_info;
-  request.type=type;
-  request.exception=exception;
-  request.flags=flags;
-  request.rights=rights;
-  if ((LocaleNCompare(filename,"fd:",3) == 0) &&
-      (IsGeometry(filename+3) != MagickFalse))
-    return(OpenDescriptorBlob(&request,blob_info,filename));
+  {
+    const BlobOpenRequest
+      request = { image_info, type, exception, flags, rights };
+
+    if ((LocaleNCompare(filename,"fd:",3) == 0) &&
+        (IsGeometry(filename+3) != MagickFalse))
+      return(OpenDescriptorBlob(&request,blob_info,filename));
 #if defined(MAGICKCORE_HAVE_POPEN) && defined(MAGICKCORE_PIPES_SUPPORT)
-  if (*filename == '|')
-    return(OpenPipeBlob(&request,blob_info,filename));
+    if (*filename == '|')
+      return(OpenPipeBlob(&request,blob_info,filename));
 #endif
-  status=GetPathAttributes(filename,&blob_info->properties);
+    status=GetPathAttributes(filename,&blob_info->properties);
 #if defined(S_ISFIFO)
-  if ((status != MagickFalse) && S_ISFIFO(blob_info->properties.st_mode))
-    return(OpenFifoBlob(&request,blob_info,filename));
+    if ((status != MagickFalse) && S_ISFIFO(blob_info->properties.st_mode))
+      return(OpenFifoBlob(&request,blob_info,filename));
 #endif
-  GetPathComponent(image->filename,ExtensionPath,extension);
-  if (FormWriteBlobFilename(&request,image,extension,filename) == MagickFalse)
-    return(MagickFalse);
-  OpenBlobFileStream(&request,blob_info,filename,extension);
-  if (IsPathAuthorized(rights,filename) == MagickFalse)
-    ThrowPolicyException(filename,MagickFalse);
-  return(FinishOpenBlob(image,blob_info,filename,exception));
+    GetPathComponent(image->filename,ExtensionPath,extension);
+    if (FormWriteBlobFilename(&request,image,extension,filename) == MagickFalse)
+      return(MagickFalse);
+    OpenBlobFileStream(&request,blob_info,filename,extension);
+    if (IsPathAuthorized(rights,filename) == MagickFalse)
+      ThrowPolicyException(filename,MagickFalse);
+    return(FinishOpenBlob(image,blob_info,filename,exception));
+  }
 }
