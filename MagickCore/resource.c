@@ -300,6 +300,13 @@ MagickExport void AsynchronousResourceComponentTerminus(void)
 
 #include "MagickCore/resource-unique-private.h"
 
+static int OpenUniqueFileExclusive(char *path)
+{
+  FillPathTemplate(path,strlen(MagickPathTemplate));
+  return(open_utf8(path,O_RDWR | O_CLOEXEC | O_CREAT | O_EXCL | O_BINARY | O_NOFOLLOW,
+    S_MODE));
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -357,9 +364,7 @@ MagickExport int AcquireUniqueFileResource(char *path)
         break;
       }
 #endif
-    FillPathTemplate(path,strlen(MagickPathTemplate));
-    file=open_utf8(path,O_RDWR | O_CLOEXEC | O_CREAT | O_EXCL | O_BINARY | O_NOFOLLOW,
-      S_MODE);
+    file=OpenUniqueFileExclusive(path);
     if ((file >= 0) || (errno != EEXIST))
       break;
   }
