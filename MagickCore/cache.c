@@ -745,6 +745,19 @@ static MagickBooleanType AcquireVirtualPixelColor(
   return(MagickTrue);
 }
 
+static MagickBooleanType GetNexusCacheOffset(
+  const CacheInfo *magick_restrict cache_info,
+  const NexusInfo *magick_restrict nexus_info,MagickOffsetType *offset)
+{
+  if (IsValidPixelOffset(nexus_info->region.y,cache_info->columns) == MagickFalse)
+    return(MagickFalse);
+  (*offset)=nexus_info->region.y*(MagickOffsetType) cache_info->columns;
+  if (IsOffsetOverflow((*offset),(MagickOffsetType) nexus_info->region.x) == MagickFalse)
+    return(MagickFalse);
+  (*offset)+=nexus_info->region.x;
+  return(MagickTrue);
+}
+
 MagickPrivate const Quantum *GetVirtualPixelCacheNexus(const Image *image,
   const VirtualPixelMethod virtual_pixel_method,const ssize_t x,const ssize_t y,
   const size_t columns,const size_t rows,NexusInfo *nexus_info,
@@ -796,12 +809,8 @@ MagickPrivate const Quantum *GetVirtualPixelCacheNexus(const Image *image,
     HasNexusMaskChannels(image),nexus_info,exception);
   if (pixels == (Quantum *) NULL)
     return((const Quantum *) NULL);
-  if (IsValidPixelOffset(nexus_info->region.y,cache_info->columns) == MagickFalse)
+  if (GetNexusCacheOffset(cache_info,nexus_info,&offset) == MagickFalse)
     return((const Quantum *) NULL);
-  offset=nexus_info->region.y*(MagickOffsetType) cache_info->columns;
-  if (IsOffsetOverflow(offset,(MagickOffsetType) nexus_info->region.x) == MagickFalse)
-    return((const Quantum *) NULL);
-  offset+=nexus_info->region.x;
   length=(MagickSizeType) (nexus_info->region.height-1L)*cache_info->columns+
     nexus_info->region.width-1L;
   number_pixels=(MagickSizeType) cache_info->columns*cache_info->rows;
