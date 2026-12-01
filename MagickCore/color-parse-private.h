@@ -418,9 +418,24 @@ static char *SkipCSSSeparators(char *q,MagickStatusType *flags)
   return(q);
 }
 
-static void SetCSSComponent(GeometryInfo *geometry_info,const ssize_t i,
-  const double intensity,char **q,MagickStatusType *flags)
+typedef struct _CSSComponentValue
 {
+  ssize_t
+    i;
+
+  double
+    intensity;
+} CSSComponentValue;
+
+static void SetCSSComponent(GeometryInfo *geometry_info,
+  const CSSComponentValue *value,char **q,MagickStatusType *flags)
+{
+  const ssize_t
+    i = value->i;
+
+  const double
+    intensity = value->intensity;
+
   switch (i)
   {
     case 0:
@@ -501,7 +516,12 @@ static MagickStatusType ParseCSSColor(const char *magick_restrict color,
         intensity*=0.01*255.0;
         q++;
       }
-    SetCSSComponent(geometry_info,i,intensity,&q,&flags);
+    {
+      const CSSComponentValue
+        value = { i, intensity };
+
+      SetCSSComponent(geometry_info,&value,&q,&flags);
+    }
     q=SkipCSSSeparators(q,&flags);
   }
   return(flags);
