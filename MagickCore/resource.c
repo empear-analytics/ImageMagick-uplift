@@ -1001,6 +1001,18 @@ MagickExport MagickBooleanType RelinquishUniqueFileResource(const char *path)
 %
 */
 
+#if defined(MAGICKCORE_HAVE_GETRLIMIT) && defined(RLIMIT_NOFILE)
+static ssize_t GetRLimitOpenFiles(void)
+{
+  struct rlimit
+    resources;
+
+  if (getrlimit(RLIMIT_NOFILE,&resources) == -1)
+    return(-1);
+  return((ssize_t) resources.rlim_cur);
+}
+#endif
+
 static ssize_t GetOpenFileLimit(void)
 {
   ssize_t
@@ -1012,13 +1024,7 @@ static ssize_t GetOpenFileLimit(void)
 #endif
 #if defined(MAGICKCORE_HAVE_GETRLIMIT) && defined(RLIMIT_NOFILE)
   if (files < 0)
-    {
-      struct rlimit
-        resources;
-
-      if (getrlimit(RLIMIT_NOFILE,&resources) != -1)
-        files=(ssize_t) resources.rlim_cur;
-  }
+    files=GetRLimitOpenFiles();
 #endif
 #if defined(MAGICKCORE_HAVE_GETDTABLESIZE) && defined(MAGICKCORE_POSIX_SUPPORT)
   if (files < 0)
