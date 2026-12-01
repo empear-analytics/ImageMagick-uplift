@@ -368,6 +368,31 @@ MagickExport int AcquireUniqueFileResource(char *path)
   return(RegisterUniqueFileResource(path,file));
 }
 
+static void GetMagickResourceLast(const ResourceType type,
+  MagickSizeType *resource)
+{
+  switch (type)
+  {
+    case ThreadResource:
+    {
+      *resource=(MagickSizeType) resource_info.thread;
+      break;
+    }
+    case ThrottleResource:
+    {
+      *resource=(MagickSizeType) resource_info.throttle;
+      break;
+    }
+    case WidthResource:
+    {
+      *resource=(MagickSizeType) resource_info.width;
+      break;
+    }
+    default:
+      break;
+  }
+}
+
 static void GetMagickResourceTail(const ResourceType type,
   MagickSizeType *resource)
 {
@@ -388,23 +413,11 @@ static void GetMagickResourceTail(const ResourceType type,
       *resource=(MagickSizeType) resource_info.time;
       break;
     }
-    case ThreadResource:
-    {
-      *resource=(MagickSizeType) resource_info.thread;
-      break;
-    }
-    case ThrottleResource:
-    {
-      *resource=(MagickSizeType) resource_info.throttle;
-      break;
-    }
-    case WidthResource:
-    {
-      *resource=(MagickSizeType) resource_info.width;
-      break;
-    }
     default:
+    {
+      GetMagickResourceLast(type,resource);
       break;
+    }
   }
 }
 
