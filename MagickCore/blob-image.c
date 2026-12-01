@@ -360,6 +360,20 @@ static Image *CloseCustomStreamImage(Image *image)
   return(image);
 }
 
+static MagickBooleanType CheckCustomStreamDecoder(
+  const MagickInfo *magick_info,ImageInfo *blob_info,ExceptionInfo *exception)
+{
+  if (magick_info == (const MagickInfo *) NULL)
+    {
+      (void) ThrowMagickException(exception,GetMagickModule(),
+        MissingDelegateError,"NoDecodeDelegateForThisImageFormat","`%s'",
+        blob_info->magick);
+      blob_info=DestroyImageInfo(blob_info);
+      return(MagickFalse);
+    }
+  return(MagickTrue);
+}
+
 MagickExport Image *CustomStreamToImage(const ImageInfo *image_info,
   ExceptionInfo *exception)
 {
@@ -377,14 +391,8 @@ MagickExport Image *CustomStreamToImage(const ImageInfo *image_info,
   if (*blob_info->magick == '\0')
     (void) SetImageInfo(blob_info,0,exception);
   magick_info=GetMagickInfo(blob_info->magick,exception);
-  if (magick_info == (const MagickInfo *) NULL)
-    {
-      (void) ThrowMagickException(exception,GetMagickModule(),
-        MissingDelegateError,"NoDecodeDelegateForThisImageFormat","`%s'",
-        blob_info->magick);
-      blob_info=DestroyImageInfo(blob_info);
-      return((Image *) NULL);
-    }
+  if (CheckCustomStreamDecoder(magick_info,blob_info,exception) == MagickFalse)
+    return((Image *) NULL);
   image=(Image *) NULL;
   if ((GetMagickBlobSupport(magick_info) != MagickFalse) ||
       (*blob_info->filename != '\0'))
