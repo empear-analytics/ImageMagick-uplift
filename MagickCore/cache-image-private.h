@@ -169,13 +169,8 @@ static void CloneImagePixelCache(const ImagePixelCacheClone *pixel_cache_clone,
   RelinquishSemaphoreInfo(&clone_image.semaphore);
 }
 
-static void ThrottlePixelCacheCPU(MagickSizeType *cpu_throttle,
-  MagickSizeType *cycles)
+static MagickSizeType GetDynamicCPUThrottle(void)
 {
-  if ((*cpu_throttle) == MagickResourceInfinity)
-    (*cpu_throttle)=GetMagickResourceLimit(ThrottleResource);
-  if ((GetDynamicThrottlePolicy() != MagickFalse) && (((*cycles) % 65536) == 0))
-    {
       const double
         max_delay = 50.0,
         sensitivity = 0.3;
@@ -192,8 +187,16 @@ static void ThrottlePixelCacheCPU(MagickSizeType *cpu_throttle,
         load_average=0.0;
 #endif
       load=MagickMax(load_average-(double) GetOpenMPMaximumThreads(),0.0);
-      (*cpu_throttle)=(MagickSizeType) (max_delay*(1.0-exp(-sensitivity*load)));
-    }
+      return((MagickSizeType) (max_delay*(1.0-exp(-sensitivity*load))));
+}
+
+static void ThrottlePixelCacheCPU(MagickSizeType *cpu_throttle,
+  MagickSizeType *cycles)
+{
+  if ((*cpu_throttle) == MagickResourceInfinity)
+    (*cpu_throttle)=GetMagickResourceLimit(ThrottleResource);
+  if ((GetDynamicThrottlePolicy() != MagickFalse) && (((*cycles) % 65536) == 0))
+    (*cpu_throttle)=GetDynamicCPUThrottle();
   if (((*cpu_throttle) != 0) && (((*cycles) % 4096) == 0))
     MagickDelay((*cpu_throttle));
   (*cycles)++;
