@@ -199,6 +199,29 @@ static void ThrottlePixelCacheCPU(MagickSizeType *cpu_throttle,
   (*cycles)++;
 }
 
+static MagickBooleanType SyncPixelCacheMorphology(Image *image,
+  MagickBooleanType status,ExceptionInfo *exception)
+{
+  CacheInfo
+    *magick_restrict cache_info;
+
+  if (status != MagickFalse)
+    {
+      /*
+        Ensure the image matches the pixel cache morphology.
+      */
+      if (ValidatePixelCacheMorphology(image) == MagickFalse)
+        {
+          image->type=UndefinedType;
+          status=OpenPixelCache(image,IOMode,exception);
+          cache_info=(CacheInfo *) image->cache;
+          if (cache_info->file != -1)
+            (void) ClosePixelCacheOnDisk(cache_info);
+        }
+    }
+  return(status);
+}
+
 static Cache GetImagePixelCache(Image *image,const MagickBooleanType clone,
   ExceptionInfo *exception)
 {
@@ -244,20 +267,7 @@ static Cache GetImagePixelCache(Image *image,const MagickBooleanType clone,
     }
   if (destroy != MagickFalse)
     cache_info=(CacheInfo *) DestroyPixelCache(cache_info);
-  if (status != MagickFalse)
-    {
-      /*
-        Ensure the image matches the pixel cache morphology.
-      */
-      if (ValidatePixelCacheMorphology(image) == MagickFalse)
-        {
-          image->type=UndefinedType;
-          status=OpenPixelCache(image,IOMode,exception);
-          cache_info=(CacheInfo *) image->cache;
-          if (cache_info->file != -1)
-            (void) ClosePixelCacheOnDisk(cache_info);
-        }
-    }
+  status=SyncPixelCacheMorphology(image,status,exception);
   UnlockSemaphoreInfo(image->semaphore);
   if (status == MagickFalse)
     return((Cache) NULL);
