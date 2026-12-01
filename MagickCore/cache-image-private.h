@@ -237,6 +237,24 @@ static MagickBooleanType SyncPixelCacheMorphology(Image *image,
   return(status);
 }
 
+static void CloneSharedPixelCache(
+  const ImagePixelCacheClone *pixel_cache_clone,MagickBooleanType *status,
+  MagickBooleanType *destroy)
+{
+  CacheInfo
+    *const cache_info = pixel_cache_clone->cache_info;
+
+  if ((cache_info->reference_count > 1) || (cache_info->mode == ReadMode))
+    {
+      LockSemaphoreInfo(cache_info->semaphore);
+      if ((cache_info->reference_count > 1) || (cache_info->mode == ReadMode))
+        {
+          CloneImagePixelCache(pixel_cache_clone,status,destroy);
+        }
+      UnlockSemaphoreInfo(cache_info->semaphore);
+    }
+}
+
 static Cache GetImagePixelCache(Image *image,const MagickBooleanType clone,
   ExceptionInfo *exception)
 {
@@ -261,18 +279,12 @@ static Cache GetImagePixelCache(Image *image,const MagickBooleanType clone,
   CopyOpenCLBuffer(cache_info);
 #endif
   destroy=MagickFalse;
-  if ((cache_info->reference_count > 1) || (cache_info->mode == ReadMode))
-    {
-      LockSemaphoreInfo(cache_info->semaphore);
-      if ((cache_info->reference_count > 1) || (cache_info->mode == ReadMode))
-        {
-          const ImagePixelCacheClone
-            pixel_cache_clone = { image, clone, cache_info, exception };
+  {
+    const ImagePixelCacheClone
+      pixel_cache_clone = { image, clone, cache_info, exception };
 
-          CloneImagePixelCache(&pixel_cache_clone,&status,&destroy);
-        }
-      UnlockSemaphoreInfo(cache_info->semaphore);
-    }
+    CloneSharedPixelCache(&pixel_cache_clone,&status,&destroy);
+  }
   if (destroy != MagickFalse)
     cache_info=(CacheInfo *) DestroyPixelCache(cache_info);
   status=SyncPixelCacheMorphology(image,status,exception);
