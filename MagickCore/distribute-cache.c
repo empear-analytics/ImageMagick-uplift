@@ -1368,12 +1368,32 @@ static MagickBooleanType AcquireDPCClientWorker(void)
   return(status);
 }
 
-MagickExport void DistributePixelCacheServer(const int port,
-  ExceptionInfo *exception)
+static struct addrinfo *ResolveDPCServer(const int port)
 {
   char
     service[MagickPathExtent];
 
+  int
+    status;
+
+  struct addrinfo
+    hint,
+    *result;
+
+  (void) memset(&hint,0,sizeof(hint));
+  hint.ai_family=AF_INET;
+  hint.ai_socktype=SOCK_STREAM;
+  hint.ai_flags=AI_PASSIVE;
+  FormatLocaleString(service,MagickPathExtent,"%d",port);
+  status=getaddrinfo(NULL,service,&hint,&result);
+  if (status != 0)
+    ThrowFatalException(CacheFatalError,"UnableToListen");
+  return(result);
+}
+
+MagickExport void DistributePixelCacheServer(const int port,
+  ExceptionInfo *exception)
+{
   int
     status;
 
@@ -1397,7 +1417,6 @@ MagickExport void DistributePixelCacheServer(const int port,
     *p;
 
   struct addrinfo
-    hint,
     *result;
 
   struct sockaddr_in
@@ -1415,14 +1434,7 @@ MagickExport void DistributePixelCacheServer(const int port,
 #if defined(MAGICKCORE_HAVE_WINSOCK2)
   InitializeWinsock2(MagickFalse);
 #endif
-  (void) memset(&hint,0,sizeof(hint));
-  hint.ai_family=AF_INET;
-  hint.ai_socktype=SOCK_STREAM;
-  hint.ai_flags=AI_PASSIVE;
-  FormatLocaleString(service,MagickPathExtent,"%d",port);
-  status=getaddrinfo(NULL,service,&hint,&result);
-  if (status != 0)
-    ThrowFatalException(CacheFatalError,"UnableToListen");
+  result=ResolveDPCServer(port);
   server_socket=(SOCKET_TYPE) 0;
   for (p=result; p != NULL; p=p->ai_next)
   {
