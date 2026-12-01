@@ -735,9 +735,24 @@ static void SetDeviceColorspace(const char *name,char *colorspace,
   *icc_color=MagickTrue;
 }
 
-static void SetICCColorspace(const char *name,char *colorspace,ssize_t *i,
-  double *scale,MagickBooleanType *icc_color)
+typedef struct _ColorspaceScaleTargets
 {
+  double
+    *scale;
+
+  MagickBooleanType
+    *icc_color;
+} ColorspaceScaleTargets;
+
+static void SetICCColorspace(const char *name,char *colorspace,ssize_t *i,
+  const ColorspaceScaleTargets *targets)
+{
+  double
+    *const scale = targets->scale;
+
+  MagickBooleanType
+    *const icc_color = targets->icc_color;
+
   ssize_t
     j;
 
@@ -853,7 +868,12 @@ static MagickBooleanType QueryColorFunction(const char *name,
     SetDeviceColorspace(name,colorspace,&scale,&icc_color);
   if ((LocaleCompare(colorspace,"color") == 0) ||
       (LocaleCompare(colorspace,"icc-color") == 0))
-    SetICCColorspace(name,colorspace,&i,&scale,&icc_color);
+    {
+      const ColorspaceScaleTargets
+        targets = { &scale, &icc_color };
+
+      SetICCColorspace(name,colorspace,&i,&targets);
+    }
   LocaleLower(colorspace);
   StripColorspaceAlphaSuffix(colorspace,i,color);
   type=ParseCommandOption(MagickColorspaceOptions,MagickFalse,colorspace);
