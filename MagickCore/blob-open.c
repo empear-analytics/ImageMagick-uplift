@@ -116,11 +116,11 @@
 static inline MagickBooleanType IsWrittenBlobFailure(const int status,
   const BlobInfo *blob_info)
 {
-  return(((status != 0) &&
+  return((MagickBooleanType) ((status != 0) &&
     ((blob_info->mode == WriteBlobMode) ||
     (blob_info->mode == WriteBinaryBlobMode) ||
     (blob_info->mode == AppendBlobMode) ||
-    (blob_info->mode == AppendBinaryBlobMode))) ? MagickTrue : MagickFalse);
+    (blob_info->mode == AppendBinaryBlobMode))));
 }
 
 static void CloseBlobFile(BlobInfo *blob_info)
