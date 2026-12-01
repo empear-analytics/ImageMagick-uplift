@@ -487,6 +487,13 @@ static MagickBooleanType ReserveModuleListEntry(char ***modules,
   return(MagickTrue);
 }
 
+static MagickBooleanType ReadModuleDirectoryEntry(DIR *directory,
+  struct dirent *buffer,struct dirent **entry)
+{
+  return((MagickReadDirectory(directory,buffer,entry) == 0) &&
+    ((*entry) != (struct dirent *) NULL) ? MagickTrue : MagickFalse);
+}
+
 static DIR *OpenModuleListDirectory(const MagickModuleType type,
   const size_t max_entries,char ***modules,ExceptionInfo *exception)
 {
@@ -547,8 +554,7 @@ MagickExport char **GetModuleList(const char *pattern,
   if (buffer == (struct dirent *) NULL)
     ThrowFatalException(ResourceLimitFatalError,"MemoryAllocationFailed");
   i=0;
-  while ((MagickReadDirectory(directory,buffer,&entry) == 0) &&
-         (entry != (struct dirent *) NULL))
+  while (ReadModuleDirectoryEntry(directory,buffer,&entry) != MagickFalse)
   {
     if (IsModuleMatch(entry->d_name,pattern,type) == MagickFalse)
       continue;
