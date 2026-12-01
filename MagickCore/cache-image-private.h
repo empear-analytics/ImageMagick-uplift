@@ -169,6 +169,36 @@ static void CloneImagePixelCache(const ImagePixelCacheClone *pixel_cache_clone,
   RelinquishSemaphoreInfo(&clone_image.semaphore);
 }
 
+static void ThrottlePixelCacheCPU(MagickSizeType *cpu_throttle,
+  MagickSizeType *cycles)
+{
+  if ((*cpu_throttle) == MagickResourceInfinity)
+    (*cpu_throttle)=GetMagickResourceLimit(ThrottleResource);
+  if ((GetDynamicThrottlePolicy() != MagickFalse) && (((*cycles) % 65536) == 0))
+    {
+      const double
+        max_delay = 50.0,
+        sensitivity = 0.3;
+
+      double
+        load,
+        load_average = 0.0;
+
+      /*
+        Dynamically throttle the CPU relative to the load average.
+      */
+#if defined(MAGICKCORE_HAVE_GETLOADAVG)
+      if (getloadavg(&load_average,1) != 1)
+        load_average=0.0;
+#endif
+      load=MagickMax(load_average-(double) GetOpenMPMaximumThreads(),0.0);
+      (*cpu_throttle)=(MagickSizeType) (max_delay*(1.0-exp(-sensitivity*load)));
+    }
+  if (((*cpu_throttle) != 0) && (((*cycles) % 4096) == 0))
+    MagickDelay((*cpu_throttle));
+  (*cycles)++;
+}
+
 static Cache GetImagePixelCache(Image *image,const MagickBooleanType clone,
   ExceptionInfo *exception)
 {
@@ -192,31 +222,7 @@ static Cache GetImagePixelCache(Image *image,const MagickBooleanType clone,
         ResourceLimitError,"TimeLimitExceeded","`%s'",image->filename);
       return((Cache) NULL);
     }
-  if (cpu_throttle == MagickResourceInfinity)
-    cpu_throttle=GetMagickResourceLimit(ThrottleResource);
-  if ((GetDynamicThrottlePolicy() != MagickFalse) && ((cycles % 65536) == 0))
-    {
-      const double
-        max_delay = 50.0,
-        sensitivity = 0.3;
-
-      double
-        load,
-        load_average = 0.0;
-
-      /*
-        Dynamically throttle the CPU relative to the load average.
-      */
-#if defined(MAGICKCORE_HAVE_GETLOADAVG)
-      if (getloadavg(&load_average,1) != 1)
-        load_average=0.0;
-#endif
-      load=MagickMax(load_average-(double) GetOpenMPMaximumThreads(),0.0);
-      cpu_throttle=(MagickSizeType) (max_delay*(1.0-exp(-sensitivity*load)));
-    }
-  if ((cpu_throttle != 0) && ((cycles % 4096) == 0))
-    MagickDelay(cpu_throttle);
-  cycles++;
+  ThrottlePixelCacheCPU(&cpu_throttle,&cycles);
   LockSemaphoreInfo(image->semaphore);
   assert(image->cache != (Cache) NULL);
   cache_info=(CacheInfo *) image->cache;
