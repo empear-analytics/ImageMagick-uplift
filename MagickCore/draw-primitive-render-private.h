@@ -413,13 +413,9 @@ static MagickStatusType DrawColorPrimitive(const DrawPrimitiveContext *context,
     }
     case ResetMethod:
     {
-      PrimitiveScanInfo
-        scan;
+      const PrimitiveScanInfo
+        scan = { image, image_view, draw_info, exception };
 
-      scan.image=image;
-      scan.image_view=image_view;
-      scan.draw_info=draw_info;
-      scan.exception=exception;
       status=ResetFillPixels(&scan,status,ColorFillPixels);
       break;
     }
