@@ -758,6 +758,24 @@ static MagickBooleanType GetNexusCacheOffset(
   return(MagickTrue);
 }
 
+static inline MagickBooleanType IsNexusInsideCache(
+  const CacheInfo *magick_restrict cache_info,
+  const NexusInfo *magick_restrict nexus_info,const MagickOffsetType offset,
+  const CacheRegion *region)
+{
+  MagickSizeType
+    length,
+    number_pixels;
+
+  length=(MagickSizeType) (nexus_info->region.height-1L)*cache_info->columns+
+    nexus_info->region.width-1L;
+  number_pixels=(MagickSizeType) cache_info->columns*cache_info->rows;
+  if ((offset >= 0) && (((MagickSizeType) offset+length) < number_pixels))
+    if (IsRegionInsideCache(cache_info,region) != MagickFalse)
+      return(MagickTrue);
+  return(MagickFalse);
+}
+
 MagickPrivate const Quantum *GetVirtualPixelCacheNexus(const Image *image,
   const VirtualPixelMethod virtual_pixel_method,const ssize_t x,const ssize_t y,
   const size_t columns,const size_t rows,NexusInfo *nexus_info,
@@ -770,10 +788,6 @@ MagickPrivate const Quantum *GetVirtualPixelCacheNexus(const Image *image,
 
   MagickOffsetType
     offset;
-
-  MagickSizeType
-    length,
-    number_pixels;
 
   NexusInfo
     *magick_restrict virtual_nexus;
@@ -811,12 +825,8 @@ MagickPrivate const Quantum *GetVirtualPixelCacheNexus(const Image *image,
     return((const Quantum *) NULL);
   if (GetNexusCacheOffset(cache_info,nexus_info,&offset) == MagickFalse)
     return((const Quantum *) NULL);
-  length=(MagickSizeType) (nexus_info->region.height-1L)*cache_info->columns+
-    nexus_info->region.width-1L;
-  number_pixels=(MagickSizeType) cache_info->columns*cache_info->rows;
-  if ((offset >= 0) && (((MagickSizeType) offset+length) < number_pixels))
-    if (IsRegionInsideCache(cache_info,&region) != MagickFalse)
-      return(ReadCacheRegionPixels(cache_info,nexus_info,pixels,exception));
+  if (IsNexusInsideCache(cache_info,nexus_info,offset,&region) != MagickFalse)
+    return(ReadCacheRegionPixels(cache_info,nexus_info,pixels,exception));
   /*
     Pixel request is outside cache extents.
   */
