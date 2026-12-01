@@ -544,6 +544,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/option-image.c \
   MagickCore/option.h \
   MagickCore/option-private.h \
+  MagickCore/option-mnemonic-private.h \
   MagickCore/option-table-private.h \
   MagickCore/paint.c \
   MagickCore/paint-floodfill.c \
@@ -1201,6 +1202,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/opencl-initialize-benchmark-private.h \
   MagickCore/opencl-initialize-doctype-private.h \
   MagickCore/option-private.h \
+  MagickCore/option-mnemonic-private.h \
   MagickCore/option-table-private.h \
   MagickCore/pixel-gamma-private.h \
   MagickCore/pixel-private.h \

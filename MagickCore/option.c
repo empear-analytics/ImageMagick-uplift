@@ -80,6 +80,7 @@
 #include "MagickCore/token.h"
 #include "MagickCore/utility.h"
 #include "MagickCore/visual-effects.h"
+#include "MagickCore/option-mnemonic-private.h"
 #include "MagickCore/option-table-private.h"
 
 static void RemoveTokenCharacter(char *token,const int c)
