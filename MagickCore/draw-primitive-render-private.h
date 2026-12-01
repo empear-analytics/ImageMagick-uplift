@@ -271,6 +271,37 @@ static MagickStatusType DrawFillPoint(const DrawPrimitiveContext *context,
   return(status);
 }
 
+static MagickStatusType FloodfillAlphaChannel(
+  const DrawPrimitiveContext *context,const PixelInfo *target,
+  MagickStatusType status)
+{
+  Image
+    *image = context->image;
+
+  const DrawInfo
+    *draw_info = context->draw_info;
+
+  const PrimitiveInfo
+    *primitive_info = context->primitive_info;
+
+  const ssize_t
+    x = context->x,
+    y = context->y;
+
+  ExceptionInfo
+    *exception = context->exception;
+
+  ChannelType
+    channel_mask;
+
+  channel_mask=SetImageChannelMask(image,AlphaChannel);
+  status&=(MagickStatusType) FloodfillPaintImage(image,draw_info,
+    target,x,y,primitive_info->method == FloodfillMethod ?
+    MagickFalse : MagickTrue,exception);
+  (void) SetImageChannelMask(image,channel_mask);
+  return(status);
+}
+
 static MagickStatusType DrawAlphaPrimitive(const DrawPrimitiveContext *context,
   MagickStatusType status)
 {
@@ -322,20 +353,13 @@ static MagickStatusType DrawAlphaPrimitive(const DrawPrimitiveContext *context,
     case FloodfillMethod:
     case FillToBorderMethod:
     {
-      ChannelType
-        channel_mask;
-
       PixelInfo
         target;
 
       status&=(MagickStatusType) GetOneVirtualPixelInfo(image,
         TileVirtualPixelMethod,x,y,&target,exception);
       SetFillToBorderTarget(primitive_info,draw_info,&target);
-      channel_mask=SetImageChannelMask(image,AlphaChannel);
-      status&=(MagickStatusType) FloodfillPaintImage(image,draw_info,
-        &target,x,y,primitive_info->method == FloodfillMethod ?
-        MagickFalse : MagickTrue,exception);
-      (void) SetImageChannelMask(image,channel_mask);
+      status=FloodfillAlphaChannel(context,&target,status);
       break;
     }
     case ResetMethod:
