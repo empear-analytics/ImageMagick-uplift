@@ -1193,9 +1193,7 @@ MagickPrivate void ResourceComponentTerminus(void)
   ssize_t
     i;
 
-  for (i=0; i < (ssize_t) NumberOfResourceTypes; i++)
-    if (resource_semaphore[i] == (SemaphoreInfo *) NULL)
-      resource_semaphore[i]=AcquireSemaphoreInfo();
+  AcquireResourceSemaphores();
   LockSemaphoreInfo(resource_semaphore[FileResource]);
   if (temporary_resources != (SplayTreeInfo *) NULL)
     temporary_resources=DestroySplayTree(temporary_resources);
