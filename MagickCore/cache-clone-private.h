@@ -255,6 +255,42 @@ static MagickBooleanType CopyPixelCacheOnDisk(
   return(extent == cache_info->length ? MagickTrue : MagickFalse);
 }
 
+#if defined(MAGICKCORE_HAVE_LINUX_SENDFILE)
+static MagickBooleanType SendPixelCacheOnDisk(
+  CacheInfo *magick_restrict cache_info,CacheInfo *magick_restrict clone_info,
+  MagickBooleanType *result)
+{
+  ssize_t
+    count;
+
+  if (cache_info->length < 0x7ffff000)
+    {
+      do
+      {
+        count=sendfile(clone_info->file,cache_info->file,(off_t *) NULL,
+          (size_t) cache_info->length);
+      } while ((count < 0) && (errno == EINTR));
+      if (count == (ssize_t) cache_info->length)
+        {
+          (*result)=MagickTrue;
+          return(MagickTrue);
+        }
+      if (count < 0)
+        {
+          (*result)=MagickFalse;
+          return(MagickTrue);
+        }
+      if ((lseek(cache_info->file,0,SEEK_SET) < 0) ||
+          (lseek(clone_info->file,0,SEEK_SET) < 0))
+        {
+          (*result)=MagickFalse;
+          return(MagickTrue);
+        }
+    }
+  return(MagickFalse);
+}
+#endif
+
 static MagickBooleanType ClonePixelCacheOnDisk(
   CacheInfo *magick_restrict cache_info,CacheInfo *magick_restrict clone_info)
 {
@@ -262,8 +298,8 @@ static MagickBooleanType ClonePixelCacheOnDisk(
     quantum;
 
 #if defined(MAGICKCORE_HAVE_LINUX_SENDFILE)
-  ssize_t
-    count;
+  MagickBooleanType
+    returned;
 #endif
 
   struct stat
@@ -278,21 +314,8 @@ static MagickBooleanType ClonePixelCacheOnDisk(
   if ((fstat(cache_info->file,&file_stats) == 0) && (file_stats.st_size > 0))
     {
 #if defined(MAGICKCORE_HAVE_LINUX_SENDFILE)
-      if (cache_info->length < 0x7ffff000)
-        {
-          do
-          {
-            count=sendfile(clone_info->file,cache_info->file,(off_t *) NULL,
-              (size_t) cache_info->length);
-          } while ((count < 0) && (errno == EINTR));
-          if (count == (ssize_t) cache_info->length)
-            return(MagickTrue);
-          if (count < 0)
-            return(MagickFalse);
-          if ((lseek(cache_info->file,0,SEEK_SET) < 0) ||
-              (lseek(clone_info->file,0,SEEK_SET) < 0))
-            return(MagickFalse);
-        }
+      if (SendPixelCacheOnDisk(cache_info,clone_info,&returned) != MagickFalse)
+        return(returned);
 #endif
       quantum=(size_t) MagickMin(file_stats.st_size,MagickMaxBufferExtent);
     }
