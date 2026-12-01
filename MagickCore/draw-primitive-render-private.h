@@ -37,8 +37,15 @@ typedef struct _PrimitiveScanInfo
     *exception;
 } PrimitiveScanInfo;
 
-static MagickStatusType ReplaceAlphaPixels(const PrimitiveScanInfo *scan,
-  const PixelInfo target,MagickStatusType status)
+typedef enum
+{
+  AlphaFillPixels,
+  ColorFillPixels
+} FillPixelsSide;
+
+static magick_attribute((__always_inline__)) inline MagickStatusType
+  ReplaceFillPixels(const PrimitiveScanInfo *scan,const PixelInfo target,
+  MagickStatusType status,const FillPixelsSide side)
 {
   Image
     *const image = scan->image;
@@ -59,7 +66,8 @@ static MagickStatusType ReplaceAlphaPixels(const PrimitiveScanInfo *scan,
     x,
     y;
 
-  GetPixelInfo(image,&pixel);
+  if (side == AlphaFillPixels)
+    GetPixelInfo(image,&pixel);
   for (y=0; y < (ssize_t) image->rows; y++)
   {
     Quantum
@@ -78,58 +86,8 @@ static MagickStatusType ReplaceAlphaPixels(const PrimitiveScanInfo *scan,
           continue;
         }
       GetFillColor(draw_info,x,y,&pixel,exception);
-      SetPixelAlpha(image,ClampToQuantum(pixel.alpha),q);
-      q+=(ptrdiff_t) GetPixelChannels(image);
-    }
-    status&=(MagickStatusType) SyncCacheViewAuthenticPixels(image_view,
-      exception);
-    if (status == MagickFalse)
-      break;
-  }
-  return(status);
-}
-
-static MagickStatusType ReplaceColorPixels(const PrimitiveScanInfo *scan,
-  const PixelInfo target,MagickStatusType status)
-{
-  Image
-    *const image = scan->image;
-
-  CacheView
-    *const image_view = scan->image_view;
-
-  const DrawInfo
-    *const draw_info = scan->draw_info;
-
-  ExceptionInfo
-    *const exception = scan->exception;
-
-  PixelInfo
-    pixel;
-
-  ssize_t
-    x,
-    y;
-
-  for (y=0; y < (ssize_t) image->rows; y++)
-  {
-    Quantum
-      *magick_restrict q;
-
-    q=GetCacheViewAuthenticPixels(image_view,0,y,image->columns,1,
-      exception);
-    if (q == (Quantum *) NULL)
-      break;
-    for (x=0; x < (ssize_t) image->columns; x++)
-    {
-      GetPixelInfoPixel(image,q,&pixel);
-      if (IsFuzzyEquivalencePixelInfo(&pixel,&target) == MagickFalse)
-        {
-          q+=(ptrdiff_t) GetPixelChannels(image);
-          continue;
-        }
-      GetFillColor(draw_info,x,y,&pixel,exception);
-      SetPixelViaPixelInfo(image,&pixel,q);
+      ((side == AlphaFillPixels) ? SetPixelAlpha(image,
+        ClampToQuantum(pixel.alpha),q) : SetPixelViaPixelInfo(image,&pixel,q));
       q+=(ptrdiff_t) GetPixelChannels(image);
     }
     status&=(MagickStatusType) SyncCacheViewAuthenticPixels(image_view,
@@ -353,7 +311,7 @@ static MagickStatusType DrawAlphaPrimitive(const DrawPrimitiveContext *context,
       scan.image_view=image_view;
       scan.draw_info=draw_info;
       scan.exception=exception;
-      status=ReplaceAlphaPixels(&scan,target,status);
+      status=ReplaceFillPixels(&scan,target,status,AlphaFillPixels);
       break;
     }
     case FloodfillMethod:
@@ -467,7 +425,7 @@ static MagickStatusType DrawColorPrimitive(const DrawPrimitiveContext *context,
       scan.image_view=image_view;
       scan.draw_info=draw_info;
       scan.exception=exception;
-      status=ReplaceColorPixels(&scan,target,status);
+      status=ReplaceFillPixels(&scan,target,status,ColorFillPixels);
       break;
     }
     case FloodfillMethod:
