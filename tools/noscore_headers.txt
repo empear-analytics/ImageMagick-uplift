@@ -41,6 +41,7 @@ MagickCore/monitor-private.h 490149ef77ba41533261fb546176ff70877b3b9c  # declara
 MagickCore/morphology-builtin-base-labels-private.h b5b9a692bf2dfc0ee7ef3d7ce86fe482f8e2f9bf  # Recipe UB fragment (label-arm form): the case labels of an #if 0 block of IsBaseKernelNeeded's switch and its #else default:, no function
 MagickCore/morphology-private.h 86e6ff05982b27f4f9a44be15a0b361ae3c162a2  # declarations only
 MagickCore/opencl-private.h 3142689ede806483fc5aa3e706622def96f89c3d  # structs, typedefs of OpenCL entry points, macros and declarations
+MagickCore/option-mnemonic-private.h fd63b28cf78bf13ab75af9e982c7c07afc52e07a  # option.c's static const OptionInfo mnemonic tables and the MetaPixelChannelBit macro (Recipe OH carve), no function
 MagickCore/option-private.h a7e73d8e7dce2bb2267cc8c473e0919fbfab515e  # declarations only
 MagickCore/pixel-private.h 202c0bdceb89b581bc8c3b1d9eea6176f16b1e82  # declarations only
 MagickCore/profile-private.h 96c7e56b4d37a4ff4bdd86b37a4790aee75d5bd7  # declarations only

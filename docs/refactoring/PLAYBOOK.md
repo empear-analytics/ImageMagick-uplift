@@ -4262,6 +4262,21 @@ a finding.
    temporaries (step 2) checked by reading every use in its own caller, and its own exit
    (`goto L;` to its own label, or its own `return(c);`), unchanged. One commit per
    caller; the copies of one caller go in one commit.
+8. Existing input struct (2026-11-30). When every variable the block only reads is
+   either a `const` local that the caller binds once, at the top of its body, from a
+   member of one of the caller's own `const T *` parameters (a struct its own caller
+   filled and that nothing writes while it runs), or one of at most two other locals
+   or parameters, no new struct is made (Recipe Z step 8's form): the new function
+   takes those other variables first, by value and by the same names and types, then
+   the caller's `const T *` parameter, by its name and type, then `v` as a pointer when
+   the block writes one, four parameters at most, and binds at the top of its body the
+   same `const` locals from the same members, the caller's binding lines copied
+   verbatim, for the members the block reads. The caller writes step 6's call with
+   those arguments; a binding the caller no longer reads after the cut is deleted
+   (`-Wunused-variable` shows it, Recipe IP step 5). Each bound local holds the value
+   the caller's held, read from the same member of the same struct, which nothing
+   writes between the caller's binding and the helper's, so the block reads what it
+   read.
 
 **Before:**
 
@@ -4369,6 +4384,12 @@ launch pair (enqueue `hullPass1`, test, record; enqueue `hullPass2`, test, recor
 each leaving through `goto cleanup;`. A probe (`~/sp_w23a/stub.py`, the other 18
 Complex/Large functions emptied, no padding): the first copy alone 7.58 to 7.62
 (cc 65 to 63), all four 7.75 (cc 57, 306 to 278 lines), the new function finding-free.
+Step 8 (2026-11-30, campaign B, M146 lane c, Claude Code, Claude Opus 5.5, under the
+mandate of 2026-10-24): `annotate-raqm-private.h`'s `ComplexRaqmTextLayout`, whose
+`raqm_set_*`/`raqm_layout` chain leaves through `goto cleanup;` and reads `rq` and six
+`const` locals bound from its `const RaqmTextLayoutInfo *layout` (a Recipe B bundle):
+Recipe V would take seven parameters and Recipe Y would make a second struct of the
+members of the first. With the predicates of the same file, a probe 9.68 to 10.0.
 
 ---
 
@@ -11236,7 +11257,16 @@ way clones the first.
    holds and the pair is converted to one target, an assignment's left side or a
    parameter, as each copy's run was (`j=0` and `j=(ssize_t) MaxMap`). A pair whose runs
    are statements' whole expressions (`j++`, `j--`) has its value discarded, and needs
-   only scalar types. A pair of null pointer casts to two different pointer types
+   only scalar types. A pair of whole expression statements that are two calls of
+   `void` functions (`SetPixelAlpha(image,ClampToQuantum(pixel.alpha),q)` against
+   `SetPixelViaPixelInfo(image,&pixel,q)`) may differ too (2026-12-01, folding form
+   included): step 4 writes the statement `((side == NameA) ? runA : runB);`, as step
+   1's VC form does (C11 6.5.15p3 admits two `void` operands; the conditional evaluates
+   only the selected call, and the statement discards its `void` result). A statement
+   standing in one copy only may also be the first statement after the copies'
+   declarations, before a statement both hold (`GetPixelInfo(image,&pixel);` ahead of
+   the row loop); step 4 writes it `if (side == NameX) S` in the same place.
+   A pair of null pointer casts to two different pointer types
    (`(CacheInfo *) NULL` and `(Cache) NULL`, `Cache` being `void *`), each the right
    operand of `==` or `!=` whose left operand is the same pointer in both copies, may
    differ too (2026-11-14): the conditional of the two has type `void *` (C11 6.5.15p6)
@@ -30286,3 +30316,5 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-30 | AMEND | Z | Step 8, existing input structs: when every input of the block is a `const` local the caller binds from a member of one of its own `const T *` parameters (at most two), the new function takes those parameters and binds the same locals from the same members (the binding lines copied), no new struct; the caller's now unused bindings go | `cache-virtual-private.h`'s `TransferVirtualPixel` (campaign B, M145 lane b round 3): the virtual-pixel-method `switch` writes `p` and `r` and reads nine locals bound from `virtual_rows` and `offsets`; probe 7.82 to 7.96, `cache.c` object IDENTICAL | mandate (2026-10-24) |
 | 2026-11-30 | NEW | GR | Merge Iterator Row Loops into One Generic Row Function with Per-Iterator Adapters: a family of public iterators whose parallel row loops differ only in which views they fetch, the callback type and the sync form share a row record (views, adapter, sync, the callback as `void (*)(void)`, context), one generic row function (fetch helper, adapter call, sync), one driver and one prologue (asserts, null callback, storage class); each iterator becomes its record and one call; guard level for unreached iterators (`obj_modulo.sh` and `omp_obj_modulo.py` with the new functions listed, the only literal change the moved asserts' `__func__`) | `image-view.c`'s five iterators (campaign B, M145 lane b round 4), none reached: after W, AP and PC the file held at 8.33 (*Complex Method* on three iterators, *Code Duplication*); a probe of the end state 9.68 | owner |
 | 2026-11-30 | WORDING | GR | Step 7: the guard flags a GR step needs (`--fnptr` for the callback, `--renamed` for a replaced PC helper or a removed W helper) and the object difference allowed in an iterator converted earlier (its call of the shared prologue or driver changing only by inlining or cloning, its text unchanged, the diff quoted) | `image-view.c`'s `TransferImageViewIterator` and `UpdateImageViewIterator` steps (campaign B, M145 lane b round 4) | mandate (2026-10-24) |
+| 2026-11-30 | AMEND | Y | Step 8, existing input struct: when every variable the block only reads is a `const` local the caller binds from a member of one of its own `const T *` parameters, or one of at most two other variables, the new function takes those variables by value and that parameter, binds the same locals from the same members (the binding lines copied), and makes no new struct; the caller's now unused bindings go | `annotate-raqm-private.h`'s `ComplexRaqmTextLayout` (campaign B, M146 lane c): the `raqm_set_*` chain reads `rq` and six locals bound from `layout`; with the file's predicates a probe 9.68 to 10.0 | mandate (2026-10-24) |
+| 2026-12-01 | AMEND | MT | Step 3: a differing pair of whole expression statements that call two `void` functions is written `((side == NameA) ? runA : runB);` (step 1's VC form, also in the folding form), and a statement in one copy only may be the first statement after the declarations | `draw-primitive-render-private.h` (campaign B, M146 lane c): `ReplaceAlphaPixels`/`ReplaceColorPixels` and `ResetAlphaPixels`/`ResetColorPixels` differ only in the pixel write (`SetPixelAlpha` against `SetPixelViaPixelInfo`) and in a leading `GetPixelInfo` that one copy holds; probe of the Replace merge 8.03 -> 8.15, of the merged and row-extracted pair 8.54 | mandate (2026-11-19) |

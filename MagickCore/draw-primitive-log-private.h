@@ -22,6 +22,64 @@
 extern "C" {
 #endif
 
+static inline MagickBooleanType IsDistinctLogPoint(const PointInfo q,
+  const PointInfo point)
+{
+  return((MagickBooleanType) ((fabs(q.x-point.x) >= MagickEpsilon) ||
+    (fabs(q.y-point.y) >= MagickEpsilon)));
+}
+
+static void LogPathPoint(const ssize_t coordinates,const PointInfo q,
+  const PointInfo point)
+{
+  if (IsDistinctLogPoint(q,point) != MagickFalse)
+    (void) LogMagickEvent(DrawEvent,GetMagickModule(),
+      "      %.17g: %.18g,%.18g",(double) coordinates,point.x,point.y);
+  else
+    (void) LogMagickEvent(DrawEvent,GetMagickModule(),
+      "      %.17g: %g %g (duplicate)",(double) coordinates,point.x,point.y);
+}
+
+static void LogPrimitivePath(const PrimitiveInfo *primitive_info)
+{
+  PointInfo
+    p,
+    point,
+    q;
+
+  ssize_t
+    coordinates,
+    i;
+
+  coordinates=0;
+  p=primitive_info[0].point;
+  q.x=(-1.0);
+  q.y=(-1.0);
+  for (i=0; primitive_info[i].primitive != UndefinedPrimitive; i++)
+  {
+    point=primitive_info[i].point;
+    if (coordinates <= 0)
+      {
+        coordinates=(ssize_t) primitive_info[i].coordinates;
+        (void) LogMagickEvent(DrawEvent,GetMagickModule(),
+          "    begin open (%.17g)",(double) coordinates);
+        p=point;
+      }
+    point=primitive_info[i].point;
+    LogPathPoint(coordinates,q,point);
+    q=point;
+    coordinates--;
+    if (coordinates > 0)
+      continue;
+    if (IsDistinctLogPoint(p,point) != MagickFalse)
+      (void) LogMagickEvent(DrawEvent,GetMagickModule(),"    end last (%.17g)",
+        (double) coordinates);
+    else
+      (void) LogMagickEvent(DrawEvent,GetMagickModule(),"    end open (%.17g)",
+        (double) coordinates);
+  }
+}
+
 static void LogPrimitiveInfo(const PrimitiveInfo *primitive_info)
 {
   const char
@@ -35,17 +93,10 @@ static void LogPrimitiveInfo(const PrimitiveInfo *primitive_info)
       "?"
     };
 
-  PointInfo
-    p,
-    point,
-    q;
-
   ssize_t
-    i,
     x;
 
   ssize_t
-    coordinates,
     y;
 
   x=CastDoubleToSsizeT(ceil(primitive_info->point.x-0.5));
@@ -88,86 +139,50 @@ static void LogPrimitiveInfo(const PrimitiveInfo *primitive_info)
     default:
       break;
   }
-  coordinates=0;
-  p=primitive_info[0].point;
-  q.x=(-1.0);
-  q.y=(-1.0);
-  for (i=0; primitive_info[i].primitive != UndefinedPrimitive; i++)
-  {
-    point=primitive_info[i].point;
-    if (coordinates <= 0)
-      {
-        coordinates=(ssize_t) primitive_info[i].coordinates;
-        (void) LogMagickEvent(DrawEvent,GetMagickModule(),
-          "    begin open (%.17g)",(double) coordinates);
-        p=point;
-      }
-    point=primitive_info[i].point;
-    if ((fabs(q.x-point.x) >= MagickEpsilon) ||
-        (fabs(q.y-point.y) >= MagickEpsilon))
-      (void) LogMagickEvent(DrawEvent,GetMagickModule(),
-        "      %.17g: %.18g,%.18g",(double) coordinates,point.x,point.y);
-    else
-      (void) LogMagickEvent(DrawEvent,GetMagickModule(),
-        "      %.17g: %g %g (duplicate)",(double) coordinates,point.x,point.y);
-    q=point;
-    coordinates--;
-    if (coordinates > 0)
-      continue;
-    if ((fabs(p.x-point.x) >= MagickEpsilon) ||
-        (fabs(p.y-point.y) >= MagickEpsilon))
-      (void) LogMagickEvent(DrawEvent,GetMagickModule(),"    end last (%.17g)",
-        (double) coordinates);
-    else
-      (void) LogMagickEvent(DrawEvent,GetMagickModule(),"    end open (%.17g)",
-        (double) coordinates);
-  }
+  LogPrimitivePath(primitive_info);
 }
 
 static inline MagickBooleanType IsGrayImageWithColor(const Image *image,
   const DrawInfo *draw_info)
 {
-  return(((IsGrayColorspace(image->colorspace) != MagickFalse) &&
-    ((IsPixelInfoGray(&draw_info->fill) == MagickFalse) ||
-    (IsPixelInfoGray(&draw_info->stroke) == MagickFalse))) ? MagickTrue :
-    MagickFalse);
+  return((MagickBooleanType) ((IsGrayColorspace(image->colorspace) !=
+    MagickFalse) && ((IsPixelInfoGray(&draw_info->fill) == MagickFalse) ||
+    (IsPixelInfoGray(&draw_info->stroke) == MagickFalse))));
 }
 
 static inline MagickBooleanType IsVisibleWideStroke(const double mid,
   const DrawInfo *draw_info)
 {
-  return(((mid > 1.0) &&
+  return((MagickBooleanType) ((mid > 1.0) &&
     ((draw_info->stroke.alpha != (double) TransparentAlpha) ||
-    (draw_info->stroke_pattern != (Image *) NULL))) ? MagickTrue : MagickFalse);
+    (draw_info->stroke_pattern != (Image *) NULL))));
 }
 
 static inline MagickBooleanType IsRoundStrokeOrPrimitive(
   const DrawInfo *draw_info,const MagickBooleanType closed_path,
   const PrimitiveInfo *primitive_info,const ssize_t i)
 {
-  return(((((draw_info->linecap == RoundCap) ||
+  return((MagickBooleanType) ((((draw_info->linecap == RoundCap) ||
     (closed_path != MagickFalse)) &&
     (draw_info->linejoin == RoundJoin)) ||
-    (primitive_info[i].primitive != UndefinedPrimitive)) ? MagickTrue :
-    MagickFalse);
+    (primitive_info[i].primitive != UndefinedPrimitive)));
 }
 
 static inline MagickBooleanType IsCompositeOffset(const ssize_t x1,
   const ssize_t y1,const Image *composite_image)
 {
-  return((((x1 != 0L) && (x1 != (ssize_t) composite_image->columns)) ||
-    ((y1 != 0L) && (y1 != (ssize_t) composite_image->rows))) ? MagickTrue :
-    MagickFalse);
+  return((MagickBooleanType) (((x1 != 0L) &&
+    (x1 != (ssize_t) composite_image->columns)) ||
+    ((y1 != 0L) && (y1 != (ssize_t) composite_image->rows))));
 }
 
 static inline MagickBooleanType IsVisibleDashedStroke(const DrawInfo *draw_info,
   const double scale)
 {
-  return(((draw_info->dash_pattern != (double *) NULL) &&
+  return((MagickBooleanType) ((draw_info->dash_pattern != (double *) NULL) &&
     (fabs(draw_info->dash_pattern[0]) >= MagickEpsilon) &&
     (fabs(scale*draw_info->stroke_width) >= MagickEpsilon) &&
-    (draw_info->stroke.alpha != (double) TransparentAlpha)) ? MagickTrue :
-    MagickFalse);
+    (draw_info->stroke.alpha != (double) TransparentAlpha)));
 }
 
 #if defined(__cplusplus) || defined(c_plusplus)

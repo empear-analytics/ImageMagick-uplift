@@ -360,6 +360,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/draw-mvg-attribute-private.h \
   MagickCore/draw-mvg-keyword-private.h \
   MagickCore/draw-mvg-render-private.h \
+  MagickCore/draw-arc-trace-private.h \
   MagickCore/draw-path-trace-private.h \
   MagickCore/draw-primitive-path-private.h \
   MagickCore/draw-primitive-convert-private.h \
@@ -443,6 +444,8 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/histogram.h \
   MagickCore/identify.c \
   MagickCore/identify.h \
+  MagickCore/identify-channel-private.h \
+  MagickCore/identify-print-private.h \
   MagickCore/image.c \
   MagickCore/image-mask.c \
   MagickCore/image-fill.c \
@@ -541,6 +544,8 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/option-image.c \
   MagickCore/option.h \
   MagickCore/option-private.h \
+  MagickCore/option-mnemonic-private.h \
+  MagickCore/option-table-private.h \
   MagickCore/paint.c \
   MagickCore/paint-floodfill.c \
   MagickCore/paint.h \
@@ -1110,6 +1115,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/draw-mvg-attribute-private.h \
   MagickCore/draw-mvg-keyword-private.h \
   MagickCore/draw-mvg-render-private.h \
+  MagickCore/draw-arc-trace-private.h \
   MagickCore/draw-path-trace-private.h \
   MagickCore/draw-primitive-path-private.h \
   MagickCore/draw-primitive-convert-private.h \
@@ -1154,6 +1160,8 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/property-profile-private.h \
   MagickCore/property-magick-private.h \
   MagickCore/property-interpret-private.h \
+  MagickCore/identify-channel-private.h \
+  MagickCore/identify-print-private.h \
   MagickCore/image-private.h \
   MagickCore/image-filename-private.h \
   MagickCore/layer-frames-bounds-private.h \
@@ -1194,6 +1202,8 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/opencl-initialize-benchmark-private.h \
   MagickCore/opencl-initialize-doctype-private.h \
   MagickCore/option-private.h \
+  MagickCore/option-mnemonic-private.h \
+  MagickCore/option-table-private.h \
   MagickCore/pixel-gamma-private.h \
   MagickCore/pixel-private.h \
   MagickCore/pixel-interpolate-channel-private.h \

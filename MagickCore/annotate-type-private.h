@@ -199,7 +199,12 @@ static MagickBooleanType RenderTypeByFont(const RenderTypeFont *font_info,
         }
       if (*draw_info->font == '^')
         {
-          (*result)=RenderPostscript(image,draw_info,offset,metrics,exception);
+          {
+            const RenderTarget
+              postscript = { image, draw_info };
+
+            (*result)=RenderPostscript(&postscript,offset,metrics,exception);
+          }
           return(MagickTrue);
         }
       if (IsPathAccessible(draw_info->font) != MagickFalse)

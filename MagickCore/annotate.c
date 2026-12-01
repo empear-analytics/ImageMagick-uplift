@@ -176,7 +176,7 @@ static SemaphoreInfo
 static MagickBooleanType
   RenderType(const RenderTarget *,const PointInfo *,TypeMetric *,
     ExceptionInfo *),
-  RenderPostscript(Image *,const DrawInfo *,const PointInfo *,TypeMetric *,
+  RenderPostscript(const RenderTarget *,const PointInfo *,TypeMetric *,
     ExceptionInfo *),
   RenderFreetype(const FreetypeTarget *,const PointInfo *,TypeMetric *,
     ExceptionInfo *),
@@ -1348,7 +1348,12 @@ static MagickBooleanType RenderFreetype(const FreetypeTarget *target,
   (void) ThrowMagickException(exception,GetMagickModule(),
     MissingDelegateWarning,"DelegateLibrarySupportNotBuiltIn","'%s' (Freetype)",
     draw_info->font != (char *) NULL ? draw_info->font : "none");
-  return(RenderPostscript(image,draw_info,offset,metrics,exception));
+  {
+    const RenderTarget
+      postscript = { image, draw_info };
+
+    return(RenderPostscript(&postscript,offset,metrics,exception));
+  }
 }
 #endif
 

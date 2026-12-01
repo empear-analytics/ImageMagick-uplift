@@ -363,10 +363,12 @@ static void CompositePostscriptFill(const PostscriptFillInfo *fill)
     metrics->descent)-0.5),exception);
 }
 
-static MagickBooleanType RenderPostscript(Image *image,
-  const DrawInfo *draw_info,const PointInfo *offset,TypeMetric *metrics,
-  ExceptionInfo *exception)
+static MagickBooleanType RenderPostscript(const RenderTarget *target,
+  const PointInfo *offset,TypeMetric *metrics,ExceptionInfo *exception)
 {
+  const DrawInfo
+    *draw_info = target->draw_info;
+
   char
     filename[MagickPathExtent];
 
@@ -436,7 +438,7 @@ static MagickBooleanType RenderPostscript(Image *image,
   if (draw_info->fill.alpha != (MagickRealType) TransparentAlpha)
     {
       const PostscriptFillInfo
-        fill = { image, annotate_image, draw_info, offset, metrics,
+        fill = { target->image, annotate_image, draw_info, offset, metrics,
           exception };
 
       CompositePostscriptFill(&fill);
