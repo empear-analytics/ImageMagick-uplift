@@ -414,9 +414,9 @@ static inline MagickBooleanType IsGzipMagick(const unsigned char *magick)
 
 static inline MagickBooleanType IsCompressedSVGExtension(const char *extension)
 {
-  return(((LocaleCompare(extension,"gz") == 0) ||
+  return((MagickBooleanType) ((LocaleCompare(extension,"gz") == 0) ||
     (LocaleCompare(extension,"wmz") == 0) ||
-    (LocaleCompare(extension,"svgz") == 0)) ? MagickTrue : MagickFalse);
+    (LocaleCompare(extension,"svgz") == 0)));
 }
 
 static inline MagickBooleanType CanMapBlobFile(
