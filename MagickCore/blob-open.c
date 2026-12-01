@@ -394,9 +394,8 @@ static inline gzFile gzopen_utf8(const char *path,const char *mode)
 static inline MagickBooleanType IsStandardStreamName(const char *filename,
   const ImageInfo *image_info)
 {
-  return(((LocaleCompare(filename,"-") == 0) ||
-    ((*filename == '\0') && (image_info->file == (FILE *) NULL))) ? MagickTrue :
-    MagickFalse);
+  return((MagickBooleanType) ((LocaleCompare(filename,"-") == 0) ||
+    ((*filename == '\0') && (image_info->file == (FILE *) NULL))));
 }
 
 static inline MagickBooleanType IsSharedListFilename(const char *filename,
