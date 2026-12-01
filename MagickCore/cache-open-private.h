@@ -867,6 +867,46 @@ static MagickBooleanType CheckPixelCacheImage(const Image *image,
   return(MagickTrue);
 }
 
+static MagickBooleanType AllocatePixelCache(CacheInfo *cache_info,
+  const PixelCacheOpenInfo *open_info,CacheInfo source_info)
+{
+  const Image
+    *const image = open_info->image;
+
+  const MagickSizeType
+    number_pixels = open_info->number_pixels;
+
+  MagickBooleanType
+    returned,
+    status;
+
+  MagickSizeType
+    length;
+
+  MemoryPixelCacheTry
+    memory_attempt;
+
+  if (image->ping != MagickFalse)
+    {
+      cache_info->type=PingCache;
+      return(MagickTrue);
+    }
+  status=AcquireMagickResource(AreaResource,(MagickSizeType)
+    cache_info->columns*cache_info->rows);
+  if (cache_info->mode == PersistMode)
+    status=MagickFalse;
+  length=number_pixels*(cache_info->number_channels*sizeof(Quantum)+
+    cache_info->metacontent_extent);
+  memory_attempt.status=status;
+  memory_attempt.length=length;
+  memory_attempt.cache_info=cache_info;
+  memory_attempt.open_info=(*open_info);
+  memory_attempt.source_info=source_info;
+  if (TryMemoryPixelCache(&memory_attempt,&returned) != MagickFalse)
+    return(returned);
+  return(OpenDiskPixelCache(cache_info,open_info,source_info));
+}
+
 static MagickBooleanType OpenPixelCache(Image *image,const MapMode mode,
   ExceptionInfo *exception)
 {
@@ -875,7 +915,6 @@ static MagickBooleanType OpenPixelCache(Image *image,const MapMode mode,
     source_info;
 
   MagickBooleanType
-    returned,
     status;
 
   MagickSizeType
@@ -885,9 +924,6 @@ static MagickBooleanType OpenPixelCache(Image *image,const MapMode mode,
   size_t
     columns,
     packet_size;
-
-  MemoryPixelCacheTry
-    memory_attempt;
 
   PixelCacheOpenInfo
     open_info;
@@ -938,29 +974,11 @@ static MagickBooleanType OpenPixelCache(Image *image,const MapMode mode,
         image->filename);
     }
   cache_info->length=length;
-  if (image->ping != MagickFalse)
-    {
-      cache_info->type=PingCache;
-      return(MagickTrue);
-    }
-  status=AcquireMagickResource(AreaResource,(MagickSizeType)
-    cache_info->columns*cache_info->rows);
-  if (cache_info->mode == PersistMode)
-    status=MagickFalse;
-  length=number_pixels*(cache_info->number_channels*sizeof(Quantum)+
-    cache_info->metacontent_extent);
   open_info.image=image;
   open_info.mode=mode;
   open_info.number_pixels=number_pixels;
   open_info.exception=exception;
-  memory_attempt.status=status;
-  memory_attempt.length=length;
-  memory_attempt.cache_info=cache_info;
-  memory_attempt.open_info=open_info;
-  memory_attempt.source_info=source_info;
-  if (TryMemoryPixelCache(&memory_attempt,&returned) != MagickFalse)
-    return(returned);
-  return(OpenDiskPixelCache(cache_info,&open_info,source_info));
+  return(AllocatePixelCache(cache_info,&open_info,source_info));
 }
 
 static CacheInfo *AcquirePersistentPixelCache(
