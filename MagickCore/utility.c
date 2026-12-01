@@ -988,6 +988,10 @@ MagickPrivate char **GetPathComponents(const char *path,
 
 static MagickBooleanType PrepareTemporaryDirectory(char **directory)
 {
+#if defined(P_tmpdir)
+  if ((*directory) == (char *) NULL)
+    (*directory)=ConstantString(P_tmpdir);
+#endif
   if ((*directory) == (char *) NULL)
     return(MagickFalse);
   ApplyTemporaryPathPolicy(directory);
@@ -1035,10 +1039,6 @@ MagickExport MagickBooleanType GetPathTemplate(char *path)
     directory=GetEnvironmentValue("TEMP");
 #endif
 #include "MagickCore/utility-vms-template-private.h"
-#if defined(P_tmpdir)
-  if (directory == (char *) NULL)
-    directory=ConstantString(P_tmpdir);
-#endif
   if (PrepareTemporaryDirectory(&directory) == MagickFalse)
     return(MagickFalse);
   FormatPathTemplate(path,directory);
@@ -1170,8 +1170,7 @@ MagickPrivate char **ListFiles(const char *directory,const char *pattern,
   directory_targets.buffer=(&buffer);
   if (OpenFileListDirectory(directory,&directory_targets) == MagickFalse)
     return((char **) NULL);
-  while ((MagickReadDirectory(current_directory,buffer,&entry) == 0) &&
-         (entry != (struct dirent *) NULL))
+  while (ReadFileListEntry(current_directory,buffer,&entry) != MagickFalse)
   {
     if (IsDotDirectoryEntry(entry->d_name) != MagickFalse)
       continue;
