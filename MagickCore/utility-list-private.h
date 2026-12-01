@@ -118,6 +118,13 @@ static inline MagickBooleanType IsDotDirectoryEntry(const char *name)
     (LocaleCompare(name,"..") == 0)) ? MagickTrue : MagickFalse);
 }
 
+static inline MagickBooleanType ReadFileListEntry(DIR *directory,
+  struct dirent *buffer,struct dirent **entry)
+{
+  return((MagickReadDirectory(directory,buffer,entry) == 0) &&
+    ((*entry) != (struct dirent *) NULL) ? MagickTrue : MagickFalse);
+}
+
 typedef struct _FileListDirectoryTargets
 {
   DIR
