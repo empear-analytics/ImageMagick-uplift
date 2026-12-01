@@ -29,8 +29,23 @@ static const char *SkipDelegateSpace(const char *p)
   return(p);
 }
 
-static MagickBooleanType DecodeDelegateCharacter(const char **p,char **q)
+typedef struct _DelegateCursor
 {
+  const char
+    **p;
+
+  char
+    **q;
+} DelegateCursor;
+
+static MagickBooleanType DecodeDelegateCharacter(const DelegateCursor *cursor)
+{
+  const char
+    **const p = cursor->p;
+
+  char
+    **const q = cursor->q;
+
   switch (*(*p))
   {
     case '\\':
@@ -89,10 +104,16 @@ static void OpenInterpretDelegateProperties(const ImageInfo *image_info,
   LogInterpretDelegateProperties(image_info,image);
 }
 
-static MagickBooleanType DecodeDelegateSequence(const char **p,char **q,
+static MagickBooleanType DecodeDelegateSequence(const DelegateCursor *cursor,
   const MagickBooleanType number)
 {
-  if (DecodeDelegateCharacter(p,q) != MagickFalse)
+  const char
+    **const p = cursor->p;
+
+  char
+    **const q = cursor->q;
+
+  if (DecodeDelegateCharacter(cursor) != MagickFalse)
     return(MagickTrue);
   return(DecodeDelegatePercent(p,q,number));
 }
@@ -122,6 +143,9 @@ static char *InterpretDelegateProperties(ImageInfo *image_info,
   MagickBooleanType
     number;
 
+  const DelegateCursor
+    cursor = { (&p), (&q) };
+
   OpenInterpretDelegateProperties(image_info,image);
   if (IsEmptyDelegateText(embed_text,&p,&returned) != MagickFalse)
     return(returned);
@@ -139,7 +163,7 @@ static char *InterpretDelegateProperties(ImageInfo *image_info,
     */
     *q='\0';
     ExtendInterpretText(MagickPathExtent);
-    if (DecodeDelegateSequence(&p,&q,number) != MagickFalse)
+    if (DecodeDelegateSequence(&cursor,number) != MagickFalse)
       continue;
     string=GetMagickPropertyLetter(image_info,image,*p,exception);
     if (string != (char *) NULL)
