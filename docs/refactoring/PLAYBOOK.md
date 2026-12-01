@@ -11257,7 +11257,16 @@ way clones the first.
    holds and the pair is converted to one target, an assignment's left side or a
    parameter, as each copy's run was (`j=0` and `j=(ssize_t) MaxMap`). A pair whose runs
    are statements' whole expressions (`j++`, `j--`) has its value discarded, and needs
-   only scalar types. A pair of null pointer casts to two different pointer types
+   only scalar types. A pair of whole expression statements that are two calls of
+   `void` functions (`SetPixelAlpha(image,ClampToQuantum(pixel.alpha),q)` against
+   `SetPixelViaPixelInfo(image,&pixel,q)`) may differ too (2026-12-01, folding form
+   included): step 4 writes the statement `((side == NameA) ? runA : runB);`, as step
+   1's VC form does (C11 6.5.15p3 admits two `void` operands; the conditional evaluates
+   only the selected call, and the statement discards its `void` result). A statement
+   standing in one copy only may also be the first statement after the copies'
+   declarations, before a statement both hold (`GetPixelInfo(image,&pixel);` ahead of
+   the row loop); step 4 writes it `if (side == NameX) S` in the same place.
+   A pair of null pointer casts to two different pointer types
    (`(CacheInfo *) NULL` and `(Cache) NULL`, `Cache` being `void *`), each the right
    operand of `==` or `!=` whose left operand is the same pointer in both copies, may
    differ too (2026-11-14): the conditional of the two has type `void *` (C11 6.5.15p6)
@@ -30308,3 +30317,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-30 | NEW | GR | Merge Iterator Row Loops into One Generic Row Function with Per-Iterator Adapters: a family of public iterators whose parallel row loops differ only in which views they fetch, the callback type and the sync form share a row record (views, adapter, sync, the callback as `void (*)(void)`, context), one generic row function (fetch helper, adapter call, sync), one driver and one prologue (asserts, null callback, storage class); each iterator becomes its record and one call; guard level for unreached iterators (`obj_modulo.sh` and `omp_obj_modulo.py` with the new functions listed, the only literal change the moved asserts' `__func__`) | `image-view.c`'s five iterators (campaign B, M145 lane b round 4), none reached: after W, AP and PC the file held at 8.33 (*Complex Method* on three iterators, *Code Duplication*); a probe of the end state 9.68 | owner |
 | 2026-11-30 | WORDING | GR | Step 7: the guard flags a GR step needs (`--fnptr` for the callback, `--renamed` for a replaced PC helper or a removed W helper) and the object difference allowed in an iterator converted earlier (its call of the shared prologue or driver changing only by inlining or cloning, its text unchanged, the diff quoted) | `image-view.c`'s `TransferImageViewIterator` and `UpdateImageViewIterator` steps (campaign B, M145 lane b round 4) | mandate (2026-10-24) |
 | 2026-11-30 | AMEND | Y | Step 8, existing input struct: when every variable the block only reads is a `const` local the caller binds from a member of one of its own `const T *` parameters, or one of at most two other variables, the new function takes those variables by value and that parameter, binds the same locals from the same members (the binding lines copied), and makes no new struct; the caller's now unused bindings go | `annotate-raqm-private.h`'s `ComplexRaqmTextLayout` (campaign B, M146 lane c): the `raqm_set_*` chain reads `rq` and six locals bound from `layout`; with the file's predicates a probe 9.68 to 10.0 | mandate (2026-10-24) |
+| 2026-12-01 | AMEND | MT | Step 3: a differing pair of whole expression statements that call two `void` functions is written `((side == NameA) ? runA : runB);` (step 1's VC form, also in the folding form), and a statement in one copy only may be the first statement after the declarations | `draw-primitive-render-private.h` (campaign B, M146 lane c): `ReplaceAlphaPixels`/`ReplaceColorPixels` and `ResetAlphaPixels`/`ResetColorPixels` differ only in the pixel write (`SetPixelAlpha` against `SetPixelViaPixelInfo`) and in a leading `GetPixelInfo` that one copy holds; probe of the Replace merge 8.03 -> 8.15, of the merged and row-extracted pair 8.54 | mandate (2026-11-19) |
