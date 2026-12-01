@@ -261,9 +261,20 @@ static const char *SkipCommentElement(const char *q,const size_t extent,
 }
 
 static const char *ReadColorInfoAttribute(ColorInfo *color_info,
-  const char *keyword,const char *q,const size_t extent,char *token,
-  ExceptionInfo *exception)
+  const ColorConfigureInput *input,const char *q)
 {
+  const char
+    *const keyword = input->keyword;
+
+  const size_t
+    extent = input->extent;
+
+  char
+    *const token = input->token;
+
+  ExceptionInfo
+    *const exception = input->exception;
+
   (void) GetNextToken(q,(const char **) NULL,extent,token);
   if (*token != '=')
     return(q);
@@ -333,8 +344,7 @@ static void ParseColorConfigureToken(const ColorConfigureInput *input,
       (*color_info)=(ColorInfo *) NULL;
     }
   else
-    (*q)=ReadColorInfoAttribute((*color_info),input->keyword,(*q),
-      input->extent,input->token,input->exception);
+    (*q)=ReadColorInfoAttribute((*color_info),input,(*q));
 }
 
 static MagickBooleanType LoadColorCache(const ColorLoadTarget *target,
