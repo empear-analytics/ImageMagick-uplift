@@ -1205,8 +1205,23 @@ static const char *FindTextLineEnd(const char *p)
   return(q);
 }
 
-static char **AsciiTextList(const char *text,size_t *lines)
+typedef struct _TextListSource
 {
+  const char
+    *text;
+
+  size_t
+    *lines;
+} TextListSource;
+
+static char **AsciiTextList(const TextListSource *source)
+{
+  const char
+    *const text = source->text;
+
+  size_t
+    *const lines = source->lines;
+
   char
     **textlist;
 
@@ -1398,7 +1413,11 @@ MagickExport char **StringToStrings(const char *text,size_t *count)
       return((char **) NULL);
     }
   if (IsPlainText(text) != MagickFalse)
-    textlist=AsciiTextList(text,&lines);
+    {
+      const TextListSource source = { text, &lines };
+
+      textlist=AsciiTextList(&source);
+    }
   else
     textlist=HexTextList(text,&lines);
   if (textlist == (char **) NULL)
