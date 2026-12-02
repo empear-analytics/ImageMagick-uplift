@@ -1525,9 +1525,31 @@ MagickExport size_t StripMagickString(char *message)
   return((size_t) (q-p+1));
 }
 
-static void ReplaceMatch(char *p,const char *replace,
-  const size_t search_extent,const size_t replace_extent)
+typedef struct _MatchReplacement
 {
+  char
+    *p;
+
+  const char
+    *replace;
+
+  size_t
+    search_extent,
+    replace_extent;
+} MatchReplacement;
+
+static void ReplaceMatch(const MatchReplacement *match)
+{
+  char
+    *const p = match->p;
+
+  const char
+    *const replace = match->replace;
+
+  const size_t
+    search_extent = match->search_extent,
+    replace_extent = match->replace_extent;
+
   if (search_extent != replace_extent)
     (void) memmove(p+replace_extent,p+search_extent,
       strlen(p+search_extent)+1);
@@ -1622,7 +1644,12 @@ MagickExport MagickBooleanType SubstituteString(char **string,
     /*
       Replace string.
     */
-    ReplaceMatch(p,replace,search_extent,replace_extent);
+    {
+      const MatchReplacement match = { p, replace, search_extent,
+        replace_extent };
+
+      ReplaceMatch(&match);
+    }
     p+=(ptrdiff_t) replace_extent-1;
   }
   return(status);
