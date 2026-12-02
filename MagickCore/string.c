@@ -1287,8 +1287,29 @@ static char *PadHexTextLine(char *q,ssize_t j)
   return(q);
 }
 
-static char *FormatHexDigits(char *q,const char *p,const size_t length)
+typedef struct _HexDigitsLine
 {
+  char
+    *q;
+
+  const char
+    *p;
+
+  size_t
+    length;
+} HexDigitsLine;
+
+static char *FormatHexDigits(const HexDigitsLine *line)
+{
+  char
+    *q = line->q;
+
+  const char
+    *const p = line->p;
+
+  const size_t
+    length = line->length;
+
   char
     hex_string[MagickPathExtent];
 
@@ -1320,7 +1341,11 @@ static char *FormatHexTextLine(char *q,const char **text)
 
   p=(*text);
   length=strlen(p);
-  q=FormatHexDigits(q,p,length);
+  {
+    const HexDigitsLine line = { q, p, length };
+
+    q=FormatHexDigits(&line);
+  }
   *q++=' ';
   for (j=1; j <= (ssize_t) MagickMin(length,CharsPerLine); j++)
   {
