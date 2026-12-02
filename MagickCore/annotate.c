@@ -1139,8 +1139,23 @@ static inline ssize_t CountCaptionNewlines(char *caption)
   return(n);
 }
 
-static inline char *AppendUTFCharacter(char *q,const char *p)
+typedef struct _UTFCharacterCopy
 {
+  char
+    *q;
+
+  const char
+    *p;
+} UTFCharacterCopy;
+
+static inline char *AppendUTFCharacter(const UTFCharacterCopy *copy)
+{
+  char
+    *q = copy->q;
+
+  const char
+    *const p = copy->p;
+
   ssize_t
     i;
 
@@ -1206,7 +1221,11 @@ MagickExport ssize_t FormatMagickCaption(Image *image,DrawInfo *draw_info,
         p=ReplaceWideSpace(caption,p,width,image->columns);
         s=p;
       }
-    q=AppendUTFCharacter(q,p);
+    {
+      const UTFCharacterCopy copy = { q, p };
+
+      q=AppendUTFCharacter(&copy);
+    }
     *q='\0';
     status=GetTypeMetrics(image,draw_info,metrics,exception);
     if (status == MagickFalse)
