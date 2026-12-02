@@ -1091,8 +1091,19 @@ static inline char *ReplaceWideSpace(char **caption,char *p,
   return(p);
 }
 
-static inline char *InsertNewlineBeforeSpace(char **caption,char *p)
+typedef struct _CaptionPosition
 {
+  char
+    **caption,
+    *p;
+} CaptionPosition;
+
+static inline char *InsertNewlineBeforeSpace(const CaptionPosition *position)
+{
+  char
+    **const caption = position->caption,
+    *p = position->p;
+
   ssize_t
     n;
 
@@ -1149,7 +1160,11 @@ static inline char *BreakCaptionLine(char **caption,char *p,char *s,
         /*
           No convenient line breaks-- insert newline.
         */
-        p=InsertNewlineBeforeSpace(caption,p);
+        {
+          const CaptionPosition position = { caption, p };
+
+          p=InsertNewlineBeforeSpace(&position);
+        }
       }
   return(p);
 }
