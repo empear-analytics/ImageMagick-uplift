@@ -1164,9 +1164,27 @@ static inline char *AppendUTFCharacter(const UTFCharacterCopy *copy)
   return(q);
 }
 
-static inline char *BreakCaptionLine(char **caption,char *p,char *s,
-  const MagickBooleanType split)
+typedef struct _CaptionLineBreak
 {
+  char
+    **caption,
+    *p,
+    *s;
+
+  MagickBooleanType
+    split;
+} CaptionLineBreak;
+
+static inline char *BreakCaptionLine(const CaptionLineBreak *line_break)
+{
+  char
+    **const caption = line_break->caption,
+    *p = line_break->p,
+    *const s = line_break->s;
+
+  const MagickBooleanType
+    split = line_break->split;
+
   if (s != (char *) NULL)
     p=ReplaceSpaceWithNewline(caption,s);
   else
@@ -1233,7 +1251,11 @@ MagickExport ssize_t FormatMagickCaption(Image *image,DrawInfo *draw_info,
     width=CastDoubleToSizeT(metrics->width+draw_info->stroke_width+0.5);
     if (width <= image->columns)
       continue;
-    p=BreakCaptionLine(caption,p,s,split);
+    {
+      const CaptionLineBreak line_break = { caption, p, s, split };
+
+      p=BreakCaptionLine(&line_break);
+    }
     q=draw_info->text;
     s=(char *) NULL;
   }
