@@ -1587,9 +1587,27 @@ static void ReplaceMatch(const MatchReplacement *match)
 %    o replace: replace any matches with this string.
 %
 */
-static char *MakeRoomForReplacement(char **string,char *p,
-  const size_t search_extent,const size_t replace_extent)
+typedef struct _ReplacementRoom
 {
+  char
+    **string,
+    *p;
+
+  size_t
+    search_extent,
+    replace_extent;
+} ReplacementRoom;
+
+static char *MakeRoomForReplacement(const ReplacementRoom *room)
+{
+  char
+    **const string = room->string,
+    *p = room->p;
+
+  const size_t
+    search_extent = room->search_extent,
+    replace_extent = room->replace_extent;
+
   size_t
     extent;
 
@@ -1639,7 +1657,12 @@ MagickExport MagickBooleanType SubstituteString(char **string,
         /*
           Make room for the replacement string.
         */
-        p=MakeRoomForReplacement(string,p,search_extent,replace_extent);
+        {
+          const ReplacementRoom room = { string, p, search_extent,
+            replace_extent };
+
+          p=MakeRoomForReplacement(&room);
+        }
       }
     /*
       Replace string.
