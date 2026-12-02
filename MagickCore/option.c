@@ -801,9 +801,26 @@ MagickExport ssize_t ParseCommandOption(const CommandOption option,
 %    o channels: One or more channels separated by commas.
 %
 */
-static inline MagickBooleanType IsInvalidPixelChannelNumber(const char *q,
-  const char *token,const ssize_t channel)
+typedef struct _PixelChannelNumber
 {
+  const char
+    *q,
+    *token;
+
+  ssize_t
+    channel;
+} PixelChannelNumber;
+
+static inline MagickBooleanType IsInvalidPixelChannelNumber(
+  const PixelChannelNumber *number)
+{
+  const char
+    *const q = number->q,
+    *const token = number->token;
+
+  const ssize_t
+    channel = number->channel;
+
   return(((q == token) || (channel < 0) || (channel >= MaxPixelChannels)) ?
     MagickTrue : MagickFalse);
 }
@@ -825,8 +842,12 @@ MagickExport ssize_t ParsePixelChannelOption(const char *channels)
     return(channel);
   q=(char *) token;
   channel=(ssize_t) InterpretLocaleValue(token,&q);
-  if (IsInvalidPixelChannelNumber(q,token,channel) != MagickFalse)
-    return(-1);
+  {
+    const PixelChannelNumber number = { q, token, channel };
+
+    if (IsInvalidPixelChannelNumber(&number) != MagickFalse)
+      return(-1);
+  }
   return(channel);
 }
 
