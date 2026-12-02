@@ -1471,8 +1471,23 @@ static char *SkipLeadingSpaceAndQuote(char *message)
   return(p);
 }
 
-static char *TrimTrailingSpaceAndQuote(char *message,const char *p)
+typedef struct _MessageTrim
 {
+  char
+    *message;
+
+  const char
+    *p;
+} MessageTrim;
+
+static char *TrimTrailingSpaceAndQuote(const MessageTrim *trim)
+{
+  char
+    *const message = trim->message;
+
+  const char
+    *const p = trim->p;
+
   char
     *q;
 
@@ -1497,7 +1512,11 @@ MagickExport size_t StripMagickString(char *message)
   if (strlen(message) == 1)
     return(1);
   p=SkipLeadingSpaceAndQuote(message);
-  q=TrimTrailingSpaceAndQuote(message,p);
+  {
+    const MessageTrim trim = { message, p };
+
+    q=TrimTrailingSpaceAndQuote(&trim);
+  }
   (void) memmove(message,p,(size_t) (q-p+1));
   message[q-p+1]='\0';
   for (p=message; *p != '\0'; p++)
