@@ -1072,8 +1072,23 @@ MagickExport double *StringToArrayOfDoubles(const char *string,ssize_t *count,
 %      NULL.
 %
 */
-static MagickBooleanType IsDelimiter(const int c,const char *delimiters)
+typedef struct _DelimiterTest
 {
+  int
+    c;
+
+  const char
+    *delimiters;
+} DelimiterTest;
+
+static MagickBooleanType IsDelimiter(const DelimiterTest *test)
+{
+  const int
+    c = test->c;
+
+  const char
+    *const delimiters = test->delimiters;
+
   const char
     *r;
 
@@ -1108,15 +1123,19 @@ MagickExport char *StringToken(const char *delimiters,char **string)
   for ( ; ; )
   {
     c=(*p++);
-    if (IsDelimiter(c,delimiters) != MagickFalse)
-      {
-        if (c == '\0')
-          p=(char *) NULL;
-        else
-          p[-1]='\0';
-        *string=p;
-        return(q);
-      }
+    {
+      const DelimiterTest test = { c, delimiters };
+
+      if (IsDelimiter(&test) != MagickFalse)
+        {
+          if (c == '\0')
+            p=(char *) NULL;
+          else
+            p[-1]='\0';
+          *string=p;
+          return(q);
+        }
+    }
   }
 }
 
