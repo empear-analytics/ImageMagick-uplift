@@ -810,9 +810,23 @@ static void PrintStringInfoHexLine(FILE *file,
 %    o string_info: the string info.
 %
 */
-static size_t FindUnprintableChar(const StringInfo *string_info,
-  const unsigned char *p)
+typedef struct _StringInfoScan
 {
+  const StringInfo
+    *string_info;
+
+  const unsigned char
+    *p;
+} StringInfoScan;
+
+static size_t FindUnprintableChar(const StringInfoScan *scan)
+{
+  const StringInfo
+    *const string_info = scan->string_info;
+
+  const unsigned char
+    *const p = scan->p;
+
   size_t
     i;
 
@@ -838,7 +852,11 @@ MagickExport void PrintStringInfo(FILE *file,const char *id,
   assert(string_info != (StringInfo *) NULL);
   assert(string_info->signature == MagickCoreSignature);
   p=(const unsigned char *) string_info->datum;
-  i=FindUnprintableChar(string_info,p);
+  {
+    const StringInfoScan scan = { string_info, p };
+
+    i=FindUnprintableChar(&scan);
+  }
   (void) FormatLocaleFile(file,"%s(%.17g):\n",id,(double) string_info->length);
   if (i == string_info->length)
    {
