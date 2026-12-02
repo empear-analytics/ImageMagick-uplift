@@ -387,9 +387,29 @@ static inline MagickBooleanType NeedsEscape(const char c,const char escape)
   return((c == '\\') || (c == escape) ? MagickTrue : MagickFalse);
 }
 
-static void CopyEscapedString(char *destination,const char *source,
-  const char escape)
+typedef struct _EscapedCopy
 {
+  char
+    *destination;
+
+  const char
+    *source;
+
+  char
+    escape;
+} EscapedCopy;
+
+static void CopyEscapedString(const EscapedCopy *copy)
+{
+  char
+    *const destination = copy->destination;
+
+  const char
+    *const source = copy->source;
+
+  const char
+    escape = copy->escape;
+
   char
     *q;
 
@@ -436,7 +456,11 @@ MagickExport char *EscapeString(const char *source,const char escape)
   if (destination == (char *) NULL)
     ThrowFatalException(ResourceLimitFatalError,"UnableToEscapeString");
   *destination='\0';
-  CopyEscapedString(destination,source,escape);
+  {
+    const EscapedCopy copy = { destination, source, escape };
+
+    CopyEscapedString(&copy);
+  }
   return(destination);
 }
 
