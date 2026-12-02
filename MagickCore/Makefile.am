@@ -122,6 +122,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/animate-window-events-private.h \
   MagickCore/animate-window-session-private.h \
   MagickCore/annotate.c \
+  MagickCore/annotate-caption.c \
   MagickCore/annotate-metrics.c \
   MagickCore/annotate.h \
   MagickCore/annotate-type-private.h \

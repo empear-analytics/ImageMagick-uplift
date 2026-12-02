@@ -28,6 +28,7 @@ if ( ! GetOptions(
 @srcs = ('animate.c',
 	 'animate-window.c',
 	 'annotate.c',
+	 'annotate-caption.c',
 	 'annotate-metrics.c',
 	 'attribute.c',
 	 'attribute-hull.c',
