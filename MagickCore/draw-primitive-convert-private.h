@@ -249,6 +249,14 @@ static inline MagickBooleanType IsSubpathStart(const PathInfo *path_info,
     (path_info[i].code == GhostlineCode)) ? MagickTrue : MagickFalse);
 }
 
+static inline MagickBooleanType IsPathPointAhead(const PathInfo *path_info,
+  const ssize_t i,const PointInfo point)
+{
+  return(((path_info[i].point.y > point.y) ||
+    ((fabs(path_info[i].point.y-point.y) < MagickEpsilon) &&
+     (path_info[i].point.x > point.x))) ? MagickTrue : MagickFalse);
+}
+
 static MagickBooleanType GrowPolygonEdges(PolygonInfo *polygon_info,
   const size_t edge,size_t *number_edges)
 {
@@ -575,9 +583,8 @@ static PolygonInfo *ConvertPathToPolygon(const PathInfo *path_info,
     /*
       Line to.
     */
-    next_direction=((path_info[i].point.y > point.y) ||
-      ((fabs(path_info[i].point.y-point.y) < MagickEpsilon) &&
-       (path_info[i].point.x > point.x))) ? 1 : -1;
+    next_direction=(IsPathPointAhead(path_info,i,point) != MagickFalse) ?
+      1 : -1;
     if (IsDirectionChange(points,direction,next_direction) != MagickFalse)
       {
         /*
