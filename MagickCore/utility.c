@@ -1456,10 +1456,9 @@ static ssize_t ShredFilePasses(const int file,const MagickSizeType length,
   return(i);
 }
 
-MagickPrivate MagickBooleanType ShredFile(const char *path)
+static MagickBooleanType ShredOpenedFile(const int file,const ssize_t passes)
 {
   int
-    file,
     status;
 
   MagickSizeType
@@ -1471,11 +1470,23 @@ MagickPrivate MagickBooleanType ShredFile(const char *path)
   ssize_t
     i;
 
-  static ssize_t
-    passes = -1;
-
   struct stat
     file_stats;
+
+  GetShredQuantum(file,&quantum,&file_stats);
+  length=(MagickSizeType) file_stats.st_size;
+  i=ShredFilePasses(file,length,quantum,passes);
+  status=close_utf8(file);
+  return((status == -1 || i < passes) ? MagickFalse : MagickTrue);
+}
+
+MagickPrivate MagickBooleanType ShredFile(const char *path)
+{
+  int
+    file;
+
+  static ssize_t
+    passes = -1;
 
   if ((path == (const char *) NULL) || (*path == '\0'))
     return(MagickFalse);
@@ -1489,9 +1500,5 @@ MagickPrivate MagickBooleanType ShredFile(const char *path)
   file=open_utf8(path,O_WRONLY | O_CLOEXEC | O_EXCL | O_BINARY,S_MODE);
   if (file == -1)
     return(MagickFalse);
-  GetShredQuantum(file,&quantum,&file_stats);
-  length=(MagickSizeType) file_stats.st_size;
-  i=ShredFilePasses(file,length,quantum,passes);
-  status=close_utf8(file);
-  return((status == -1 || i < passes) ? MagickFalse : MagickTrue);
+  return(ShredOpenedFile(file,passes));
 }
