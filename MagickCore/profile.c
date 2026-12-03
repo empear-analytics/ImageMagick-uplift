@@ -911,6 +911,14 @@ static cmsColorSpaceSignature GetTargetSignature(const LCMSInfo *source_info,
   return(signature);
 }
 
+static void InitializeSourceLCMSInfo(LCMSInfo *source_info)
+{
+  SetLCMSInfoScale(source_info,1.0);
+  SetLCMSInfoTranslate(source_info,0.0);
+  (*source_info).colorspace=sRGBColorspace;
+  (*source_info).channels=3;
+}
+
 static MagickBooleanType TransformColorProfile(Image *image,const char *name,
   StringInfo *profile,const StringInfo *icc_profile,MagickBooleanType status,
   ExceptionInfo *exception)
@@ -983,10 +991,7 @@ static MagickBooleanType TransformColorProfile(Image *image,const char *name,
 #if !defined(MAGICKCORE_HDRI_SUPPORT) || (MAGICKCORE_QUANTUM_DEPTH > 16)
       highres=GetTransformResolution(image,highres);
 #endif
-      SetLCMSInfoScale(&source_info,1.0);
-      SetLCMSInfoTranslate(&source_info,0.0);
-      source_info.colorspace=sRGBColorspace;
-      source_info.channels=3;
+      InitializeSourceLCMSInfo(&source_info);
       {
         const LCMSInfoScales
           source_scales = { 100.0, 100.0, 255.0, (-0.5) };
