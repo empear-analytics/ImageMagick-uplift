@@ -77,6 +77,16 @@ literal (expect `DIFFERENT`).
 | `938b36e87` | `MagickCore/deprecate.c` | DT | `MAGICKCORE_WINGDI32_DELEGATE` (`IsCropGeometryOutsideImage`: ternary dropped; the recipe needs IDENTICAL objects) |
 | `0a06d2ecd` | `MagickCore/deprecate.c` | P | `MAGICKCORE_WINGDI32_DELEGATE` (`CropImageToHBITMAP`: new `IsCropPageEmpty`) |
 | `51d467238` | `MagickCore/module.c`, new `MagickCore/module-registry-path-private.h` | UB (arm form) | `MAGICKCORE_WINDOWS_SUPPORT` arm of `GetMagickModulePath` (inside `MAGICKCORE_MODULES_SUPPORT` and `MAGICKCORE_INSTALLED_SUPPORT`): moved verbatim into a fragment; `/static` does not define `MAGICKCORE_MODULES_SUPPORT` (studio.h: `_DLL && !_LIB`), so NOT COMPILED is expected there; UB's textual proof is the evidence; a dynamic build with installed support would compile it |
+| `045603626` | `MagickCore/configure-paths.c`, new `MagickCore/configure-paths-registry-private.h` | UB (arm form) | `MAGICKCORE_WINDOWS_SUPPORT && !(MAGICKCORE_CONFIGURE_PATH \|\| MAGICKCORE_SHARE_PATH)` arm under `MAGICKCORE_INSTALLED_SUPPORT` in `GetConfigurePaths`, moved verbatim into a fragment: NOT COMPILED expected in `/static` (`MAGICKCORE_INSTALLED_SUPPORT` is `#undef`); a variant with it defined would compile it |
+
+## Mac follow-up (Mac appends)
+
+- 2026-12-03 22:17: the steps reported DIFFERENT are reverted on this branch, as the
+  lane's rule asks: `9c280ebba` (1e828b3d9), `22c26a2a3` (b29923292), `0701302fd`
+  (ff9338a25), and `938b36e87` (42f685d40), which was IDENTICAL but edits the predicate
+  `0701302fd` created. Kept: `5fd4dc808`, `b519c69e8`, `0a06d2ecd` (IDENTICAL),
+  `51d467238` (UB, textual proof). The macro answer makes
+  `045603626` (UB) possible.
 
 ## Results (Windows appends)
 
