@@ -1,0 +1,57 @@
+# MSVC checks for campaign B's Windows-only branches
+
+Owner's ruling, 2026-12-03 (`AGENTS.md`): code in campaign B's files that only Windows
+compiles (`MAGICKCORE_WINDOWS_SUPPORT`, `_WIN32`, `_MSC_VER`, ...) may change by a
+catalogue recipe, proven by an MSVC build of base and candidate and an object comparison.
+The Mac session (campaign B) writes the steps; the Windows machine checks them. This file
+is the contract between the two sessions.
+
+## Who does what
+
+- **Mac session (B)** commits each Windows-branch step on `campaign/M147-win`, one recipe
+  per commit, with the usual `Recipe:` trailer and `Verified: pending-msvc`. It pushes the
+  branch and appends a line per commit to the queue below.
+- **Windows session** pulls `campaign/M147-win`, checks every queued commit as described
+  below, and pushes its verdicts back in this file's *Results* table (a docs-only commit on
+  the same branch). It does not change source files. A step that fails is reported, not
+  fixed.
+- The Mac session then rewrites each passed commit's trailer to `Verified: guard` with the
+  MSVC configuration named, drops failed steps, and merges the branch into `campaign/M147`.
+
+## The check, per commit `C`
+
+Configuration: the Windows CI job (`.github/workflows/main.yml`, `build_windows`):
+`Configure.Release.x64.exe /noWizard /VS2026 /x64 /static`, Release, x64, the
+`windows-x64-static-openMP` dependencies. Build that configuration once; then for each
+commit only the changed MagickCore files need recompiling.
+
+1. Compile each `.c` file the commit changes (and each `.c` that includes a changed
+   header) at `C^` (base) and at `C` (candidate), with exactly the compiler flags the
+   solution uses for that file.
+2. **Warnings**: the candidate must add no warning over the base for that file (the CI
+   level, plus `/W4` as a stricter look; report any new `/W4` warning even if CI would
+   pass).
+3. **Objects**: compare `dumpbin /disasm /relocations` of the two `.obj` files, after
+   removing what is expected to differ: `__LINE__` immediates, `__FILE__`/string-pool
+   symbol names, section/COMDAT ordering, timestamps. Report one of
+   - `IDENTICAL` (byte or normalised-disassembly identical),
+   - `MODULO-IDENTICAL` (same instructions per function once functions are matched by
+     name; a moved static helper may be inlined or emitted separately: say which),
+   - `DIFFERENT`, with the differing functions and a short excerpt.
+4. Repeat 1-3 for `x86` if the commit touches code under `_WIN64`/pointer-size
+   conditionals; otherwise x64 alone is enough.
+
+Write the comparison as a reusable script, `tools/win/msvc_obj_compare.ps1` (or `.cmd`),
+taking the commit and the file list, and commit it with your first results; first prove it
+on a commit that changes only a comment (expect `IDENTICAL`) and on one that changes a
+literal (expect `DIFFERENT`).
+
+## Queue (Mac appends)
+
+| Commit | File(s) | Recipe | Windows-only code touched |
+|---|---|---|---|
+
+## Results (Windows appends)
+
+| Commit | x64 objects | x86 objects | New warnings | MSVC version | Notes |
+|---|---|---|---|---|---|
