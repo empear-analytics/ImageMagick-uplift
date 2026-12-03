@@ -22,259 +22,54 @@
 extern "C" {
 #endif
 
-static MagickBooleanType ExportMapQuantumOPR(const char *map,const ssize_t i,
-  QuantumType *quantum_map,ExceptionInfo *exception)
+typedef struct _ExportMapInfo
 {
-  switch (map[i])
-  {
-    case 'o':
-    case 'O':
-    {
-      quantum_map[i]=OpacityQuantum;
-      break;
-    }
-    case 'P':
-    case 'p':
-    {
-      quantum_map[i]=UndefinedQuantum;
-      break;
-    }
-    case 'R':
-    case 'r':
-    {
-      quantum_map[i]=RedQuantum;
-      break;
-    }
-    default:
-    {
-      quantum_map=(QuantumType *) RelinquishMagickMemory(quantum_map);
-      (void) ThrowMagickException(exception,GetMagickModule(),OptionError,
-        "UnrecognizedPixelMap","`%s'",map);
-      return(MagickFalse);
-    }
-  }
-  return(MagickTrue);
-}
+  char
+    key;
 
-static MagickBooleanType ExportMapQuantumGI(const char *map,const ssize_t i,
-  QuantumType *quantum_map,ExceptionInfo *exception)
+  QuantumType
+    quantum;
+
+  MagickBooleanType
+    separation;
+} ExportMapInfo;
+
+static const ExportMapInfo *GetExportMapInfo(const char key)
 {
-  switch (map[i])
-  {
-    case 'g':
-    case 'G':
+  static const ExportMapInfo
+    map_info[] =
     {
-      quantum_map[i]=GreenQuantum;
-      break;
-    }
-    case 'I':
-    case 'i':
-    {
-      quantum_map[i]=IndexQuantum;
-      break;
-    }
-    default:
-    {
-      if (ExportMapQuantumOPR(map,i,quantum_map,exception) == MagickFalse)
-        return(MagickFalse);
-      break;
-    }
-  }
-  return(MagickTrue);
-}
-
-static MagickBooleanType ExportMapQuantumAB(const char *map,const ssize_t i,
-  QuantumType *quantum_map,ExceptionInfo *exception)
-{
-  switch (map[i])
-  {
-    case 'A':
-    case 'a':
-    {
-      quantum_map[i]=AlphaQuantum;
-      break;
-    }
-    case 'B':
-    case 'b':
-    {
-      quantum_map[i]=BlueQuantum;
-      break;
-    }
-    default:
-    {
-      if (ExportMapQuantumGI(map,i,quantum_map,exception) == MagickFalse)
-        return(MagickFalse);
-      break;
-    }
-  }
-  return(MagickTrue);
-}
-
-typedef struct _ExportMapRequest
-{
-  const Image
-    *image;
-
-  const char
-    *map;
+      { 'A', AlphaQuantum, MagickFalse },
+      { 'a', AlphaQuantum, MagickFalse },
+      { 'B', BlueQuantum, MagickFalse },
+      { 'b', BlueQuantum, MagickFalse },
+      { 'C', CyanQuantum, MagickTrue },
+      { 'c', CyanQuantum, MagickTrue },
+      { 'G', GreenQuantum, MagickFalse },
+      { 'g', GreenQuantum, MagickFalse },
+      { 'I', IndexQuantum, MagickFalse },
+      { 'i', IndexQuantum, MagickFalse },
+      { 'K', BlackQuantum, MagickTrue },
+      { 'k', BlackQuantum, MagickTrue },
+      { 'M', MagentaQuantum, MagickTrue },
+      { 'm', MagentaQuantum, MagickTrue },
+      { 'O', OpacityQuantum, MagickFalse },
+      { 'o', OpacityQuantum, MagickFalse },
+      { 'P', UndefinedQuantum, MagickFalse },
+      { 'p', UndefinedQuantum, MagickFalse },
+      { 'R', RedQuantum, MagickFalse },
+      { 'r', RedQuantum, MagickFalse },
+      { 'Y', YellowQuantum, MagickTrue },
+      { 'y', YellowQuantum, MagickTrue }
+    };
 
   ssize_t
     i;
 
-  ExceptionInfo
-    *exception;
-} ExportMapRequest;
-
-static MagickBooleanType ExportMapQuantumY(const ExportMapRequest *request,
-  QuantumType *quantum_map)
-{
-  const Image
-    *image = request->image;
-
-  const char
-    *map = request->map;
-
-  const ssize_t
-    i = request->i;
-
-  ExceptionInfo
-    *exception = request->exception;
-
-  switch (map[i])
-  {
-    case 'Y':
-    case 'y':
-    {
-      quantum_map[i]=YellowQuantum;
-      if (image->colorspace == CMYKColorspace)
-        break;
-      quantum_map=(QuantumType *) RelinquishMagickMemory(quantum_map);
-      (void) ThrowMagickException(exception,GetMagickModule(),ImageError,
-        "ColorSeparatedImageRequired","`%s'",map);
-      return(MagickFalse);
-    }
-    default:
-    {
-      if (ExportMapQuantumAB(map,i,quantum_map,exception) == MagickFalse)
-        return(MagickFalse);
-      break;
-    }
-  }
-  return(MagickTrue);
-}
-
-static MagickBooleanType ExportMapQuantumM(const ExportMapRequest *request,
-  QuantumType *quantum_map)
-{
-  const Image
-    *image = request->image;
-
-  const char
-    *map = request->map;
-
-  const ssize_t
-    i = request->i;
-
-  ExceptionInfo
-    *exception = request->exception;
-
-  switch (map[i])
-  {
-    case 'M':
-    case 'm':
-    {
-      quantum_map[i]=MagentaQuantum;
-      if (image->colorspace == CMYKColorspace)
-        break;
-      quantum_map=(QuantumType *) RelinquishMagickMemory(quantum_map);
-      (void) ThrowMagickException(exception,GetMagickModule(),ImageError,
-        "ColorSeparatedImageRequired","`%s'",map);
-      return(MagickFalse);
-    }
-    default:
-    {
-      if (ExportMapQuantumY(request,quantum_map) == MagickFalse)
-        return(MagickFalse);
-      break;
-    }
-  }
-  return(MagickTrue);
-}
-
-static MagickBooleanType ExportMapQuantumK(const ExportMapRequest *request,
-  QuantumType *quantum_map)
-{
-  const Image
-    *image = request->image;
-
-  const char
-    *map = request->map;
-
-  const ssize_t
-    i = request->i;
-
-  ExceptionInfo
-    *exception = request->exception;
-
-  switch (map[i])
-  {
-    case 'K':
-    case 'k':
-    {
-      quantum_map[i]=BlackQuantum;
-      if (image->colorspace == CMYKColorspace)
-        break;
-      quantum_map=(QuantumType *) RelinquishMagickMemory(quantum_map);
-      (void) ThrowMagickException(exception,GetMagickModule(),ImageError,
-        "ColorSeparatedImageRequired","`%s'",map);
-      return(MagickFalse);
-    }
-    default:
-    {
-      if (ExportMapQuantumM(request,quantum_map) == MagickFalse)
-        return(MagickFalse);
-      break;
-    }
-  }
-  return(MagickTrue);
-}
-
-static MagickBooleanType ExportMapQuantumC(const ExportMapRequest *request,
-  QuantumType *quantum_map)
-{
-  const Image
-    *image = request->image;
-
-  const char
-    *map = request->map;
-
-  const ssize_t
-    i = request->i;
-
-  ExceptionInfo
-    *exception = request->exception;
-
-  switch (map[i])
-  {
-    case 'C':
-    case 'c':
-    {
-      quantum_map[i]=CyanQuantum;
-      if (image->colorspace == CMYKColorspace)
-        break;
-      quantum_map=(QuantumType *) RelinquishMagickMemory(quantum_map);
-      (void) ThrowMagickException(exception,GetMagickModule(),ImageError,
-        "ColorSeparatedImageRequired","`%s'",map);
-      return(MagickFalse);
-    }
-    default:
-    {
-      if (ExportMapQuantumK(request,quantum_map) == MagickFalse)
-        return(MagickFalse);
-      break;
-    }
-  }
-  return(MagickTrue);
+  for (i=0; i < (ssize_t) (sizeof(map_info)/sizeof(*map_info)); i++)
+    if (map_info[i].key == key)
+      return(map_info+i);
+  return((const ExportMapInfo *) NULL);
 }
 
 typedef struct _ExportTypeRequest
@@ -400,15 +195,25 @@ static MagickBooleanType ExportMapQuantums(const ExportMapParse *parse)
 
   for (i=0; i < (ssize_t) length; i++)
   {
-    ExportMapRequest
-      request;
+    const ExportMapInfo
+      *map_info;
 
-    request.image=image;
-    request.map=map;
-    request.i=i;
-    request.exception=exception;
-    if (ExportMapQuantumC(&request,quantum_map) == MagickFalse)
-      return(MagickFalse);
+    map_info=GetExportMapInfo(map[i]);
+    if (map_info == (const ExportMapInfo *) NULL)
+      {
+        quantum_map=(QuantumType *) RelinquishMagickMemory(quantum_map);
+        (void) ThrowMagickException(exception,GetMagickModule(),OptionError,
+          "UnrecognizedPixelMap","`%s'",map);
+        return(MagickFalse);
+      }
+    quantum_map[i]=map_info->quantum;
+    if ((map_info->separation == MagickFalse) ||
+        (image->colorspace == CMYKColorspace))
+      continue;
+    quantum_map=(QuantumType *) RelinquishMagickMemory(quantum_map);
+    (void) ThrowMagickException(exception,GetMagickModule(),ImageError,
+      "ColorSeparatedImageRequired","`%s'",map);
+    return(MagickFalse);
   }
   return(MagickTrue);
 }
