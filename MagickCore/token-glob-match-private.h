@@ -52,6 +52,22 @@ static inline MagickBooleanType IsGlobAlternativeEnd(const int code)
     MagickFalse);
 }
 
+static void ConsumeGlobRemainder(const char *magick_restrict expression,
+  const char *q)
+{
+  const char
+    *magick_restrict pattern;
+
+  /*
+    Consume rest of expression and pattern.
+  */
+  while (GetUTFCode(expression) != 0)
+    expression+=GetUTFOctets(expression);
+  pattern=q;
+  while (GetUTFCode(pattern) != 0)
+    pattern+=GetUTFOctets(pattern);
+}
+
 static MagickBooleanType GlobBraceExpression(
   const char *magick_restrict expression,const char *magick_restrict pattern,
   const MagickBooleanType case_insensitive,const size_t depth)
@@ -111,14 +127,7 @@ static MagickBooleanType GlobBraceExpression(
         subpattern=DestroyString(subpattern);
         if (match != MagickFalse)
           {
-            /*
-              Consume rest of expression and pattern.
-            */
-            while (GetUTFCode(expression) != 0)
-              expression+=GetUTFOctets(expression);
-            pattern=q;
-            while (GetUTFCode(pattern) != 0)
-              pattern+=GetUTFOctets(pattern);
+            ConsumeGlobRemainder(expression,q);
             alternative=DestroyString(alternative);
             return(MagickTrue);
           }
