@@ -108,8 +108,8 @@ static inline MagickBooleanType IsGeometryWidthTerminator(const int c,
 static inline MagickBooleanType IsGeometryHeightSeparator(const int c,
   const char *p)
 {
-  return(((c == 215) || (*p == 'x') || (*p == 'X') || (*p == ':')) ?
-    MagickTrue : MagickFalse);
+  return((MagickBooleanType) ((c == 215) || (*p == 'x') || (*p == 'X') ||
+    (*p == ':')));
 }
 
 static inline MagickBooleanType IsGeometryHeightOnly(
