@@ -496,9 +496,7 @@ MagickExport ClassType GetCacheViewStorageClass(const CacheView *cache_view)
 %      const void *GetCacheViewVirtualMetacontent(
 %        const CacheView *cache_view)
 %
-%  A description of each parameter follows:
-%
-%    o cache_view: the cache view.
+%  Its parameter is the cache view.
 %
 */
 MagickExport const void *GetCacheViewVirtualMetacontent(
