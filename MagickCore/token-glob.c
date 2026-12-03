@@ -169,6 +169,25 @@ static MagickBooleanType CheckGlobSubimagePath(
   return(MagickTrue);
 }
 
+static MagickBooleanType MatchGlobCharacter(const int ecode,const int pcode,
+  const MagickBooleanType case_insensitive)
+{
+  int
+    ec = ecode,
+    pc = pcode;
+
+  if (ecode == 0)
+    return(MagickFalse);
+  if (case_insensitive != MagickFalse)
+    {
+      pc=LocaleToLowercase(pc);
+      ec=LocaleToLowercase(ec);
+    }
+  if (pc != ec)
+    return(MagickFalse);
+  return(MagickTrue);
+}
+
 static MagickBooleanType GlobExpression_(const char *magick_restrict expression,
   const char *magick_restrict pattern,const MagickBooleanType case_insensitive,
   const size_t depth)
@@ -229,18 +248,7 @@ static MagickBooleanType GlobExpression_(const char *magick_restrict expression,
 #endif
       default:
       {
-        int
-          ec = ecode,
-          pc = pcode;
-
-        if (ecode == 0)
-          return(MagickFalse);
-        if (case_insensitive != MagickFalse)
-          {
-            pc=LocaleToLowercase(pc);
-            ec=LocaleToLowercase(ec);
-          }
-        if (pc != ec)
+        if (MatchGlobCharacter(ecode,pcode,case_insensitive) == MagickFalse)
           return(MagickFalse);
         pattern+=GetUTFOctets(pattern);
         expression+=GetUTFOctets(expression);
