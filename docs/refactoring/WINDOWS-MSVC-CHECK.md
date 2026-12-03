@@ -9,14 +9,15 @@ is the contract between the two sessions.
 ## Who does what
 
 - **Mac session (B)** commits each Windows-branch step on `campaign/M147-win`, one recipe
-  per commit, with the usual `Recipe:` trailer and `Verified: pending-msvc`. It pushes the
+  per commit, with the usual `Recipe:` trailer, `Verified: guard` (the hook accepts only `oracle` or
+  `guard`) and a body line `MSVC CHECK PENDING`. It pushes the
   branch and appends a line per commit to the queue below.
 - **Windows session** pulls `campaign/M147-win`, checks every queued commit as described
   below, and pushes its verdicts back in this file's *Results* table (a docs-only commit on
   the same branch). It does not change source files. A step that fails is reported, not
   fixed.
-- The Mac session then rewrites each passed commit's trailer to `Verified: guard` with the
-  MSVC configuration named, drops failed steps, and merges the branch into `campaign/M147`.
+- The Mac session then names each passed commit's MSVC result in the PR (and in a
+  follow-up note commit), drops failed steps, and merges the branch into `campaign/M147`.
 
 ## The check, per commit `C`
 
@@ -50,6 +51,7 @@ literal (expect `DIFFERENT`).
 
 | Commit | File(s) | Recipe | Windows-only code touched |
 |---|---|---|---|
+| `5fd4dc808` | `MagickCore/configure-paths.c` | E (x2) | `MAGICKCORE_WINDOWS_SUPPORT` (DLL and PerlMagick module paths), `MAGICKCORE_WINDOWS_SUPPORT \|\| __MINGW32__` (home fallback) |
 
 ## Results (Windows appends)
 
