@@ -1299,6 +1299,17 @@ MagickExport void MagickDelay(const MagickSizeType milliseconds)
 #endif
 }
 
+static size_t CountLabelLines(const char *label)
+{
+  size_t
+    number_lines;
+
+  for (number_lines=1; *label != '\0'; label++)
+    if (*label == '\n')
+      number_lines++;
+  return(number_lines);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -1324,18 +1335,12 @@ MagickExport void MagickDelay(const MagickSizeType milliseconds)
 */
 MagickExport size_t MultilineCensus(const char *label)
 {
-  size_t
-    number_lines;
-
   /*
     Determine the number of lines within this label.
   */
   if (label == (char *) NULL)
     return(0);
-  for (number_lines=1; *label != '\0'; label++)
-    if (*label == '\n')
-      number_lines++;
-  return(number_lines);
+  return(CountLabelLines(label));
 }
 
 /*
