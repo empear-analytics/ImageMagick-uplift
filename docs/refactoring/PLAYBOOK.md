@@ -25350,6 +25350,19 @@ run that documents a function outside the run (a kept external definition, or a 
 of a later run) moves, unchanged, to directly above that function, as step 1 moves an
 external function's banner. Step 4's proof is `WIDE=1` `pp_identical.sh` and
 `obj_identical.sh` (the `.c` file changes, so both tools see the change), both `IDENTICAL`.
+The kept item may also be a `static` function that stays in the `.c` file because it holds
+a preprocessor branch the step may not move (mandate (2026-10-24), added 2026-12-03 for
+`token-glob.c`; please confirm): an `#if` arm that a lane rule leaves to another lane (the
+2026-12-03 Windows lane, `FindGlobBraceEnd`'s `#if !defined(MAGICKCORE_WINDOWS_SUPPORT) ||
+defined(__CYGWIN__)`), or one no available build compiles. Under the owner's 2026-11-20 ruling
+that mid-file includes are allowed in any file, the form then applies to any `.c` file: the
+run begins directly after that function (the blank line after it stays in the `.c` file) and
+ends directly before the next item that stays, the `.c` file names the new header on the
+run's own first line, and nothing else changes. Use it when the statics a later step works
+stand below such a function, so that Form A's leading run cannot reach them without moving
+it. Step 4's proof is Form A's (`pp_identical.sh` and `obj_identical.sh`, both `IDENTICAL`,
+also with `HDRS=1`); step 1's bar holds (for a file carved before, the file's score before
+its first carve, the owner's 2026-11-25 ruling).
 Mid-file form in an OpenCL file, for *Code Duplication* (mandate (2026-11-19), added 2026-11-28
 for `accelerate-unsharp.c`; please confirm). Under the owner's 2026-11-20 ruling that mid-file
 includes are allowed in any file, the kept opener of the form may also be the
@@ -30351,3 +30364,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-01 | AMEND | MT | Step 3: a differing pair of whole expression statements that call two `void` functions is written `((side == NameA) ? runA : runB);` (step 1's VC form, also in the folding form), and a statement in one copy only may be the first statement after the declarations | `draw-primitive-render-private.h` (campaign B, M146 lane c): `ReplaceAlphaPixels`/`ReplaceColorPixels` and `ResetAlphaPixels`/`ResetColorPixels` differ only in the pixel write (`SetPixelAlpha` against `SetPixelViaPixelInfo`) and in a leading `GetPixelInfo` that one copy holds; probe of the Replace merge 8.03 -> 8.15, of the merged and row-extracted pair 8.54 | mandate (2026-11-19) |
 | 2026-11-30 | AMEND | SR | Step 2, adjacent moved groups: a moved group whose closing `break;` stands inside an `#if` arm, so that a build without the macro falls into the next group, may move when that next group moves too and stays directly after it in the new `switch`; checked in a build without the macro (`ci_gcc_mimic.sh`) | `blob-read.c`'s `ReadBlobString` (cc 11): its `ZipStream` group breaks only under `MAGICKCORE_ZLIB_DELEGATE` and falls into `default:` otherwise; moving StandardStream/FileStream, ZipStream and `default` together, a probe 8.28 to 8.54 (campaign B, M146 lane a) | mandate (2026-10-24) |
 | 2026-11-30 | AMEND | FU | Step 3, conditional groups in the tail: the tail may hold whole `#if` ... `#endif` groups opened and closed inside it, directives left at column 0; the added braces stand outside every group; the object comparison is made in a build that compiles each arm (or `ci_gcc_mimic.sh -D <macro>` for a CI-only arm). Closing at the function's end: when `B` is the function's body ending in a `return`, the compound statement may close after that `return` instead of after `L` | `blob-open.c`'s `OpenBlob`: the tail after the `request` fill holds the pipe (`MAGICKCORE_PIPES_SUPPORT`) and FIFO (`S_ISFIFO`) groups; FU there, then Recipe SM on the tail, a probe 8.94 to 10.0 with the file's DT steps (campaign B, M146 lane a) | mandate (2026-10-24) |
+| 2026-12-03 | AMEND | OH | *Mid-file form*, a run after a kept static: the kept item may also be a `static` function that stays because it holds a preprocessor branch the step may not move (an arm a lane rule leaves to another lane, or one no available build compiles), in any `.c` file (owner 2026-11-20: mid-file includes in any file); the run begins after it and ends before the next kept item; Form A's proof and step 1's bar | `token-glob.c` (campaign B, M147 lane d): `FindGlobBraceEnd` holds an `#if` on `MAGICKCORE_WINDOWS_SUPPORT` and `__CYGWIN__`, which the 2026-12-03 Windows lane owns, and stands between the include block and `GlobCharacterClass` and the extracted brace matcher; a probe of the carve gives `token-glob.c` 9.13 (from 8.70, 7.91 after the extraction) and the header 8.59 (bar 8.42, the file before its first carve) | mandate (2026-10-24) |
