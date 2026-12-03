@@ -722,15 +722,9 @@ MagickExport MagickBooleanType GetOneCacheViewVirtualPixel(
 %        const CacheView *cache_view,const ssize_t x,const ssize_t y,
 %        PixelInfo *pixel,ExceptionInfo *exception)
 %
-%  A description of each parameter follows:
-%
-%    o cache_view: the cache view.
-%
-%    o x,y:  These values define the offset of the pixel.
-%
-%    o pixel: return a pixel at the specified (x,y) location.
-%
-%    o exception: return any errors or warnings in this structure.
+%  Its parameters are the cache view, the offset x,y of the pixel, the pixel
+%  returned at that (x,y) location, and the structure that returns any errors
+%  or warnings.
 %
 */
 MagickExport MagickBooleanType GetOneCacheViewVirtualPixelInfo(
