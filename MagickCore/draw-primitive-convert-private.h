@@ -515,6 +515,12 @@ typedef struct _PolygonPathState
     *edge,
     *number_edges,
     *number_points;
+
+  PolygonEdgeInput
+    *input;
+
+  const PolygonEdgeTargets
+    *targets;
 } PolygonPathState;
 
 typedef enum
@@ -581,6 +587,61 @@ static PolygonEdgeStatus StartPolygonEdge(const PolygonPathState *state,
   return(PolygonEdgeStarted);
 }
 
+typedef enum
+{
+  PolygonSubpathBegun,
+  PolygonSubpathFlushFailed,
+  PolygonSubpathPointsFailed
+} PolygonSubpathStatus;
+
+static PolygonSubpathStatus BeginPolygonSubpath(const PolygonPathState *state,
+  PolygonInfo *polygon_info,const PathInfo *path_info,const ssize_t i)
+{
+  long
+    *direction = state->direction;
+
+  PointInfo
+    *point = state->point,
+    **points = state->points;
+
+  SegmentInfo
+    *bounds = state->bounds;
+
+  ssize_t
+    *n = state->n;
+
+  MagickBooleanType
+    *ghostline = state->ghostline;
+
+  size_t
+    *number_points = state->number_points;
+
+  PolygonEdgeInput
+    *input = state->input;
+
+  const PolygonEdgeTargets
+    *targets = state->targets;
+
+  /*
+    Move to.
+  */
+  (*input).n=(*n);
+  (*input).direction=(*direction);
+  (*input).bounds=(*bounds);
+  if (FlushSubpathEdge(polygon_info,input,targets) == MagickFalse)
+    return(PolygonSubpathFlushFailed);
+  if (AcquireEdgePoints(points,number_points) == MagickFalse)
+    return(PolygonSubpathPointsFailed);
+  (*ghostline)=(MagickBooleanType) (path_info[i].code == GhostlineCode);
+  (*point)=path_info[i].point;
+  (*points)[0]=(*point);
+  (*bounds).x1=(*point).x;
+  (*bounds).x2=(*point).x;
+  (*direction)=0;
+  (*n)=1;
+  return(PolygonSubpathBegun);
+}
+
 static PolygonInfo *ConvertPathToPolygon(const PathInfo *path_info,
   ExceptionInfo *exception)
 {
@@ -618,7 +679,7 @@ static PolygonInfo *ConvertPathToPolygon(const PathInfo *path_info,
 
   const PolygonPathState
     path_state = { &direction, &point, &points, &bounds, &n, &ghostline,
-      &edge, &number_edges, &number_points };
+      &edge, &number_edges, &number_points, &input, &targets };
 
   /*
     Convert a path to the more efficient sorted rendering form.
@@ -653,23 +714,15 @@ static PolygonInfo *ConvertPathToPolygon(const PathInfo *path_info,
   {
     if (IsSubpathStart(path_info,i) != MagickFalse)
       {
-        /*
-          Move to.
-        */
-        input.n=n;
-        input.direction=direction;
-        input.bounds=bounds;
-        if (FlushSubpathEdge(polygon_info,&input,&targets) == MagickFalse)
-          return(ThrowPolygonPointsFailure(polygon_info,points,exception));
-        if (AcquireEdgePoints(&points,&number_points) == MagickFalse)
-          return(ThrowPolygonAllocationFailure(polygon_info,exception));
-        ghostline=(MagickBooleanType) (path_info[i].code == GhostlineCode);
-        point=path_info[i].point;
-        points[0]=point;
-        bounds.x1=point.x;
-        bounds.x2=point.x;
-        direction=0;
-        n=1;
+        switch (BeginPolygonSubpath(&path_state,polygon_info,path_info,i))
+        {
+          case PolygonSubpathFlushFailed:
+            return(ThrowPolygonPointsFailure(polygon_info,points,exception));
+          case PolygonSubpathPointsFailed:
+            return(ThrowPolygonAllocationFailure(polygon_info,exception));
+          default:
+            break;
+        }
         continue;
       }
     /*
