@@ -41,6 +41,13 @@ commit only the changed MagickCore files need recompiling.
    - `DIFFERENT`, with the differing functions and a short excerpt.
 4. Repeat 1-3 for `x86` if the commit touches code under `_WIN64`/pointer-size
    conditionals; otherwise x64 alone is enough.
+5. **Compiled arm**: an object comparison proves something only when the arm the
+   commit touches is compiled in this configuration. Say, per commit, whether it is (the
+   candidate object holds the new helper's symbol or the moved code; `dumpbin /symbols`,
+   or a planted `#error` in the arm). An arm the configuration leaves out (for example
+   `MAGICKCORE_MODULES_SUPPORT` or `MAGICKCORE_INSTALLED_SUPPORT` code in a `/static`
+   build, `_MAGICKDLL_` code) is reported `NOT COMPILED`, which is not a pass; name the
+   configuration that would compile it if you know one.
 
 Write the comparison as a reusable script, `tools/win/msvc_obj_compare.ps1` (or `.cmd`),
 taking the commit and the file list, and commit it with your first results; first prove it
@@ -52,6 +59,12 @@ literal (expect `DIFFERENT`).
 | Commit | File(s) | Recipe | Windows-only code touched |
 |---|---|---|---|
 | `5fd4dc808` | `MagickCore/configure-paths.c` | E (x2) | `MAGICKCORE_WINDOWS_SUPPORT` (DLL and PerlMagick module paths), `MAGICKCORE_WINDOWS_SUPPORT \|\| __MINGW32__` (home fallback) |
+| `0701302fd` | `MagickCore/deprecate.c` | P | `MAGICKCORE_WINGDI32_DELEGATE` (`CropImageToHBITMAP`: new `IsCropGeometryOutsideImage`) |
+| `b519c69e8` | `MagickCore/deprecate.c` | E | `MAGICKCORE_WINGDI32_DELEGATE` (`CropImageToHBITMAP`: new `ClipCropGeometryToImage`) |
+| `22c26a2a3` | `MagickCore/deprecate.c` | E | `MAGICKCORE_WINGDI32_DELEGATE` (`CropImageToHBITMAP`: new `CopyCropPixelsToBitmap`, a row loop; say if the objects differ) |
+| `9c280ebba` | `MagickCore/deprecate.c` | E | `MAGICKCORE_WINGDI32_DELEGATE` (`ImageToHBITMAP`: new `CopyImagePixelsToBitmap`, a row loop; say if the objects differ) |
+| `938b36e87` | `MagickCore/deprecate.c` | DT | `MAGICKCORE_WINGDI32_DELEGATE` (`IsCropGeometryOutsideImage`: ternary dropped; the recipe needs IDENTICAL objects) |
+| `0a06d2ecd` | `MagickCore/deprecate.c` | P | `MAGICKCORE_WINGDI32_DELEGATE` (`CropImageToHBITMAP`: new `IsCropPageEmpty`) |
 
 ## Results (Windows appends)
 
