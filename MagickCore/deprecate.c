@@ -346,35 +346,6 @@ MagickExport void *CropImageToHBITMAP(Image *image,
 %    o image: the image to convert.
 %
 */
-static void CopyImagePixelsToBitmap(const Image *image,RGBQUAD *q,
-  ExceptionInfo *exception)
-{
-  ssize_t
-    x;
-
-  const Quantum
-    *p;
-
-  ssize_t
-    y;
-
-  for (y=0; y < (ssize_t) image->rows; y++)
-  {
-    p=GetVirtualPixels(image,0,y,image->columns,1,exception);
-    if (p == (const Quantum *) NULL)
-      break;
-    for (x=0; x < (ssize_t) image->columns; x++)
-    {
-      q->rgbRed=ScaleQuantumToChar(GetPixelRed(image,p));
-      q->rgbGreen=ScaleQuantumToChar(GetPixelGreen(image,p));
-      q->rgbBlue=ScaleQuantumToChar(GetPixelBlue(image,p));
-      q->rgbReserved=0;
-      p+=(ptrdiff_t) GetPixelChannels(image);
-      q++;
-    }
-  }
-}
-
 MagickExport void *ImageToHBITMAP(Image *image,ExceptionInfo *exception)
 {
   BITMAP
@@ -386,6 +357,12 @@ MagickExport void *ImageToHBITMAP(Image *image,ExceptionInfo *exception)
   HBITMAP
     bitmapH;
 
+  ssize_t
+    x;
+
+  const Quantum
+    *p;
+
   RGBQUAD
     *q;
 
@@ -394,6 +371,9 @@ MagickExport void *ImageToHBITMAP(Image *image,ExceptionInfo *exception)
 
   size_t
     length;
+
+  ssize_t
+    y;
 
   (void) memset(&bitmap,0,sizeof(bitmap));
   bitmap.bmType=0;
@@ -421,7 +401,21 @@ MagickExport void *ImageToHBITMAP(Image *image,ExceptionInfo *exception)
   if (bitmap.bmBits == NULL)
     bitmap.bmBits=bitmap_bits;
   (void) SetImageColorspace(image,sRGBColorspace,exception);
-  CopyImagePixelsToBitmap(image,q,exception);
+  for (y=0; y < (ssize_t) image->rows; y++)
+  {
+    p=GetVirtualPixels(image,0,y,image->columns,1,exception);
+    if (p == (const Quantum *) NULL)
+      break;
+    for (x=0; x < (ssize_t) image->columns; x++)
+    {
+      q->rgbRed=ScaleQuantumToChar(GetPixelRed(image,p));
+      q->rgbGreen=ScaleQuantumToChar(GetPixelGreen(image,p));
+      q->rgbBlue=ScaleQuantumToChar(GetPixelBlue(image,p));
+      q->rgbReserved=0;
+      p+=(ptrdiff_t) GetPixelChannels(image);
+      q++;
+    }
+  }
   bitmap.bmBits=bitmap_bits;
   bitmapH=CreateBitmapIndirect(&bitmap);
   if (bitmapH == NULL)
