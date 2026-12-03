@@ -20,6 +20,13 @@
 #ifndef MAGICKCORE_CACHE_WRITE_PRIVATE_H
 #define MAGICKCORE_CACHE_WRITE_PRIVATE_H
 
+static void UnlockPixelCacheOnDisk(CacheInfo *cache_info)
+{
+  if (IsFileDescriptorLimitExceeded() != MagickFalse)
+    (void) ClosePixelCacheOnDisk(cache_info);
+  UnlockSemaphoreInfo(cache_info->file_semaphore);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 +   W r i t e P i x e l C a c h e M e t a c o n t e n t                       %
@@ -132,9 +139,7 @@ static MagickBooleanType WritePixelCacheMetacontent(CacheInfo *cache_info,
           nexus_info->region.width);
         offset+=(MagickOffsetType) cache_info->columns;
       }
-      if (IsFileDescriptorLimitExceeded() != MagickFalse)
-        (void) ClosePixelCacheOnDisk(cache_info);
-      UnlockSemaphoreInfo(cache_info->file_semaphore);
+      UnlockPixelCacheOnDisk(cache_info);
       break;
     }
     case DistributedCache:
