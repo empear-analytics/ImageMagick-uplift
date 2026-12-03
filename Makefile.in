@@ -423,7 +423,7 @@ am__MagickCore_libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la_SOURC
 	MagickCore/accelerate-private.h \
 	MagickCore/accelerate-kernels-private.h MagickCore/accelerate-kernels-blur-private.h MagickCore/accelerate-kernels-contraststretch-private.h MagickCore/accelerate-kernels-despeckle-private.h MagickCore/accelerate-kernels-equalize-private.h MagickCore/accelerate-kernels-function-private.h MagickCore/accelerate-kernels-localcontrast-private.h MagickCore/accelerate-kernels-modulate-private.h MagickCore/accelerate-kernels-motionblur-private.h MagickCore/accelerate-kernels-noise-private.h MagickCore/accelerate-kernels-pixel-private.h MagickCore/accelerate-kernels-quantum-private.h MagickCore/accelerate-kernels-resizefilter-private.h MagickCore/accelerate-kernels-resizeweight-private.h MagickCore/accelerate-kernels-resizehorizontal-private.h MagickCore/accelerate-kernels-resizevertical-private.h MagickCore/accelerate-kernels-rotationalblur-private.h MagickCore/accelerate-kernels-unsharpmask-private.h MagickCore/accelerate-kernels-wavelet-private.h MagickCore/accelerate-blur-private.h MagickCore/accelerate-core-private.h MagickCore/accelerate-histogram-private.h MagickCore/accelerate-recreate-buffer-private.h MagickCore/accelerate-recreate-release-private.h MagickCore/accelerate-unsharp-args-private.h MagickCore/animate.c MagickCore/animate-window.c \
 	MagickCore/animate.h MagickCore/animate-private.h MagickCore/animate-window-command-private.h MagickCore/animate-window-menu-private.h MagickCore/animate-window-scene-private.h MagickCore/animate-window-events-private.h MagickCore/animate-window-session-private.h \
-	MagickCore/annotate.c MagickCore/annotate-metrics.c MagickCore/annotate.h MagickCore/annotate-type-private.h MagickCore/annotate-raqm-private.h MagickCore/annotate-freetype-private.h MagickCore/annotate-freetype-render-private.h MagickCore/annotate-render-private.h \
+	MagickCore/annotate.c MagickCore/annotate-caption.c MagickCore/annotate-metrics.c MagickCore/annotate.h MagickCore/annotate-type-private.h MagickCore/annotate-raqm-private.h MagickCore/annotate-freetype-private.h MagickCore/annotate-freetype-render-private.h MagickCore/annotate-render-private.h \
 	MagickCore/artifact.c MagickCore/artifact.h \
 	MagickCore/attribute.c MagickCore/attribute-hull.c MagickCore/attribute-bounds.c MagickCore/attribute-depth.c MagickCore/attribute-depth-measure.c MagickCore/attribute.h \
 	MagickCore/blob.c MagickCore/blob-stream.c MagickCore/blob-raw-write.c MagickCore/blob-raw-read.c MagickCore/blob-file.c MagickCore/blob-open.c MagickCore/blob-query.c MagickCore/blob-seek.c MagickCore/blob-write.c MagickCore/blob-read.c MagickCore/blob-image.c MagickCore/blob-file-io.c MagickCore/blob-to-custom.c MagickCore/blob-to-blob.c MagickCore/blob-custom.c MagickCore/blob.h MagickCore/blob-private.h MagickCore/blob-info-private.h MagickCore/blob-io-private.h MagickCore/blob-sync-private.h \
@@ -436,7 +436,7 @@ am__MagickCore_libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la_SOURC
 	MagickCore/color-private.h MagickCore/color-parse-private.h MagickCore/colormap.c \
 	MagickCore/colormap.h MagickCore/colormap-private.h \
 	MagickCore/colorspace.c MagickCore/colorspace-transform.c MagickCore/colorspace-transform-image.c MagickCore/colorspace-convert.c MagickCore/colorspace-generic-rgb.c MagickCore/colorspace.h \
-	MagickCore/colorspace-private.h MagickCore/colorspace-rgb-predicates-private.h MagickCore/colorspace-lab-compatible-private.h MagickCore/colorspace-predicates-private.h MagickCore/colorspace-illuminant-xyz-private.h MagickCore/colorspace-xyz-to-rgb-private.h MagickCore/colorspace-hcl-plain-to-rgb-private.h MagickCore/colorspace-hcl-to-rgb-private.h MagickCore/colorspace-hsb-hsi-to-rgb-private.h MagickCore/colorspace-to-rgb-private.h MagickCore/colorspace-lab-to-rgb-private.h MagickCore/colorspace-lchab-to-rgb-private.h MagickCore/colorspace-luv-lms-to-rgb-private.h MagickCore/colorspace-lchuv-lms-to-rgb-private.h MagickCore/colorspace-cie-to-rgb-private.h MagickCore/colorspace-rgb-xyz-cat02-private.h MagickCore/colorspace-rgb-to-xyz-cmy-private.h MagickCore/colorspace-rgb-to-cmy-private.h MagickCore/colorspace-rgb-to-hcl-hsb-private.h MagickCore/colorspace-rgb-to-xyz-private.h MagickCore/colorspace-rgb-to-hue-private.h MagickCore/colorspace-rgb-to-hsv-private.h MagickCore/colorspace-rgb-to-lab-private.h MagickCore/colorspace-rgb-to-lchab-private.h MagickCore/colorspace-rgb-to-lchuv-private.h MagickCore/colorspace-rgb-to-cie-private.h MagickCore/colorspace-rgb-to-cie-entries-private.h MagickCore/colorspace-xyz-to-jzazbz-private.h MagickCore/colorspace-rgb-to-jzazbz-private.h MagickCore/colorspace-jzazbz-to-xyz-private.h MagickCore/colorspace-jzazbz-private.h MagickCore/colorspace-jzazbz-oklab-private.h MagickCore/colorspace-rgb-to-oklab-private.h MagickCore/colorspace-rgb-to-ycc-private.h MagickCore/colorspace-rgb-to-luma-private.h MagickCore/colorspace-conversions-private.h MagickCore/colorspace-transform-srgb-private.h MagickCore/compare.c MagickCore/compare-image.c MagickCore/compare-similarity.c MagickCore/compare-similarity-image.c \n	MagickCore/compare.h MagickCore/compare-private.h MagickCore/compare-similarity-private.h MagickCore/compare-similarity-pixel-private.h MagickCore/compare-similarity-correlation-private.h MagickCore/compare-similarity-metric-private.h MagickCore/compare-similarity-mepp-private.h MagickCore/compare-similarity-phase-private.h MagickCore/compare-similarity-frequency-private.h MagickCore/compare-similarity-frequency-images-private.h \n	MagickCore/composite.c MagickCore/composite-image.c MagickCore/composite.h \n	MagickCore/composite-channel-blend-private.h MagickCore/composite-channel-mix-private.h MagickCore/composite-channel-groups-private.h MagickCore/composite-channel-private.h MagickCore/composite-image-blend-private.h MagickCore/composite-image-over-private.h MagickCore/composite-image-virtual-private.h MagickCore/composite-image-alpha-coverage-private.h MagickCore/composite-image-alpha-private.h MagickCore/composite-image-coverage-private.h MagickCore/composite-pixel-blend-private.h MagickCore/composite-pixel-blend-area-private.h MagickCore/composite-pixel-over-private.h MagickCore/composite-private.h MagickCore/composite-row-private.h MagickCore/compress.c MagickCore/compress-lzw.c \n	MagickCore/compress.h MagickCore/configure.c MagickCore/configure-paths.c \
+	MagickCore/colorspace-private.h MagickCore/colorspace-rgb-predicates-private.h MagickCore/colorspace-lab-compatible-private.h MagickCore/colorspace-predicates-private.h MagickCore/colorspace-illuminant-xyz-private.h MagickCore/colorspace-xyz-to-rgb-private.h MagickCore/colorspace-hcl-plain-to-rgb-private.h MagickCore/colorspace-hcl-to-rgb-private.h MagickCore/colorspace-hsb-hsi-to-rgb-private.h MagickCore/colorspace-to-rgb-private.h MagickCore/colorspace-lab-to-rgb-private.h MagickCore/colorspace-lchab-to-rgb-private.h MagickCore/colorspace-luv-lms-to-rgb-private.h MagickCore/colorspace-lchuv-lms-to-rgb-private.h MagickCore/colorspace-cie-to-rgb-private.h MagickCore/colorspace-rgb-xyz-cat02-private.h MagickCore/colorspace-rgb-to-xyz-cmy-private.h MagickCore/colorspace-rgb-to-cmy-private.h MagickCore/colorspace-rgb-to-hcl-hsb-private.h MagickCore/colorspace-rgb-to-xyz-private.h MagickCore/colorspace-rgb-to-hue-private.h MagickCore/colorspace-rgb-to-hsv-private.h MagickCore/colorspace-rgb-to-lab-private.h MagickCore/colorspace-rgb-to-lchab-private.h MagickCore/colorspace-rgb-to-lchuv-private.h MagickCore/colorspace-rgb-to-cie-private.h MagickCore/colorspace-rgb-to-cie-entries-private.h MagickCore/colorspace-xyz-to-jzazbz-private.h MagickCore/colorspace-rgb-to-jzazbz-private.h MagickCore/colorspace-jzazbz-to-xyz-private.h MagickCore/colorspace-jzazbz-private.h MagickCore/colorspace-jzazbz-oklab-private.h MagickCore/colorspace-rgb-to-oklab-private.h MagickCore/colorspace-rgb-to-ycc-private.h MagickCore/colorspace-rgb-to-luma-private.h MagickCore/colorspace-conversions-private.h MagickCore/colorspace-transform-srgb-private.h MagickCore/compare.c MagickCore/compare-image.c MagickCore/compare-similarity.c MagickCore/compare-similarity-image.c \n	MagickCore/compare.h MagickCore/compare-private.h MagickCore/compare-similarity-private.h MagickCore/compare-similarity-pixel-private.h MagickCore/compare-similarity-correlation-private.h MagickCore/compare-similarity-metric-private.h MagickCore/compare-similarity-mepp-private.h MagickCore/compare-similarity-phase-private.h MagickCore/compare-similarity-frequency-private.h MagickCore/compare-similarity-frequency-images-private.h \n	MagickCore/composite.c MagickCore/composite-image.c MagickCore/composite.h \n	MagickCore/composite-channel-blend-private.h MagickCore/composite-channel-mix-private.h MagickCore/composite-channel-groups-private.h MagickCore/composite-channel-private.h MagickCore/composite-image-blend-private.h MagickCore/composite-image-over-private.h MagickCore/composite-image-virtual-private.h MagickCore/composite-image-alpha-coverage-private.h MagickCore/composite-image-alpha-private.h MagickCore/composite-image-coverage-private.h MagickCore/composite-pixel-blend-private.h MagickCore/composite-pixel-blend-area-private.h MagickCore/composite-pixel-over-private.h MagickCore/composite-private.h MagickCore/composite-row-private.h MagickCore/compress.c MagickCore/compress-lzw.c \n	MagickCore/compress.h MagickCore/configure.c MagickCore/configure-paths.c MagickCore/configure-paths-uninstalled-private.h \
 	MagickCore/configure.h MagickCore/constitute.c MagickCore/constitute-codec.c MagickCore/constitute-encode.c MagickCore/constitute-write.c MagickCore/constitute-pixels.c \
 	MagickCore/constitute.h MagickCore/constitute-pixels-private.h MagickCore/constitute-codec-private.h MagickCore/decorate.c MagickCore/decorate-raise.c \
 	MagickCore/decorate.h MagickCore/delegate.c MagickCore/delegate-invoke.c \
@@ -453,6 +453,7 @@ am__MagickCore_libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la_SOURC
 	MagickCore/draw-mvg-push-private.h \
 	MagickCore/draw-mvg-keyword-private.h \
 	MagickCore/draw-mvg-render-private.h \
+	MagickCore/draw-arc-trace-private.h \
 	MagickCore/draw-path-trace-private.h \
 	MagickCore/draw-primitive-path-private.h \
 	MagickCore/draw-primitive-convert-private.h \
@@ -470,7 +471,9 @@ am__MagickCore_libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la_SOURC
 	MagickCore/gem-private.h MagickCore/geometry.c MagickCore/geometry-meta.c MagickCore/geometry-parse.c \
 	MagickCore/geometry.h MagickCore/geometry-private.h MagickCore/geometry-meta-private.h MagickCore/geometry-parse-debug-private.h MagickCore/property-set-8bim-private.h MagickCore/property-set-exif-fx-private.h MagickCore/property-set-iptc-private.h MagickCore/property-set-pixel-private.h MagickCore/property-set-xmp-private.h \
 	MagickCore/histogram.c MagickCore/histogram-stretch.c MagickCore/histogram.h \
-	MagickCore/identify.c MagickCore/identify.h MagickCore/image.c MagickCore/image-mask.c MagickCore/image-fill.c MagickCore/image-clone.c MagickCore/image-settings.c MagickCore/image-append.c MagickCore/image-filename.c \
+	MagickCore/identify.c MagickCore/identify.h \
+	MagickCore/identify-channel-private.h MagickCore/identify-print-private.h \
+	MagickCore/image.c MagickCore/image-mask.c MagickCore/image-fill.c MagickCore/image-clone.c MagickCore/image-settings.c MagickCore/image-append.c MagickCore/image-filename.c \
 	MagickCore/image.h MagickCore/image-private.h MagickCore/image-filename-private.h \
 	MagickCore/image-view.c MagickCore/image-view.h \
 	MagickCore/layer.c MagickCore/layer-frames.c MagickCore/layer-optimize.c MagickCore/layer-dispose.c MagickCore/layer-composite.c MagickCore/layer-merge.c MagickCore/layer.h MagickCore/layer-frames-bounds-private.h MagickCore/layer-frames-private.h MagickCore/linked-list.c \
@@ -493,6 +496,7 @@ am__MagickCore_libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la_SOURC
 	MagickCore/opencl.c MagickCore/opencl-environment.c MagickCore/opencl-initialize.c MagickCore/opencl-enqueue.c MagickCore/opencl-device.c MagickCore/opencl.h \
 	MagickCore/opencl-private.h MagickCore/opencl-environment-private.h MagickCore/opencl-initialize-benchmark-private.h MagickCore/opencl-initialize-doctype-private.h MagickCore/option.c MagickCore/option-image.c \
 	MagickCore/option.h MagickCore/option-private.h \
+	MagickCore/option-mnemonic-private.h MagickCore/option-table-private.h \
 	MagickCore/paint.c MagickCore/paint-floodfill.c MagickCore/paint.h MagickCore/pixel.c MagickCore/pixel-fuzzy.c MagickCore/pixel-gamma.c MagickCore/pixel-import.c MagickCore/pixel-export.c \
 	MagickCore/pixel.h MagickCore/pixel-accessor.h \
 	MagickCore/pixel-gamma-private.h MagickCore/pixel-private.h MagickCore/pixel-interpolate-channel-private.h MagickCore/pixel-interpolate-channels-private.h MagickCore/pixel-interpolate-info-private.h MagickCore/pixel-export-private.h MagickCore/pixel-import-private.h MagickCore/policy.c MagickCore/policy-path.c MagickCore/policy-value.c \
@@ -505,13 +509,13 @@ am__MagickCore_libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la_SOURC
 	MagickCore/quantum.h MagickCore/quantum-export.c \
 	MagickCore/quantum-import.c MagickCore/quantum-private.h MagickCore/quantum-half-pack-private.h MagickCore/quantum-half-private.h MagickCore/quantum-pop-private.h MagickCore/quantum-scale-q16-private.h MagickCore/quantum-scale-q32-private.h MagickCore/quantum-scale-q64-private.h MagickCore/quantum-scale-q8-private.h MagickCore/quantum-scale-q8-short-private.h MagickCore/quantum-export-private.h MagickCore/quantum-import-private.h \
 	MagickCore/random.c MagickCore/random_.h \
-	MagickCore/random-private.h MagickCore/registry.c \
+	MagickCore/random-private.h MagickCore/random-clock-hr-private.h MagickCore/registry.c \
 	MagickCore/registry.h MagickCore/resample.c MagickCore/resample-ewa.c \
 	MagickCore/resample.h MagickCore/resample-private.h MagickCore/resample-filter-private.h \
 	MagickCore/resize.c MagickCore/resize-rescale.c MagickCore/resize-liquid.c MagickCore/resize-sample.c MagickCore/resize-scale.c MagickCore/resize-image.c MagickCore/magnify.c \
 	MagickCore/resize.h \
 	MagickCore/resize-private.h MagickCore/resource.c \
-	MagickCore/resource_.h MagickCore/resource-private.h MagickCore/resource-unique-private.h \
+	MagickCore/resource_.h MagickCore/resource-private.h MagickCore/resource-unique-private.h MagickCore/resource-acquire-private.h \
 	MagickCore/segment.c MagickCore/segment-threshold.c MagickCore/segment.h MagickCore/segment-private.h \
 	MagickCore/semaphore.c MagickCore/semaphore.h \
 	MagickCore/semaphore-private.h MagickCore/shear.c MagickCore/shear-rotate.c MagickCore/shear-deskew.c \
@@ -529,9 +533,9 @@ am__MagickCore_libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la_SOURC
 	MagickCore/token.c MagickCore/token-isglob.c MagickCore/token-next.c MagickCore/token-glob.c MagickCore/token.h \
 	MagickCore/token-private.h MagickCore/token-utf8-private.h MagickCore/transform.c MagickCore/transform-region.c MagickCore/transform-crop.c MagickCore/transform-tiles.c \
 	MagickCore/transform.h MagickCore/threshold.c MagickCore/threshold-image.c MagickCore/threshold-level.c MagickCore/threshold-range.c MagickCore/threshold-adaptive.c MagickCore/threshold-auto.c \
-	MagickCore/threshold.h MagickCore/threshold-level-private.h MagickCore/threshold-private.h MagickCore/type.c MagickCore/type-list.c MagickCore/type.h \
+	MagickCore/threshold.h MagickCore/threshold-level-private.h MagickCore/threshold-private.h MagickCore/type.c MagickCore/type-list.c MagickCore/type-attribute-private.h MagickCore/type.h \
 	MagickCore/utility.c MagickCore/utility-unique.c MagickCore/utility.h \
-	MagickCore/utility-private.h MagickCore/utility-file-private.h MagickCore/utility-path-private.h MagickCore/utility-template-private.h MagickCore/utility-list-private.h MagickCore/utility-expand-private.h MagickCore/utility-base64-private.h MagickCore/version.c \
+	MagickCore/utility-private.h MagickCore/utility-file-private.h MagickCore/utility-path-private.h MagickCore/utility-template-private.h MagickCore/utility-list-private.h MagickCore/utility-expand-private.h MagickCore/utility-base64-private.h MagickCore/utility-gnu-path-private.h MagickCore/utility-vms-list-private.h MagickCore/utility-vms-template-private.h MagickCore/version.c \
 	MagickCore/version.h MagickCore/version-private.h \
 	MagickCore/visual-effects.c MagickCore/visual-effects-pixel.c MagickCore/visual-effects-pixel-methods.c MagickCore/visual-effects-polaroid.c MagickCore/visual-effects-color-matrix.c MagickCore/visual-effects-morph.c MagickCore/visual-effects-sepia.c MagickCore/visual-effects-colorize.c MagickCore/visual-effects-blueshift.c MagickCore/visual-effects-noise.c MagickCore/visual-effects-wavelet.c MagickCore/visual-effects-plasma.c MagickCore/visual-effects-stegano.c MagickCore/visual-effects-stereo.c MagickCore/visual-effects.h MagickCore/visual-effects-pixel-methods-private.h \
 	MagickCore/vision.c MagickCore/vision-components.c MagickCore/vision.h MagickCore/vision-components-object-private.h MagickCore/vision-components-label-private.h MagickCore/widget.c MagickCore/widget-text.c MagickCore/widget-command.c MagickCore/widget-menu.c MagickCore/widget-list.c MagickCore/widget-font.c MagickCore/widget-file.c MagickCore/widget-color.c MagickCore/widget-prefs.c MagickCore/widget-confirm.c MagickCore/widget-dialog.c \
@@ -629,6 +633,7 @@ am__objects_1 = MagickCore/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFF
 	MagickCore/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-animate.lo \
 	MagickCore/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-animate-window.lo \
 	MagickCore/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-annotate.lo \
+	MagickCore/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-annotate-caption.lo \
 	MagickCore/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-annotate-metrics.lo \
 	MagickCore/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-artifact.lo \
 	MagickCore/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-attribute.lo \
@@ -2466,6 +2471,7 @@ am__depfiles_remade = ./$(DEPDIR)/dummy.Po \
 	MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-animate.Plo \
 	MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-animate-window.Plo \
 	MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-annotate.Plo \
+	MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-annotate-caption.Plo \
 	MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-annotate-metrics.Plo \
 	MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-artifact.Plo \
 	MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-attribute.Plo \
@@ -5818,6 +5824,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/animate-window-events-private.h \
   MagickCore/animate-window-session-private.h \
   MagickCore/annotate.c \
+  MagickCore/annotate-caption.c \
   MagickCore/annotate-metrics.c \
   MagickCore/annotate.h \
   MagickCore/annotate-type-private.h \
@@ -5967,6 +5974,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/compress.h \
   MagickCore/configure.c \
   MagickCore/configure-paths.c \
+  MagickCore/configure-paths-uninstalled-private.h \
   MagickCore/configure.h \
   MagickCore/constitute.c \
   MagickCore/constitute-codec.c \
@@ -6056,6 +6064,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/draw-mvg-attribute-private.h \
   MagickCore/draw-mvg-keyword-private.h \
   MagickCore/draw-mvg-render-private.h \
+  MagickCore/draw-arc-trace-private.h \
   MagickCore/draw-path-trace-private.h \
   MagickCore/draw-primitive-path-private.h \
   MagickCore/draw-primitive-convert-private.h \
@@ -6139,6 +6148,8 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/histogram.h \
   MagickCore/identify.c \
   MagickCore/identify.h \
+  MagickCore/identify-channel-private.h \
+  MagickCore/identify-print-private.h \
   MagickCore/image.c \
   MagickCore/image-mask.c \
   MagickCore/image-fill.c \
@@ -6237,6 +6248,8 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/option-image.c \
   MagickCore/option.h \
   MagickCore/option-private.h \
+  MagickCore/option-mnemonic-private.h \
+  MagickCore/option-table-private.h \
   MagickCore/paint.c \
   MagickCore/paint-floodfill.c \
   MagickCore/paint.h \
@@ -6306,6 +6319,8 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/random.c \
   MagickCore/random_.h \
   MagickCore/random-private.h \
+  MagickCore/random-clock-hr-private.h \
+  MagickCore/random-clock-hr-private.h \
   MagickCore/registry.c \
   MagickCore/registry.h \
   MagickCore/resample.c \
@@ -6326,6 +6341,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/resource_.h \
   MagickCore/resource-private.h \
   MagickCore/resource-unique-private.h \
+  MagickCore/resource-acquire-private.h \
   MagickCore/segment.c \
   MagickCore/segment-threshold.c \
   MagickCore/segment.h \
@@ -6401,6 +6417,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/threshold-private.h \
   MagickCore/type.c \
   MagickCore/type-list.c \
+  MagickCore/type-attribute-private.h \
   MagickCore/type.h \
   MagickCore/utility.c \
   MagickCore/utility-unique.c \
@@ -6412,6 +6429,9 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/utility-list-private.h \
   MagickCore/utility-expand-private.h \
   MagickCore/utility-base64-private.h \
+  MagickCore/utility-gnu-path-private.h \
+  MagickCore/utility-vms-list-private.h \
+  MagickCore/utility-vms-template-private.h \
   MagickCore/version.c \
   MagickCore/version.h \
   MagickCore/version-private.h \
@@ -6741,6 +6761,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/composite-private.h \
   MagickCore/composite-row-private.h \
   MagickCore/configure-private.h \
+  MagickCore/configure-paths-uninstalled-private.h \
   MagickCore/constitute-private.h \
   MagickCore/constitute-pixels-private.h \
   MagickCore/constitute-codec-private.h \
@@ -6801,6 +6822,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/draw-mvg-attribute-private.h \
   MagickCore/draw-mvg-keyword-private.h \
   MagickCore/draw-mvg-render-private.h \
+  MagickCore/draw-arc-trace-private.h \
   MagickCore/draw-path-trace-private.h \
   MagickCore/draw-primitive-path-private.h \
   MagickCore/draw-primitive-convert-private.h \
@@ -6845,6 +6867,8 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/property-profile-private.h \
   MagickCore/property-magick-private.h \
   MagickCore/property-interpret-private.h \
+  MagickCore/identify-channel-private.h \
+  MagickCore/identify-print-private.h \
   MagickCore/image-private.h \
   MagickCore/image-filename-private.h \
   MagickCore/layer-frames-bounds-private.h \
@@ -6885,6 +6909,8 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/opencl-initialize-benchmark-private.h \
   MagickCore/opencl-initialize-doctype-private.h \
   MagickCore/option-private.h \
+  MagickCore/option-mnemonic-private.h \
+  MagickCore/option-table-private.h \
   MagickCore/pixel-gamma-private.h \
   MagickCore/pixel-private.h \
   MagickCore/pixel-interpolate-channel-private.h \
@@ -6917,6 +6943,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/resource-private.h \
   MagickCore/resource-private.h \
   MagickCore/resource-unique-private.h \
+  MagickCore/resource-acquire-private.h \
   MagickCore/segment-private.h \
   MagickCore/semaphore-private.h \
   MagickCore/semaphore-private.h \
@@ -6941,6 +6968,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/transform-private.h \
   MagickCore/transform-region-private.h \
   MagickCore/type-private.h \
+  MagickCore/type-attribute-private.h \
   MagickCore/utility-private.h \
   MagickCore/utility-file-private.h \
   MagickCore/utility-path-private.h \
@@ -6948,6 +6976,9 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/utility-list-private.h \
   MagickCore/utility-expand-private.h \
   MagickCore/utility-base64-private.h \
+  MagickCore/utility-gnu-path-private.h \
+  MagickCore/utility-vms-list-private.h \
+  MagickCore/utility-vms-template-private.h \
   MagickCore/version-private.h \
   MagickCore/vision-components-object-private.h \
   MagickCore/vision-components-label-private.h \
@@ -8018,6 +8049,9 @@ MagickCore/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-animate-w
 	MagickCore/$(am__dirstamp) \
 	MagickCore/$(DEPDIR)/$(am__dirstamp)
 MagickCore/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-annotate.lo:  \
+	MagickCore/$(am__dirstamp) \
+	MagickCore/$(DEPDIR)/$(am__dirstamp)
+MagickCore/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-annotate-caption.lo:  \
 	MagickCore/$(am__dirstamp) \
 	MagickCore/$(DEPDIR)/$(am__dirstamp)
 MagickCore/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-annotate-metrics.lo:  \
@@ -10269,6 +10303,7 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-animate.Plo@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-animate-window.Plo@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-annotate.Plo@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-annotate-caption.Plo@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-annotate-metrics.Plo@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-artifact.Plo@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-attribute.Plo@am__quote@ # am--include-marker
@@ -10999,6 +11034,13 @@ MagickCore/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-annotate.
 @AMDEP_TRUE@@am__fastdepCC_FALSE@	$(AM_V_CC)source='MagickCore/annotate.c' object='MagickCore/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-annotate.lo' libtool=yes @AMDEPBACKSLASH@
 @AMDEP_TRUE@@am__fastdepCC_FALSE@	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) @AMDEPBACKSLASH@
 @am__fastdepCC_FALSE@	$(AM_V_CC@am__nodep@)$(LIBTOOL) $(AM_V_lt) --tag=CC $(AM_LIBTOOLFLAGS) $(LIBTOOLFLAGS) --mode=compile $(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(MagickCore_libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la_CPPFLAGS) $(CPPFLAGS) $(AM_CFLAGS) $(CFLAGS) -c -o MagickCore/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-annotate.lo `test -f 'MagickCore/annotate.c' || echo '$(srcdir)/'`MagickCore/annotate.c
+
+MagickCore/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-annotate-caption.lo: MagickCore/annotate-caption.c
+@am__fastdepCC_TRUE@	$(AM_V_CC)$(LIBTOOL) $(AM_V_lt) --tag=CC $(AM_LIBTOOLFLAGS) $(LIBTOOLFLAGS) --mode=compile $(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(MagickCore_libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la_CPPFLAGS) $(CPPFLAGS) $(AM_CFLAGS) $(CFLAGS) -MT MagickCore/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-annotate-caption.lo -MD -MP -MF MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-annotate-caption.Tpo -c -o MagickCore/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-annotate-caption.lo `test -f 'MagickCore/annotate-caption.c' || echo '$(srcdir)/'`MagickCore/annotate-caption.c
+@am__fastdepCC_TRUE@	$(AM_V_at)$(am__mv) MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-annotate-caption.Tpo MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-annotate-caption.Plo
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	$(AM_V_CC)source='MagickCore/annotate-caption.c' object='MagickCore/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-annotate-caption.lo' libtool=yes @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCC_FALSE@	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCC_FALSE@	$(AM_V_CC@am__nodep@)$(LIBTOOL) $(AM_V_lt) --tag=CC $(AM_LIBTOOLFLAGS) $(LIBTOOLFLAGS) --mode=compile $(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(MagickCore_libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la_CPPFLAGS) $(CPPFLAGS) $(AM_CFLAGS) $(CFLAGS) -c -o MagickCore/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-annotate-caption.lo `test -f 'MagickCore/annotate-caption.c' || echo '$(srcdir)/'`MagickCore/annotate-caption.c
 
 MagickCore/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-annotate-metrics.lo: MagickCore/annotate-metrics.c
 @am__fastdepCC_TRUE@	$(AM_V_CC)$(LIBTOOL) $(AM_V_lt) --tag=CC $(AM_LIBTOOLFLAGS) $(LIBTOOLFLAGS) --mode=compile $(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(MagickCore_libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la_CPPFLAGS) $(CPPFLAGS) $(AM_CFLAGS) $(CFLAGS) -MT MagickCore/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-annotate-metrics.lo -MD -MP -MF MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-annotate-metrics.Tpo -c -o MagickCore/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-annotate-metrics.lo `test -f 'MagickCore/annotate-metrics.c' || echo '$(srcdir)/'`MagickCore/annotate-metrics.c
@@ -16535,6 +16577,7 @@ distclean: distclean-am
 	-rm -f MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-animate.Plo
 	-rm -f MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-animate-window.Plo
 	-rm -f MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-annotate.Plo
+	-rm -f MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-annotate-caption.Plo
 	-rm -f MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-annotate-metrics.Plo
 	-rm -f MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-artifact.Plo
 	-rm -f MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-attribute.Plo
@@ -17242,6 +17285,7 @@ maintainer-clean: maintainer-clean-am
 	-rm -f MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-animate.Plo
 	-rm -f MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-animate-window.Plo
 	-rm -f MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-annotate.Plo
+	-rm -f MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-annotate-caption.Plo
 	-rm -f MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-annotate-metrics.Plo
 	-rm -f MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-artifact.Plo
 	-rm -f MagickCore/$(DEPDIR)/libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la-attribute.Plo

@@ -944,6 +944,35 @@ static void StripBlobStringNewline(char *string,const size_t i)
       string[i-1]='\0';
 }
 
+static MagickBooleanType ReadBlobStringByType(Image *image,
+  BlobInfo *magick_restrict blob_info,char *string,size_t *i)
+{
+  switch (blob_info->type)
+  {
+    case StandardStream:
+    case FileStream:
+    {
+      if (ReadBlobFileString(blob_info,string,i) == MagickFalse)
+        return(MagickFalse);
+      break;
+    }
+    case ZipStream:
+    {
+#if defined(MAGICKCORE_ZLIB_DELEGATE)
+      if (ReadBlobGzipString(blob_info,string,i) == MagickFalse)
+        return(MagickFalse);
+      break;
+#endif
+    }
+    default:
+    {
+      (*i)=ReadBlobLine(image,blob_info,string,(*i));
+      break;
+    }
+  }
+  return(MagickTrue);
+}
+
 MagickExport char *ReadBlobString(Image *image,char *string)
 {
   BlobInfo
@@ -964,24 +993,10 @@ MagickExport char *ReadBlobString(Image *image,char *string)
   {
     case UndefinedStream:
       break;
-    case StandardStream:
-    case FileStream:
-    {
-      if (ReadBlobFileString(blob_info,string,&i) == MagickFalse)
-        return((char *) NULL);
-      break;
-    }
-    case ZipStream:
-    {
-#if defined(MAGICKCORE_ZLIB_DELEGATE)
-      if (ReadBlobGzipString(blob_info,string,&i) == MagickFalse)
-        return((char *) NULL);
-      break;
-#endif
-    }
     default:
     {
-      i=ReadBlobLine(image,blob_info,string,i);
+      if (ReadBlobStringByType(image,blob_info,string,&i) == MagickFalse)
+        return((char *) NULL);
       break;
     }
   }

@@ -176,7 +176,7 @@ static SemaphoreInfo
 static MagickBooleanType
   RenderType(const RenderTarget *,const PointInfo *,TypeMetric *,
     ExceptionInfo *),
-  RenderPostscript(Image *,const DrawInfo *,const PointInfo *,TypeMetric *,
+  RenderPostscript(const RenderTarget *,const PointInfo *,TypeMetric *,
     ExceptionInfo *),
   RenderFreetype(const FreetypeTarget *,const PointInfo *,TypeMetric *,
     ExceptionInfo *),
@@ -1002,210 +1002,6 @@ MagickExport MagickBooleanType AnnotateImage(Image *image,
   return(status);
 }
 
-/*
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%  F o r m a t M a g i c k C a p t i o n                                      %
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%
-%  FormatMagickCaption() formats a caption so that it fits within the image
-%  width.  It returns the number of lines in the formatted caption.
-%
-%  The format of the FormatMagickCaption method is:
-%
-%      ssize_t FormatMagickCaption(Image *image,DrawInfo *draw_info,
-%        const MagickBooleanType split,TypeMetric *metrics,char **caption,
-%        ExceptionInfo *exception)
-%
-%  A description of each parameter follows.
-%
-%    o image:  The image.
-%
-%    o draw_info: the draw info.
-%
-%    o split: when no convenient line breaks-- insert newline.
-%
-%    o metrics: Return the font metrics in this structure.
-%
-%    o caption: the caption.
-%
-%    o exception: return any errors or warnings in this structure.
-%
-*/
-
-static inline char *ReplaceSpaceWithNewline(char **caption,char *space)
-{
-  size_t
-    octets;
-
-  if ((caption == (char **) NULL) || (space == (char *) NULL))
-    return((char *) NULL);
-  octets=(size_t) GetUTFOctets(space);
-  if (octets == 1)
-    *space='\n';
-  else
-    {
-      char
-        *target;
-
-      size_t
-        length;
-
-      ssize_t
-        offset;
-
-      length=strlen(*caption);
-      *space='\n';
-      offset=space-(*caption);
-      if (offset >= 0)
-        {
-          target=AcquireString(*caption);
-          (void) CopyMagickString(target,*caption,(size_t) offset+2);
-          (void) ConcatenateMagickString(target,space+octets,length);
-          (void) DestroyString(*caption);
-          *caption=target;
-          space=(*caption)+offset;
-        }
-    }
-  return(space);
-}
-
-static inline MagickBooleanType IsBreakableSpace(const DrawInfo *draw_info,
-  const int code)
-{
-  return(((draw_info->word_break != BreakWordBreakType) &&
-    (IsUTFSpace(code) != MagickFalse) &&
-    (IsNonBreakingUTFSpace(code) == MagickFalse)) ? MagickTrue : MagickFalse);
-}
-
-static inline char *ReplaceWideSpace(char **caption,char *p,
-  const size_t width,const size_t columns)
-{
-  if (width > columns)
-    p=ReplaceSpaceWithNewline(caption,p);
-  return(p);
-}
-
-static inline char *InsertNewlineBeforeSpace(char **caption,char *p)
-{
-  ssize_t
-    n;
-
-  n=p-(*caption);
-  if ((n > 0) && ((*caption)[n-1] != '\n'))
-    {
-      char
-        *target;
-
-      target=AcquireString(*caption);
-      (void) CopyMagickString(target,*caption,(size_t) n+1);
-      (void) ConcatenateMagickString(target,"\n",strlen(*caption)+1);
-      (void) ConcatenateMagickString(target,p,strlen(*caption)+2);
-      (void) DestroyString(*caption);
-      *caption=target;
-      p=(*caption)+n;
-    }
-  return(p);
-}
-
-static inline ssize_t CountCaptionNewlines(char *caption)
-{
-  char
-    *p;
-
-  ssize_t
-    n;
-
-  n=0;
-  for (p=caption; GetUTFCode(p) != 0; p+=(ptrdiff_t) GetUTFOctets(p))
-    if (GetUTFCode(p) == '\n')
-      n++;
-  return(n);
-}
-
-static inline char *AppendUTFCharacter(char *q,const char *p)
-{
-  ssize_t
-    i;
-
-  for (i=0; i < (ssize_t) GetUTFOctets(p); i++)
-    *q++=(*(p+i));
-  return(q);
-}
-
-static inline char *BreakCaptionLine(char **caption,char *p,char *s,
-  const MagickBooleanType split)
-{
-  if (s != (char *) NULL)
-    p=ReplaceSpaceWithNewline(caption,s);
-  else
-    if ((split != MagickFalse) || (GetUTFOctets(p) > 2))
-      {
-        /*
-          No convenient line breaks-- insert newline.
-        */
-        p=InsertNewlineBeforeSpace(caption,p);
-      }
-  return(p);
-}
-
-MagickExport ssize_t FormatMagickCaption(Image *image,DrawInfo *draw_info,
-  const MagickBooleanType split,TypeMetric *metrics,char **caption,
-  ExceptionInfo *exception)
-{
-  char
-    *p,
-    *q,
-    *s;
-
-  MagickBooleanType
-    status;
-
-  size_t
-    width;
-
-  ssize_t
-    n;
-
-  q=draw_info->text;
-  s=(char *) NULL;
-  width=0;
-  for (p=(*caption); GetUTFCode(p) != 0; p+=(ptrdiff_t) GetUTFOctets(p))
-  {
-    int
-      code;
-
-    code=GetUTFCode(p);
-    if (code == '\n')
-      {
-        q=draw_info->text;
-        continue;
-      }
-    if (IsBreakableSpace(draw_info,code) != MagickFalse)
-      {
-        p=ReplaceWideSpace(caption,p,width,image->columns);
-        s=p;
-      }
-    q=AppendUTFCharacter(q,p);
-    *q='\0';
-    status=GetTypeMetrics(image,draw_info,metrics,exception);
-    if (status == MagickFalse)
-      break;
-    width=CastDoubleToSizeT(metrics->width+draw_info->stroke_width+0.5);
-    if (width <= image->columns)
-      continue;
-    p=BreakCaptionLine(caption,p,s,split);
-    q=draw_info->text;
-    s=(char *) NULL;
-  }
-  n=CountCaptionNewlines(*caption);
-  return(n);
-}
 
 
 /*
@@ -1348,7 +1144,12 @@ static MagickBooleanType RenderFreetype(const FreetypeTarget *target,
   (void) ThrowMagickException(exception,GetMagickModule(),
     MissingDelegateWarning,"DelegateLibrarySupportNotBuiltIn","'%s' (Freetype)",
     draw_info->font != (char *) NULL ? draw_info->font : "none");
-  return(RenderPostscript(image,draw_info,offset,metrics,exception));
+  {
+    const RenderTarget
+      postscript = { image, draw_info };
+
+    return(RenderPostscript(&postscript,offset,metrics,exception));
+  }
 }
 #endif
 

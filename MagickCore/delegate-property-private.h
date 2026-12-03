@@ -34,9 +34,24 @@ static inline MagickBooleanType IsImageLetter(const char letter)
     (strchr("bdefghimpqrstwxyzACDFGHIMOPQTUWXY~@#",letter) != (char *) NULL)));
 }
 
-static const char *GetListProperty(const Image *image,const char letter,
-  char *value)
+typedef struct _PropertyLetterInfo
 {
+  const char
+    letter;
+
+  char
+    *value;
+} PropertyLetterInfo;
+
+static const char *GetListProperty(const Image *image,
+  const PropertyLetterInfo *property_letter)
+{
+  const char
+    letter = property_letter->letter;
+
+  char
+    *const value = property_letter->value;
+
   switch (letter)
   {
     case 'n': /* Number of images in the list.  */
@@ -66,9 +81,15 @@ static void FormatClassColorspaceAlpha(const Image *image,char *value)
     "Alpha" : "");
 }
 
-static const char *GetMnemonicProperty(Image *image,const char letter,
-  char *value,ExceptionInfo *exception)
+static const char *GetMnemonicProperty(Image *image,
+  const PropertyLetterInfo *property_letter,ExceptionInfo *exception)
 {
+  const char
+    letter = property_letter->letter;
+
+  char
+    *const value = property_letter->value;
+
   switch (letter)
   {
     case 'r': /* Image storage class, colorspace, and alpha enabled.  */
@@ -97,13 +118,19 @@ static const char *GetMnemonicProperty(Image *image,const char letter,
       return(GetImageProperty(image,"signature",exception));
     }
     default:
-      return(GetListProperty(image,letter,value));
+      return(GetListProperty(image,property_letter));
   }
 }
 
-static const char *GetQualityProperty(Image *image,const char letter,
-  char *value,ExceptionInfo *exception)
+static const char *GetQualityProperty(Image *image,
+  const PropertyLetterInfo *property_letter,ExceptionInfo *exception)
 {
+  const char
+    letter = property_letter->letter;
+
+  char
+    *const value = property_letter->value;
+
   switch (letter)
   {
     case '~': /* BPG image compression quality */
@@ -119,7 +146,7 @@ static const char *GetQualityProperty(Image *image,const char letter,
       return(value);
     }
     default:
-      return(GetMnemonicProperty(image,letter,value,exception));
+      return(GetMnemonicProperty(image,property_letter,exception));
   }
 }
 
@@ -131,9 +158,15 @@ static double GetResolutionValue(const double resolution,
     DefaultResolution);
 }
 
-static const char *GetMeasureProperty(Image *image,const char letter,
-  char *value,ExceptionInfo *exception)
+static const char *GetMeasureProperty(Image *image,
+  const PropertyLetterInfo *property_letter,ExceptionInfo *exception)
 {
+  const char
+    letter = property_letter->letter;
+
+  char
+    *const value = property_letter->value;
+
   switch (letter)
   {
     case 'b':  /* image size read in - in bytes */
@@ -158,13 +191,19 @@ static const char *GetMeasureProperty(Image *image,const char letter,
       return(value);
     }
     default:
-      return(GetQualityProperty(image,letter,value,exception));
+      return(GetQualityProperty(image,property_letter,exception));
   }
 }
 
-static const char *GetCounterProperty(Image *image,const char letter,
-  char *value,ExceptionInfo *exception)
+static const char *GetCounterProperty(Image *image,
+  const PropertyLetterInfo *property_letter,ExceptionInfo *exception)
 {
+  const char
+    letter = property_letter->letter;
+
+  char
+    *const value = property_letter->value;
+
   switch (letter)
   {
     case 'p': /* Image index in current image list */
@@ -204,13 +243,19 @@ static const char *GetCounterProperty(Image *image,const char letter,
       return(value);
     }
     default:
-      return(GetMeasureProperty(image,letter,value,exception));
+      return(GetMeasureProperty(image,property_letter,exception));
   }
 }
 
-static const char *GetPageProperty(Image *image,const char letter,
-  char *value,ExceptionInfo *exception)
+static const char *GetPageProperty(Image *image,
+  const PropertyLetterInfo *property_letter,ExceptionInfo *exception)
 {
+  const char
+    letter = property_letter->letter;
+
+  char
+    *const value = property_letter->value;
+
   switch (letter)
   {
     case 'H': /* layer canvas height */
@@ -238,13 +283,19 @@ static const char *GetPageProperty(Image *image,const char letter,
       return(value);
     }
     default:
-      return(GetCounterProperty(image,letter,value,exception));
+      return(GetCounterProperty(image,property_letter,exception));
   }
 }
 
-static const char *GetSizeProperty(Image *image,const char letter,
-  char *value,ExceptionInfo *exception)
+static const char *GetSizeProperty(Image *image,
+  const PropertyLetterInfo *property_letter,ExceptionInfo *exception)
 {
+  const char
+    letter = property_letter->letter;
+
+  char
+    *const value = property_letter->value;
+
   switch (letter)
   {
     case 'h': /* Image height (current) */
@@ -272,13 +323,19 @@ static const char *GetSizeProperty(Image *image,const char letter,
       return(value);
     }
     default:
-      return(GetPageProperty(image,letter,value,exception));
+      return(GetPageProperty(image,property_letter,exception));
   }
 }
 
-static const char *GetGeometryProperty(Image *image,const char letter,
-  char *value,ExceptionInfo *exception)
+static const char *GetGeometryProperty(Image *image,
+  const PropertyLetterInfo *property_letter,ExceptionInfo *exception)
 {
+  const char
+    letter = property_letter->letter;
+
+  char
+    *const value = property_letter->value;
+
   switch (letter)
   {
     case 'g': /* Image geometry, canvas and offset  %Wx%H+%X+%Y */
@@ -306,13 +363,19 @@ static const char *GetGeometryProperty(Image *image,const char letter,
       return(value);
     }
     default:
-      return(GetSizeProperty(image,letter,value,exception));
+      return(GetSizeProperty(image,property_letter,exception));
   }
 }
 
-static const char *GetNameProperty(Image *image,const char letter,
-  char *value,ExceptionInfo *exception)
+static const char *GetNameProperty(Image *image,
+  const PropertyLetterInfo *property_letter,ExceptionInfo *exception)
 {
+  const char
+    letter = property_letter->letter;
+
+  char
+    *const value = property_letter->value;
+
   switch (letter)
   {
     case 'i': /* Filename last used for an image (read or write) */
@@ -330,13 +393,19 @@ static const char *GetNameProperty(Image *image,const char letter,
     case 'M': /* Magick filename - filename given incl. coder & read mods */
       return(image->magick_filename);
     default:
-      return(GetGeometryProperty(image,letter,value,exception));
+      return(GetGeometryProperty(image,property_letter,exception));
   }
 }
 
-static const char *GetPathProperty(Image *image,const char letter,
-  char *value,ExceptionInfo *exception)
+static const char *GetPathProperty(Image *image,
+  const PropertyLetterInfo *property_letter,ExceptionInfo *exception)
 {
+  const char
+    letter = property_letter->letter;
+
+  char
+    *const value = property_letter->value;
+
   switch (letter)
   {
     case 'd':  /* Directory component of filename */
@@ -360,13 +429,19 @@ static const char *GetPathProperty(Image *image,const char letter,
       return(value);
     }
     default:
-      return(GetNameProperty(image,letter,value,exception));
+      return(GetNameProperty(image,property_letter,exception));
   }
 }
 
 static const char *GetImageInfoProperty(const ImageInfo *image_info,
-  const char letter,char *value)
+  const PropertyLetterInfo *property_letter)
 {
+  const char
+    letter = property_letter->letter;
+
+  char
+    *const value = property_letter->value;
+
   switch (letter)
   {
     case 'a': /* authentication passphrase */
@@ -405,6 +480,9 @@ static char *GetMagickPropertyLetter(ImageInfo *image_info,Image *image,
   const char
     *string;
 
+  const PropertyLetterInfo
+    property_letter = { letter, value };
+
   OpenMagickPropertyLetter(image_info,image);
   /*
     Get properties that are directly defined by images.
@@ -421,9 +499,9 @@ static char *GetMagickPropertyLetter(ImageInfo *image_info,Image *image,
         "NoImageForProperty","\"%%%c\"",letter);
     else
       if (IsImageInfoLetter(letter) != MagickFalse)
-        string=GetImageInfoProperty(image_info,letter,value);
+        string=GetImageInfoProperty(image_info,&property_letter);
       else
-        string=GetPathProperty(image,letter,value,exception);
+        string=GetPathProperty(image,&property_letter,exception);
   return(SanitizeDelegateString(string));
 }
 

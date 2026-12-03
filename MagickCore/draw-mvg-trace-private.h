@@ -362,6 +362,16 @@ static void TraceMVGArcOrEllipsePrimitive(const MVGTraceTile *tile,
   }
 }
 
+static void CloseMVGPolygon(PrimitiveInfo **primitive_info,const ssize_t j,
+  ssize_t *i)
+{
+  (*primitive_info)[(*i)]=(*primitive_info)[j];
+  (*primitive_info)[(*i)].coordinates=0;
+  (*primitive_info)[j].coordinates++;
+  (*primitive_info)[j].closed_subpath=MagickTrue;
+  (*i)++;
+}
+
 static void TraceMVGPolyOrBezierPrimitive(const MVGTraceTile *tile,
   const MVGTraceTargets *targets)
 {
@@ -406,11 +416,7 @@ static void TraceMVGPolyOrBezierPrimitive(const MVGTraceTile *tile,
           (*status)=MagickFalse;
           break;
         }
-      (*primitive_info)[(*i)]=(*primitive_info)[j];
-      (*primitive_info)[(*i)].coordinates=0;
-      (*primitive_info)[j].coordinates++;
-      (*primitive_info)[j].closed_subpath=MagickTrue;
-      (*i)++;
+      CloseMVGPolygon(primitive_info,j,i);
       break;
     }
     case BezierPrimitive:
@@ -546,6 +552,18 @@ static void CheckMVGPrimitiveExtent(const MVGRenderState *state)
   (*state->primitive_info)=primitive_info;
 }
 
+static void UpdateMVGBounds(SegmentInfo *bounds,const PointInfo point)
+{
+  if (point.x < bounds->x1)
+    bounds->x1=point.x;
+  if (point.y < bounds->y1)
+    bounds->y1=point.y;
+  if (point.x > bounds->x2)
+    bounds->x2=point.x;
+  if (point.y > bounds->y2)
+    bounds->y2=point.y;
+}
+
 static void TransformMVGPrimitive(const MVGRenderState *state)
 {
   DrawInfo
@@ -572,20 +590,26 @@ static void TransformMVGPrimitive(const MVGRenderState *state)
     primitive_info[i].point.y=graphic_context[n]->affine.rx*point.x+
       graphic_context[n]->affine.sy*point.y+graphic_context[n]->affine.ty;
     point=primitive_info[i].point;
-    if (point.x < graphic_context[n]->bounds.x1)
-      graphic_context[n]->bounds.x1=point.x;
-    if (point.y < graphic_context[n]->bounds.y1)
-      graphic_context[n]->bounds.y1=point.y;
-    if (point.x > graphic_context[n]->bounds.x2)
-      graphic_context[n]->bounds.x2=point.x;
-    if (point.y > graphic_context[n]->bounds.y2)
-      graphic_context[n]->bounds.y2=point.y;
+    UpdateMVGBounds(&graphic_context[n]->bounds,point);
     if (primitive_info[i].primitive == ImagePrimitive)
       break;
     if (i >= (ssize_t) (*number_points))
       ThrowFatalException(ResourceLimitFatalError,"MemoryAllocationFailed");
   }
   (*state->i)=i;
+}
+
+static void SetMVGClipPathArtifact(Image *image,SplayTreeInfo *macros,
+  DrawInfo **graphic_context,const ssize_t n)
+{
+  const char
+    *clip_path;
+
+  clip_path=(const char *) GetValueFromSplayTree(macros,
+    graphic_context[n]->clip_mask);
+  if (clip_path != (const char *) NULL)
+    (void) SetImageArtifact(image,graphic_context[n]->clip_mask,
+      clip_path);
 }
 
 static void DrawMVGPrimitive(const MVGRenderState *state)
@@ -615,14 +639,7 @@ static void DrawMVGPrimitive(const MVGRenderState *state)
     {
       if (IsClipMaskChanged(graphic_context,n) != MagickFalse)
         {
-          const char
-            *clip_path;
-
-          clip_path=(const char *) GetValueFromSplayTree(macros,
-            graphic_context[n]->clip_mask);
-          if (clip_path != (const char *) NULL)
-            (void) SetImageArtifact(image,graphic_context[n]->clip_mask,
-              clip_path);
+          SetMVGClipPathArtifact(image,macros,graphic_context,n);
           status&=(MagickStatusType) DrawClipPath(image,graphic_context[n],
             graphic_context[n]->clip_mask,exception);
         }
@@ -657,6 +674,17 @@ static void ApplyMVGAffine(const MVGRenderState *state)
     }
 }
 
+static GradientType GetMVGGradientType(const DrawInfo *draw_info)
+{
+  GradientType
+    type;
+
+  type=LinearGradient;
+  if (draw_info->gradient.type == RadialGradient)
+    type=RadialGradient;
+  return(type);
+}
+
 static void FinishMVGGradient(const MVGRenderState *state)
 {
   const char
@@ -684,9 +712,7 @@ static void FinishMVGGradient(const MVGRenderState *state)
           GradientType
             type;
 
-          type=LinearGradient;
-          if (draw_info->gradient.type == RadialGradient)
-            type=RadialGradient;
+          type=GetMVGGradientType(draw_info);
           (void) GradientImage(image,type,PadSpread,stops,number_stops,
             exception);
         }
@@ -833,8 +859,7 @@ static MagickBooleanType PopMVGRenderDepth(const MVGRenderState *state,
     n = (*state->n);
 
   defsDepth--;
-  graphic_context[n]->render=defsDepth > 0 ? MagickFalse :
-    MagickTrue;
+  graphic_context[n]->render=(MagickBooleanType) !(defsDepth > 0);
   (*depth)=defsDepth;
   return(MagickTrue);
 }
@@ -846,8 +871,8 @@ static MagickBooleanType ParseMVGPopDefs(const MVGRenderState *state)
 
 static inline MagickBooleanType IsNonSVGClipMask(const DrawInfo *draw_info)
 {
-  return(((draw_info->clip_mask != (char *) NULL) &&
-    (draw_info->compliance != SVGCompliance)) ? MagickTrue : MagickFalse);
+  return((MagickBooleanType) ((draw_info->clip_mask != (char *) NULL) &&
+    (draw_info->compliance != SVGCompliance)));
 }
 
 static MagickBooleanType ParseMVGPopGraphicContext(const MVGRenderState *state)

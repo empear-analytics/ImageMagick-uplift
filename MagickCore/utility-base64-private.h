@@ -138,6 +138,8 @@ static void CheckBase64DecodeArguments(const char *source,
   magick_unreferenced(length);
   assert(source != (char *) NULL);
   assert(length != (size_t *) NULL);
+  (void) source;
+  (void) length;
   if (IsEventLogging() != MagickFalse)
     (void) LogMagickEvent(TraceEvent,GetMagickModule(),"...");
 }

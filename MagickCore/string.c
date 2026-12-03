@@ -387,9 +387,29 @@ static inline MagickBooleanType NeedsEscape(const char c,const char escape)
   return((c == '\\') || (c == escape) ? MagickTrue : MagickFalse);
 }
 
-static void CopyEscapedString(char *destination,const char *source,
-  const char escape)
+typedef struct _EscapedCopy
 {
+  char
+    *destination;
+
+  const char
+    *source;
+
+  char
+    escape;
+} EscapedCopy;
+
+static void CopyEscapedString(const EscapedCopy *copy)
+{
+  char
+    *const destination = copy->destination;
+
+  const char
+    *const source = copy->source;
+
+  const char
+    escape = copy->escape;
+
   char
     *q;
 
@@ -436,7 +456,11 @@ MagickExport char *EscapeString(const char *source,const char escape)
   if (destination == (char *) NULL)
     ThrowFatalException(ResourceLimitFatalError,"UnableToEscapeString");
   *destination='\0';
-  CopyEscapedString(destination,source,escape);
+  {
+    const EscapedCopy copy = { destination, source, escape };
+
+    CopyEscapedString(&copy);
+  }
   return(destination);
 }
 
@@ -786,9 +810,23 @@ static void PrintStringInfoHexLine(FILE *file,
 %    o string_info: the string info.
 %
 */
-static size_t FindUnprintableChar(const StringInfo *string_info,
-  const unsigned char *p)
+typedef struct _StringInfoScan
 {
+  const StringInfo
+    *string_info;
+
+  const unsigned char
+    *p;
+} StringInfoScan;
+
+static size_t FindUnprintableChar(const StringInfoScan *scan)
+{
+  const StringInfo
+    *const string_info = scan->string_info;
+
+  const unsigned char
+    *const p = scan->p;
+
   size_t
     i;
 
@@ -814,7 +852,11 @@ MagickExport void PrintStringInfo(FILE *file,const char *id,
   assert(string_info != (StringInfo *) NULL);
   assert(string_info->signature == MagickCoreSignature);
   p=(const unsigned char *) string_info->datum;
-  i=FindUnprintableChar(string_info,p);
+  {
+    const StringInfoScan scan = { string_info, p };
+
+    i=FindUnprintableChar(&scan);
+  }
   (void) FormatLocaleFile(file,"%s(%.17g):\n",id,(double) string_info->length);
   if (i == string_info->length)
    {
@@ -1048,8 +1090,23 @@ MagickExport double *StringToArrayOfDoubles(const char *string,ssize_t *count,
 %      NULL.
 %
 */
-static MagickBooleanType IsDelimiter(const int c,const char *delimiters)
+typedef struct _DelimiterTest
 {
+  int
+    c;
+
+  const char
+    *delimiters;
+} DelimiterTest;
+
+static MagickBooleanType IsDelimiter(const DelimiterTest *test)
+{
+  const int
+    c = test->c;
+
+  const char
+    *const delimiters = test->delimiters;
+
   const char
     *r;
 
@@ -1084,15 +1141,19 @@ MagickExport char *StringToken(const char *delimiters,char **string)
   for ( ; ; )
   {
     c=(*p++);
-    if (IsDelimiter(c,delimiters) != MagickFalse)
-      {
-        if (c == '\0')
-          p=(char *) NULL;
-        else
-          p[-1]='\0';
-        *string=p;
-        return(q);
-      }
+    {
+      const DelimiterTest test = { c, delimiters };
+
+      if (IsDelimiter(&test) != MagickFalse)
+        {
+          if (c == '\0')
+            p=(char *) NULL;
+          else
+            p[-1]='\0';
+          *string=p;
+          return(q);
+        }
+    }
   }
 }
 
@@ -1162,8 +1223,23 @@ static const char *FindTextLineEnd(const char *p)
   return(q);
 }
 
-static char **AsciiTextList(const char *text,size_t *lines)
+typedef struct _TextListSource
 {
+  const char
+    *text;
+
+  size_t
+    *lines;
+} TextListSource;
+
+static char **AsciiTextList(const TextListSource *source)
+{
+  const char
+    *const text = source->text;
+
+  size_t
+    *const lines = source->lines;
+
   char
     **textlist;
 
@@ -1211,8 +1287,29 @@ static char *PadHexTextLine(char *q,ssize_t j)
   return(q);
 }
 
-static char *FormatHexDigits(char *q,const char *p,const size_t length)
+typedef struct _HexDigitsLine
 {
+  char
+    *q;
+
+  const char
+    *p;
+
+  size_t
+    length;
+} HexDigitsLine;
+
+static char *FormatHexDigits(const HexDigitsLine *line)
+{
+  char
+    *q = line->q;
+
+  const char
+    *const p = line->p;
+
+  const size_t
+    length = line->length;
+
   char
     hex_string[MagickPathExtent];
 
@@ -1244,7 +1341,11 @@ static char *FormatHexTextLine(char *q,const char **text)
 
   p=(*text);
   length=strlen(p);
-  q=FormatHexDigits(q,p,length);
+  {
+    const HexDigitsLine line = { q, p, length };
+
+    q=FormatHexDigits(&line);
+  }
   *q++=' ';
   for (j=1; j <= (ssize_t) MagickMin(length,CharsPerLine); j++)
   {
@@ -1355,7 +1456,11 @@ MagickExport char **StringToStrings(const char *text,size_t *count)
       return((char **) NULL);
     }
   if (IsPlainText(text) != MagickFalse)
-    textlist=AsciiTextList(text,&lines);
+    {
+      const TextListSource source = { text, &lines };
+
+      textlist=AsciiTextList(&source);
+    }
   else
     textlist=HexTextList(text,&lines);
   if (textlist == (char **) NULL)
@@ -1409,8 +1514,23 @@ static char *SkipLeadingSpaceAndQuote(char *message)
   return(p);
 }
 
-static char *TrimTrailingSpaceAndQuote(char *message,const char *p)
+typedef struct _MessageTrim
 {
+  char
+    *message;
+
+  const char
+    *p;
+} MessageTrim;
+
+static char *TrimTrailingSpaceAndQuote(const MessageTrim *trim)
+{
+  char
+    *const message = trim->message;
+
+  const char
+    *const p = trim->p;
+
   char
     *q;
 
@@ -1435,7 +1555,11 @@ MagickExport size_t StripMagickString(char *message)
   if (strlen(message) == 1)
     return(1);
   p=SkipLeadingSpaceAndQuote(message);
-  q=TrimTrailingSpaceAndQuote(message,p);
+  {
+    const MessageTrim trim = { message, p };
+
+    q=TrimTrailingSpaceAndQuote(&trim);
+  }
   (void) memmove(message,p,(size_t) (q-p+1));
   message[q-p+1]='\0';
   for (p=message; *p != '\0'; p++)
@@ -1444,9 +1568,31 @@ MagickExport size_t StripMagickString(char *message)
   return((size_t) (q-p+1));
 }
 
-static void ReplaceMatch(char *p,const char *replace,
-  const size_t search_extent,const size_t replace_extent)
+typedef struct _MatchReplacement
 {
+  char
+    *p;
+
+  const char
+    *replace;
+
+  size_t
+    search_extent,
+    replace_extent;
+} MatchReplacement;
+
+static void ReplaceMatch(const MatchReplacement *match)
+{
+  char
+    *const p = match->p;
+
+  const char
+    *const replace = match->replace;
+
+  const size_t
+    search_extent = match->search_extent,
+    replace_extent = match->replace_extent;
+
   if (search_extent != replace_extent)
     (void) memmove(p+replace_extent,p+search_extent,
       strlen(p+search_extent)+1);
@@ -1484,9 +1630,27 @@ static void ReplaceMatch(char *p,const char *replace,
 %    o replace: replace any matches with this string.
 %
 */
-static char *MakeRoomForReplacement(char **string,char *p,
-  const size_t search_extent,const size_t replace_extent)
+typedef struct _ReplacementRoom
 {
+  char
+    **string,
+    *p;
+
+  size_t
+    search_extent,
+    replace_extent;
+} ReplacementRoom;
+
+static char *MakeRoomForReplacement(const ReplacementRoom *room)
+{
+  char
+    **const string = room->string,
+    *p = room->p;
+
+  const size_t
+    search_extent = room->search_extent,
+    replace_extent = room->replace_extent;
+
   size_t
     extent;
 
@@ -1536,12 +1700,22 @@ MagickExport MagickBooleanType SubstituteString(char **string,
         /*
           Make room for the replacement string.
         */
-        p=MakeRoomForReplacement(string,p,search_extent,replace_extent);
+        {
+          const ReplacementRoom room = { string, p, search_extent,
+            replace_extent };
+
+          p=MakeRoomForReplacement(&room);
+        }
       }
     /*
       Replace string.
     */
-    ReplaceMatch(p,replace,search_extent,replace_extent);
+    {
+      const MatchReplacement match = { p, replace, search_extent,
+        replace_extent };
+
+      ReplaceMatch(&match);
+    }
     p+=(ptrdiff_t) replace_extent-1;
   }
   return(status);

@@ -23,17 +23,18 @@
 static inline MagickBooleanType IsImageFormatPrefix(const char *component,
   const char *p)
 {
-  return(((p != component) && (*p == ':') && (IsPathDirectory(component) < 0) &&
-    (IsPathAccessible(component) == MagickFalse)) ? MagickTrue : MagickFalse);
+  return((MagickBooleanType) ((p != component) && (*p == ':') &&
+    (IsPathDirectory(component) < 0) &&
+    (IsPathAccessible(component) == MagickFalse)));
 }
 
 static inline MagickBooleanType IsCompressionExtension(const char *extension)
 {
-  return(((LocaleCompare(extension,"bz2") == 0) ||
+  return((MagickBooleanType) ((LocaleCompare(extension,"bz2") == 0) ||
     (LocaleCompare(extension,"gz") == 0) ||
     (LocaleCompare(extension,"svgz") == 0) ||
     (LocaleCompare(extension,"wmz") == 0) ||
-    (LocaleCompare(extension,"Z") == 0)) ? MagickTrue : MagickFalse);
+    (LocaleCompare(extension,"Z") == 0)));
 }
 
 static void RemoveRootExtension(char *component)
@@ -66,10 +67,15 @@ static void RemoveBaseExtension(char *component)
         }
 }
 
-static void GetExtensionComponent(char *component,char *p)
+static void CopyBasenameTail(char *component,const char *p)
 {
   if (IsBasenameSeparator(*p) != MagickFalse)
     (void) CopyMagickString(component,p+1,MagickPathExtent);
+}
+
+static void GetExtensionComponent(char *component,char *p)
+{
+  CopyBasenameTail(component,p);
   if (*component != '\0')
     for (p=component+strlen(component)-1; p > component; p--)
       if (*p == '.')
@@ -239,8 +245,7 @@ static void SelectPathHeadComponent(char *component,PathType type,char *p)
     }
     case TailPath:
     {
-      if (IsBasenameSeparator(*p) != MagickFalse)
-        (void) CopyMagickString(component,p+1,MagickPathExtent);
+      CopyBasenameTail(component,p);
       break;
     }
     default:
@@ -255,8 +260,7 @@ static void SelectPathTailComponent(const char *path,PathType type,
   {
     case BasePath:
     {
-      if (IsBasenameSeparator(*p) != MagickFalse)
-        (void) CopyMagickString(component,p+1,MagickPathExtent);
+      CopyBasenameTail(component,p);
       RemoveBaseExtension(component);
       break;
     }
@@ -290,16 +294,21 @@ static void CopyMagickComponent(const char *path,char *component,
 static inline MagickBooleanType IsSubimageComponent(const size_t magick_length,
   const size_t subimage_offset,const size_t subimage_length)
 {
-  return(((subimage_length != 0) && (magick_length < subimage_offset)) ?
-    MagickTrue : MagickFalse);
+  return((MagickBooleanType) ((subimage_length != 0) &&
+    (magick_length < subimage_offset)));
+}
+
+static void LogPathComponent(const char *path)
+{
+  if (IsEventLogging() != MagickFalse)
+    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",path);
 }
 
 static MagickBooleanType OpenPathComponent(const char *path,char *component)
 {
   assert(path != (const char *) NULL);
   assert(component != (char *) NULL);
-  if (IsEventLogging() != MagickFalse)
-    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",path);
+  LogPathComponent(path);
   if (*path == '\0')
     {
       *component='\0';

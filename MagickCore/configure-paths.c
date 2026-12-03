@@ -207,64 +207,7 @@ MagickExport LinkedListInfo *GetConfigurePaths(const char *filename,
   }
 #endif
 #else
-  {
-    char
-      *home;
-
-    /*
-      Search under MAGICK_HOME.
-    */
-    home=GetEnvironmentValue("MAGICK_HOME");
-    if (home != (char *) NULL)
-      {
-#if !defined(MAGICKCORE_POSIX_SUPPORT) || defined( __VMS )
-        (void) FormatLocaleString(path,MagickPathExtent,"%s%s",home,
-          DirectorySeparator);
-        (void) AppendValueToLinkedList(paths,ConstantString(path));
-#else
-        (void) FormatLocaleString(path,MagickPathExtent,"%s/etc/%s/",home,
-          MAGICKCORE_CONFIGURE_RELATIVE_PATH);
-        (void) AppendValueToLinkedList(paths,ConstantString(path));
-        (void) FormatLocaleString(path,MagickPathExtent,"%s/share/%s/",home,
-          MAGICKCORE_SHARE_RELATIVE_PATH);
-        (void) AppendValueToLinkedList(paths,ConstantString(path));
-        (void) FormatLocaleString(path,MagickPathExtent,"%s",
-          MAGICKCORE_SHAREARCH_PATH);
-        (void) AppendValueToLinkedList(paths,ConstantString(path));
-#endif
-        home=DestroyString(home);
-      }
-    }
-  if (*GetClientPath() != '\0')
-    {
-#if !defined(MAGICKCORE_POSIX_SUPPORT) || defined( __VMS )
-      (void) FormatLocaleString(path,MagickPathExtent,"%s%s",GetClientPath(),
-        DirectorySeparator);
-      (void) AppendValueToLinkedList(paths,ConstantString(path));
-#else
-      char
-        prefix[MagickPathExtent];
-
-      /*
-        Search based on executable directory if directory is known.
-      */
-      (void) CopyMagickString(prefix,GetClientPath(),MagickPathExtent);
-      ChopPathComponents(prefix,1);
-      (void) FormatLocaleString(path,MagickPathExtent,"%s/etc/%s/",prefix,
-        MAGICKCORE_CONFIGURE_RELATIVE_PATH);
-      (void) AppendValueToLinkedList(paths,ConstantString(path));
-      (void) FormatLocaleString(path,MagickPathExtent,"%s/share/%s/",prefix,
-        MAGICKCORE_SHARE_RELATIVE_PATH);
-      (void) AppendValueToLinkedList(paths,ConstantString(path));
-      (void) FormatLocaleString(path,MagickPathExtent,"%s",
-        MAGICKCORE_SHAREARCH_PATH);
-      (void) AppendValueToLinkedList(paths,ConstantString(path));
-#endif
-    }
-  /*
-    Search current directory.
-  */
-  (void) AppendValueToLinkedList(paths,ConstantString(""));
+#include "MagickCore/configure-paths-uninstalled-private.h"
 #endif
   {
     char

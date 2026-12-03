@@ -726,44 +726,7 @@ MagickPrivate MagickBooleanType GetExecutionPath(char *path,const size_t extent)
 #if defined(MAGICKCORE_WINDOWS_SUPPORT)
   NTGetExecutionPath(path,extent);
 #endif
-#if defined(__GNU__)
-  {
-    char
-      *program_name;
-
-    ssize_t
-      count;
-
-    count=0;
-    program_name=program_invocation_name;
-    if (*program_invocation_name != '/')
-      {
-        size_t
-          extent;
-
-        extent=strlen(directory)+strlen(program_name)+2;
-        program_name=AcquireQuantumMemory(extent,sizeof(*program_name));
-        if (program_name == (char *) NULL)
-          program_name=program_invocation_name;
-        else
-          count=FormatLocaleString(program_name,extent,"%s/%s",directory,
-            program_invocation_name);
-      }
-    if (count != -1)
-      {
-        char
-          *real_path = realpath_utf8(program_name);
-
-        if (real_path != (char *) NULL)
-          {
-            (void) CopyMagickString(path,real_path,extent);
-            real_path=DestroyString(real_path);
-          }
-      }
-    if (program_name != program_invocation_name)
-      program_name=(char *) RelinquishMagickMemory(program_name);
-  }
-#endif
+#include "MagickCore/utility-gnu-path-private.h"
 #if defined(__OpenBSD__)
   {
     extern char
@@ -1025,6 +988,10 @@ MagickPrivate char **GetPathComponents(const char *path,
 
 static MagickBooleanType PrepareTemporaryDirectory(char **directory)
 {
+#if defined(P_tmpdir)
+  if ((*directory) == (char *) NULL)
+    (*directory)=ConstantString(P_tmpdir);
+#endif
   if ((*directory) == (char *) NULL)
     return(MagickFalse);
   ApplyTemporaryPathPolicy(directory);
@@ -1071,14 +1038,7 @@ MagickExport MagickBooleanType GetPathTemplate(char *path)
   if (directory == (char *) NULL)
     directory=GetEnvironmentValue("TEMP");
 #endif
-#if defined(__VMS)
-  if (directory == (char *) NULL)
-    directory=GetEnvironmentValue("MTMPDIR");
-#endif
-#if defined(P_tmpdir)
-  if (directory == (char *) NULL)
-    directory=ConstantString(P_tmpdir);
-#endif
+#include "MagickCore/utility-vms-template-private.h"
   if (PrepareTemporaryDirectory(&directory) == MagickFalse)
     return(MagickFalse);
   FormatPathTemplate(path,directory);
@@ -1210,8 +1170,7 @@ MagickPrivate char **ListFiles(const char *directory,const char *pattern,
   directory_targets.buffer=(&buffer);
   if (OpenFileListDirectory(directory,&directory_targets) == MagickFalse)
     return((char **) NULL);
-  while ((MagickReadDirectory(current_directory,buffer,&entry) == 0) &&
-         (entry != (struct dirent *) NULL))
+  while (ReadFileListEntry(current_directory,buffer,&entry) != MagickFalse)
   {
     if (IsDotDirectoryEntry(entry->d_name) != MagickFalse)
       continue;
@@ -1229,19 +1188,7 @@ MagickPrivate char **ListFiles(const char *directory,const char *pattern,
         targets.filelist=(&filelist);
         if (ExtendFileList(number_entries,&targets) == MagickFalse)
           break;
-#if defined(vms)
-        {
-          char
-            *p;
-
-          p=strchr(entry->d_name,';');
-          if (p)
-            *p='\0';
-          if (*number_entries > 0)
-            if (LocaleCompare(entry->d_name,filelist[*number_entries-1]) == 0)
-              continue;
-        }
-#endif
+#include "MagickCore/utility-vms-list-private.h"
         filelist[*number_entries]=(char *) AcquireString(entry->d_name);
         (*number_entries)++;
       }

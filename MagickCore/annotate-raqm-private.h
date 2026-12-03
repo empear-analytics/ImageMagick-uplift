@@ -24,15 +24,39 @@
 static inline MagickBooleanType IsRaqmNextLine(const unsigned char *p,
   const size_t i,const size_t length)
 {
-  return(((p[i] == 0xC2) && (i + 1 < length) && (p[i + 1] == 0x85)) ?
-    MagickTrue : MagickFalse);
+  return((MagickBooleanType) ((p[i] == 0xC2) && (i + 1 < length) &&
+    (p[i + 1] == 0x85)));
 }
 
 static inline MagickBooleanType IsRaqmLineOrParagraphSeparator(
   const unsigned char *p,const size_t i,const size_t length)
 {
-  return(((p[i] == 0xE2) && (i + 2 < length) && (p[i + 1] == 0x80) &&
-        ((p[i + 2] == 0xA8) || (p[i + 2] == 0xA9))) ? MagickTrue : MagickFalse);
+  return((MagickBooleanType) ((p[i] == 0xE2) && (i + 2 < length) &&
+    (p[i + 1] == 0x80) && ((p[i + 2] == 0xA8) || (p[i + 2] == 0xA9))));
+}
+
+static MagickBooleanType IsRaqmParagraphSeparator(const unsigned char *p,
+  const size_t i,const size_t length)
+{
+  /* LF or CR */
+  if ((p[i] == '\n') || (p[i] == '\r'))
+    return(MagickTrue);
+
+  /* UTF-8 NEL U+0085 => C2 85 */
+  if (IsRaqmNextLine(p,i,length) != MagickFalse)
+    return(MagickTrue);
+
+  /* UTF-8 LS/PS U+2028/U+2029 => E2 80 A8/A9 */
+  if (IsRaqmLineOrParagraphSeparator(p,i,length) != MagickFalse)
+    return(MagickTrue);
+  return(MagickFalse);
+}
+
+static inline MagickBooleanType IsRaqmTextEmpty(const unsigned char *p,
+  const size_t length)
+{
+  return((MagickBooleanType) ((p == (const unsigned char*) NULL) ||
+    (length == 0)));
 }
 
 static MagickBooleanType ContainsRaqmParagraphSeparator(const unsigned char *p,
@@ -41,21 +65,12 @@ static MagickBooleanType ContainsRaqmParagraphSeparator(const unsigned char *p,
   size_t 
     i;
 
-  if ((p == (const unsigned char*) NULL) || (length == 0))
+  if (IsRaqmTextEmpty(p,length) != MagickFalse)
     return(MagickFalse);
 
   for (i = 0; i < length; i++)
   {
-    /* LF or CR */
-    if ((p[i] == '\n') || (p[i] == '\r'))
-      return(MagickTrue);
-
-    /* UTF-8 NEL U+0085 => C2 85 */
-    if (IsRaqmNextLine(p,i,length) != MagickFalse)
-      return(MagickTrue);
-
-    /* UTF-8 LS/PS U+2028/U+2029 => E2 80 A8/A9 */
-    if (IsRaqmLineOrParagraphSeparator(p,i,length) != MagickFalse)
+    if (IsRaqmParagraphSeparator(p,i,length) != MagickFalse)
       return(MagickTrue);
   }
 
@@ -153,8 +168,8 @@ typedef struct _RaqmTextLayoutInfo
     *exception;
 } RaqmTextLayoutInfo;
 
-static size_t ComplexRaqmTextLayout(const RaqmTextLayoutInfo *layout,
-  GraphemeInfo **grapheme)
+static MagickBooleanType LayoutRaqmText(raqm_t *rq,
+  const RaqmTextLayoutInfo *layout)
 {
   const Image
     *image = layout->image;
@@ -174,6 +189,21 @@ static size_t ComplexRaqmTextLayout(const RaqmTextLayoutInfo *layout,
   ExceptionInfo
     *exception = layout->exception;
 
+  if (raqm_set_text_utf8(rq,text,length) == 0)
+    return(MagickFalse);
+  if (raqm_set_par_direction(rq,(raqm_direction_t) draw_info->direction) == 0)
+    return(MagickFalse);
+  if (raqm_set_freetype_face(rq,face) == 0)
+    return(MagickFalse);
+  AddRaqmFontFeatures(rq,image,exception);
+  if (raqm_layout(rq) == 0)
+    return(MagickFalse);
+  return(MagickTrue);
+}
+
+static size_t ComplexRaqmTextLayout(const RaqmTextLayoutInfo *layout,
+  GraphemeInfo **grapheme)
+{
   raqm_t
     *rq;
 
@@ -184,14 +214,7 @@ static size_t ComplexRaqmTextLayout(const RaqmTextLayoutInfo *layout,
   rq=raqm_create();
   if (rq == (raqm_t *) NULL)
     goto cleanup;
-  if (raqm_set_text_utf8(rq,text,length) == 0)
-    goto cleanup;
-  if (raqm_set_par_direction(rq,(raqm_direction_t) draw_info->direction) == 0)
-    goto cleanup;
-  if (raqm_set_freetype_face(rq,face) == 0)
-    goto cleanup;
-  AddRaqmFontFeatures(rq,image,exception);
-  if (raqm_layout(rq) == 0)
+  if (LayoutRaqmText(rq,layout) == MagickFalse)
     goto cleanup;
   (void) GetRaqmGraphemes(rq,grapheme,&extent);
 

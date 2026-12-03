@@ -709,6 +709,73 @@ static MagickBooleanType UsesVirtualPixelColor(
   return(IsEdgeOrTileVirtualPixelMethod(virtual_pixel_method));
 }
 
+typedef struct _VirtualPixelSource
+{
+  const Image
+    *image;
+
+  CacheInfo
+    *cache_info;
+
+  VirtualPixelMethod
+    virtual_pixel_method;
+} VirtualPixelSource;
+
+static MagickBooleanType AcquireVirtualPixelColor(
+  const VirtualPixelSource *source,void *magick_restrict *virtual_metacontent,
+  Quantum *virtual_pixel,ExceptionInfo *exception)
+{
+  const Image
+    *const image = source->image;
+
+  CacheInfo
+    *const cache_info = source->cache_info;
+
+  const VirtualPixelMethod
+    virtual_pixel_method = source->virtual_pixel_method;
+
+  if (UsesVirtualPixelColor(virtual_pixel_method) != MagickFalse)
+    {
+      if (AcquireVirtualMetacontent(image,cache_info,&(*virtual_metacontent),
+            exception) == MagickFalse)
+        return(MagickFalse);
+      SetVirtualPixelColor(image,cache_info,virtual_pixel_method,
+        virtual_pixel);
+    }
+  return(MagickTrue);
+}
+
+static MagickBooleanType GetNexusCacheOffset(
+  const CacheInfo *magick_restrict cache_info,
+  const NexusInfo *magick_restrict nexus_info,MagickOffsetType *offset)
+{
+  if (IsValidPixelOffset(nexus_info->region.y,cache_info->columns) == MagickFalse)
+    return(MagickFalse);
+  (*offset)=nexus_info->region.y*(MagickOffsetType) cache_info->columns;
+  if (IsOffsetOverflow((*offset),(MagickOffsetType) nexus_info->region.x) == MagickFalse)
+    return(MagickFalse);
+  (*offset)+=nexus_info->region.x;
+  return(MagickTrue);
+}
+
+static inline MagickBooleanType IsNexusInsideCache(
+  const CacheInfo *magick_restrict cache_info,
+  const NexusInfo *magick_restrict nexus_info,const MagickOffsetType offset,
+  const CacheRegion *region)
+{
+  MagickSizeType
+    length,
+    number_pixels;
+
+  length=(MagickSizeType) (nexus_info->region.height-1L)*cache_info->columns+
+    nexus_info->region.width-1L;
+  number_pixels=(MagickSizeType) cache_info->columns*cache_info->rows;
+  if ((offset >= 0) && (((MagickSizeType) offset+length) < number_pixels))
+    if (IsRegionInsideCache(cache_info,region) != MagickFalse)
+      return(MagickTrue);
+  return(MagickFalse);
+}
+
 MagickPrivate const Quantum *GetVirtualPixelCacheNexus(const Image *image,
   const VirtualPixelMethod virtual_pixel_method,const ssize_t x,const ssize_t y,
   const size_t columns,const size_t rows,NexusInfo *nexus_info,
@@ -717,12 +784,10 @@ MagickPrivate const Quantum *GetVirtualPixelCacheNexus(const Image *image,
   CacheInfo
     *magick_restrict cache_info;
 
+  const CacheRegion region = { x, y, columns, rows };
+
   MagickOffsetType
     offset;
-
-  MagickSizeType
-    length,
-    number_pixels;
 
   NexusInfo
     *magick_restrict virtual_nexus;
@@ -758,18 +823,10 @@ MagickPrivate const Quantum *GetVirtualPixelCacheNexus(const Image *image,
     HasNexusMaskChannels(image),nexus_info,exception);
   if (pixels == (Quantum *) NULL)
     return((const Quantum *) NULL);
-  if (IsValidPixelOffset(nexus_info->region.y,cache_info->columns) == MagickFalse)
+  if (GetNexusCacheOffset(cache_info,nexus_info,&offset) == MagickFalse)
     return((const Quantum *) NULL);
-  offset=nexus_info->region.y*(MagickOffsetType) cache_info->columns;
-  if (IsOffsetOverflow(offset,(MagickOffsetType) nexus_info->region.x) == MagickFalse)
-    return((const Quantum *) NULL);
-  offset+=nexus_info->region.x;
-  length=(MagickSizeType) (nexus_info->region.height-1L)*cache_info->columns+
-    nexus_info->region.width-1L;
-  number_pixels=(MagickSizeType) cache_info->columns*cache_info->rows;
-  if ((offset >= 0) && (((MagickSizeType) offset+length) < number_pixels))
-    if (IsRegionInsideCache(cache_info,x,y,columns,rows) != MagickFalse)
-      return(ReadCacheRegionPixels(cache_info,nexus_info,pixels,exception));
+  if (IsNexusInsideCache(cache_info,nexus_info,offset,&region) != MagickFalse)
+    return(ReadCacheRegionPixels(cache_info,nexus_info,pixels,exception));
   /*
     Pixel request is outside cache extents.
   */
@@ -779,14 +836,14 @@ MagickPrivate const Quantum *GetVirtualPixelCacheNexus(const Image *image,
   (void) memset(virtual_pixel,0,cache_info->number_channels*
     sizeof(*virtual_pixel));
   virtual_metacontent=(void *) NULL;
-  if (UsesVirtualPixelColor(virtual_pixel_method) != MagickFalse)
-    {
-      if (AcquireVirtualMetacontent(image,cache_info,&virtual_metacontent,
-            exception) == MagickFalse)
-        return((const Quantum *) NULL);
-      SetVirtualPixelColor(image,cache_info,virtual_pixel_method,
-        virtual_pixel);
-    }
+  {
+    const VirtualPixelSource source = { image, cache_info,
+      virtual_pixel_method };
+
+    if (AcquireVirtualPixelColor(&source,&virtual_metacontent,virtual_pixel,
+          exception) == MagickFalse)
+      return((const Quantum *) NULL);
+  }
   {
     const VirtualPixelRows
       virtual_rows = { image, virtual_pixel_method, x, y, columns, rows,
@@ -1317,14 +1374,27 @@ static MagickBooleanType ApplyPixelCacheNexusMasks(Image *image,
 %    o exception: return any errors or warnings in this structure.
 %
 */
+static MagickBooleanType WriteNexusToPixelCache(Image *image,
+  CacheInfo *magick_restrict cache_info,NexusInfo *magick_restrict nexus_info,
+  ExceptionInfo *exception)
+{
+  MagickBooleanType
+    status;
+
+  status=WritePixelCachePixels(cache_info,nexus_info,exception);
+  if ((cache_info->metacontent_extent != 0) &&
+      (WritePixelCacheMetacontent(cache_info,nexus_info,exception) == MagickFalse))
+    return(MagickFalse);
+  if ((status != MagickFalse) && (image->taint == MagickFalse))
+    image->taint=MagickTrue;
+  return(status);
+}
+
 MagickPrivate MagickBooleanType SyncAuthenticPixelCacheNexus(Image *image,
   NexusInfo *magick_restrict nexus_info,ExceptionInfo *exception)
 {
   CacheInfo
     *magick_restrict cache_info;
-
-  MagickBooleanType
-    status;
 
   /*
     Transfer pixels to the cache.
@@ -1346,13 +1416,7 @@ MagickPrivate MagickBooleanType SyncAuthenticPixelCacheNexus(Image *image,
       return(MagickTrue);
     }
   assert(cache_info->signature == MagickCoreSignature);
-  status=WritePixelCachePixels(cache_info,nexus_info,exception);
-  if ((cache_info->metacontent_extent != 0) &&
-      (WritePixelCacheMetacontent(cache_info,nexus_info,exception) == MagickFalse))
-    return(MagickFalse);
-  if ((status != MagickFalse) && (image->taint == MagickFalse))
-    image->taint=MagickTrue;
-  return(status);
+  return(WriteNexusToPixelCache(image,cache_info,nexus_info,exception));
 }
 
 

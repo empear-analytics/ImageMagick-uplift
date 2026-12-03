@@ -406,5 +406,6 @@ MagickExport MagickBooleanType DrawPatternPath(Image *image,
 
 
 
+#include "MagickCore/draw-arc-trace-private.h"
 #include "MagickCore/draw-path-trace-private.h"
 
