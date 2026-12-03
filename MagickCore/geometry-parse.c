@@ -818,6 +818,17 @@ static MagickStatusType FinishGeometryInfo(char *p,
   return(flags);
 }
 
+static MagickStatusType SetGeometryCoordinate(MagickStatusType flags,
+  const GeometryInfo *coordinate,GeometryInfo *geometry_info)
+{
+  geometry_info->rho=(*coordinate).rho;
+  geometry_info->sigma=(*coordinate).sigma;
+  geometry_info->xi=(*coordinate).xi;
+  geometry_info->psi=(*coordinate).psi;
+  flags|=RhoValue | SigmaValue | XiValue | PsiValue;
+  return(flags);
+}
+
 MagickExport MagickStatusType ParseGeometry(const char *geometry,
   GeometryInfo *geometry_info)
 {
@@ -851,12 +862,7 @@ MagickExport MagickStatusType ParseGeometry(const char *geometry,
       /*
         Special case: coordinate (e.g. 0,0 255,255).
       */
-      geometry_info->rho=coordinate.rho;
-      geometry_info->sigma=coordinate.sigma;
-      geometry_info->xi=coordinate.xi;
-      geometry_info->psi=coordinate.psi;
-      flags|=RhoValue | SigmaValue | XiValue | PsiValue;
-      return(flags);
+      return(SetGeometryCoordinate(flags,&coordinate,geometry_info));
     }
   (void) CopyMagickString(pedantic_geometry,geometry,MagickPathExtent);
   if (TryStripGeometryInfo(pedantic_geometry,&flags,&flags) != MagickFalse)
