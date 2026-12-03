@@ -68,31 +68,39 @@ static void ConsumeGlobRemainder(const char *magick_restrict expression,
     pattern+=GetUTFOctets(pattern);
 }
 
-static MagickBooleanType GlobBraceExpression(
-  const char *magick_restrict expression,const char *magick_restrict pattern,
-  const MagickBooleanType case_insensitive,const size_t depth)
+typedef struct _GlobBraceInput
 {
+  const char
+    *magick_restrict expression,
+    *q;
+
+  MagickBooleanType
+    case_insensitive;
+
+  size_t
+    depth;
+} GlobBraceInput;
+
+static MagickBooleanType GlobBraceAlternatives(const GlobBraceInput *input,
+  const char *magick_restrict pattern)
+{
+  const char
+    *magick_restrict const expression = input->expression,
+    *const q = input->q;
+
+  const MagickBooleanType
+    case_insensitive = input->case_insensitive;
+
+  const size_t
+    depth = input->depth;
+
   char
     *a,
     *alternative;
 
-  const char
-    *p,
-    *q;
-
   size_t
     remaining = MagickPathExtent;
 
-  pattern+=GetUTFOctets(pattern);  /* Skip '{' */
-  if (GetUTFCode(pattern) == 0)
-    return(MagickFalse);
-  /*
-    End of brace expression: append remaining pattern.
-  */
-  p=FindGlobBraceEnd(pattern);
-  if (GetUTFCode(p) != '}')
-    return(MagickFalse);  /* malformed */
-  q=p+GetUTFOctets(p);
   alternative=AcquireString(pattern);
   a=alternative;
   while (1)
@@ -156,6 +164,34 @@ static MagickBooleanType GlobBraceExpression(
   }
   alternative=DestroyString(alternative);
   return(MagickFalse);
+}
+
+static MagickBooleanType GlobBraceExpression(
+  const char *magick_restrict expression,const char *magick_restrict pattern,
+  const MagickBooleanType case_insensitive,const size_t depth)
+{
+  const char
+    *p,
+    *q;
+
+  GlobBraceInput
+    input;
+
+  pattern+=GetUTFOctets(pattern);  /* Skip '{' */
+  if (GetUTFCode(pattern) == 0)
+    return(MagickFalse);
+  /*
+    End of brace expression: append remaining pattern.
+  */
+  p=FindGlobBraceEnd(pattern);
+  if (GetUTFCode(p) != '}')
+    return(MagickFalse);  /* malformed */
+  q=p+GetUTFOctets(p);
+  input.expression=expression;
+  input.q=q;
+  input.case_insensitive=case_insensitive;
+  input.depth=depth;
+  return(GlobBraceAlternatives(&input,pattern));
 }
 
 #endif
