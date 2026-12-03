@@ -72,3 +72,4 @@ MagickWand/pixel-wand-private.h bef846a1f23c571ab9cea2f1540bbfb332bfdf75  # decl
 MagickWand/wandcli-private.h 2d93f9f1e4476b673c7df7908673975ca9cda4ee  # CLIWandException* statement macros, an enum and structs
 coders/psd-private.h 686d846dd35e090fe8bc5914317abf76e1f9d623  # a struct and declarations
 MagickCore/module-registry-path-private.h 05f316b381fb4e62217fd3b36e70fae736b0b6bf  # Recipe UB fragment: statements of the #if defined(MAGICKCORE_WINDOWS_SUPPORT) arm in GetMagickModulePath's #else of #if defined(MAGICKCORE_CODER_PATH), no function
+MagickCore/configure-paths-registry-private.h 9dd43e824524f9f80afc4192750e47fc29481027  # Recipe UB fragment: statements of GetConfigurePaths's #if defined(MAGICKCORE_WINDOWS_SUPPORT) && !(CONFIGURE_PATH || SHARE_PATH) registry arm, no function
