@@ -199,50 +199,6 @@ static RectangleInfo ClipCropGeometryToImage(const Image *image,
   return(page);
 }
 
-static ssize_t CopyCropPixelsToBitmap(Image *image,const RectangleInfo page,
-  RGBQUAD *bitmap_bits,ExceptionInfo *exception)
-{
-#define CropImageTag  "Crop/Image"
-
-  MagickBooleanType
-    proceed;
-
-  const Quantum
-    *p;
-
-  RGBQUAD
-    *q;
-
-  ssize_t
-    y;
-
-  q=bitmap_bits;
-  for (y=0; y < (ssize_t) page.height; y++)
-  {
-    ssize_t
-      x;
-
-    p=GetVirtualPixels(image,page.x,page.y+y,page.width,1,exception);
-    if (p == (const Quantum *) NULL)
-      break;
-
-    /* Transfer pixels, scaling to Quantum */
-    for( x=(ssize_t) page.width ; x> 0 ; x-- )
-    {
-      q->rgbRed = ScaleQuantumToChar(GetPixelRed(image,p));
-      q->rgbGreen = ScaleQuantumToChar(GetPixelGreen(image,p));
-      q->rgbBlue = ScaleQuantumToChar(GetPixelBlue(image,p));
-      q->rgbReserved = 0;
-      p+=(ptrdiff_t) GetPixelChannels(image);
-      q++;
-    }
-    proceed=SetImageProgress(image,CropImageTag,y,page.height);
-    if (proceed == MagickFalse)
-      break;
-  }
-  return(y);
-}
-
 static MagickBooleanType IsCropPageEmpty(const RectangleInfo page)
 {
   return(((page.width == 0) || (page.height == 0)) ? MagickTrue : MagickFalse);
@@ -251,6 +207,8 @@ static MagickBooleanType IsCropPageEmpty(const RectangleInfo page)
 MagickExport void *CropImageToHBITMAP(Image *image,
   const RectangleInfo *geometry,ExceptionInfo *exception)
 {
+#define CropImageTag  "Crop/Image"
+
   BITMAP
     bitmap;
 
@@ -260,8 +218,17 @@ MagickExport void *CropImageToHBITMAP(Image *image,
   HANDLE
     bitmap_bitsH;
 
+  MagickBooleanType
+    proceed;
+
   RectangleInfo
     page;
+
+  const Quantum
+    *p;
+
+  RGBQUAD
+    *q;
 
   RGBQUAD
     *bitmap_bits;
@@ -308,7 +275,30 @@ MagickExport void *CropImageToHBITMAP(Image *image,
   /*
     Extract crop image.
   */
-  y=CopyCropPixelsToBitmap(image,page,bitmap_bits,exception);
+  q=bitmap_bits;
+  for (y=0; y < (ssize_t) page.height; y++)
+  {
+    ssize_t
+      x;
+
+    p=GetVirtualPixels(image,page.x,page.y+y,page.width,1,exception);
+    if (p == (const Quantum *) NULL)
+      break;
+
+    /* Transfer pixels, scaling to Quantum */
+    for( x=(ssize_t) page.width ; x> 0 ; x-- )
+    {
+      q->rgbRed = ScaleQuantumToChar(GetPixelRed(image,p));
+      q->rgbGreen = ScaleQuantumToChar(GetPixelGreen(image,p));
+      q->rgbBlue = ScaleQuantumToChar(GetPixelBlue(image,p));
+      q->rgbReserved = 0;
+      p+=(ptrdiff_t) GetPixelChannels(image);
+      q++;
+    }
+    proceed=SetImageProgress(image,CropImageTag,y,page.height);
+    if (proceed == MagickFalse)
+      break;
+  }
   if (y < (ssize_t) page.height)
     {
       GlobalUnlock((HGLOBAL) bitmap_bitsH);
