@@ -493,8 +493,8 @@ static inline MagickBooleanType IsGeometryOffsetSeparator(const char *p)
 static inline MagickBooleanType IsGeometryRhoTerminator(const int c,
   const char *q)
 {
-  return(((c == 215) || (*q == 'x') || (*q == 'X') || (*q == ':') ||
-    (*q == ',') || (*q == '/') || (*q =='\0')) ? MagickTrue : MagickFalse);
+  return((MagickBooleanType) ((c == 215) || (*q == 'x') || (*q == 'X') ||
+    (*q == ':') || (*q == ',') || (*q == '/') || (*q =='\0')));
 }
 
 static inline MagickBooleanType IsGeometrySigmaSeparator(const int c,
