@@ -507,8 +507,8 @@ static inline MagickBooleanType IsGeometrySigmaSeparator(const int c,
 static inline MagickBooleanType IsGeometrySigmaParsable(const int c,
   const char *p,const char *q)
 {
-  return((((c != 215) && (*q != 'x') && (*q != 'X') && (*q != ':')) ||
-    ((*p != '+') && (*p != '-'))) ? MagickTrue : MagickFalse);
+  return((MagickBooleanType) (((c != 215) && (*q != 'x') && (*q != 'X') &&
+    (*q != ':')) || ((*p != '+') && (*p != '-'))));
 }
 
 static inline MagickBooleanType IsNegativeHeightGeometry(
