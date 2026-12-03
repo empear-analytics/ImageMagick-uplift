@@ -311,6 +311,21 @@ static void ResetMVGPrimitiveState(const MVGRenderState *state)
   *(*token)='\0';
 }
 
+static void FinishMVGKeyword(const MVGRenderState *state)
+{
+  const char
+    **p = state->p,
+    **q = state->q;
+
+  const DrawInfo
+    *draw_info = state->draw_info;
+
+  FinishMVGGradient(state);
+  if (IsMVGDebugSpan(draw_info,(*p),(*q)) != MagickFalse)
+    (void) LogMagickEvent(DrawEvent,GetMagickModule(),"  %.*s",(int)
+      ((*q)-(*p)-1),(*p));
+}
+
 static MagickBooleanType RenderMVGContent(Image *image,
   const DrawInfo *draw_info,const size_t depth,ExceptionInfo *exception)
 {
@@ -439,10 +454,7 @@ static MagickBooleanType RenderMVGContent(Image *image,
     ApplyMVGAffine(&render_state);
     if (primitive_type == UndefinedPrimitive)
       {
-        FinishMVGGradient(&render_state);
-        if (IsMVGDebugSpan(draw_info,p,q) != MagickFalse)
-          (void) LogMagickEvent(DrawEvent,GetMagickModule(),"  %.*s",(int)
-            (q-p-1),p);
+        FinishMVGKeyword(&render_state);
         continue;
       }
     /*
