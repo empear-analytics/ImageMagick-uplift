@@ -354,14 +354,7 @@ MagickExport void *GetCacheViewAuthenticMetacontent(CacheView *cache_view)
 */
 MagickExport Quantum *GetCacheViewAuthenticPixelQueue(CacheView *cache_view)
 {
-  const int
-    id = GetOpenMPThreadId();
-
-  assert(cache_view != (CacheView *) NULL);
-  assert(cache_view->signature == MagickCoreSignature);
-  assert(cache_view->image->cache != (Cache) NULL);
-  assert(id < (int) cache_view->number_threads);
-  return(cache_view->nexus_info[id]->pixels);
+  return(GetCacheViewCacheNexus(cache_view)->pixels);
 }
 
 /*
