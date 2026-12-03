@@ -737,7 +737,7 @@ static MagickStatusType ParseGeometryFields(char *p,
 static inline MagickBooleanType IsGeometryEmptyGroup(const int c,
   const char *p)
 {
-  return(((c == '(') && (*(p+1) == ')')) ? MagickTrue : MagickFalse);
+  return((MagickBooleanType) ((c == '(') && (*(p+1) == ')')));
 }
 
 static MagickBooleanType SkipGeometryCharacter(const int c,char **p,
