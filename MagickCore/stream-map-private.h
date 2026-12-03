@@ -57,9 +57,6 @@ static void StreamDoubleMapPixels(const StreamRowInfo *row,const Quantum *p,
   const Image
     *image = row->image;
 
-  const QuantumInfo
-    *quantum_info = row->quantum_info;
-
   const QuantumType
     *quantum_map = row->quantum_map;
 
@@ -78,7 +75,7 @@ static void StreamDoubleMapPixels(const StreamRowInfo *row,const Quantum *p,
     for (i=0; i < (ssize_t) length; i++)
     {
       *q=0;
-      StreamDoubleQuantum(image,quantum_info,quantum_map[i],p,q);
+      StreamDoubleQuantum(row,quantum_map[i],p,q);
       q++;
     }
     p+=(ptrdiff_t) GetPixelChannels(image);
@@ -90,9 +87,6 @@ static void StreamFloatMapPixels(const StreamRowInfo *row,const Quantum *p,
 {
   const Image
     *image = row->image;
-
-  const QuantumInfo
-    *quantum_info = row->quantum_info;
 
   const QuantumType
     *quantum_map = row->quantum_map;
@@ -112,7 +106,7 @@ static void StreamFloatMapPixels(const StreamRowInfo *row,const Quantum *p,
     for (i=0; i < (ssize_t) length; i++)
     {
       *q=0;
-      StreamFloatQuantum(image,quantum_info,quantum_map[i],p,q);
+      StreamFloatQuantum(row,quantum_map[i],p,q);
       q++;
     }
     p+=(ptrdiff_t) GetPixelChannels(image);
