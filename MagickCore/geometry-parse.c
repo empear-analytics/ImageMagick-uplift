@@ -710,14 +710,30 @@ static MagickStatusType ParseGeometryRho(char **p,MagickStatusType flags,
   return(flags);
 }
 
-static MagickStatusType ParseGeometrySigma(char **p,MagickStatusType flags,
-  GeometryInfo *geometry_info)
+static MagickStatusType ParseGeometrySigmaValue(char **p,
+  MagickStatusType flags,GeometryInfo *geometry_info)
 {
   char
     *q;
 
   double
     value;
+
+  q=(*p);
+  value=StringToDouble(*p,p);
+  if (*p != q)
+    {
+      flags|=SigmaValue;
+      geometry_info->sigma=value;
+    }
+  return(flags);
+}
+
+static MagickStatusType ParseGeometrySigma(char **p,MagickStatusType flags,
+  GeometryInfo *geometry_info)
+{
+  char
+    *q;
 
   int
     c;
@@ -733,15 +749,7 @@ static MagickStatusType ParseGeometrySigma(char **p,MagickStatusType flags,
       SkipGeometryWhitespace(p);
       c=(int) ((unsigned char) *q);
       if (IsGeometrySigmaParsable(c,*p,q) != MagickFalse)
-        {
-          q=(*p);
-          value=StringToDouble(*p,p);
-          if (*p != q)
-            {
-              flags|=SigmaValue;
-              geometry_info->sigma=value;
-            }
-        }
+        flags=ParseGeometrySigmaValue(p,flags,geometry_info);
     }
   return(flags);
 }
