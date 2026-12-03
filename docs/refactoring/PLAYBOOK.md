@@ -29682,6 +29682,150 @@ Code (Claude Opus 5.5) under the mandate of 2026-11-19.
 
 ---
 
+## Recipe KN - Replace a Chain of Letter-Keyed Switch Functions by a Table of Records
+
+**Use when:** CodeScene reports *Code Duplication* (and often *Overall Code Complexity*) on a
+chain of `static` functions that together parse one map letter: each function is a `switch`
+over the same character, each group `case 'X': case 'x': { v[i]=EnumX; <test> break; }`
+assigning an enumerator and, for some groups, running the same exit test, with a `default:`
+that calls the next function of the chain (returning its failure), and the last function's
+`default:` holding the exit of the unknown letter. The chain is one loop's body cut into
+functions by Recipe SR or SW: `pixel-export-private.h`'s `ExportMapQuantumC` to
+`ExportMapQuantumOPR`, called once per map letter from `ExportMapQuantums`.
+
+**Not covered by:** Recipe KE, whose *Before* is one `switch` in the loop body, and whose step
+3 keeps every `ThrowMagickException` in the function that holds it: here the groups and the
+exits are spread over several functions, which leave the file, so the exits move into the
+loop function. Recipe KT, KR and KS, which replace one `switch` by a lookup and keep the
+function. Recipe CF, MT and MV, which merge the duplicated functions into one function that
+keeps a `switch` per role: the chain's copies differ in their labels, their enumerator and
+the next function they call, and the merged function would still parse letter by letter.
+
+**How:**
+
+1. The chain. The loop calls the chain's head once per element, outside every OpenMP region,
+   and returns failure when it fails. Every function of the chain is `static`, called only by
+   the loop or by the `default:` of the function before it, and is one `switch (map[i])`
+   followed by `return(MagickTrue);`. Every group assigns one enumerator to the same element
+   `v[i]` and then either breaks or runs one identical test followed by one identical exit
+   (the same statements in every group, ending in `return(MagickFalse);`). Every `default:`
+   but the last is `if (Next(...) == MagickFalse) return(MagickFalse); break;`; the last
+   holds the unknown letter's exit, ending in `return(MagickFalse);`. Check by script that the
+   labels of all the chain's groups are distinct.
+2. Write, directly above the first function of the chain, the `typedef struct` of Recipe KE
+   step 2 (the key as `char`, the enumerator, and a `MagickBooleanType` flag that says whether
+   the group runs the test) and its lookup function returning a pointer to the matching
+   element of a `static const` array, or `NULL`. Each group's labels become elements, one per
+   label, in the order of the labels' characters.
+3. Replace the loop's call of the chain's head (and the struct fill it needed) by Recipe KE
+   step 3's body: `info=Lookup(map[i]);`, an `if (info == NULL)` holding the last `default:`'s
+   exit unchanged, the assignment `v[i]=info->quantum;`, then `if ((info->flag ==
+   MagickFalse) || (<test passes>)) continue;` followed by the groups' exit unchanged. The
+   exits' statements are copied as they stand, with the names the loop function uses for the
+   same objects (Recipe E step 3's renaming, checked by reading).
+4. Delete the chain's functions, and any typedef that only they named.
+5. The exit calls move from the chain's functions into the loop function: a
+   `GetMagickModule()` among them now names the loop function, as an error call moved into a
+   helper may name the helper (owner, 2026-11-12) and as a moved throw may report the
+   function that now holds it (owner, 2026-11-30 (a)); every other token of each exit is
+   unchanged.
+6. `refactor_guard.py` prints `WARN`: the exits' literals counted once instead of once per
+   copy, nothing else removed, the `0` of the lookup's loop added. `refactor_guard.py --calls`
+   with `--renamed <each chain function>=<lookup>` prints `WARN` with the lookup's count
+   dropped by twice the number of chain functions less two, and the exit's callees
+   (`ThrowMagickException`, `GetMagickModule`, `RelinquishMagickMemory`) each dropped by the
+   copies of the exit removed. Any other movement stops the step.
+7. Run `tools/ci_warnings.sh`, `cxx_warnings.sh` and `ci_gcc_mimic.sh` on the including `.c`
+   file, and the oracle for the public function: every exit line reached by a case (the
+   oracle lcov), 0 diverged.
+
+**Before:**
+
+```c
+static MagickBooleanType ExportMapQuantumK(const ExportMapRequest *request,
+  QuantumType *quantum_map)
+{
+  ...
+  switch (map[i])
+  {
+    case 'K':
+    case 'k':
+    {
+      quantum_map[i]=BlackQuantum;
+      if (image->colorspace == CMYKColorspace)
+        break;
+      quantum_map=(QuantumType *) RelinquishMagickMemory(quantum_map);
+      (void) ThrowMagickException(exception,GetMagickModule(),ImageError,
+        "ColorSeparatedImageRequired","`%s'",map);
+      return(MagickFalse);
+    }
+    default:
+    {
+      if (ExportMapQuantumM(request,quantum_map) == MagickFalse)
+        return(MagickFalse);
+      break;
+    }
+  }
+  return(MagickTrue);
+}
+...
+    if (ExportMapQuantumC(&request,quantum_map) == MagickFalse)
+      return(MagickFalse);
+```
+
+**After:**
+
+```c
+    map_info=GetExportMapInfo(map[i]);
+    if (map_info == (const ExportMapInfo *) NULL)
+      {
+        quantum_map=(QuantumType *) RelinquishMagickMemory(quantum_map);
+        (void) ThrowMagickException(exception,GetMagickModule(),OptionError,
+          "UnrecognizedPixelMap","`%s'",map);
+        return(MagickFalse);
+      }
+    quantum_map[i]=map_info->quantum;
+    if ((map_info->separation == MagickFalse) ||
+        (image->colorspace == CMYKColorspace))
+      continue;
+    quantum_map=(QuantumType *) RelinquishMagickMemory(quantum_map);
+    (void) ThrowMagickException(exception,GetMagickModule(),ImageError,
+      "ColorSeparatedImageRequired","`%s'",map);
+    return(MagickFalse);
+```
+
+**Careful:**
+
+- The chain tests a letter against each function's labels in turn and stops at the first
+  group that holds it; the labels are distinct (step 1), so at most one group holds a letter,
+  and the table's first match is that group: the same enumerator is assigned, and the test
+  runs for exactly the groups that ran it. A letter no group holds reached the last
+  `default:`, and finds no element: the same exit runs.
+- A chain function that fails returns `MagickFalse` to the one before it, which returns it at
+  once, up to the loop, which returns `MagickFalse`: the exit's `return(MagickFalse);` in the
+  loop function returns the same value from the same call, with nothing run in between.
+- An assignment to the element pointer inside an exit (`quantum_map=(QuantumType *)
+  RelinquishMagickMemory(quantum_map);`) wrote the chain function's own parameter; in the loop
+  it writes the loop function's local copy, which nothing reads after the `return`. The
+  caller's pointer is untouched in both forms.
+- The lookup runs once per map letter, once per call of the public function: no per-pixel
+  code changes, so no timing (owner, 2026-11-18 evening).
+- The reported function name of an exit changes (step 5); its message, severity and tag do
+  not.
+
+**Evidence level:** oracle (the cases that reach the loop function, every exit line reached),
+with step 6's guard fingerprint.
+
+**Provenance:** 2026-12-03, from `pixel-export-private.h`'s `ExportMapQuantumC` to
+`ExportMapQuantumOPR` (campaign B, M147 lane c): after two Recipe OH carves the header's
+findings were *Overall Code Complexity* and *Code Duplication* in six of the chain's
+functions (`ExportMapQuantumY`, `M`, `K` and `C` are copies but for their letters and
+enumerator, `GI` and `AB` likewise). `stream-pixels-private.h`'s `GetStreamMapInfo` (Recipe
+KE) is the same table for the same letters. A probe: 8.54 to 10.0 (tools/ch.py, cs-mcp
+1.5.16). Added by Claude Code (Claude Opus 5.5) under the mandate of 2026-10-24.
+
+---
+
 ## Catalogue changes
 
 | Date | Type | Recipe | Change | Evidence | Decided by |
@@ -30351,3 +30495,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-01 | AMEND | MT | Step 3: a differing pair of whole expression statements that call two `void` functions is written `((side == NameA) ? runA : runB);` (step 1's VC form, also in the folding form), and a statement in one copy only may be the first statement after the declarations | `draw-primitive-render-private.h` (campaign B, M146 lane c): `ReplaceAlphaPixels`/`ReplaceColorPixels` and `ResetAlphaPixels`/`ResetColorPixels` differ only in the pixel write (`SetPixelAlpha` against `SetPixelViaPixelInfo`) and in a leading `GetPixelInfo` that one copy holds; probe of the Replace merge 8.03 -> 8.15, of the merged and row-extracted pair 8.54 | mandate (2026-11-19) |
 | 2026-11-30 | AMEND | SR | Step 2, adjacent moved groups: a moved group whose closing `break;` stands inside an `#if` arm, so that a build without the macro falls into the next group, may move when that next group moves too and stays directly after it in the new `switch`; checked in a build without the macro (`ci_gcc_mimic.sh`) | `blob-read.c`'s `ReadBlobString` (cc 11): its `ZipStream` group breaks only under `MAGICKCORE_ZLIB_DELEGATE` and falls into `default:` otherwise; moving StandardStream/FileStream, ZipStream and `default` together, a probe 8.28 to 8.54 (campaign B, M146 lane a) | mandate (2026-10-24) |
 | 2026-11-30 | AMEND | FU | Step 3, conditional groups in the tail: the tail may hold whole `#if` ... `#endif` groups opened and closed inside it, directives left at column 0; the added braces stand outside every group; the object comparison is made in a build that compiles each arm (or `ci_gcc_mimic.sh -D <macro>` for a CI-only arm). Closing at the function's end: when `B` is the function's body ending in a `return`, the compound statement may close after that `return` instead of after `L` | `blob-open.c`'s `OpenBlob`: the tail after the `request` fill holds the pipe (`MAGICKCORE_PIPES_SUPPORT`) and FIFO (`S_ISFIFO`) groups; FU there, then Recipe SM on the tail, a probe 8.94 to 10.0 with the file's DT steps (campaign B, M146 lane a) | mandate (2026-10-24) |
+| 2026-12-03 | NEW | KN | Replace a Chain of Letter-Keyed Switch Functions by a Table of Records: a chain of `static` functions, each a `switch` over one map letter whose `default:` calls the next (Recipe SR/SW's product), becomes Recipe KE's table and lookup, the loop body testing the record's flag; the exits move from the chain into the loop function (`GetMagickModule()` naming it); `--calls` fingerprint with `--renamed` | `pixel-export-private.h`'s `ExportMapQuantumC` to `ExportMapQuantumOPR` (campaign B, M147 lane c): *Code Duplication* in six of the chain's seven functions and *Overall Code Complexity*; KE refuses a chain and keeps throws in place; probe 8.54 to 10.0 | mandate (2026-10-24) |
