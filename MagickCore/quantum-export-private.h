@@ -38,6 +38,16 @@ typedef struct _QuantumPixelSpan
     *magick_restrict q;
 } QuantumPixelSpan;
 
+typedef struct _BilevelThreshold
+{
+  double
+    threshold;
+
+  unsigned char
+    black,
+    white;
+} BilevelThreshold;
+
 static inline unsigned char *PopQuantumDoublePixel(QuantumInfo *quantum_info,
   const double pixel,unsigned char *magick_restrict pixels)
 {
@@ -2836,9 +2846,15 @@ static void ExportCMYKOQuantum(const Image *image,QuantumInfo *quantum_info,
 }
 
 static inline int Get1BitBelowSample(const Image *image,
-  const Quantum *magick_restrict p,const double threshold,
-  const unsigned char black,const unsigned char white)
+  const Quantum *magick_restrict p,const BilevelThreshold *bilevel)
 {
+  const double
+    threshold = bilevel->threshold;
+
+  const unsigned char
+    black = bilevel->black,
+    white = bilevel->white;
+
   return(GetPixelLuma(image,p) < threshold ? black : white);
 }
 
@@ -2867,6 +2883,9 @@ static void Export1BitGrayQuantum(const Image *image,QuantumInfo *quantum_info,
   ssize_t
     bit;
 
+  BilevelThreshold
+    bilevel;
+
   black=0x00;
   white=0x01;
   if (quantum_info->min_is_white != MagickFalse)
@@ -2875,24 +2894,27 @@ static void Export1BitGrayQuantum(const Image *image,QuantumInfo *quantum_info,
       white=0x00;
     }
   threshold=(double) QuantumRange/2.0;
+  bilevel.threshold=threshold;
+  bilevel.black=black;
+  bilevel.white=white;
   for (x=((ssize_t) number_pixels-7); x > 0; x-=8)
   {
     *q='\0';
-    *q|=Get1BitBelowSample(image,p,threshold,black,white) << 7;
+    *q|=Get1BitBelowSample(image,p,&bilevel) << 7;
     p+=(ptrdiff_t) GetPixelChannels(image);
-    *q|=Get1BitBelowSample(image,p,threshold,black,white) << 6;
+    *q|=Get1BitBelowSample(image,p,&bilevel) << 6;
     p+=(ptrdiff_t) GetPixelChannels(image);
-    *q|=Get1BitBelowSample(image,p,threshold,black,white) << 5;
+    *q|=Get1BitBelowSample(image,p,&bilevel) << 5;
     p+=(ptrdiff_t) GetPixelChannels(image);
-    *q|=Get1BitBelowSample(image,p,threshold,black,white) << 4;
+    *q|=Get1BitBelowSample(image,p,&bilevel) << 4;
     p+=(ptrdiff_t) GetPixelChannels(image);
-    *q|=Get1BitBelowSample(image,p,threshold,black,white) << 3;
+    *q|=Get1BitBelowSample(image,p,&bilevel) << 3;
     p+=(ptrdiff_t) GetPixelChannels(image);
-    *q|=Get1BitBelowSample(image,p,threshold,black,white) << 2;
+    *q|=Get1BitBelowSample(image,p,&bilevel) << 2;
     p+=(ptrdiff_t) GetPixelChannels(image);
-    *q|=Get1BitBelowSample(image,p,threshold,black,white) << 1;
+    *q|=Get1BitBelowSample(image,p,&bilevel) << 1;
     p+=(ptrdiff_t) GetPixelChannels(image);
-    *q|=Get1BitBelowSample(image,p,threshold,black,white) << 0;
+    *q|=Get1BitBelowSample(image,p,&bilevel) << 0;
     p+=(ptrdiff_t) GetPixelChannels(image);
     q++;
   }
@@ -2901,7 +2923,7 @@ static void Export1BitGrayQuantum(const Image *image,QuantumInfo *quantum_info,
       *q='\0';
       for (bit=7; bit >= (ssize_t) (8-(number_pixels % 8)); bit--)
       {
-        *q|=Get1BitBelowSample(image,p,threshold,black,white) << bit;
+        *q|=Get1BitBelowSample(image,p,&bilevel) << bit;
         p+=(ptrdiff_t) GetPixelChannels(image);
       }
       q++;
