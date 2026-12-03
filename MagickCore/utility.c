@@ -956,6 +956,17 @@ static void CountPathComponents(const char *path,size_t *number_components)
       (*number_components)++;
 }
 
+static const char *LocatePathComponentEnd(const char *p)
+{
+  const char
+    *q;
+
+  for (q=p; *q != '\0'; q++)
+    if (IsBasenameSeparator(*q))
+      break;
+  return(q);
+}
+
 MagickPrivate char **GetPathComponents(const char *path,
   size_t *number_components)
 {
@@ -979,9 +990,7 @@ MagickPrivate char **GetPathComponents(const char *path,
   p=path;
   for (i=0; i < (ssize_t) *number_components; i++)
   {
-    for (q=p; *q != '\0'; q++)
-      if (IsBasenameSeparator(*q))
-        break;
+    q=LocatePathComponentEnd(p);
     components[i]=(char *) AcquireQuantumMemory((size_t) (q-p)+MagickPathExtent,
       sizeof(**components));
     if (CheckPathComponent(components,i) == MagickFalse)
