@@ -919,6 +919,13 @@ static void InitializeSourceLCMSInfo(LCMSInfo *source_info)
   (*source_info).channels=3;
 }
 
+static void InitializeTargetLCMSInfo(LCMSInfo *target_info)
+{
+  SetLCMSInfoScale(target_info,1.0);
+  SetLCMSInfoTranslate(target_info,0.0);
+  (*target_info).channels=3;
+}
+
 static MagickBooleanType TransformColorProfile(Image *image,const char *name,
   StringInfo *profile,const StringInfo *icc_profile,MagickBooleanType status,
   ExceptionInfo *exception)
@@ -1002,9 +1009,7 @@ static MagickBooleanType TransformColorProfile(Image *image,const char *name,
             "ColorspaceColorProfileMismatch",name);
       }
       signature=GetTargetSignature(&source_info,&target_info);
-      SetLCMSInfoScale(&target_info,1.0);
-      SetLCMSInfoTranslate(&target_info,0.0);
-      target_info.channels=3;
+      InitializeTargetLCMSInfo(&target_info);
       {
         const LCMSInfoScales
           target_scales = { 0.01, 0.01, 1/255.0, 0.5 };
