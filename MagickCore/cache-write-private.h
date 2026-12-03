@@ -89,8 +89,7 @@ static MagickBooleanType WritePixelCacheMetacontent(CacheInfo *cache_info,
       /*
         Write associated pixels to memory.
       */
-      if ((cache_info->columns == nexus_info->region.width) &&
-          (extent == (MagickSizeType) ((size_t) extent)))
+      if (IsMemoryRegionContiguous(cache_info,nexus_info,extent) != MagickFalse)
         {
           length=extent;
           rows=1UL;
