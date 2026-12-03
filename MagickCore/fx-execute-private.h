@@ -32,6 +32,7 @@
 #include "MagickCore/fx-execute-stat-attr-private.h"
 #include "MagickCore/fx-execute-stat-private.h"
 #include "MagickCore/fx-execute-element-private.h"
+#include "MagickCore/fx-execute-value-private.h"
 #include "MagickCore/fx-execute-helpers-private.h"
 
 #if defined(__cplusplus) || defined(c_plusplus)
