@@ -248,6 +248,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/compare-similarity-accumulate-mae-private.h \
   MagickCore/compare-similarity-accumulate-mse-private.h \
   MagickCore/compare-similarity-accumulate-pa-private.h \
+  MagickCore/compare-similarity-accumulate-pdc-private.h \
   MagickCore/compare-similarity-phase-private.h \
   MagickCore/compare-similarity-frequency-private.h \
   MagickCore/compare-similarity-frequency-images-private.h \
@@ -1037,6 +1038,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/compare-similarity-accumulate-mae-private.h \
   MagickCore/compare-similarity-accumulate-mse-private.h \
   MagickCore/compare-similarity-accumulate-pa-private.h \
+  MagickCore/compare-similarity-accumulate-pdc-private.h \
   MagickCore/compare-similarity-phase-private.h \
   MagickCore/compare-similarity-frequency-private.h \
   MagickCore/compare-similarity-frequency-images-private.h \
