@@ -202,6 +202,37 @@ static MagickBooleanType ThrowMVGContextFailure(char *primitive,
     image->filename);
 }
 
+static void ParseMVGPrimitiveAttributes(const MVGRenderState *state)
+{
+  const char
+    **p = state->p,
+    **q = state->q;
+
+  const DrawInfo
+    *draw_info = state->draw_info;
+
+  MagickStatusType
+    *status = state->status;
+
+  PrimitiveInfo
+    **primitive_info = state->primitive_info;
+
+  ssize_t
+    *i = state->i;
+
+  do
+  {
+    PrepareMVGPrimitive(state);
+    if ((*status) == 0)
+      break;
+    (*primitive_info)[(*i)].primitive=UndefinedPrimitive;
+    if (IsMVGDebugSpan(draw_info,(*p),(*q)) != MagickFalse)
+      (void) LogMagickEvent(DrawEvent,GetMagickModule(),"  %.*s",(int)
+        ((*q)-(*p)),(*p));
+    CheckMVGPrimitiveExtent(state);
+  } while (0);
+}
+
 static MagickBooleanType RenderMVGContent(Image *image,
   const DrawInfo *draw_info,const size_t depth,ExceptionInfo *exception)
 {
@@ -356,13 +387,7 @@ static MagickBooleanType RenderMVGContent(Image *image,
     /*
       Parse the primitive attributes.
     */
-    PrepareMVGPrimitive(&render_state);
-    if (status == 0)
-      break;
-    primitive_info[i].primitive=UndefinedPrimitive;
-    if (IsMVGDebugSpan(draw_info,p,q) != MagickFalse)
-      (void) LogMagickEvent(DrawEvent,GetMagickModule(),"  %.*s",(int) (q-p),p);
-    CheckMVGPrimitiveExtent(&render_state);
+    ParseMVGPrimitiveAttributes(&render_state);
     if (status == 0)
       break;
     if (i == 0)
