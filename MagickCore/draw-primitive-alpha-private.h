@@ -378,8 +378,8 @@ static void UpdateSubpathAlpha(const MagickBooleanType fill,
     *subpath_alpha=alpha*alpha;
 }
 
-static double GetFillAlpha(PolygonInfo *polygon_info,
-  const FillAlphaSample *sample,const FillRule fill_rule,double *stroke_alpha)
+static void GetEdgeFillAlpha(EdgeInfo *p,const FillAlphaSample *sample,
+  double *stroke_alpha,double *subpath_alpha)
 {
   const double
     mid = sample->mid;
@@ -393,14 +393,49 @@ static double GetFillAlpha(PolygonInfo *polygon_info,
 
   double
     beta,
-    distance,
+    distance;
+
+  ssize_t
+    i;
+
+  i=(ssize_t) MagickMax((double) p->highwater,1.0);
+  for ( ; i < (ssize_t) p->number_points; i++)
+  {
+    if ((double) y <= (p->points[i-1].y-mid-0.5))
+      break;
+    if ((double) y > (p->points[i].y+mid+0.5))
+      continue;
+    if (p->scanline != (double) y)
+      {
+        p->scanline=(double) y;
+        p->highwater=(size_t) i;
+      }
+    distance=GetEdgeDistance(p,i,x,y);
+    /*
+      Compute stroke & subpath opacity.
+    */
+    beta=GetStrokeBeta(p,distance,mid,stroke_alpha);
+    UpdateSubpathAlpha(fill,distance,beta,subpath_alpha);
+  }
+}
+
+static double GetFillAlpha(PolygonInfo *polygon_info,
+  const FillAlphaSample *sample,const FillRule fill_rule,double *stroke_alpha)
+{
+  const double
+    mid = sample->mid;
+
+  const ssize_t
+    x = sample->x,
+    y = sample->y;
+
+  double
     subpath_alpha;
 
   EdgeInfo
     *p;
 
   ssize_t
-    i,
     j;
 
   /*
@@ -422,25 +457,7 @@ static double GetFillAlpha(PolygonInfo *polygon_info,
     if (((double) x <= (p->bounds.x1-mid-0.5)) ||
         ((double) x > (p->bounds.x2+mid+0.5)))
       continue;
-    i=(ssize_t) MagickMax((double) p->highwater,1.0);
-    for ( ; i < (ssize_t) p->number_points; i++)
-    {
-      if ((double) y <= (p->points[i-1].y-mid-0.5))
-        break;
-      if ((double) y > (p->points[i].y+mid+0.5))
-        continue;
-      if (p->scanline != (double) y)
-        {
-          p->scanline=(double) y;
-          p->highwater=(size_t) i;
-        }
-      distance=GetEdgeDistance(p,i,x,y);
-      /*
-        Compute stroke & subpath opacity.
-      */
-      beta=GetStrokeBeta(p,distance,mid,stroke_alpha);
-      UpdateSubpathAlpha(fill,distance,beta,&subpath_alpha);
-    }
+    GetEdgeFillAlpha(p,sample,stroke_alpha,&subpath_alpha);
   }
   /*
     Compute fill opacity.
