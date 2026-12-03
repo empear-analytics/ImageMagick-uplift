@@ -303,8 +303,8 @@ static inline MagickBooleanType IsDashSegmentPending(
     n = input->n,
     j = input->j;
 
-  return(((status != MagickFalse) && (total_length < maximum_length) &&
-    ((n & 0x01) == 0) && (j > 1)) ? MagickTrue : MagickFalse);
+  return((MagickBooleanType) ((status != MagickFalse) &&
+    (total_length < maximum_length) && ((n & 0x01) == 0) && (j > 1)));
 }
 
 static ssize_t GetNextDashIndex(const DrawInfo *draw_info,ssize_t n)
