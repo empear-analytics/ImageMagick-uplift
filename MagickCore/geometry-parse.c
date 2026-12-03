@@ -495,10 +495,15 @@ MagickExport MagickStatusType GetGeometry(const char *geometry,ssize_t *x,
 %    o geometry_info:  returns the parsed width/height/x/y in this structure.
 %
 */
+static inline MagickBooleanType IsGeometrySignCharacter(const char *p)
+{
+  return((MagickBooleanType) ((*p == '+') || (*p == '-')));
+}
+
 static inline MagickBooleanType IsGeometryOffsetPrefix(const char *p)
 {
-  return((MagickBooleanType) ((*p == '+') || (*p == '-') || (*p == ',') ||
-    (*p == '/') || (*p == ':')));
+  return((MagickBooleanType) ((IsGeometrySignCharacter(p) != MagickFalse) ||
+    (*p == ',') || (*p == '/') || (*p == ':')));
 }
 
 static inline MagickBooleanType IsGeometryOffsetSeparator(const char *p)
