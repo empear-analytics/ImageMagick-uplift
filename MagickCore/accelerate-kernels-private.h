@@ -445,6 +445,7 @@ const char *accelerateKernels =
 #include "MagickCore/accelerate-kernels-motionblur-private.h"
 #include "MagickCore/accelerate-kernels-resizefilter-private.h"
 #include "MagickCore/accelerate-kernels-resizeweight-private.h"
+#include "MagickCore/accelerate-kernels-resizefilterweight-private.h"
 
   ;
   const char *accelerateKernels2 =
