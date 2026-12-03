@@ -537,6 +537,16 @@ static void NormalizeSamplingFactor(const MagickStatusType flags,
     geometry_info->sigma=2.0;
 }
 
+static MagickStatusType ShiftNegativeHeightToSigma(MagickStatusType flags,
+  GeometryInfo *geometry_info)
+{
+  geometry_info->sigma=geometry_info->xi;
+  geometry_info->xi=0.0;
+  flags|=SigmaValue;
+  flags&=(unsigned int) (~XiValue);
+  return(flags);
+}
+
 static MagickStatusType ShiftNegativeHeight(MagickStatusType flags,
   GeometryInfo *geometry_info)
 {
@@ -545,10 +555,7 @@ static MagickStatusType ShiftNegativeHeight(MagickStatusType flags,
       /*
         Support negative height values (e.g. 30x-20).
       */
-      geometry_info->sigma=geometry_info->xi;
-      geometry_info->xi=0.0;
-      flags|=SigmaValue;
-      flags&=(unsigned int) (~XiValue);
+      flags=ShiftNegativeHeightToSigma(flags,geometry_info);
     }
   else
     if ((flags & ChiValue) == 0)
