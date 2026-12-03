@@ -16358,6 +16358,14 @@ keeps every operand.
    `A1 && ... && Ak`, the new predicate returns it in step 3's form (`&&` for `||`, the
    ternary or the cast as the original has it), and step 4 writes `(<Name>(...) !=
    MagickFalse) && A(k+1) && ... && An`. Nothing else changes.
+7. An existing predicate (2026-12-03). When a `static` predicate of the file, defined
+   above the one being split, already has the body step 3 would write (its `return`
+   is `(MagickBooleanType) (B1 || ... || Bk)` and each `Bi` is `Ai` with that
+   predicate's parameters written for the split one's, by position, same types), step 3
+   writes nothing and step 4 calls that predicate, its arguments the split predicate's
+   parameters in that order. Check by script that each `Bi`, with the parameter names
+   substituted, is the text of `Ai`, and that only the run changed. This is Recipe D
+   applied to the twin step 3 would make, as SR step 3 allows for a call group.
 
 **Before:**
 
@@ -30351,3 +30359,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-01 | AMEND | MT | Step 3: a differing pair of whole expression statements that call two `void` functions is written `((side == NameA) ? runA : runB);` (step 1's VC form, also in the folding form), and a statement in one copy only may be the first statement after the declarations | `draw-primitive-render-private.h` (campaign B, M146 lane c): `ReplaceAlphaPixels`/`ReplaceColorPixels` and `ResetAlphaPixels`/`ResetColorPixels` differ only in the pixel write (`SetPixelAlpha` against `SetPixelViaPixelInfo`) and in a leading `GetPixelInfo` that one copy holds; probe of the Replace merge 8.03 -> 8.15, of the merged and row-extracted pair 8.54 | mandate (2026-11-19) |
 | 2026-11-30 | AMEND | SR | Step 2, adjacent moved groups: a moved group whose closing `break;` stands inside an `#if` arm, so that a build without the macro falls into the next group, may move when that next group moves too and stays directly after it in the new `switch`; checked in a build without the macro (`ci_gcc_mimic.sh`) | `blob-read.c`'s `ReadBlobString` (cc 11): its `ZipStream` group breaks only under `MAGICKCORE_ZLIB_DELEGATE` and falls into `default:` otherwise; moving StandardStream/FileStream, ZipStream and `default` together, a probe 8.28 to 8.54 (campaign B, M146 lane a) | mandate (2026-10-24) |
 | 2026-11-30 | AMEND | FU | Step 3, conditional groups in the tail: the tail may hold whole `#if` ... `#endif` groups opened and closed inside it, directives left at column 0; the added braces stand outside every group; the object comparison is made in a build that compiles each arm (or `ci_gcc_mimic.sh -D <macro>` for a CI-only arm). Closing at the function's end: when `B` is the function's body ending in a `return`, the compound statement may close after that `return` instead of after `L` | `blob-open.c`'s `OpenBlob`: the tail after the `request` fill holds the pipe (`MAGICKCORE_PIPES_SUPPORT`) and FIFO (`S_ISFIFO`) groups; FU there, then Recipe SM on the tail, a probe 8.94 to 10.0 with the file's DT steps (campaign B, M146 lane a) | mandate (2026-10-24) |
+| 2026-12-03 | AMEND | SP | Step 7, an existing predicate: when a `static` predicate defined above already returns the leading run (its parameters standing for the split predicate's, by position), step 4 calls it and step 3 writes no twin (Recipe D on the twin, as SR step 3 allows), checked by script; Lane: e | `geometry-parse.c`'s `IsGeometryWidthTerminator`, `IsGeometryRhoTerminator` and `IsGeometrySigmaSeparator` (campaign B, M147 lane e), whose leading run (`c == 215` and the tests of `*q` against `'x'`, `'X'` and `':'`, joined by logical or) is `IsGeometryHeightSeparator`'s body; a probe of the chain (with four Recipe E helpers) 9.09 to 9.68, Overall Code Complexity gone; a new twin predicate would add a function and *Code Duplication* | mandate (2026-10-24) |
