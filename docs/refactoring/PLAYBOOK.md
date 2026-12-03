@@ -30020,13 +30020,28 @@ Recipe NF, which names one formula and leaves the `switch` in every writer.
    local: `status=Get<Name>(...,&value); if (status == Read...) *q=W(value); else if
    (status == Undefined...) *q=c;`, the default statement copied token for token. Its SD
    helper is deleted in the same commit (it had no other caller, step 1).
+   *Constant default through the value* (2026-12-03). When `W` is nothing or a cast `(T)`
+   and `c` is the literal `0` or `(V) 0`, the selector's final `default:` may write that
+   constant first, `*value=c; return(Undefined...);` (`*value=0;` in a step 4 selector), and
+   the writer becomes `if (Get<Name>(...,&value) != Skipped...) *q=W(value);`: a zero
+   stored in `value` and converted by `W` is the zero `*q=c` stored (a zero converts
+   exactly between integer, `Quantum`, `float` and `double`). Writers that ignore `value`
+   on `Undefined...` are unaffected; one whose `W` is a call keeps the `status` form.
 4. *Wider family.* Writers whose groups write `W((T) G_L)` for a type `T` wider than `V`,
    except for one label set `M` whose expression `(T) H` differs from the integer selector's
    `G_M` (the unclamped intensity beside `ClampToQuantum(...)`), take a second selector
    `Get<Name><T>(...,T *value)`: `if (k == M) { *value=(T) H; return(Read...); }`, then
    `status=Get<Name>(...,&v); if (status == Read...) *value=(T) v; return(status);`, with `M`
    a single enumerator (the test is `==`). The writer then follows step 3 with `W(value)`,
-   the `(T)` cast now in the selector.
+   the `(T)` cast now in the selector. *Shared formula* (2026-12-03): when every wider
+   writer's `W` is `(T_w) (F)` with `F` the same text around the value in all of them, an
+   expression of type `T` (every operand `T` or converted to it, as
+   `(QuantumScale*value)*quantum_info->scale+quantum_info->minimum` is `double`), the
+   selector may take the struct the writers read `F`'s other operands from (a Recipe B
+   input struct) and store `F` itself in `*value` as one statement, written as it stood;
+   each writer then keeps only `(T_w) value`. Storing `F` in a `T` object and converting
+   it rounds as converting `F` directly did, and `F` keeps its grouping (and so whatever
+   contraction the compiler applied to it).
 5. One writer per commit; the first commit adds the enum and the selectors (step 4's in the
    first wider writer's commit). Check by script, per writer, that the label sets of the new
    selector chain equal the old `switch` chain's, that each group's `W(G_L)` equals the
@@ -30800,3 +30815,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-03 | NEW | KN | Replace a Chain of Letter-Keyed Switch Functions by a Table of Records: a chain of `static` functions, each a `switch` over one map letter whose `default:` calls the next (Recipe SR/SW's product), becomes Recipe KE's table and lookup, the loop body testing the record's flag; the exits move from the chain into the loop function (`GetMagickModule()` naming it); `--calls` fingerprint with `--renamed` | `pixel-export-private.h`'s `ExportMapQuantumC` to `ExportMapQuantumOPR` (campaign B, M147 lane c): *Code Duplication* in six of the chain's seven functions and *Overall Code Complexity*; KE refuses a chain and keeps throws in place; probe 8.54 to 10.0 | mandate (2026-10-24) |
 | 2026-12-03 | NEW | KW | Replace a Chain of Letter-Keyed Switch Functions Whose Groups Run Actions by a Table of Records: Recipe KN's chain whose groups run at most one action each (an alpha-trait assignment, a `SetImageColorspace` call whose colorspace varies) instead of one shared test and exit; the table carries one field per action (a flag, or the varying enumerator with a no-action value) and the loop runs one `if` per action; `--calls` fingerprint with `--renamed`, the action callee down by its copies less one | `pixel-import-private.h`'s `ImportMapQuantumMY` to `ImportMapQuantumGPR` (campaign B, M147 lane c): *Code Duplication* in four of the chain's five functions and *Overall Code Complexity*; KN refuses groups that act instead of testing; probe 8.81 to 10.0 | mandate (2026-10-24) |
 | 2026-12-03 | NEW | VS | Read a Keyed Writer Switch's Values Through a Status-Returning Selector: a family of `static` writers, each a `switch` on one key whose groups write `*q=W(G_L);` (or guarded by `C_L`) with the value expression `G_L` common to the family and the conversion `W` the writer's own, becomes one selector chain returning Undefined/Skipped/Read and a value, and writers that convert the value (the default statement copied verbatim under the Undefined status); a second selector for a wider type with one differing label set | `stream-quantum-private.h`'s seven `Stream<Type>Quantum` writers and their SD helpers (campaign B, M147 lane c): *Code Duplication* in 14 functions and *Overall Code Complexity*; SK, KX, CF, NF refuse the shape; probe 7.55 to 9.38 | mandate (2026-10-24) |
+| 2026-12-03 | AMEND | VS | Step 3, *Constant default through the value*: when the writer's conversion is nothing or a cast and its default is `*q=0;` (or `(V) 0`), the selector's default may store that zero in `*value` and the writer test `!= Skipped`; step 4, *Shared formula*: the wider selector may compute the formula all wider writers share (taking their Recipe B input struct) and the writers keep only their cast | `stream-quantum-private.h`'s `StreamQuantumQuantum`, `StreamDoubleQuantum` and `StreamFloatQuantum` (campaign B, M147 lane c): in VS's first form the writers whose default writes a zero pair up in *Code Duplication* (`StreamLongLongQuantum`/`StreamQuantumQuantum`, `StreamDoubleQuantum`/`StreamFloatQuantum`), 9.38; with both forms a probe of the end state reaches 10.0 | mandate (2026-10-24) |
