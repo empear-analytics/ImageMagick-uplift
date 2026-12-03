@@ -290,9 +290,7 @@ static MagickBooleanType WritePixelCachePixels(
         p+=(ptrdiff_t) (cache_info->number_channels*nexus_info->region.width);
         offset+=(MagickOffsetType) cache_info->columns;
       }
-      if (IsFileDescriptorLimitExceeded() != MagickFalse)
-        (void) ClosePixelCacheOnDisk(cache_info);
-      UnlockSemaphoreInfo(cache_info->file_semaphore);
+      UnlockPixelCacheOnDisk(cache_info);
       break;
     }
     case DistributedCache:
