@@ -29621,6 +29621,104 @@ Code (Claude Opus 5.5) under the mandate of 2026-11-19.
 
 ---
 
+## Recipe UC - Unbrace a Case Body That Declares Nothing
+
+**Use when:** CodeScene reports *Large Method* on a function a line or two over the C
+limit (70 lines of code) whose `switch` writes a group's body as a braced block (`case
+k:`, then `{`, the statements, `break;`, `}`), where the braces declare nothing and so
+mean nothing to the compiler: `colorspace-hsb-hsi-to-rgb-private.h`'s `ConvertHSBToRGB`,
+70 lines after Recipe DL, a per-pixel converter that `Contrast` and
+`ConvertHSBThroughJzazbzToRGB` call and `ModulateHSB` hands to `ModulateHueSpace`, whose six
+groups are braced while its sibling `ConvertHWBToRGB` writes the same groups without braces.
+
+**Not covered by:** Recipe BF, which removes comment rows only, never a token. Recipe DL
+and Recipe DD, which delete labels, not lines of a group. Recipe E and its relatives,
+which move statements into a function: on a per-pixel converter whose findings include
+*Excess Number of Function Arguments*, a new function adds a call boundary (the split of
+the same `switch` by Recipe SD measured +0.657 % Ir in `TransformsRGBImage`, round 39
+probe, quoted). Recipe E step 4 drops the braces of a case only around the call it leaves,
+when the declarations they scoped moved with the block. None
+shortens a group without changing what the compiler sees.
+
+**How:**
+
+1. Find a group of a `switch` written as its labels (`case` or `default:`), then a line
+   holding `{` alone, the group's statements, and a line holding `}` alone. Inside the
+   braces: no declaration (no type, `typedef`, `struct`, `enum` or `static` local), no
+   label, no `#` line, no comment that names the block; the last statement is `break;`.
+   The group is outside every OpenMP region, or the braces are not a pragma's structured
+   block.
+2. Delete the `{` line and the `}` line, nothing else: the labels and the statements keep
+   their lines byte for byte (the statements already stand two columns in from the
+   labels, the indentation `ConvertHWBToRGB`'s groups have). One group per commit, the
+   one the probe names; the other groups keep their braces.
+3. Score the file with `tools/ch.py --review`: the step is kept only when *Large Method*
+   leaves the function (or rule 2's chain ends in a rise) and no finding arrives.
+4. Objects: as Recipe NT step 5. For a `.c` file, `sh tools/obj_identical.sh <file>` must
+   print `IDENTICAL`; for a header, every object of an OpenMP `-O2` tree whose
+   dependencies name the header and `HDRS=1 sh tools/obj_identical.sh` in the oracle's
+   build on every file that includes it must be identical. An object that differs
+   reverts the step.
+5. `tools/refactor_guard.py --combined` and `--calls`: `OK`, nothing removed or added.
+   The oracle `--function` on the function and on every function that calls it (the case
+   map names them); `ci_linux_warnings.sh` on the changed `.c` file or the files that
+   call the header's function.
+
+**Before:**
+
+```c
+    case 1:
+    {
+      *red=(double) QuantumRange*q;
+      *green=(double) QuantumRange*brightness;
+      *blue=(double) QuantumRange*p;
+      break;
+    }
+```
+
+**After:**
+
+```c
+    case 1:
+      *red=(double) QuantumRange*q;
+      *green=(double) QuantumRange*brightness;
+      *blue=(double) QuantumRange*p;
+      break;
+```
+
+**Careful:**
+
+- Why the behaviour is the same. A compound statement that declares nothing opens a scope
+  no name uses; control reaches the group's first statement through its label in both
+  forms, runs the same statements in order, and `break;` leaves the `switch` in both. C
+  gives the braces no other meaning, and step 4 checks that the compiler agrees.
+- A declaration inside the braces is refused: without them its scope would run to the end
+  of the `switch`, and a later label could jump past its initialisation; under C89 rules
+  (`-Wdeclaration-after-statement`) it may not follow a statement either.
+- A group that falls into the next one (no `break;` at its end) is refused, so that
+  `-Wimplicit-fallthrough` and a reader see the same group boundaries as before.
+- The step only removes lines; it is worth a commit only where those lines take the
+  function under the *Large Method* limit (step 3). Do not unbrace every group of a file
+  for style.
+
+**Evidence level:** oracle on the function and its callers (step 5), with step 4's objects
+identical; guard, with steps 4 and 5's guard, when no case reaches them.
+
+**Provenance:** 2026-12-03, from `colorspace-hsb-hsi-to-rgb-private.h`'s `ConvertHSBToRGB`
+(campaign A, W57 round 40, lane a): after Recipe DL (`case 0:` before `default:`) the
+header scores 9.31 with *Large Method* (70 lines) on the function and *Excess Number of
+Function Arguments* on it and `ConvertHSIToRGB`; the arguments are held (both converters
+are entries of `ModulateHueSpace`'s and the generic-RGB tables), and SD's split costs Ir.
+A probe of this step on `case 1:`: the function at 68 lines, the header 9.31 to 9.68
+(tools/ch.py, cs-mcp 1.5.24), *Large Method* gone; 213 of the 215 objects of a gcc `-O2
+-fopenmp` HDRI Q16 configuration whose dependencies name the header identical (the other
+two, `coders/jbig.c` and `coders/png.c`, do not compile there on either side), and
+`HDRS=1 obj_identical.sh` `IDENTICAL` for every file of the oracle's build that compiles
+(`animate-window.c` with `WIDE=1`). Added by Claude Code (Claude Opus 5.5) under the mandate
+of 2026-11-19.
+
+---
+
 ## Catalogue changes
 
 | Date | Type | Recipe | Change | Evidence | Decided by |
@@ -30286,3 +30384,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-30 | AMEND | Z | Step 8, existing input structs: when every input of the block is a `const` local the caller binds from a member of one of its own `const T *` parameters (at most two), the new function takes those parameters and binds the same locals from the same members (the binding lines copied), no new struct; the caller's now unused bindings go | `cache-virtual-private.h`'s `TransferVirtualPixel` (campaign B, M145 lane b round 3): the virtual-pixel-method `switch` writes `p` and `r` and reads nine locals bound from `virtual_rows` and `offsets`; probe 7.82 to 7.96, `cache.c` object IDENTICAL | mandate (2026-10-24) |
 | 2026-11-30 | NEW | GR | Merge Iterator Row Loops into One Generic Row Function with Per-Iterator Adapters: a family of public iterators whose parallel row loops differ only in which views they fetch, the callback type and the sync form share a row record (views, adapter, sync, the callback as `void (*)(void)`, context), one generic row function (fetch helper, adapter call, sync), one driver and one prologue (asserts, null callback, storage class); each iterator becomes its record and one call; guard level for unreached iterators (`obj_modulo.sh` and `omp_obj_modulo.py` with the new functions listed, the only literal change the moved asserts' `__func__`) | `image-view.c`'s five iterators (campaign B, M145 lane b round 4), none reached: after W, AP and PC the file held at 8.33 (*Complex Method* on three iterators, *Code Duplication*); a probe of the end state 9.68 | owner |
 | 2026-11-30 | WORDING | GR | Step 7: the guard flags a GR step needs (`--fnptr` for the callback, `--renamed` for a replaced PC helper or a removed W helper) and the object difference allowed in an iterator converted earlier (its call of the shared prologue or driver changing only by inlining or cloning, its text unchanged, the diff quoted) | `image-view.c`'s `TransferImageViewIterator` and `UpdateImageViewIterator` steps (campaign B, M145 lane b round 4) | mandate (2026-10-24) |
+| 2026-12-03 | NEW | UC | Unbrace a Case Body That Declares Nothing: a `switch` group written as its labels, `{`, statements ending in `break;`, `}`, with no declaration, label or `#` line inside the braces, loses the `{` and `}` lines, nothing else; one group per commit, kept only when *Large Method* leaves the function; proof every including object of an OpenMP `-O2` tree and every includer in the oracle's build identical (`obj_identical.sh` for a `.c` file) | `colorspace-hsb-hsi-to-rgb-private.h`'s `ConvertHSBToRGB` (campaign A, W57 round 40, lane a): 70 lines after Recipe DL, *Large Method*; its arguments are held and SD's split cost +0.657 % Ir; probe of `case 1:` unbraced: 68 lines, 9.31 to 9.68, 213 OpenMP objects and every oracle-build includer identical | mandate (2026-11-19) |
