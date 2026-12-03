@@ -825,6 +825,9 @@ static PolygonInfo *ConvertPathToPolygon(const PathInfo *path_info,
   PolygonEdgeInput
     input;
 
+  PolygonPathStatus
+    path_status;
+
   const PolygonEdgeTargets
     targets = { &number_edges, &points, &ghostline, &edge };
 
@@ -846,17 +849,11 @@ static PolygonInfo *ConvertPathToPolygon(const PathInfo *path_info,
   InitializePolygonPathState(&path_state);
   for (i=0; path_info[i].code != EndCode; i++)
   {
-    switch (ConvertPathElement(&path_state,polygon_info,path_info,i))
-    {
-      case PolygonPathPointsFailed:
-        return(ThrowPolygonPointsFailure(polygon_info,points,exception));
-      case PolygonPathAllocationFailed:
-        return(ThrowPolygonAllocationFailure(polygon_info,exception));
-      case PolygonPathSkipped:
-        continue;
-      default:
-        break;
-    }
+    path_status=ConvertPathElement(&path_state,polygon_info,path_info,i);
+    if (path_status == PolygonPathPointsFailed)
+      return(ThrowPolygonPointsFailure(polygon_info,points,exception));
+    if (path_status == PolygonPathAllocationFailed)
+      return(ThrowPolygonAllocationFailure(polygon_info,exception));
   }
   input.n=n;
   input.direction=direction;
