@@ -23,6 +23,12 @@
 extern "C" {
 #endif
 
+static inline MagickBooleanType IsHueBand(const double h,const double low,
+  const double high)
+{
+  return(((low <= h) && (h < high)) ? MagickTrue : MagickFalse);
+}
+
 static inline void ConvertHCLToRGB(const double hue,const double chroma,
   const double luma,double *red,double *green,double *blue)
 {
@@ -47,37 +53,37 @@ static inline void ConvertHCLToRGB(const double hue,const double chroma,
   r=0.0;
   g=0.0;
   b=0.0;
-  if ((0.0 <= h) && (h < 1.0))
+  if (IsHueBand(h,0.0,1.0) != MagickFalse)
     {
       r=c;
       g=x;
     }
   else
-    if ((1.0 <= h) && (h < 2.0))
+    if (IsHueBand(h,1.0,2.0) != MagickFalse)
       {
         r=x;
         g=c;
       }
     else
-      if ((2.0 <= h) && (h < 3.0))
+      if (IsHueBand(h,2.0,3.0) != MagickFalse)
         {
           g=c;
           b=x;
         }
       else
-        if ((3.0 <= h) && (h < 4.0))
+        if (IsHueBand(h,3.0,4.0) != MagickFalse)
           {
             g=x;
             b=c;
           }
         else
-          if ((4.0 <= h) && (h < 5.0))
+          if (IsHueBand(h,4.0,5.0) != MagickFalse)
             {
               r=x;
               b=c;
             }
           else
-            if ((5.0 <= h) && (h < 6.0))
+            if (IsHueBand(h,5.0,6.0) != MagickFalse)
               {
                 r=c;
                 b=x;
