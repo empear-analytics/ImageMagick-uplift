@@ -29796,6 +29796,103 @@ Lane: b
 
 ---
 
+## Recipe CL - Extract a Loop-Body Tail Through a State of the Caller's Addresses, Returning Whether the Loop Goes On
+
+**Use when:** CodeScene reports *Complex Method* or *Large Method* on a function that declares
+a Recipe CS state struct, and the statements that end the body of one of its sequential loops
+leave only by ending the iteration (falling off the body's end, or `continue;` of that loop)
+or by ending the loop (`break;`), the breaks on conditions other than the status alone:
+`draw-mvg-render-private.h`'s `RenderMVGContent`, whose keyword tail `continue`s on an
+undefined primitive or no points, and `break`s on a false status or a stopped progress
+monitor.
+
+**Not covered by:** Recipe CS, whose form B requires every leaving `break;` to be reached
+with the status false and admits no `continue;` that leaves the segment; Recipe CR, whose
+other exit is `return(c);`, not `break;`, and whose written variables go in a CT targets
+struct; Recipe LB, whose block contains no `continue` that leaves it; Recipe LX, which
+writes two tests in the caller (`continue` and `break`) where the tail needs one.
+
+**How:**
+
+1. The tail is the run of whole statements that ends the body of a sequential loop `Lp`
+   outside every OpenMP region, with no `#` line, no `goto` and no `return`; every `break;`
+   in it that leaves it ends `Lp`, every `continue;` that leaves it continues `Lp`; a
+   `break` or `continue` of a loop or `switch` nested in it stays. The caller declares the
+   state struct of Recipe CS step 3 as its last declaration.
+2. Variables as Recipe CS step 2: each local whose address the state holds is an alias,
+   read and written `(*v)` through `T *v = state->v;` or `(*state->v)`; a parameter held by
+   value is read from the member. A local the state does not hold, which the tail only
+   reads and nothing in it writes (directly or through a callee), goes by value, at most
+   two. A temporary written before it is read and dead after the tail (Recipe E step 4) is
+   declared in the helper; a declaration of the caller that only the tail named leaves it.
+3. Cut the tail into a new `static MagickBooleanType` function directly above the caller,
+   taking `const Name *state` and then the values of step 2. Each `continue;` that
+   continued `Lp` becomes `return(MagickTrue);`, each `break;` that ended `Lp` becomes
+   `return(MagickFalse);`, one for one, and the function ends with `return(MagickTrue);`.
+   A call of an earlier state helper passes `state`. Nothing else in the text changes.
+4. Where the tail stood, the last statement of `Lp`'s body, write
+   `if (Helper(&render_state,...) == MagickFalse) break;`, and check every argument by
+   reading.
+5. A tail that names a function-local macro of the caller moves only after Recipe H hoisted
+   it (Recipe CW step 6).
+6. Run `tools/refactor_guard.py --calls` (`+2` for the new function), the CI and C++
+   warning checks, and the oracle on the caller's cases.
+
+**Before:**
+
+```c
+    ApplyMVGAffine(&render_state);
+    if (primitive_type == UndefinedPrimitive)
+      {
+        FinishMVGKeyword(&render_state);
+        continue;
+      }
+    ParseMVGPrimitiveAttributes(&render_state);
+    if (status == 0)
+      break;
+    if (i == 0)
+      continue;
+    ...
+    if (IsMVGRenderStopped(proceed,status) != MagickFalse)
+      break;
+  }
+```
+
+**After:**
+
+```c
+    ApplyMVGAffine(&render_state);
+    if (RenderMVGPrimitive(&render_state,primitive_extent) == MagickFalse)
+      break;
+  }
+```
+
+**Careful:**
+
+- A `continue;` of `Lp` runs nothing else of the body and goes on to `Lp`'s increment and
+  test; at the end of the body, falling off does the same. The helper returns `MagickTrue`
+  on both, and the caller's `if` is the body's last statement, so the iteration then ends
+  as before. A `break;` that ended `Lp` returns `MagickFalse`, and the caller's `break;`
+  ends `Lp` with nothing run in between.
+- Every write of an aliased local lands in the caller's variable at the same point, so a
+  callee given the state, and the loop's own test after the iteration, read what they read
+  before. A by-value input is safe only because nothing in the tail writes it (step 2).
+- A `continue;` inside a nested loop or `switch` of the tail is that construct's own and
+  stays; only the exits that leave the tail are rewritten.
+
+**Evidence level:** oracle, with `refactor_guard.py --calls`, `ci_warnings.sh`,
+`cxx_warnings.sh`, and steps 1 and 2 checked by reading.
+
+**Provenance:** 2026-12-03, from `draw-mvg-render-private.h`'s `RenderMVGContent` (campaign
+B, M147 lane b): after Recipes CS, W, CW and H the function stands at cc 15 and 95 lines; its
+keyword loop's tail mixes two `continue;` and two `break;` (one after a stopped progress
+monitor with the status true), which CS form B, CR, LB and LX refuse. A stub probe of the
+tail as a helper and the loop as a Recipe CW helper: 9.47 to 10.0. Added by Claude Code
+(Claude Opus 5.5) under the mandate of 2026-10-24.
+Lane: b
+
+---
+
 ## Catalogue changes
 
 | Date | Type | Recipe | Change | Evidence | Decided by |
@@ -30467,3 +30564,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-30 | AMEND | FU | Step 3, conditional groups in the tail: the tail may hold whole `#if` ... `#endif` groups opened and closed inside it, directives left at column 0; the added braces stand outside every group; the object comparison is made in a build that compiles each arm (or `ci_gcc_mimic.sh -D <macro>` for a CI-only arm). Closing at the function's end: when `B` is the function's body ending in a `return`, the compound statement may close after that `return` instead of after `L` | `blob-open.c`'s `OpenBlob`: the tail after the `request` fill holds the pipe (`MAGICKCORE_PIPES_SUPPORT`) and FIFO (`S_ISFIFO`) groups; FU there, then Recipe SM on the tail, a probe 8.94 to 10.0 with the file's DT steps (campaign B, M146 lane a) | mandate (2026-10-24) |
 | 2026-12-03 | NEW | CW | Extract a Run Returning Success Through a State of the Caller's Addresses: a run of the caller's own body outside every loop, leaving through one constant `return(R);`, moves to a `static MagickBooleanType` helper taking the caller's Recipe CS state (aliases bound by address, written `(*v)`) and at most two pointers for written locals the state does not hold; the run becomes `if (Helper(...) == MagickFalse) return(R);`; Lane: b | `draw-mvg-render-private.h`'s `RenderMVGContent` (the allocation run: three `MagickFalse` exits, eight aliased locals; probe 9.36 to 9.47) | mandate (2026-10-24) |
 | 2026-12-03 | WORDING | CW | Steps 1 and 4: a `return(F(...));` of a `static` throw helper whose every path returns `R` (Recipe E step 6's `ThrowMVGContextFailure`) counts as a return of `R` and stays as it is in the helper; Lane: b | `RenderMVGContent`'s allocation run, whose graphic-context failure returns `ThrowMVGContextFailure(primitive,image,exception)` | mandate (2026-10-24) |
+| 2026-12-03 | NEW | CL | Extract a Loop-Body Tail Through a State of the Caller's Addresses, Returning Whether the Loop Goes On: the statements ending a sequential loop's body, leaving only through `continue;` and `break;` of that loop, move to a `static MagickBooleanType` helper taking the caller's Recipe CS state (aliases bound by address) and at most two read-only values; `continue;` becomes `return(MagickTrue);`, `break;` `return(MagickFalse);`, and the tail becomes `if (Helper(...) == MagickFalse) break;`; Lane: b | `draw-mvg-render-private.h`'s `RenderMVGContent` (the keyword tail: two `continue;`, two `break;`, one with the status true; probe with the loop moved by CW: 9.47 to 10.0) | mandate (2026-10-24) |
