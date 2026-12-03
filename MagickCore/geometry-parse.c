@@ -505,8 +505,8 @@ static inline MagickBooleanType IsGeometryRhoTerminator(const int c,
 static inline MagickBooleanType IsGeometrySigmaSeparator(const int c,
   const char *p)
 {
-  return((MagickBooleanType) ((c == 215) || (*p == 'x') || (*p == 'X') ||
-    (*p == ':') || (*p == ',') || (*p == '/')));
+  return((MagickBooleanType) ((IsGeometryHeightSeparator(c,p) != MagickFalse) ||
+    (*p == ',') || (*p == '/')));
 }
 
 static inline MagickBooleanType IsGeometrySigmaParsable(const int c,
