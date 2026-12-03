@@ -339,6 +339,20 @@ static void EndMVGRender(const MVGRenderState *state)
   ReleaseMVGRenderResources(state);
 }
 
+static MagickBooleanType BeginMVGRender(Image *image,
+  const DrawInfo *draw_info,const size_t depth,ExceptionInfo *exception)
+{
+  if (IsEventLogging() != MagickFalse)
+    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",image->filename);
+  if (IsMVGRenderable(image,draw_info,depth,exception) == MagickFalse)
+    return(MagickFalse);
+  if (draw_info->debug != MagickFalse)
+    (void) LogMagickEvent(DrawEvent,GetMagickModule(),"begin draw-image");
+  if (PrepareMVGImage(image,exception) == MagickFalse)
+    return(MagickFalse);
+  return(MagickTrue);
+}
+
 static MagickBooleanType RenderMVGContent(Image *image,
   const DrawInfo *draw_info,const size_t depth,ExceptionInfo *exception)
 {
@@ -411,13 +425,7 @@ static MagickBooleanType RenderMVGContent(Image *image,
   assert(image->signature == MagickCoreSignature);
   assert(draw_info != (DrawInfo *) NULL);
   assert(draw_info->signature == MagickCoreSignature);
-  if (IsEventLogging() != MagickFalse)
-    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",image->filename);
-  if (IsMVGRenderable(image,draw_info,depth,exception) == MagickFalse)
-    return(MagickFalse);
-  if (draw_info->debug != MagickFalse)
-    (void) LogMagickEvent(DrawEvent,GetMagickModule(),"begin draw-image");
-  if (PrepareMVGImage(image,exception) == MagickFalse)
+  if (BeginMVGRender(image,draw_info,depth,exception) == MagickFalse)
     return(MagickFalse);
   primitive=AcquireMVGPrimitive(draw_info,depth,exception);
   if (primitive == (char *) NULL)
