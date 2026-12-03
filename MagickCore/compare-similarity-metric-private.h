@@ -13,7 +13,7 @@
   See the License for the specific language governing permissions and
   limitations under the License.
 
-  MagickCore private methods of compare-similarity-private.h: the FUZZ, MAE, MSE, NCC, PA and PDC similarity measures and the pixel metric row loop, from AccumulateFUZZPixel to GetPDCSimilarity, with the MEPP measure in compare-similarity-mepp-private.h and the MAE and MSE pixel accumulators in compare-similarity-accumulate-<measure>-private.h, each named where it stood; included by that header only.
+  MagickCore private methods of compare-similarity-private.h: the FUZZ, MAE, MSE, NCC, PA and PDC similarity measures and the pixel metric row loop, from AccumulateFUZZPixel to GetPDCSimilarity, with the MEPP measure in compare-similarity-mepp-private.h and the MAE, MSE and PA pixel accumulators in compare-similarity-accumulate-<measure>-private.h, each named where it stood; included by that header only.
 */
 #ifndef MAGICKCORE_COMPARE_SIMILARITY_METRIC_PRIVATE_H
 #define MAGICKCORE_COMPARE_SIMILARITY_METRIC_PRIVATE_H
@@ -225,50 +225,7 @@ static inline MagickBooleanType GetNCCSimilarity(const Image *image,
   return(status);
 }
 
-static inline void AccumulatePAPixel(const ComparePixels *pixels,
-  double *channel_similarity)
-{
-  const Image
-    *image = pixels->image,
-    *reconstruct_image = pixels->reconstruct_image;
-
-  const Quantum
-    *p = pixels->p,
-    *q = pixels->q;
-
-  double
-    Da,
-    Sa;
-
-  ssize_t
-    i;
-
-  Sa=QuantumScale*(double) GetPixelAlpha(image,p);
-  Da=QuantumScale*(double) GetPixelAlpha(reconstruct_image,q);
-  for (i=0; i < (ssize_t) GetPixelChannels(image); i++)
-  {
-    double
-      distance;
-
-    PixelChannel channel = GetPixelChannelChannel(image,i);
-    PixelTrait traits = GetPixelChannelTraits(image,channel);
-    PixelTrait reconstruct_traits = GetPixelChannelTraits(reconstruct_image,
-      channel);
-    if (((traits & UpdatePixelTrait) == 0) ||
-        ((reconstruct_traits & UpdatePixelTrait) == 0))
-      continue;
-    if (channel == AlphaPixelChannel)
-      distance=QuantumScale*fabs((double) p[i]-(double)
-        GetPixelChannel(reconstruct_image,channel,q));
-    else
-      distance=QuantumScale*fabs(Sa*(double) p[i]-Da*(double) GetPixelChannel(
-        reconstruct_image,channel,q));
-    if (distance > channel_similarity[i])
-      channel_similarity[i]=distance;
-    if (distance > channel_similarity[CompositePixelChannel])
-      channel_similarity[CompositePixelChannel]=distance;
-  }
-}
+#include "MagickCore/compare-similarity-accumulate-pa-private.h"
 
 static inline MagickBooleanType
   GetClearedMetricSimilarity(const PixelMetricInfo,double *,ExceptionInfo *);
