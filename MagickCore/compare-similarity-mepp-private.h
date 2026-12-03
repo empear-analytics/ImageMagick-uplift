@@ -113,6 +113,40 @@ static inline void NormalizeMEPPSimilarity(Image *image,
   image->error.normalized_maximum_error=maximum_error;
 }
 
+typedef struct _MEPPRowViews
+{
+  CacheView
+    *image_view,
+    *reconstruct_view;
+
+  size_t
+    columns;
+
+  ssize_t
+    y;
+
+  ExceptionInfo
+    *exception;
+} MEPPRowViews;
+
+static inline MagickBooleanType FetchMEPPRow(const MEPPRowViews *views,
+  const Quantum *magick_restrict *p,const Quantum *magick_restrict *q,
+  MagickBooleanType *status)
+{
+  if ((*status) == MagickFalse)
+    return(MagickFalse);
+  (*p)=GetCacheViewVirtualPixels(views->image_view,0,views->y,views->columns,1,
+    views->exception);
+  (*q)=GetCacheViewVirtualPixels(views->reconstruct_view,0,views->y,
+    views->columns,1,views->exception);
+  if (((*p) == (const Quantum *) NULL) || ((*q) == (const Quantum *) NULL))
+    {
+      (*status)=MagickFalse;
+      return(MagickFalse);
+    }
+  return(MagickTrue);
+}
+
 static inline MagickBooleanType GetMEPPSimilarity(Image *image,
   const Image *reconstruct_image,double *similarity,ExceptionInfo *exception)
 {
@@ -163,15 +197,11 @@ static inline MagickBooleanType GetMEPPSimilarity(Image *image,
     ssize_t
       x;
 
-    if (status == MagickFalse)
+    const MEPPRowViews
+      views = { image_view, reconstruct_view, columns, y, exception };
+
+    if (FetchMEPPRow(&views,&p,&q,&status) == MagickFalse)
       continue;
-    p=GetCacheViewVirtualPixels(image_view,0,y,columns,1,exception);
-    q=GetCacheViewVirtualPixels(reconstruct_view,0,y,columns,1,exception);
-    if ((p == (const Quantum *) NULL) || (q == (const Quantum *) NULL))
-      {
-        status=MagickFalse;
-        continue;
-      }
     for (x=0; x < (ssize_t) columns; x++)
     {
       const ComparePixels pixels = { image, reconstruct_image, p, q };
