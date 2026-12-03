@@ -115,10 +115,10 @@ function Invoke-Git([string]$ArgLine) {
 function Get-GitText([string]$Rev, [string]$Path) {
   # raw read (Invoke-Tool drops empty lines, which would shift line numbers)
   $psi = New-Object System.Diagnostics.ProcessStartInfo $script:GitExe, "show ${Rev}:$Path"
-  $psi.UseShellExecute = $false; $psi.RedirectStandardOutput = $true; $psi.CreateNoWindow = $true
+  $psi.UseShellExecute = $false; $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true; $psi.CreateNoWindow = $true
   $psi.WorkingDirectory = $Repo
   $p = [System.Diagnostics.Process]::Start($psi)
-  $t = $p.StandardOutput.ReadToEnd(); $p.WaitForExit()
+  $e = $p.StandardError.ReadToEndAsync(); $t = $p.StandardOutput.ReadToEnd(); $p.WaitForExit(); [void]$e.Result
   if ($p.ExitCode -ne 0) { return $null }
   return , ($t -split "`r?`n")
 }
