@@ -1361,6 +1361,28 @@ typedef struct _ShredPass
     *key;
 } ShredPass;
 
+static MagickOffsetType WriteShredPass(const int file,
+  const MagickSizeType length,RandomInfo *const random_info,
+  const size_t quantum,StringInfo *const key,const ssize_t i)
+{
+  MagickOffsetType
+    j;
+
+  ssize_t
+    count;
+
+  for (j=0; j < (MagickOffsetType) length; j+=count)
+  {
+    if (i != 0)
+      SetRandomKey(random_info,quantum,GetStringInfoDatum(key));
+    count=MagickWrite(file,GetStringInfoDatum(key),(size_t)
+      MagickMin((MagickOffsetType) quantum,(MagickOffsetType) length-j));
+    if (count <= 0)
+      break;
+  }
+  return(j);
+}
+
 static MagickBooleanType ShredFilePass(const ShredPass *pass,const ssize_t i)
 {
   const int
@@ -1381,20 +1403,9 @@ static MagickBooleanType ShredFilePass(const ShredPass *pass,const ssize_t i)
   MagickOffsetType
     j;
 
-  ssize_t
-    count;
-
   if (lseek(file,0,SEEK_SET) < 0)
     return(MagickFalse);
-  for (j=0; j < (MagickOffsetType) length; j+=count)
-  {
-    if (i != 0)
-      SetRandomKey(random_info,quantum,GetStringInfoDatum(key));
-    count=MagickWrite(file,GetStringInfoDatum(key),(size_t)
-      MagickMin((MagickOffsetType) quantum,(MagickOffsetType) length-j));
-    if (count <= 0)
-      break;
-  }
+  j=WriteShredPass(file,length,random_info,quantum,key,i);
   if (j < (MagickOffsetType) length)
     return(MagickFalse);
   return(MagickTrue);
