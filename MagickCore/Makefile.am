@@ -563,6 +563,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/pixel-interpolate-channel-private.h \
   MagickCore/pixel-interpolate-channels-private.h \
   MagickCore/pixel-interpolate-info-private.h \
+  MagickCore/pixel-export-char-private.h \
   MagickCore/pixel-export-private.h \
   MagickCore/pixel-import-private.h \
   MagickCore/policy.c \
@@ -1219,6 +1220,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/pixel-interpolate-channel-private.h \
   MagickCore/pixel-interpolate-channels-private.h \
   MagickCore/pixel-interpolate-info-private.h \
+  MagickCore/pixel-export-char-private.h \
   MagickCore/pixel-export-private.h \
   MagickCore/pixel-import-private.h \
   MagickCore/policy-private.h \
