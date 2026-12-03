@@ -1069,6 +1069,16 @@ MagickExport MagickBooleanType GetPathTemplate(char *path)
   return(MagickTrue);
 }
 
+static MagickBooleanType IsIrregularOrInaccessiblePath(const char *path,
+  const struct stat attributes)
+{
+  if (S_ISREG(attributes.st_mode) == 0)
+    return(MagickTrue);
+  if (access_utf8(path,F_OK) != 0)
+    return(MagickTrue);
+  return(MagickFalse);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -1107,9 +1117,7 @@ MagickExport MagickBooleanType IsPathAccessible(const char *path)
   status=GetPathAttributes(path,&attributes);
   if (status == MagickFalse)
     return(status);
-  if (S_ISREG(attributes.st_mode) == 0)
-    return(MagickFalse);
-  if (access_utf8(path,F_OK) != 0)
+  if (IsIrregularOrInaccessiblePath(path,attributes) != MagickFalse)
     return(MagickFalse);
   return(MagickTrue);
 }
