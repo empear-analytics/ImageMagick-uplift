@@ -20,6 +20,14 @@
 #ifndef MAGICKCORE_CACHE_WRITE_PRIVATE_H
 #define MAGICKCORE_CACHE_WRITE_PRIVATE_H
 
+static inline MagickBooleanType IsDiskRegionContiguous(
+  const CacheInfo *magick_restrict cache_info,
+  const NexusInfo *magick_restrict nexus_info,const MagickSizeType extent)
+{
+  return(((cache_info->columns == nexus_info->region.width) &&
+    (extent <= MagickMaxBufferExtent)) ? MagickTrue : MagickFalse);
+}
+
 static void UnlockPixelCacheOnDisk(CacheInfo *cache_info)
 {
   if (IsFileDescriptorLimitExceeded() != MagickFalse)
@@ -119,8 +127,7 @@ static MagickBooleanType WritePixelCacheMetacontent(CacheInfo *cache_info,
       */
       if (LockPixelCacheOnDisk(cache_info,exception) == MagickFalse)
         return(MagickFalse);
-      if ((cache_info->columns == nexus_info->region.width) &&
-          (extent <= MagickMaxBufferExtent))
+      if (IsDiskRegionContiguous(cache_info,nexus_info,extent) != MagickFalse)
         {
           length=extent;
           rows=1UL;
@@ -274,8 +281,7 @@ static MagickBooleanType WritePixelCachePixels(
       */
       if (LockPixelCacheOnDisk(cache_info,exception) == MagickFalse)
         return(MagickFalse);
-      if ((cache_info->columns == nexus_info->region.width) &&
-          (extent <= MagickMaxBufferExtent))
+      if (IsDiskRegionContiguous(cache_info,nexus_info,extent) != MagickFalse)
         {
           length=extent;
           rows=1UL;
