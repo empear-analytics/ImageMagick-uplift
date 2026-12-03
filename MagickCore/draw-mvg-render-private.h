@@ -416,6 +416,55 @@ static MagickBooleanType AcquireMVGRenderState(const MVGRenderState *state,
 
 #define RenderImageTag  "Render/Image"
 
+static MagickBooleanType RenderMVGPrimitive(const MVGRenderState *state,
+  const double primitive_extent)
+{
+  char
+    **primitive = state->primitive;
+
+  const char
+    **q = state->q;
+
+  Image
+    *image = state->image;
+
+  MagickBooleanType
+    proceed;
+
+  MagickStatusType
+    *status = state->status;
+
+  PrimitiveType
+    *primitive_type = state->primitive_type;
+
+  ssize_t
+    *i = state->i;
+
+  if ((*primitive_type) == UndefinedPrimitive)
+    {
+      FinishMVGKeyword(state);
+      return(MagickTrue);
+    }
+  /*
+    Parse the primitive attributes.
+  */
+  ParseMVGPrimitiveAttributes(state);
+  if ((*status) == 0)
+    return(MagickFalse);
+  if ((*i) == 0)
+    return(MagickTrue);
+  /*
+    Transform points.
+  */
+  TransformMVGPrimitive(state);
+  DrawMVGPrimitive(state);
+  proceed=SetImageProgress(image,RenderImageTag,(*q)-(*primitive),
+    (MagickSizeType) primitive_extent);
+  if (IsMVGRenderStopped(proceed,(*status)) != MagickFalse)
+    return(MagickFalse);
+  return(MagickTrue);
+}
+
 static MagickBooleanType RenderMVGContent(Image *image,
   const DrawInfo *draw_info,const size_t depth,ExceptionInfo *exception)
 {
@@ -439,9 +488,6 @@ static MagickBooleanType RenderMVGContent(Image *image,
 
   DrawInfo
     **graphic_context;
-
-  MagickBooleanType
-    proceed;
 
   MagickStatusType
     status;
@@ -511,27 +557,7 @@ static MagickBooleanType RenderMVGContent(Image *image,
     if (status == MagickFalse)
       break;
     ApplyMVGAffine(&render_state);
-    if (primitive_type == UndefinedPrimitive)
-      {
-        FinishMVGKeyword(&render_state);
-        continue;
-      }
-    /*
-      Parse the primitive attributes.
-    */
-    ParseMVGPrimitiveAttributes(&render_state);
-    if (status == 0)
-      break;
-    if (i == 0)
-      continue;
-    /*
-      Transform points.
-    */
-    TransformMVGPrimitive(&render_state);
-    DrawMVGPrimitive(&render_state);
-    proceed=SetImageProgress(image,RenderImageTag,q-primitive,(MagickSizeType)
-      primitive_extent);
-    if (IsMVGRenderStopped(proceed,status) != MagickFalse)
+    if (RenderMVGPrimitive(&render_state,primitive_extent) == MagickFalse)
       break;
   }
   EndMVGRender(&render_state);
