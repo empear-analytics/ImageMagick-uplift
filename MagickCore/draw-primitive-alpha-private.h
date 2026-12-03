@@ -390,9 +390,20 @@ static inline MagickBooleanType IsEdgePointBelow(const EdgeInfo *p,
   return(((double) y > (p->points[i].y+mid+0.5)) ? MagickTrue : MagickFalse);
 }
 
-static void GetEdgeFillAlpha(EdgeInfo *p,const FillAlphaSample *sample,
-  double *stroke_alpha,double *subpath_alpha)
+typedef struct _FillAlphaTargets
 {
+  double
+    *stroke_alpha,
+    *subpath_alpha;
+} FillAlphaTargets;
+
+static void GetEdgeFillAlpha(EdgeInfo *p,const FillAlphaSample *sample,
+  const FillAlphaTargets *targets)
+{
+  double
+    *const stroke_alpha = targets->stroke_alpha,
+    *const subpath_alpha = targets->subpath_alpha;
+
   const double
     mid = sample->mid;
 
@@ -469,7 +480,12 @@ static double GetFillAlpha(PolygonInfo *polygon_info,
     if (((double) x <= (p->bounds.x1-mid-0.5)) ||
         ((double) x > (p->bounds.x2+mid+0.5)))
       continue;
-    GetEdgeFillAlpha(p,sample,stroke_alpha,&subpath_alpha);
+    {
+      const FillAlphaTargets
+        targets = { stroke_alpha, &subpath_alpha };
+
+      GetEdgeFillAlpha(p,sample,&targets);
+    }
   }
   /*
     Compute fill opacity.
