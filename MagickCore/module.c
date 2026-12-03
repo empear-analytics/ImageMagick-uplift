@@ -1152,6 +1152,15 @@ static void PrintModuleNames(FILE *file,char **modules,
   }
 }
 
+static void DestroyModuleNames(char **modules,const size_t number_modules)
+{
+  ssize_t
+    i;
+
+  for (i=0; i < (ssize_t) number_modules; i++)
+    modules[i]=DestroyString(modules[i]);
+}
+
 MagickExport MagickBooleanType ListModuleInfo(FILE *file,
   ExceptionInfo *exception)
 {
@@ -1189,8 +1198,7 @@ MagickExport MagickBooleanType ListModuleInfo(FILE *file,
   /*
     Relinquish resources.
   */
-  for (i=0; i < (ssize_t) number_modules; i++)
-    modules[i]=DestroyString(modules[i]);
+  DestroyModuleNames(modules,number_modules);
   modules=(char **) RelinquishMagickMemory(modules);
   /*
     List image filters.
