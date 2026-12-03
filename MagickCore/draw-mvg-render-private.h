@@ -233,6 +233,54 @@ static void ParseMVGPrimitiveAttributes(const MVGRenderState *state)
   } while (0);
 }
 
+static void InitializeMVGRenderState(const MVGRenderState *state)
+{
+  char
+    *primitive = (*state->primitive),
+    **token = state->token;
+
+  double
+    *cursor = state->cursor;
+
+  ExceptionInfo
+    *exception = state->exception;
+
+  MagickStatusType
+    *status = state->status;
+
+  MVGInfo
+    *mvg_info = state->mvg_info;
+
+  PrimitiveInfo
+    **primitive_info = state->primitive_info;
+
+  size_t
+    *extent = state->extent,
+    *number_points = state->number_points;
+
+  SplayTreeInfo
+    **macros = state->macros;
+
+  ssize_t
+    *defsDepth = state->defsDepth,
+    *symbolDepth = state->symbolDepth;
+
+  (void) memset((*primitive_info),0,(size_t) ((*number_points)+1)*
+    sizeof(*(*primitive_info)));
+  (void) memset(mvg_info,0,sizeof((*mvg_info)));
+  (*mvg_info).primitive_info=(&(*primitive_info));
+  (*mvg_info).extent=(&(*number_points));
+  (*mvg_info).exception=exception;
+  InitializeMVGGraphicContext(state);
+  (*token)=AcquireString(primitive);
+  (*extent)=strlen((*token))+MagickPathExtent;
+  (*defsDepth)=0;
+  (*symbolDepth)=0;
+  (*cursor)=0.0;
+  (*macros)=GetMVGMacros(primitive,exception);
+  (*status)=MagickTrue;
+}
+
 static MagickBooleanType RenderMVGContent(Image *image,
   const DrawInfo *draw_info,const size_t depth,ExceptionInfo *exception)
 {
@@ -337,20 +385,7 @@ static MagickBooleanType RenderMVGContent(Image *image,
       ThrowBinaryException(ResourceLimitError,"MemoryAllocationFailed",
         image->filename);
     }
-  (void) memset(primitive_info,0,(size_t) (number_points+1)*
-    sizeof(*primitive_info));
-  (void) memset(&mvg_info,0,sizeof(mvg_info));
-  mvg_info.primitive_info=(&primitive_info);
-  mvg_info.extent=(&number_points);
-  mvg_info.exception=exception;
-  InitializeMVGGraphicContext(&render_state);
-  token=AcquireString(primitive);
-  extent=strlen(token)+MagickPathExtent;
-  defsDepth=0;
-  symbolDepth=0;
-  cursor=0.0;
-  macros=GetMVGMacros(primitive,exception);
-  status=MagickTrue;
+  InitializeMVGRenderState(&render_state);
   for (q=primitive; *q != '\0'; )
   {
     /*
