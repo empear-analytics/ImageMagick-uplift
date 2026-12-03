@@ -164,6 +164,15 @@ static MagickBooleanType IsGlobPatternMatchingAll(
   return(MagickFalse);
 }
 
+static MagickBooleanType GlobExpressionTail(
+  const char *magick_restrict expression,const char *magick_restrict pattern)
+{
+  while (GetUTFCode(pattern) == '*')
+    pattern+=GetUTFOctets(pattern);
+  return(((GetUTFCode(expression) == 0) &&
+          (GetUTFCode(pattern) == 0)) ? MagickTrue : MagickFalse);
+}
+
 static MagickBooleanType GlobExpression_(const char *magick_restrict expression,
   const char *magick_restrict pattern,const MagickBooleanType case_insensitive,
   const size_t depth)
@@ -227,10 +236,7 @@ static MagickBooleanType GlobExpression_(const char *magick_restrict expression,
       }
     }
   }
-  while (GetUTFCode(pattern) == '*')
-    pattern+=GetUTFOctets(pattern);
-  return(((GetUTFCode(expression) == 0) &&
-          (GetUTFCode(pattern) == 0)) ? MagickTrue : MagickFalse);
+  return(GlobExpressionTail(expression,pattern));
 }
 
 MagickExport MagickBooleanType GlobExpression(
