@@ -309,6 +309,29 @@ static int ModuleInfoCompare(const void *x,const void *y)
 }
 #endif
 
+static ssize_t CollectModuleInfoList(const ModuleInfo **modules,
+  const char *pattern)
+{
+  const ModuleInfo
+    *p;
+
+  ssize_t
+    i;
+
+  LockSemaphoreInfo(module_semaphore);
+  ResetSplayTreeIterator(module_list);
+  p=(const ModuleInfo *) GetNextValueInSplayTree(module_list);
+  for (i=0; p != (const ModuleInfo *) NULL; )
+  {
+    if ((p->stealth == MagickFalse) &&
+        (GlobExpression(p->tag,pattern,MagickFalse) != MagickFalse))
+      modules[i++]=p;
+    p=(const ModuleInfo *) GetNextValueInSplayTree(module_list);
+  }
+  UnlockSemaphoreInfo(module_semaphore);
+  return(i);
+}
+
 MagickExport const ModuleInfo **GetModuleInfoList(const char *pattern,
   size_t *number_modules,ExceptionInfo *exception)
 {
@@ -339,17 +362,7 @@ MagickExport const ModuleInfo **GetModuleInfoList(const char *pattern,
   /*
     Generate module list.
   */
-  LockSemaphoreInfo(module_semaphore);
-  ResetSplayTreeIterator(module_list);
-  p=(const ModuleInfo *) GetNextValueInSplayTree(module_list);
-  for (i=0; p != (const ModuleInfo *) NULL; )
-  {
-    if ((p->stealth == MagickFalse) &&
-        (GlobExpression(p->tag,pattern,MagickFalse) != MagickFalse))
-      modules[i++]=p;
-    p=(const ModuleInfo *) GetNextValueInSplayTree(module_list);
-  }
-  UnlockSemaphoreInfo(module_semaphore);
+  i=CollectModuleInfoList(modules,pattern);
   qsort((void *) modules,(size_t) i,sizeof(*modules),ModuleInfoCompare);
   modules[i]=(ModuleInfo *) NULL;
   *number_modules=(size_t) i;
