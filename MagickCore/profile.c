@@ -918,11 +918,11 @@ MagickExport MagickBooleanType ProfileImage(Image *image,const char *name,
   /*
     Add a ICC, IPTC, or generic profile to the image.
   */
-  status=MagickTrue;
   profile=AcquireProfileStringInfo(name,(size_t) length,exception);
   if (profile == (StringInfo *) NULL)
     return(MagickFalse);
   SetStringInfoDatum(profile,(unsigned char *) datum);
+  status=MagickTrue;
   if ((LocaleCompare(name,"icc") != 0) && (LocaleCompare(name,"icm") != 0))
     {
       status=SetImageProfilePrivate(image,profile,exception);
