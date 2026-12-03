@@ -468,6 +468,23 @@ static MagickBooleanType AcquireEdgePoints(PointInfo **points,
   return(MagickTrue);
 }
 
+static PolygonInfo *SortPolygonEdges(PolygonInfo *polygon_info,
+  const size_t edge,ExceptionInfo *exception)
+{
+  polygon_info->number_edges=edge;
+  polygon_info->edges=(EdgeInfo *) ResizeQuantumMemory(polygon_info->edges,
+    polygon_info->number_edges,sizeof(*polygon_info->edges));
+  if (polygon_info->edges == (EdgeInfo *) NULL)
+    return(ThrowPolygonAllocationFailure(polygon_info,exception));
+  if (ShrinkPolygonEdgePoints(polygon_info) == MagickFalse)
+    return(ThrowPolygonAllocationFailure(polygon_info,exception));
+  qsort(polygon_info->edges,(size_t) polygon_info->number_edges,
+    sizeof(*polygon_info->edges),DrawCompareEdges);
+  if ((GetLogEventMask() & DrawEvent) != 0)
+    LogPolygonInfo(polygon_info);
+  return(polygon_info);
+}
+
 static PolygonInfo *ConvertPathToPolygon(const PathInfo *path_info,
   ExceptionInfo *exception)
 {
@@ -609,18 +626,7 @@ static PolygonInfo *ConvertPathToPolygon(const PathInfo *path_info,
   input.bounds=bounds;
   if (FlushFinalEdge(polygon_info,&input,&targets) == MagickFalse)
     return(ThrowPolygonAllocationFailure(polygon_info,exception));
-  polygon_info->number_edges=edge;
-  polygon_info->edges=(EdgeInfo *) ResizeQuantumMemory(polygon_info->edges,
-    polygon_info->number_edges,sizeof(*polygon_info->edges));
-  if (polygon_info->edges == (EdgeInfo *) NULL)
-    return(ThrowPolygonAllocationFailure(polygon_info,exception));
-  if (ShrinkPolygonEdgePoints(polygon_info) == MagickFalse)
-    return(ThrowPolygonAllocationFailure(polygon_info,exception));
-  qsort(polygon_info->edges,(size_t) polygon_info->number_edges,
-    sizeof(*polygon_info->edges),DrawCompareEdges);
-  if ((GetLogEventMask() & DrawEvent) != 0)
-    LogPolygonInfo(polygon_info);
-  return(polygon_info);
+  return(SortPolygonEdges(polygon_info,edge,exception));
 }
 
 /*
