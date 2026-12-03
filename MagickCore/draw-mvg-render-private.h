@@ -465,6 +465,46 @@ static MagickBooleanType RenderMVGPrimitive(const MVGRenderState *state,
   return(MagickTrue);
 }
 
+static MagickBooleanType RenderMVGPrimitives(const MVGRenderState *state,
+  const double primitive_extent)
+{
+  char
+    *keyword = state->keyword,
+    **primitive = state->primitive;
+
+  const char
+    **q = state->q;
+
+  MagickStatusType
+    *status = state->status;
+
+  for ((*q)=(*primitive); *(*q) != '\0'; )
+  {
+    /*
+      Interpret graphic primitive.
+    */
+    if (GetMVGMacroToken(q,MagickPathExtent,keyword) == MagickFalse)
+      break;
+    if (*keyword == '#')
+      {
+        /*
+          Comment.
+        */
+        (*q)=SkipMVGComment((*q));
+        continue;
+      }
+    ResetMVGPrimitiveState(state);
+    if (ParseMVGKeyword(state) == MagickFalse)
+      return(MagickFalse);
+    if ((*status) == MagickFalse)
+      break;
+    ApplyMVGAffine(state);
+    if (RenderMVGPrimitive(state,primitive_extent) == MagickFalse)
+      break;
+  }
+  return(MagickTrue);
+}
+
 static MagickBooleanType RenderMVGContent(Image *image,
   const DrawInfo *draw_info,const size_t depth,ExceptionInfo *exception)
 {
@@ -536,30 +576,8 @@ static MagickBooleanType RenderMVGContent(Image *image,
     return(MagickFalse);
   if (AcquireMVGRenderState(&render_state,&primitive_extent) == MagickFalse)
     return(MagickFalse);
-  for (q=primitive; *q != '\0'; )
-  {
-    /*
-      Interpret graphic primitive.
-    */
-    if (GetMVGMacroToken(&q,MagickPathExtent,keyword) == MagickFalse)
-      break;
-    if (*keyword == '#')
-      {
-        /*
-          Comment.
-        */
-        q=SkipMVGComment(q);
-        continue;
-      }
-    ResetMVGPrimitiveState(&render_state);
-    if (ParseMVGKeyword(&render_state) == MagickFalse)
-      return(MagickFalse);
-    if (status == MagickFalse)
-      break;
-    ApplyMVGAffine(&render_state);
-    if (RenderMVGPrimitive(&render_state,primitive_extent) == MagickFalse)
-      break;
-  }
+  if (RenderMVGPrimitives(&render_state,primitive_extent) == MagickFalse)
+    return(MagickFalse);
   EndMVGRender(&render_state);
   return(FinishMVGRender(status,keyword,exception));
 }
