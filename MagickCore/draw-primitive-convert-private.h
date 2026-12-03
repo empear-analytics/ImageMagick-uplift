@@ -642,12 +642,66 @@ static PolygonSubpathStatus BeginPolygonSubpath(const PolygonPathState *state,
   return(PolygonSubpathBegun);
 }
 
+typedef enum
+{
+  PolygonPointAdded,
+  PolygonPointEdgeFailed,
+  PolygonPointAllocationFailed,
+  PolygonPointSkipped
+} PolygonPointStatus;
+
+static PolygonPointStatus AddPolygonPathPoint(const PolygonPathState *state,
+  PolygonInfo *polygon_info,const PathInfo *path_info,const ssize_t i)
+{
+  long
+    *direction = state->direction,
+    next_direction;
+
+  PointInfo
+    *point = state->point,
+    **points = state->points;
+
+  SegmentInfo
+    *bounds = state->bounds;
+
+  ssize_t
+    *n = state->n;
+
+  size_t
+    *number_points = state->number_points;
+
+  /*
+    Line to.
+  */
+  next_direction=(IsPathPointAhead(path_info,i,(*point)) != MagickFalse) ?
+    1 : -1;
+  if (IsDirectionChange((*points),(*direction),next_direction) != MagickFalse)
+    switch (StartPolygonEdge(state,polygon_info))
+    {
+      case PolygonEdgeGrowFailed:
+        return(PolygonPointEdgeFailed);
+      case PolygonEdgePointsFailed:
+        return(PolygonPointAllocationFailed);
+      default:
+        break;
+    }
+  (*direction)=next_direction;
+  if ((*points) == (PointInfo *) NULL)
+    return(PolygonPointSkipped);
+  if (GrowEdgePoints(points,(*n),number_points) == MagickFalse)
+    return(PolygonPointAllocationFailed);
+  (*point)=path_info[i].point;
+  (*points)[(*n)]=(*point);
+  WidenEdgeBounds((*point),bounds);
+  (*n)++;
+  return(PolygonPointAdded);
+}
+
 static PolygonInfo *ConvertPathToPolygon(const PathInfo *path_info,
   ExceptionInfo *exception)
 {
   long
-    direction,
-    next_direction;
+    direction;
 
   PointInfo
     point,
@@ -725,30 +779,17 @@ static PolygonInfo *ConvertPathToPolygon(const PathInfo *path_info,
         }
         continue;
       }
-    /*
-      Line to.
-    */
-    next_direction=(IsPathPointAhead(path_info,i,point) != MagickFalse) ?
-      1 : -1;
-    if (IsDirectionChange(points,direction,next_direction) != MagickFalse)
-      switch (StartPolygonEdge(&path_state,polygon_info))
-      {
-        case PolygonEdgeGrowFailed:
-          return(ThrowPolygonPointsFailure(polygon_info,points,exception));
-        case PolygonEdgePointsFailed:
-          return(ThrowPolygonAllocationFailure(polygon_info,exception));
-        default:
-          break;
-      }
-    direction=next_direction;
-    if (points == (PointInfo *) NULL)
-      continue;
-    if (GrowEdgePoints(&points,n,&number_points) == MagickFalse)
-      return(ThrowPolygonAllocationFailure(polygon_info,exception));
-    point=path_info[i].point;
-    points[n]=point;
-    WidenEdgeBounds(point,&bounds);
-    n++;
+    switch (AddPolygonPathPoint(&path_state,polygon_info,path_info,i))
+    {
+      case PolygonPointEdgeFailed:
+        return(ThrowPolygonPointsFailure(polygon_info,points,exception));
+      case PolygonPointAllocationFailed:
+        return(ThrowPolygonAllocationFailure(polygon_info,exception));
+      case PolygonPointSkipped:
+        continue;
+      default:
+        break;
+    }
   }
   input.n=n;
   input.direction=direction;
