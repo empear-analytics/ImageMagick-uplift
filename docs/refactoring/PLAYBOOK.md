@@ -29703,7 +29703,9 @@ targets through a struct the step declares; Recipe RV, whose returns differ.
    every OpenMP region, with no `#` line, no `goto`, and no `break` or `continue` but those
    of loops or `switch`es nested in it. Every `return` in it (a throw macro's hidden
    `return(MagickFalse);` included) returns the same constant `R`, the caller's return
-   type, and on at least one path the run falls off its end. The caller already declares
+   type, or is `return(F(...));` of a `static` function of the file whose every path
+   returns `R` (a throw helper made by Recipe E step 6, such as `ThrowMVGContextFailure`,
+   checked by reading), and on at least one path the run falls off its end. The caller already declares
    the Recipe CS state struct as its last declaration.
 2. Variables as Recipe CS step 2: each local whose address the state holds is an alias, bound
    `T *v = state->v;` (or read as `(*state->v)`) with each use written `(*v)`, nothing else
@@ -29717,7 +29719,8 @@ targets through a struct the step declares; Recipe RV, whose returns differ.
 4. Cut the run into a new `static MagickBooleanType` function directly above the caller,
    taking `const Name *state` and then the pointers of step 3. Each `return(R);` becomes
    `return(MagickFalse);` (a throw macro's hidden `return(MagickFalse);` stays as it is when
-   `R` is `MagickFalse`), and the function ends with `return(MagickTrue);`. A call of an
+   `R` is `MagickFalse`, as does a `return(F(...));` of step 1 when `R` is
+   `MagickFalse`), and the function ends with `return(MagickTrue);`. A call of an
    earlier state helper in the run passes `state` (it passed `&render_state`, the same
    pointer). Nothing else in the text changes.
 5. Where the run stood, write `if (Helper(&render_state,...) == MagickFalse) return(R);` with
@@ -30463,3 +30466,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-30 | AMEND | SR | Step 2, adjacent moved groups: a moved group whose closing `break;` stands inside an `#if` arm, so that a build without the macro falls into the next group, may move when that next group moves too and stays directly after it in the new `switch`; checked in a build without the macro (`ci_gcc_mimic.sh`) | `blob-read.c`'s `ReadBlobString` (cc 11): its `ZipStream` group breaks only under `MAGICKCORE_ZLIB_DELEGATE` and falls into `default:` otherwise; moving StandardStream/FileStream, ZipStream and `default` together, a probe 8.28 to 8.54 (campaign B, M146 lane a) | mandate (2026-10-24) |
 | 2026-11-30 | AMEND | FU | Step 3, conditional groups in the tail: the tail may hold whole `#if` ... `#endif` groups opened and closed inside it, directives left at column 0; the added braces stand outside every group; the object comparison is made in a build that compiles each arm (or `ci_gcc_mimic.sh -D <macro>` for a CI-only arm). Closing at the function's end: when `B` is the function's body ending in a `return`, the compound statement may close after that `return` instead of after `L` | `blob-open.c`'s `OpenBlob`: the tail after the `request` fill holds the pipe (`MAGICKCORE_PIPES_SUPPORT`) and FIFO (`S_ISFIFO`) groups; FU there, then Recipe SM on the tail, a probe 8.94 to 10.0 with the file's DT steps (campaign B, M146 lane a) | mandate (2026-10-24) |
 | 2026-12-03 | NEW | CW | Extract a Run Returning Success Through a State of the Caller's Addresses: a run of the caller's own body outside every loop, leaving through one constant `return(R);`, moves to a `static MagickBooleanType` helper taking the caller's Recipe CS state (aliases bound by address, written `(*v)`) and at most two pointers for written locals the state does not hold; the run becomes `if (Helper(...) == MagickFalse) return(R);`; Lane: b | `draw-mvg-render-private.h`'s `RenderMVGContent` (the allocation run: three `MagickFalse` exits, eight aliased locals; probe 9.36 to 9.47) | mandate (2026-10-24) |
+| 2026-12-03 | WORDING | CW | Steps 1 and 4: a `return(F(...));` of a `static` throw helper whose every path returns `R` (Recipe E step 6's `ThrowMVGContextFailure`) counts as a return of `R` and stays as it is in the helper; Lane: b | `RenderMVGContent`'s allocation run, whose graphic-context failure returns `ThrowMVGContextFailure(primitive,image,exception)` | mandate (2026-10-24) |
