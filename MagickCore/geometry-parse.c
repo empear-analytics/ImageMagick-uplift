@@ -481,8 +481,8 @@ MagickExport MagickStatusType GetGeometry(const char *geometry,ssize_t *x,
 */
 static inline MagickBooleanType IsGeometryOffsetPrefix(const char *p)
 {
-  return(((*p == '+') || (*p == '-') || (*p == ',') || (*p == '/') ||
-    (*p == ':')) ? MagickTrue : MagickFalse);
+  return((MagickBooleanType) ((*p == '+') || (*p == '-') || (*p == ',') ||
+    (*p == '/') || (*p == ':')));
 }
 
 static inline MagickBooleanType IsGeometryOffsetSeparator(const char *p)
