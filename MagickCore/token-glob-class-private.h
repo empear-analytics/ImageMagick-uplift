@@ -29,6 +29,40 @@ static void ReadGlobRangeEnd(const char **next,int *ncode)
     }
 }
 
+typedef struct _GlobRangeInput
+{
+  const char
+    **p;
+
+  int
+    code,
+    ecode;
+
+  MagickBooleanType
+    *matched;
+} GlobRangeInput;
+
+static void MatchGlobRange(const GlobRangeInput *input,const char *next)
+{
+  const char
+    **const p = input->p;
+
+  const int
+    code = input->code,
+    ecode = input->ecode;
+
+  MagickBooleanType
+    *const matched = input->matched;
+
+  int
+    ncode;
+
+  ReadGlobRangeEnd(&next,&ncode);
+  if ((ecode >= code) && (ecode <= ncode))
+    *matched=MagickTrue;
+  (*p)=next+GetUTFOctets(next);
+}
+
 static void MatchCharacterClassItem(const char **p,const char *q,
   const int ecode,MagickBooleanType *matched)
 {
@@ -50,13 +84,14 @@ static void MatchCharacterClassItem(const char **p,const char *q,
   next=(*p)+octets;
   if ((next < q) && (GetUTFCode(next) == '-'))
     {
-      int
-        ncode;
+      GlobRangeInput
+        input;
 
-      ReadGlobRangeEnd(&next,&ncode);
-      if ((ecode >= code) && (ecode <= ncode))
-        *matched=MagickTrue;
-      (*p)=next+GetUTFOctets(next);
+      input.p=p;
+      input.code=code;
+      input.ecode=ecode;
+      input.matched=matched;
+      MatchGlobRange(&input,next);
     }
   else
     {
