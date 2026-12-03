@@ -115,9 +115,9 @@ static inline MagickBooleanType IsGeometryHeightSeparator(const int c,
 static inline MagickBooleanType IsGeometryHeightOnly(
   const MagickStatusType flags,const size_t *width,const size_t *height)
 {
-  return((((flags & SeparatorValue) != 0) && ((flags & WidthValue) == 0) &&
-    (height != (size_t *) NULL) && (width != (size_t *) NULL)) ? MagickTrue :
-    MagickFalse);
+  return((MagickBooleanType) (((flags & SeparatorValue) != 0) &&
+    ((flags & WidthValue) == 0) && (height != (size_t *) NULL) &&
+    (width != (size_t *) NULL)));
 }
 
 static MagickStatusType SetPercentGeometrySize(MagickStatusType flags,
