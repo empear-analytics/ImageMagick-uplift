@@ -61,12 +61,10 @@ static inline void ConvertHSBToRGB(const double hue,const double saturation,
       break;
     }
     case 1:
-    {
       *red=(double) QuantumRange*q;
       *green=(double) QuantumRange*brightness;
       *blue=(double) QuantumRange*p;
       break;
-    }
     case 2:
     {
       *red=(double) QuantumRange*p;
