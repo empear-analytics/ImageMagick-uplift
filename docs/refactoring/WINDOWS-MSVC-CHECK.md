@@ -54,6 +54,17 @@ taking the commit and the file list, and commit it with your first results; firs
 on a commit that changes only a comment (expect `IDENTICAL`) and on one that changes a
 literal (expect `DIFFERENT`).
 
+## Questions for the Windows session (Mac asks; answer in a Results note)
+
+- Which of these does the `/static` x64 configuration define in its
+  `magick-baseconfig.h` (or the project's preprocessor definitions)?
+  `MAGICKCORE_INSTALLED_SUPPORT`, `MAGICKCORE_WINGDI32_DELEGATE`,
+  `MAGICKCORE_EXCLUDE_DEPRECATED`, `MAGICKCORE_CONFIGURE_PATH`,
+  `MAGICKCORE_SHARE_PATH`, `_MAGICKDLL_`, `_DLL`, `_LIB`. The answer decides whether
+  `configure-paths.c`'s registry arm (`MAGICKCORE_WINDOWS_SUPPORT &&
+  !(MAGICKCORE_CONFIGURE_PATH || MAGICKCORE_SHARE_PATH)` under
+  `MAGICKCORE_INSTALLED_SUPPORT`) and `deprecate.c`'s GDI functions are compiled in CI.
+
 ## Queue (Mac appends)
 
 | Commit | File(s) | Recipe | Windows-only code touched |
@@ -65,6 +76,7 @@ literal (expect `DIFFERENT`).
 | `9c280ebba` | `MagickCore/deprecate.c` | E | `MAGICKCORE_WINGDI32_DELEGATE` (`ImageToHBITMAP`: new `CopyImagePixelsToBitmap`, a row loop; say if the objects differ) |
 | `938b36e87` | `MagickCore/deprecate.c` | DT | `MAGICKCORE_WINGDI32_DELEGATE` (`IsCropGeometryOutsideImage`: ternary dropped; the recipe needs IDENTICAL objects) |
 | `0a06d2ecd` | `MagickCore/deprecate.c` | P | `MAGICKCORE_WINGDI32_DELEGATE` (`CropImageToHBITMAP`: new `IsCropPageEmpty`) |
+| `51d467238` | `MagickCore/module.c`, new `MagickCore/module-registry-path-private.h` | UB (arm form) | `MAGICKCORE_WINDOWS_SUPPORT` arm of `GetMagickModulePath` (inside `MAGICKCORE_MODULES_SUPPORT` and `MAGICKCORE_INSTALLED_SUPPORT`): moved verbatim into a fragment; `/static` does not define `MAGICKCORE_MODULES_SUPPORT` (studio.h: `_DLL && !_LIB`), so NOT COMPILED is expected there; UB's textual proof is the evidence; a dynamic build with installed support would compile it |
 
 ## Results (Windows appends)
 
