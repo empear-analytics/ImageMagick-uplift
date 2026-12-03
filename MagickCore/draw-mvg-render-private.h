@@ -353,6 +353,67 @@ static MagickBooleanType BeginMVGRender(Image *image,
   return(MagickTrue);
 }
 
+static MagickBooleanType AcquireMVGRenderState(const MVGRenderState *state,
+  double *primitive_extent)
+{
+  char
+    **primitive = state->primitive;
+
+  const DrawInfo
+    *draw_info = state->draw_info;
+
+  DrawInfo
+    ***graphic_context = state->graphic_context;
+
+  ExceptionInfo
+    *exception = state->exception;
+
+  Image
+    *image = state->image;
+
+  PrimitiveInfo
+    **primitive_info = state->primitive_info;
+
+  size_t
+    depth = state->depth,
+    *number_points = state->number_points,
+    *number_stops = state->number_stops;
+
+  ssize_t
+    *n = state->n;
+
+  StopInfo
+    **stops = state->stops;
+
+  (*primitive)=AcquireMVGPrimitive(draw_info,depth,exception);
+  if ((*primitive) == (char *) NULL)
+    return(MagickFalse);
+  (*primitive_extent)=(double) strlen((*primitive));
+  (void) SetImageArtifact(image,"mvg:vector-graphics",(*primitive));
+  (*n)=0;
+  (*number_stops)=0;
+  (*stops)=(StopInfo *) NULL;
+  /*
+    Allocate primitive info memory.
+  */
+  (*graphic_context)=(DrawInfo **) AcquireMagickMemory(
+    sizeof(*(*graphic_context)));
+  if ((*graphic_context) == (DrawInfo **) NULL)
+    return(ThrowMVGContextFailure((*primitive),image,exception));
+  (*number_points)=(size_t) PrimitiveExtentPad;
+  (*primitive_info)=(PrimitiveInfo *) AcquireQuantumMemory((size_t)
+    ((*number_points)+1),sizeof(*(*primitive_info)));
+  if ((*primitive_info) == (PrimitiveInfo *) NULL)
+    {
+      (*primitive)=DestroyString((*primitive));
+      (*graphic_context)=DestroyMVGGraphicContexts((*graphic_context),(*n));
+      ThrowBinaryException(ResourceLimitError,"MemoryAllocationFailed",
+        image->filename);
+    }
+  InitializeMVGRenderState(state);
+  return(MagickTrue);
+}
+
 static MagickBooleanType RenderMVGContent(Image *image,
   const DrawInfo *draw_info,const size_t depth,ExceptionInfo *exception)
 {
@@ -427,31 +488,8 @@ static MagickBooleanType RenderMVGContent(Image *image,
   assert(draw_info->signature == MagickCoreSignature);
   if (BeginMVGRender(image,draw_info,depth,exception) == MagickFalse)
     return(MagickFalse);
-  primitive=AcquireMVGPrimitive(draw_info,depth,exception);
-  if (primitive == (char *) NULL)
+  if (AcquireMVGRenderState(&render_state,&primitive_extent) == MagickFalse)
     return(MagickFalse);
-  primitive_extent=(double) strlen(primitive);
-  (void) SetImageArtifact(image,"mvg:vector-graphics",primitive);
-  n=0;
-  number_stops=0;
-  stops=(StopInfo *) NULL;
-  /*
-    Allocate primitive info memory.
-  */
-  graphic_context=(DrawInfo **) AcquireMagickMemory(sizeof(*graphic_context));
-  if (graphic_context == (DrawInfo **) NULL)
-    return(ThrowMVGContextFailure(primitive,image,exception));
-  number_points=(size_t) PrimitiveExtentPad;
-  primitive_info=(PrimitiveInfo *) AcquireQuantumMemory((size_t)
-    (number_points+1),sizeof(*primitive_info));
-  if (primitive_info == (PrimitiveInfo *) NULL)
-    {
-      primitive=DestroyString(primitive);
-      graphic_context=DestroyMVGGraphicContexts(graphic_context,n);
-      ThrowBinaryException(ResourceLimitError,"MemoryAllocationFailed",
-        image->filename);
-    }
-  InitializeMVGRenderState(&render_state);
   for (q=primitive; *q != '\0'; )
   {
     /*
