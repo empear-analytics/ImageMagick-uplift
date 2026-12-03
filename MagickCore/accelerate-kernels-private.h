@@ -473,6 +473,7 @@ const char *accelerateKernels =
 
 #include "MagickCore/accelerate-kernels-rotationalblur-private.h"
 #include "MagickCore/accelerate-kernels-unsharpmask-private.h"
+#include "MagickCore/accelerate-kernels-unsharpmaskapply-private.h"
 #include "MagickCore/accelerate-kernels-wavelet-private.h"
 
   ;
