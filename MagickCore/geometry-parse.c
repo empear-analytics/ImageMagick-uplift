@@ -487,8 +487,7 @@ static inline MagickBooleanType IsGeometryOffsetPrefix(const char *p)
 
 static inline MagickBooleanType IsGeometryOffsetSeparator(const char *p)
 {
-  return(((*p == ',') || (*p == '/') || (*p == ':')) ? MagickTrue :
-    MagickFalse);
+  return((MagickBooleanType) ((*p == ',') || (*p == '/') || (*p == ':')));
 }
 
 static inline MagickBooleanType IsGeometryRhoTerminator(const int c,
