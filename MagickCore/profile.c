@@ -874,6 +874,19 @@ static MagickBooleanType GetTransformResolution(const Image *image,
 }
 #endif
 
+static cmsUInt32Number GetTransformFlags(const Image *image)
+{
+  cmsUInt32Number
+    flags;
+
+  flags=cmsFLAGS_HIGHRESPRECALC;
+#if defined(cmsFLAGS_BLACKPOINTCOMPENSATION)
+  if (image->black_point_compensation != MagickFalse)
+    flags|=cmsFLAGS_BLACKPOINTCOMPENSATION;
+#endif
+  return(flags);
+}
+
 static MagickBooleanType TransformColorProfile(Image *image,const char *name,
   StringInfo *profile,const StringInfo *icc_profile,MagickBooleanType status,
   ExceptionInfo *exception)
@@ -975,11 +988,7 @@ static MagickBooleanType TransformColorProfile(Image *image,const char *name,
             "ColorspaceColorProfileMismatch",name);
       }
       SetLCMSInfoIntent(image,&target_info);
-      flags=cmsFLAGS_HIGHRESPRECALC;
-#if defined(cmsFLAGS_BLACKPOINTCOMPENSATION)
-      if (image->black_point_compensation != MagickFalse)
-        flags|=cmsFLAGS_BLACKPOINTCOMPENSATION;
-#endif
+      flags=GetTransformFlags(image);
       transform=AcquireTransformTLS(&source_info,&target_info,flags,
         cms_context);
       if (transform == (cmsHTRANSFORM *) NULL)
