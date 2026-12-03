@@ -68,6 +68,12 @@ static void ConsumeGlobRemainder(const char *magick_restrict expression,
     pattern+=GetUTFOctets(pattern);
 }
 
+static inline MagickBooleanType IsGlobOctetCopyBlocked(const size_t octets,
+  const size_t remaining)
+{
+  return(((octets == 0) || (octets >= remaining)) ? MagickTrue : MagickFalse);
+}
+
 typedef struct _GlobBraceInput
 {
   const char
@@ -155,7 +161,7 @@ static MagickBooleanType GlobBraceAlternatives(const GlobBraceInput *input,
       Copy UTF-8 sequence into alternative.
     */
     octets=GetUTFOctets(pattern);
-    if ((octets == 0) || (octets >= remaining))
+    if (IsGlobOctetCopyBlocked(octets,remaining) != MagickFalse)
       break;
     (void) memcpy(a,pattern,octets);
     a+=octets;
