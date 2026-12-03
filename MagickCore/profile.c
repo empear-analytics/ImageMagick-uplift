@@ -899,6 +899,18 @@ static MagickBooleanType StoreTransformedProfile(Image *image,
   return(status);
 }
 
+static cmsColorSpaceSignature GetTargetSignature(const LCMSInfo *source_info,
+  const LCMSInfo *target_info)
+{
+  cmsColorSpaceSignature
+    signature;
+
+  signature=cmsGetPCS((*source_info).profile);
+  if ((*target_info).profile != (cmsHPROFILE) NULL)
+    signature=cmsGetColorSpace((*target_info).profile);
+  return(signature);
+}
+
 static MagickBooleanType TransformColorProfile(Image *image,const char *name,
   StringInfo *profile,const StringInfo *icc_profile,MagickBooleanType status,
   ExceptionInfo *exception)
@@ -984,9 +996,7 @@ static MagickBooleanType TransformColorProfile(Image *image,const char *name,
           ThrowProfileException(ImageError,
             "ColorspaceColorProfileMismatch",name);
       }
-      signature=cmsGetPCS(source_info.profile);
-      if (target_info.profile != (cmsHPROFILE) NULL)
-        signature=cmsGetColorSpace(target_info.profile);
+      signature=GetTargetSignature(&source_info,&target_info);
       SetLCMSInfoScale(&target_info,1.0);
       SetLCMSInfoTranslate(&target_info,0.0);
       target_info.channels=3;
