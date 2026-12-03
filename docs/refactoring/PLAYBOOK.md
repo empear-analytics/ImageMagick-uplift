@@ -15807,6 +15807,15 @@ share one expression and whose other exit is `break;`; Recipe LC, whose block ha
    written `v`; a variable the block writes before it reads it and nothing reads after is
    declared in the new function (Recipe E step 4); variables the block declares move with it.
    A `continue;` that follows `i++;` takes that write with it, through the pointer.
+   *State form* (2026-12-03): the written variables may instead travel in a Recipe CS
+   state struct, when they are more than a targets struct holds: the caller declares it
+   under CS step 3 (this step may declare it, as CS's first step does, with the members
+   the block needs; a later step adds members), each local whose address it holds is an
+   alias bound `T *v = state->v;` with every use written `(*v)` (CS step 2), and the new
+   function takes `const Name *state` in place of the targets struct; a local the state
+   does not hold that the block only reads, and that nothing in the block writes
+   (directly or through a callee), goes by value after it (Recipe CW step 3's form).
+   Step 2 holds as written: an `R` that reads such an alias reads the caller's variable.
 4. Declare a `typedef enum` directly above the new function with one enumerator per exit
    and one for falling off the end, named for what the exit does. Cut the block into a new
    `static` function of that type, directly above the caller. Each `continue;` and each
@@ -30568,3 +30577,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-03 | WORDING | CW | Steps 1 and 4: a `return(F(...));` of a `static` throw helper whose every path returns `R` (Recipe E step 6's `ThrowMVGContextFailure`) counts as a return of `R` and stays as it is in the helper; Lane: b | `RenderMVGContent`'s allocation run, whose graphic-context failure returns `ThrowMVGContextFailure(primitive,image,exception)` | mandate (2026-10-24) |
 | 2026-12-03 | NEW | CL | Extract a Loop-Body Tail Through a State of the Caller's Addresses, Returning Whether the Loop Goes On: the statements ending a sequential loop's body, leaving only through `continue;` and `break;` of that loop, move to a `static MagickBooleanType` helper taking the caller's Recipe CS state (aliases bound by address) and at most two read-only values; `continue;` becomes `return(MagickTrue);`, `break;` `return(MagickFalse);`, and the tail becomes `if (Helper(...) == MagickFalse) break;`; Lane: b | `draw-mvg-render-private.h`'s `RenderMVGContent` (the keyword tail: two `continue;`, two `break;`, one with the status true; probe with the loop moved by CW: 9.47 to 10.0) | mandate (2026-10-24) |
 | 2026-12-03 | AMEND | CW | Step 3: a local the state does not hold that the run only reads, and nothing in the run writes, goes by value (at most two), as in Recipe CL step 2; Lane: b | `RenderMVGContent`'s keyword loop, which reads `primitive_extent` (written once before it) only to pass it to `RenderMVGPrimitive` | mandate (2026-10-24) |
+| 2026-12-03 | AMEND | EX | Step 3, *state form*: the block's written variables may travel in a Recipe CS state struct (declared by the step under CS step 3, or grown by it), aliases bound and written `(*v)` as CS step 2, the helper taking `const Name *state` in place of a targets struct; read-only locals the state does not hold go by value as CW step 3; Lane: b | `draw-primitive-convert-private.h`'s `ConvertPathToPolygon`: its "New edge" block writes nine locals (`point`, `points`, `n`, `edge`, `number_edges`, `ghostline`, `bounds`, `number_points`, and reads `direction`) and leaves through two different `return(R);` (a points failure and an allocation failure), which a Recipe I targets struct (six at most) cannot hold; CS refuses its `return`s and CW its loop. A step probe 8.63 to 8.71; a stub probe of the end state (move-to, new-edge and append segments and the head through one state) 10.0 | mandate (2026-10-24) |
