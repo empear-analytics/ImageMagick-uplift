@@ -151,6 +151,19 @@ static const char *FindGlobBraceEnd(const char *p)
 
 #include "MagickCore/token-glob-test-private.h"
 
+static MagickBooleanType IsGlobPatternMatchingAll(
+  const char *magick_restrict pattern)
+{
+  if (pattern == (const char *) NULL)
+    return(MagickTrue);
+  if (GetUTFCode(pattern) == 0)
+    return(MagickTrue);
+  if ((GetUTFCode(pattern) == '*') &&
+      (GetUTFCode(pattern+GetUTFOctets(pattern)) == 0))
+    return(MagickTrue);
+  return(MagickFalse);
+}
+
 static MagickBooleanType GlobExpression_(const char *magick_restrict expression,
   const char *magick_restrict pattern,const MagickBooleanType case_insensitive,
   const size_t depth)
@@ -163,12 +176,7 @@ static MagickBooleanType GlobExpression_(const char *magick_restrict expression,
   /*
     Empty pattern or single '*' always matches.
   */
-  if (pattern == (const char *) NULL)
-    return(MagickTrue);
-  if (GetUTFCode(pattern) == 0)
-    return(MagickTrue);
-  if ((GetUTFCode(pattern) == '*') &&
-      (GetUTFCode(pattern+GetUTFOctets(pattern)) == 0))
+  if (IsGlobPatternMatchingAll(pattern) != MagickFalse)
     return(MagickTrue);
   if (CheckGlobSubimagePath(pattern) == MagickFalse)
     return(MagickFalse);
