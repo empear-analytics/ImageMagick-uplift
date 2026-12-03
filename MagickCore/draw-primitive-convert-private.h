@@ -521,6 +521,9 @@ typedef struct _PolygonPathState
 
   const PolygonEdgeTargets
     *targets;
+
+  PolygonInfo
+    **polygon_info;
 } PolygonPathState;
 
 typedef enum
@@ -697,6 +700,62 @@ static PolygonPointStatus AddPolygonPathPoint(const PolygonPathState *state,
   return(PolygonPointAdded);
 }
 
+static void InitializePolygonPathState(const PolygonPathState *state)
+{
+  long
+    direction = (*state->direction);
+
+  PointInfo
+    point = (*state->point),
+    *points = (*state->points);
+
+  SegmentInfo
+    bounds = (*state->bounds);
+
+  ssize_t
+    n = (*state->n);
+
+  MagickBooleanType
+    ghostline = (*state->ghostline);
+
+  size_t
+    edge = (*state->edge),
+    number_points = (*state->number_points);
+
+  const size_t
+    number_edges = (*state->number_edges);
+
+  PolygonInfo
+    *const polygon_info = (*state->polygon_info);
+
+  (void) memset(polygon_info->edges,0,number_edges*
+    sizeof(*polygon_info->edges));
+  direction=0;
+  edge=0;
+  ghostline=MagickFalse;
+  n=0;
+  number_points=0;
+  points=(PointInfo *) NULL;
+  (void) memset(&point,0,sizeof(point));
+  (void) memset(&bounds,0,sizeof(bounds));
+  polygon_info->edges[edge].number_points=(size_t) n;
+  polygon_info->edges[edge].scanline=0.0;
+  polygon_info->edges[edge].highwater=0;
+  polygon_info->edges[edge].ghostline=ghostline;
+  polygon_info->edges[edge].direction=(ssize_t) direction;
+  polygon_info->edges[edge].points=points;
+  polygon_info->edges[edge].bounds=bounds;
+  polygon_info->number_edges=0;
+  (*state->direction)=direction;
+  (*state->point)=point;
+  (*state->points)=points;
+  (*state->bounds)=bounds;
+  (*state->n)=n;
+  (*state->ghostline)=ghostline;
+  (*state->edge)=edge;
+  (*state->number_points)=number_points;
+}
+
 static PolygonInfo *ConvertPathToPolygon(const PathInfo *path_info,
   ExceptionInfo *exception)
 {
@@ -733,7 +792,7 @@ static PolygonInfo *ConvertPathToPolygon(const PathInfo *path_info,
 
   const PolygonPathState
     path_state = { &direction, &point, &points, &bounds, &n, &ghostline,
-      &edge, &number_edges, &number_points, &input, &targets };
+      &edge, &number_edges, &number_points, &input, &targets, &polygon_info };
 
   /*
     Convert a path to the more efficient sorted rendering form.
@@ -746,24 +805,7 @@ static PolygonInfo *ConvertPathToPolygon(const PathInfo *path_info,
     sizeof(*polygon_info->edges));
   if (polygon_info->edges == (EdgeInfo *) NULL)
     return(ThrowPolygonAllocationFailure(polygon_info,exception));
-  (void) memset(polygon_info->edges,0,number_edges*
-    sizeof(*polygon_info->edges));
-  direction=0;
-  edge=0;
-  ghostline=MagickFalse;
-  n=0;
-  number_points=0;
-  points=(PointInfo *) NULL;
-  (void) memset(&point,0,sizeof(point));
-  (void) memset(&bounds,0,sizeof(bounds));
-  polygon_info->edges[edge].number_points=(size_t) n;
-  polygon_info->edges[edge].scanline=0.0;
-  polygon_info->edges[edge].highwater=0;
-  polygon_info->edges[edge].ghostline=ghostline;
-  polygon_info->edges[edge].direction=(ssize_t) direction;
-  polygon_info->edges[edge].points=points;
-  polygon_info->edges[edge].bounds=bounds;
-  polygon_info->number_edges=0;
+  InitializePolygonPathState(&path_state);
   for (i=0; path_info[i].code != EndCode; i++)
   {
     if (IsSubpathStart(path_info,i) != MagickFalse)
