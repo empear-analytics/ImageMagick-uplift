@@ -29682,6 +29682,117 @@ Code (Claude Opus 5.5) under the mandate of 2026-11-19.
 
 ---
 
+## Recipe CW - Extract a Run Returning Success Through a State of the Caller's Addresses
+
+**Use when:** CodeScene reports *Complex Method* or *Large Method* on a function that already
+declares a Recipe CS state struct, and the run that would fix it stands in the caller's own
+body outside every loop, leaves the function on failure through `return(R);` with one
+constant `R`, and writes many locals whose addresses the state holds: `draw-mvg-render-private.h`'s
+`RenderMVGContent`, whose allocation run (acquire the primitive, return when it is `NULL`,
+allocate the graphic contexts and the primitive points, each failure returning
+`MagickFalse`, then `InitializeMVGRenderState(&render_state)`) writes eight such locals.
+
+**Not covered by:** Recipe CS, whose segment has no `return` and whose helper is `void`;
+Recipe W, which writes at most three plain locals of the caller by pointer (its step 3) and
+knows no state struct; Recipes V, I and Y, whose blocks leave through `goto` or write their
+targets through a struct the step declares; Recipe RV, whose returns differ.
+
+**How:**
+
+1. The run is a run of whole statements of the caller's own body outside every loop and
+   every OpenMP region, with no `#` line, no `goto`, and no `break` or `continue` but those
+   of loops or `switch`es nested in it. Every `return` in it (a throw macro's hidden
+   `return(MagickFalse);` included) returns the same constant `R`, the caller's return
+   type, and on at least one path the run falls off its end. The caller already declares
+   the Recipe CS state struct as its last declaration.
+2. Variables as Recipe CS step 2: each local whose address the state holds is an alias, bound
+   `T *v = state->v;` (or read as `(*state->v)`) with each use written `(*v)`, nothing else
+   changed (`&v` becomes `v`, `sizeof(*v)` becomes `sizeof(*(*v))`); a parameter the state
+   holds by value is read from the member. Every write lands in the caller's variable at the
+   same point, so a callee given the state reads what it read before.
+3. A local the run writes that the state does not hold, and the caller reads after the run,
+   goes by pointer as Recipe W step 3's widening says (`double *primitive_extent`), written
+   `(*v)` at every use: at most two such pointers. A local the run writes before reading and
+   nothing after it reads is declared in the helper (Recipe E step 4).
+4. Cut the run into a new `static MagickBooleanType` function directly above the caller,
+   taking `const Name *state` and then the pointers of step 3. Each `return(R);` becomes
+   `return(MagickFalse);` (a throw macro's hidden `return(MagickFalse);` stays as it is when
+   `R` is `MagickFalse`), and the function ends with `return(MagickTrue);`. A call of an
+   earlier state helper in the run passes `state` (it passed `&render_state`, the same
+   pointer). Nothing else in the text changes.
+5. Where the run stood, write `if (Helper(&render_state,...) == MagickFalse) return(R);` with
+   the run's own `R`, and check every argument against its parameter by reading.
+6. A run that reads a function-local macro the caller defines (`#define` in its body) moves
+   only after Recipe H hoisted that macro above the new function.
+7. Run `tools/refactor_guard.py --calls` (`+2` for the new function), the CI and C++ warning
+   checks, and the oracle on the caller's cases; an unexecuted line of the run (an
+   allocation failure) moves under ruling (a) of 2026-11-30, its lcov count quoted, and a
+   throw's `GetMagickModule()` now names the helper (owner, 2026-11-12).
+
+**Before:**
+
+```c
+  primitive=AcquireMVGPrimitive(draw_info,depth,exception);
+  if (primitive == (char *) NULL)
+    return(MagickFalse);
+  primitive_extent=(double) strlen(primitive);
+  ...
+  graphic_context=(DrawInfo **) AcquireMagickMemory(sizeof(*graphic_context));
+  if (graphic_context == (DrawInfo **) NULL)
+    return(ThrowMVGContextFailure(primitive,image,exception));
+  ...
+  InitializeMVGRenderState(&render_state);
+```
+
+**After:**
+
+```c
+static MagickBooleanType AcquireMVGRenderState(const MVGRenderState *state,
+  double *primitive_extent)
+{
+  char
+    **primitive = state->primitive;
+  ...
+  (*primitive)=AcquireMVGPrimitive(draw_info,depth,exception);
+  if ((*primitive) == (char *) NULL)
+    return(MagickFalse);
+  (*primitive_extent)=(double) strlen((*primitive));
+  ...
+  InitializeMVGRenderState(state);
+  return(MagickTrue);
+}
+  ...
+  if (AcquireMVGRenderState(&render_state,&primitive_extent) == MagickFalse)
+    return(MagickFalse);
+```
+
+**Careful:**
+
+- Every path of the run reached `return(R);` or fell off its end. After, the first returns
+  `MagickFalse` from the helper at the same point, after the same statements, and the caller
+  returns `R` at once; the second returns `MagickTrue` and the caller goes on with its next
+  statement. Nothing runs between the helper's return and the caller's.
+- Recipe W's limit of three written locals bounds parameters and the reader's load of
+  pointers; here the locals stay the caller's own and only the state's addresses (already
+  passed to callees in the run) travel, so the count does not apply. The pointers of step 3
+  are the only new aliases, and nothing else names those locals while the helper runs.
+- A copy of an aliased local would go stale when a callee given the state writes it (step 2
+  forbids copies of locals the state holds, except Recipe CS step 2's read-only copies of
+  locals nothing in the run writes, directly or through a callee).
+
+**Evidence level:** oracle, with `refactor_guard.py --calls`, `ci_warnings.sh`,
+`cxx_warnings.sh`, and steps 2 and 3 checked by reading; ruling (a) for unexecuted lines.
+
+**Provenance:** 2026-12-03, from `draw-mvg-render-private.h`'s `RenderMVGContent` (campaign
+B, M147 lane b): after the Recipe CS chain the function stands at cc 17 and 115 lines; its
+allocation run returns `MagickFalse` three times (one through `ThrowBinaryException`) and
+writes eight locals the state holds, which CS (no `return`) and W (three written locals)
+refuse. A probe of the run as a helper: 9.36 to 9.47; with the loop moved too, 9.68.
+Added by Claude Code (Claude Opus 5.5) under the mandate of 2026-10-24.
+Lane: b
+
+---
+
 ## Catalogue changes
 
 | Date | Type | Recipe | Change | Evidence | Decided by |
@@ -30351,3 +30462,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-01 | AMEND | MT | Step 3: a differing pair of whole expression statements that call two `void` functions is written `((side == NameA) ? runA : runB);` (step 1's VC form, also in the folding form), and a statement in one copy only may be the first statement after the declarations | `draw-primitive-render-private.h` (campaign B, M146 lane c): `ReplaceAlphaPixels`/`ReplaceColorPixels` and `ResetAlphaPixels`/`ResetColorPixels` differ only in the pixel write (`SetPixelAlpha` against `SetPixelViaPixelInfo`) and in a leading `GetPixelInfo` that one copy holds; probe of the Replace merge 8.03 -> 8.15, of the merged and row-extracted pair 8.54 | mandate (2026-11-19) |
 | 2026-11-30 | AMEND | SR | Step 2, adjacent moved groups: a moved group whose closing `break;` stands inside an `#if` arm, so that a build without the macro falls into the next group, may move when that next group moves too and stays directly after it in the new `switch`; checked in a build without the macro (`ci_gcc_mimic.sh`) | `blob-read.c`'s `ReadBlobString` (cc 11): its `ZipStream` group breaks only under `MAGICKCORE_ZLIB_DELEGATE` and falls into `default:` otherwise; moving StandardStream/FileStream, ZipStream and `default` together, a probe 8.28 to 8.54 (campaign B, M146 lane a) | mandate (2026-10-24) |
 | 2026-11-30 | AMEND | FU | Step 3, conditional groups in the tail: the tail may hold whole `#if` ... `#endif` groups opened and closed inside it, directives left at column 0; the added braces stand outside every group; the object comparison is made in a build that compiles each arm (or `ci_gcc_mimic.sh -D <macro>` for a CI-only arm). Closing at the function's end: when `B` is the function's body ending in a `return`, the compound statement may close after that `return` instead of after `L` | `blob-open.c`'s `OpenBlob`: the tail after the `request` fill holds the pipe (`MAGICKCORE_PIPES_SUPPORT`) and FIFO (`S_ISFIFO`) groups; FU there, then Recipe SM on the tail, a probe 8.94 to 10.0 with the file's DT steps (campaign B, M146 lane a) | mandate (2026-10-24) |
+| 2026-12-03 | NEW | CW | Extract a Run Returning Success Through a State of the Caller's Addresses: a run of the caller's own body outside every loop, leaving through one constant `return(R);`, moves to a `static MagickBooleanType` helper taking the caller's Recipe CS state (aliases bound by address, written `(*v)`) and at most two pointers for written locals the state does not hold; the run becomes `if (Helper(...) == MagickFalse) return(R);`; Lane: b | `draw-mvg-render-private.h`'s `RenderMVGContent` (the allocation run: three `MagickFalse` exits, eight aliased locals; probe 9.36 to 9.47) | mandate (2026-10-24) |
