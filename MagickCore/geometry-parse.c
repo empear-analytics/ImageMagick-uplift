@@ -136,7 +136,7 @@ static MagickStatusType SetPercentGeometrySize(MagickStatusType flags,
 
 static inline MagickBooleanType IsGeometrySign(char **p)
 {
-  return(((**p == '+') || (**p == '-')) ? MagickTrue : MagickFalse);
+  return((MagickBooleanType) ((**p == '+') || (**p == '-')));
 }
 
 static void SkipGeometrySigns(char **p,MagickStatusType *flags,
