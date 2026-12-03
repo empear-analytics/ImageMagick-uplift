@@ -29973,6 +29973,161 @@ import groups set the alpha trait or the colorspace instead of testing it. A pro
 
 ---
 
+## Recipe VS - Read a Keyed Writer Switch's Values Through a Status-Returning Selector
+
+**Use when:** CodeScene reports *Code Duplication* (often with *Overall Code Complexity*)
+on a family of `static` writers, each a `switch` on a key parameter whose groups write one
+converted value through a pointer, `*q=W(G(args));`, where the value expression `G` of a
+label is the same text in every writer and only the conversion `W` (and the type of `*q`)
+is the writer's own: `stream-quantum-private.h`'s `StreamCharQuantum`, `StreamLongQuantum`,
+`StreamLongLongQuantum`, `StreamQuantumQuantum`, `StreamShortQuantum`, `StreamDoubleQuantum`
+and `StreamFloatQuantum`, each with the Recipe SD helper `Stream<Type>AlphaIndexQuantum` its
+`default:` calls, writing `ScaleQuantumToChar(GetPixelRed(image,p))`,
+`ScaleQuantumToLong(GetPixelRed(image,p))` and so on per channel label.
+
+**Not covered by:** Recipe SK, whose groups differ in one enumeration constant, not in a
+value expression read from the pixel; Recipes KX and KF, which dispatch to functions of one
+signature through a table (here every group is a getter call inside a conversion, and a
+table of `static inline` getters would turn inlined reads into indirect calls per pixel);
+Recipe CF, whose copies differ in the function called at one role, while here the writers
+differ in the conversion and the type of the object written; Recipes TT and MT, which merge
+two twins through a struct or a constant selector and keep each copy's differing text;
+Recipe NF, which names one formula and leaves the `switch` in every writer.
+
+**How:**
+
+1. The family. Two or more `static` functions of one file (or private header), outside
+   every OpenMP region, none taken by address, each a `switch (k)` on a parameter `k` that
+   no group writes, its `default:` group either the group's own statements or one call of a
+   Recipe SD helper of the same shape that only this writer calls. Every non-default group
+   is `*q=W(G_L);` or `if (C_L) *q=W(G_L);`, then `break;` (or the `switch`'s end), where
+   `W(...)` is the writer's one conversion with the same text around the hole in all its
+   groups (a call `ScaleQuantumToChar(...)`, a formula, or nothing), and `G_L`, `C_L` are
+   the same text for label set `L` in every writer that holds `L`; the final `default:` is
+   `break;` or one statement `*q=c;` with `c` a constant. `G_L` and `C_L` read only the
+   writer's parameters and call only functions that write nothing. Checked by script.
+2. Write, directly above the first writer, a `typedef enum` with three enumerators named for
+   the family, `Undefined...`, `Skipped...` and `Read...` (in that order), and one selector
+   per function of the switch chain, `static <Status> Get<Name>(<the parameters G and C
+   read>,V *value)`, `V` the type `G_L` has in the integer writers (the getters' declared
+   return type). Each selector holds the same labels in the same order; a group becomes
+   `*value=G_L; return(Read...);`; a guarded group becomes `if (C_L) { *value=G_L;
+   return(Read...); }` then `return(Skipped...);`, with `C_L` written as it stood (the
+   comparison is not inverted); the final `default:` becomes `return(Undefined...);`; a
+   `default:` that called the SD helper returns the next selector's result.
+3. A writer whose final `default:` was `break;` becomes `V value; if (Get<Name>(...,&value)
+   == Read...) *q=W(value);`. A writer whose final `default:` was `*q=c;` keeps a `status`
+   local: `status=Get<Name>(...,&value); if (status == Read...) *q=W(value); else if
+   (status == Undefined...) *q=c;`, the default statement copied token for token. Its SD
+   helper is deleted in the same commit (it had no other caller, step 1).
+4. *Wider family.* Writers whose groups write `W((T) G_L)` for a type `T` wider than `V`,
+   except for one label set `M` whose expression `(T) H` differs from the integer selector's
+   `G_M` (the unclamped intensity beside `ClampToQuantum(...)`), take a second selector
+   `Get<Name><T>(...,T *value)`: `if (k == M) { *value=(T) H; return(Read...); }`, then
+   `status=Get<Name>(...,&v); if (status == Read...) *value=(T) v; return(status);`, with `M`
+   a single enumerator (the test is `==`). The writer then follows step 3 with `W(value)`,
+   the `(T)` cast now in the selector.
+5. One writer per commit; the first commit adds the enum and the selectors (step 4's in the
+   first wider writer's commit). Check by script, per writer, that the label sets of the new
+   selector chain equal the old `switch` chain's, that each group's `W(G_L)` equals the
+   writer's `W(value)` with `value` replaced by the selector's group expression (with `(T)`
+   in step 4), and that the default statement is the same token sequence.
+6. `refactor_guard.py` prints `OK` (no literal changes; `c` stays in the writer), or `WARN`
+   when a literal of a deleted SD helper is now written once. `--calls` shows each getter
+   down by one per converted writer after the first (the selectors hold one copy) and the
+   selectors' and helper's names as the only other moves. Build with `ci_warnings.sh`,
+   `cxx_warnings.sh` and `ci_gcc_mimic.sh` on the including `.c` file.
+7. The oracle on each writer (`--function`). The writers run per channel per pixel: unless
+   `tools/obj_identical.sh` prints IDENTICAL, commit with `Timing: pending` and time the
+   chain under the owner's 2026-11-18 evening rule before the branch is called ready.
+8. Rule 2 keeps a flat step that is a planned step of the chain, named in the message.
+
+**Before:**
+
+```c
+static void StreamCharQuantum(const Image *image,const QuantumType quantum,
+  const Quantum *p,unsigned char *q)
+{
+  switch (quantum)
+  {
+    case RedQuantum:
+    case CyanQuantum:
+    {
+      *q=ScaleQuantumToChar(GetPixelRed(image,p));
+      break;
+    }
+    ...
+    default:
+    {
+      StreamCharAlphaIndexQuantum(image,quantum,p,q);
+      break;
+    }
+  }
+}
+```
+
+**After:**
+
+```c
+static StreamChannelStatus GetStreamChannel(const Image *image,
+  const QuantumType quantum,const Quantum *p,Quantum *value)
+{
+  switch (quantum)
+  {
+    case RedQuantum:
+    case CyanQuantum:
+    {
+      *value=GetPixelRed(image,p);
+      return(ReadStreamChannel);
+    }
+    ...
+    default:
+      return(GetStreamAlphaIndexChannel(image,quantum,p,value));
+  }
+}
+
+static void StreamCharQuantum(const Image *image,const QuantumType quantum,
+  const Quantum *p,unsigned char *q)
+{
+  Quantum
+    value;
+
+  if (GetStreamChannel(image,quantum,p,&value) == ReadStreamChannel)
+    *q=ScaleQuantumToChar(value);
+}
+```
+
+**Careful:**
+
+- `G_L` is evaluated before `W` as it was (the call's argument is evaluated before the
+  call), and `*value` is read only after a `Read...` result, which every path that sets it
+  returns; a `Skipped...` or `Undefined...` path leaves it unread.
+- The guarded group's false outcome wrote nothing; it returns `Skipped...`, on which every
+  writer form of step 3 writes nothing. The final `default:` returns `Undefined...`, on which
+  the writer runs its default statement (`*q=c;`) or nothing (`break;`), as before.
+- `V` must be the exact type of `G_L` (the getters return `Quantum`), so `*value=G_L`
+  converts nothing; in step 4 `(T) v` converts the same `V` value the old `(T) G_L` did.
+  A writer's formula around the value (`(double) ((QuantumScale*value)*...)`) keeps its
+  grouping: only the operand changes from `(double) G_L` to `value`, which holds it.
+- The selector chain keeps the SD split (a selector per helper), so no selector is more
+  complex than the `switch` it came from.
+- A label set whose expression differs between writers in anything but `W` (the clamped
+  and unclamped intensity) is step 4's `M`; a second such set refuses the recipe.
+
+**Evidence level:** oracle (the cases that reach each writer), with step 5's script check
+and step 6's guard fingerprint; per-pixel timing as step 7 says.
+
+**Provenance:** 2026-12-03, from `stream-quantum-private.h`'s seven `Stream<Type>Quantum`
+writers and their `Stream<Type>AlphaIndexQuantum` helpers (campaign B, M147 lane c):
+*Code Duplication* in all 14 functions and *Overall Code Complexity*, 7.55 after Recipe B.
+A probe of the end state: 7.55 to 9.38, *Overall Code Complexity* gone, *Code Duplication*
+left on two pairs of short writers (`StreamLongLongQuantum`/`StreamQuantumQuantum` and
+`StreamDoubleQuantum`/`StreamFloatQuantum`, the writers whose default writes a constant);
+the first step alone 7.55 to 7.78 (tools/ch.py, cs-mcp). Added by Claude Code (Claude Opus
+5.5) under the mandate of 2026-10-24.
+
+---
+
 ## Catalogue changes
 
 | Date | Type | Recipe | Change | Evidence | Decided by |
@@ -30644,3 +30799,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-30 | AMEND | FU | Step 3, conditional groups in the tail: the tail may hold whole `#if` ... `#endif` groups opened and closed inside it, directives left at column 0; the added braces stand outside every group; the object comparison is made in a build that compiles each arm (or `ci_gcc_mimic.sh -D <macro>` for a CI-only arm). Closing at the function's end: when `B` is the function's body ending in a `return`, the compound statement may close after that `return` instead of after `L` | `blob-open.c`'s `OpenBlob`: the tail after the `request` fill holds the pipe (`MAGICKCORE_PIPES_SUPPORT`) and FIFO (`S_ISFIFO`) groups; FU there, then Recipe SM on the tail, a probe 8.94 to 10.0 with the file's DT steps (campaign B, M146 lane a) | mandate (2026-10-24) |
 | 2026-12-03 | NEW | KN | Replace a Chain of Letter-Keyed Switch Functions by a Table of Records: a chain of `static` functions, each a `switch` over one map letter whose `default:` calls the next (Recipe SR/SW's product), becomes Recipe KE's table and lookup, the loop body testing the record's flag; the exits move from the chain into the loop function (`GetMagickModule()` naming it); `--calls` fingerprint with `--renamed` | `pixel-export-private.h`'s `ExportMapQuantumC` to `ExportMapQuantumOPR` (campaign B, M147 lane c): *Code Duplication* in six of the chain's seven functions and *Overall Code Complexity*; KE refuses a chain and keeps throws in place; probe 8.54 to 10.0 | mandate (2026-10-24) |
 | 2026-12-03 | NEW | KW | Replace a Chain of Letter-Keyed Switch Functions Whose Groups Run Actions by a Table of Records: Recipe KN's chain whose groups run at most one action each (an alpha-trait assignment, a `SetImageColorspace` call whose colorspace varies) instead of one shared test and exit; the table carries one field per action (a flag, or the varying enumerator with a no-action value) and the loop runs one `if` per action; `--calls` fingerprint with `--renamed`, the action callee down by its copies less one | `pixel-import-private.h`'s `ImportMapQuantumMY` to `ImportMapQuantumGPR` (campaign B, M147 lane c): *Code Duplication* in four of the chain's five functions and *Overall Code Complexity*; KN refuses groups that act instead of testing; probe 8.81 to 10.0 | mandate (2026-10-24) |
+| 2026-12-03 | NEW | VS | Read a Keyed Writer Switch's Values Through a Status-Returning Selector: a family of `static` writers, each a `switch` on one key whose groups write `*q=W(G_L);` (or guarded by `C_L`) with the value expression `G_L` common to the family and the conversion `W` the writer's own, becomes one selector chain returning Undefined/Skipped/Read and a value, and writers that convert the value (the default statement copied verbatim under the Undefined status); a second selector for a wider type with one differing label set | `stream-quantum-private.h`'s seven `Stream<Type>Quantum` writers and their SD helpers (campaign B, M147 lane c): *Code Duplication* in 14 functions and *Overall Code Complexity*; SK, KX, CF, NF refuse the shape; probe 7.55 to 9.38 | mandate (2026-10-24) |
