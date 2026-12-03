@@ -582,6 +582,33 @@ MagickExport const Quantum *GetCacheViewVirtualPixels(
   return(pixels);
 }
 
+static MagickBooleanType CopyOneCacheViewPixel(const CacheView *cache_view,
+  const Quantum *magick_restrict p,Quantum *pixel)
+{
+  ssize_t
+    i;
+
+  if (p == (const Quantum *) NULL)
+    {
+      PixelInfo
+        background_color;
+
+      background_color=cache_view->image->background_color;
+      pixel[RedPixelChannel]=ClampToQuantum(background_color.red);
+      pixel[GreenPixelChannel]=ClampToQuantum(background_color.green);
+      pixel[BluePixelChannel]=ClampToQuantum(background_color.blue);
+      pixel[BlackPixelChannel]=ClampToQuantum(background_color.black);
+      pixel[AlphaPixelChannel]=ClampToQuantum(background_color.alpha);
+      return(MagickFalse);
+    }
+  for (i=0; i < (ssize_t) GetPixelChannels(cache_view->image); i++)
+  {
+    PixelChannel channel = GetPixelChannelChannel(cache_view->image,i);
+    pixel[channel]=p[i];
+  }
+  return(MagickTrue);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %   G e t O n e C a c h e V i e w A u t h e n t i c P i x e l                 %
@@ -617,34 +644,13 @@ MagickExport MagickBooleanType GetOneCacheViewAuthenticPixel(
   Quantum
     *magick_restrict q;
 
-  ssize_t
-    i;
-
   assert(cache_view != (CacheView *) NULL);
   assert(cache_view->signature == MagickCoreSignature);
   assert(id < (int) cache_view->number_threads);
   (void) memset(pixel,0,MaxPixelChannels*sizeof(*pixel));
   q=GetAuthenticPixelCacheNexus(cache_view->image,x,y,1,1,
     cache_view->nexus_info[id],exception);
-  if (q == (const Quantum *) NULL)
-    {
-      PixelInfo
-        background_color;
-
-      background_color=cache_view->image->background_color;
-      pixel[RedPixelChannel]=ClampToQuantum(background_color.red);
-      pixel[GreenPixelChannel]=ClampToQuantum(background_color.green);
-      pixel[BluePixelChannel]=ClampToQuantum(background_color.blue);
-      pixel[BlackPixelChannel]=ClampToQuantum(background_color.black);
-      pixel[AlphaPixelChannel]=ClampToQuantum(background_color.alpha);
-      return(MagickFalse);
-    }
-  for (i=0; i < (ssize_t) GetPixelChannels(cache_view->image); i++)
-  {
-    PixelChannel channel = GetPixelChannelChannel(cache_view->image,i);
-    pixel[channel]=q[i];
-  }
-  return(MagickTrue);
+  return(CopyOneCacheViewPixel(cache_view,q,pixel));
 }
 
 /*
@@ -683,9 +689,6 @@ MagickExport MagickBooleanType GetOneCacheViewVirtualPixel(
   const Quantum
     *magick_restrict p;
 
-  ssize_t
-    i;
-
   assert(cache_view != (CacheView *) NULL);
   assert(cache_view->signature == MagickCoreSignature);
   assert(id < (int) cache_view->number_threads);
@@ -693,25 +696,7 @@ MagickExport MagickBooleanType GetOneCacheViewVirtualPixel(
   p=GetVirtualPixelCacheNexus(cache_view->image,
     cache_view->virtual_pixel_method,x,y,1,1,cache_view->nexus_info[id],
     exception);
-  if (p == (const Quantum *) NULL)
-    {
-      PixelInfo
-        background_color;
-
-      background_color=cache_view->image->background_color;
-      pixel[RedPixelChannel]=ClampToQuantum(background_color.red);
-      pixel[GreenPixelChannel]=ClampToQuantum(background_color.green);
-      pixel[BluePixelChannel]=ClampToQuantum(background_color.blue);
-      pixel[BlackPixelChannel]=ClampToQuantum(background_color.black);
-      pixel[AlphaPixelChannel]=ClampToQuantum(background_color.alpha);
-      return(MagickFalse);
-    }
-  for (i=0; i < (ssize_t) GetPixelChannels(cache_view->image); i++)
-  {
-    PixelChannel channel = GetPixelChannelChannel(cache_view->image,i);
-    pixel[channel]=p[i];
-  }
-  return(MagickTrue);
+  return(CopyOneCacheViewPixel(cache_view,p,pixel));
 }
 
 /*
@@ -803,34 +788,13 @@ MagickExport MagickBooleanType GetOneCacheViewVirtualMethodPixel(
   const Quantum
     *magick_restrict p;
 
-  ssize_t
-    i;
-
   assert(cache_view != (CacheView *) NULL);
   assert(cache_view->signature == MagickCoreSignature);
   assert(id < (int) cache_view->number_threads);
   (void) memset(pixel,0,MaxPixelChannels*sizeof(*pixel));
   p=GetVirtualPixelCacheNexus(cache_view->image,virtual_pixel_method,x,y,1,1,
     cache_view->nexus_info[id],exception);
-  if (p == (const Quantum *) NULL)
-    {
-      PixelInfo
-        background_color;
-
-      background_color=cache_view->image->background_color;
-      pixel[RedPixelChannel]=ClampToQuantum(background_color.red);
-      pixel[GreenPixelChannel]=ClampToQuantum(background_color.green);
-      pixel[BluePixelChannel]=ClampToQuantum(background_color.blue);
-      pixel[BlackPixelChannel]=ClampToQuantum(background_color.black);
-      pixel[AlphaPixelChannel]=ClampToQuantum(background_color.alpha);
-      return(MagickFalse);
-    }
-  for (i=0; i < (ssize_t) GetPixelChannels(cache_view->image); i++)
-  {
-    PixelChannel channel = GetPixelChannelChannel(cache_view->image,i);
-    pixel[channel]=p[i];
-  }
-  return(MagickTrue);
+  return(CopyOneCacheViewPixel(cache_view,p,pixel));
 }
 
 /*
