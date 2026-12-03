@@ -1139,6 +1139,19 @@ MagickExport MagickBooleanType InvokeDynamicImageFilter(const char *tag,
 %    o exception: return any errors or warnings in this structure.
 %
 */
+static void PrintModuleNames(FILE *file,char **modules,
+  const size_t number_modules)
+{
+  ssize_t
+    i;
+
+  for (i=0; i < (ssize_t) number_modules; i++)
+  {
+    (void) FormatLocaleFile(file,"%s",modules[i]);
+    (void) FormatLocaleFile(file,"\n");
+  }
+}
+
 MagickExport MagickBooleanType ListModuleInfo(FILE *file,
   ExceptionInfo *exception)
 {
@@ -1171,11 +1184,7 @@ MagickExport MagickBooleanType ListModuleInfo(FILE *file,
   (void) FormatLocaleFile(file,
     "-------------------------------------------------"
     "------------------------------\n");
-  for (i=0; i < (ssize_t) number_modules; i++)
-  {
-    (void) FormatLocaleFile(file,"%s",modules[i]);
-    (void) FormatLocaleFile(file,"\n");
-  }
+  PrintModuleNames(file,modules,number_modules);
   (void) fflush(file);
   /*
     Relinquish resources.
