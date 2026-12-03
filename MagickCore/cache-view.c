@@ -724,19 +724,15 @@ MagickExport MagickBooleanType GetOneCacheViewVirtualPixelInfo(
   const CacheView *cache_view,const ssize_t x,const ssize_t y,PixelInfo *pixel,
   ExceptionInfo *exception)
 {
-  const int
-    id = GetOpenMPThreadId();
-
   const Quantum
     *magick_restrict p;
 
-  assert(cache_view != (CacheView *) NULL);
-  assert(cache_view->signature == MagickCoreSignature);
-  assert(id < (int) cache_view->number_threads);
+  NexusInfo
+    *nexus_info = GetCacheViewNexus(cache_view);
+
   GetPixelInfo(cache_view->image,pixel);
   p=GetVirtualPixelCacheNexus(cache_view->image,
-    cache_view->virtual_pixel_method,x,y,1,1,cache_view->nexus_info[id],
-    exception);
+    cache_view->virtual_pixel_method,x,y,1,1,nexus_info,exception);
   if (p == (const Quantum *) NULL)
     return(MagickFalse);
   GetPixelInfoPixel(cache_view->image,p,pixel);
