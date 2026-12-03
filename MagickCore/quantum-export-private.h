@@ -57,6 +57,15 @@ typedef struct _Unpacked12BitScale
     range;
 } Unpacked12BitScale;
 
+typedef struct _CbYCrYSampleCursor
+{
+  size_t
+    quantum;
+
+  ssize_t
+    n;
+} CbYCrYSampleCursor;
+
 static inline unsigned char *PopQuantumDoublePixel(QuantumInfo *quantum_info,
   const double pixel,unsigned char *magick_restrict pixels)
 {
@@ -1869,9 +1878,15 @@ static size_t ExportCbYCrYSample(const Image *image,
 }
 
 static void ExportUnpacked10BitCbYCrYQuantum(const Image *image,
-  QuantumInfo *quantum_info,const QuantumPixelSpan *span,size_t quantum,
-  ssize_t n)
+  QuantumInfo *quantum_info,const QuantumPixelSpan *span,
+  const CbYCrYSampleCursor *cursor)
 {
+  size_t
+    quantum = cursor->quantum;
+
+  ssize_t
+    n = cursor->n;
+
   const MagickSizeType
     number_pixels = span->number_pixels;
 
@@ -1940,13 +1955,18 @@ static void ExportCbYCrYQuantum(const Image *image,QuantumInfo *quantum_info,
   ssize_t
     n;
 
+  CbYCrYSampleCursor
+    cursor;
+
   n=0;
   quantum=0;
   switch (quantum_info->depth)
   {
     case 10:
     {
-      ExportUnpacked10BitCbYCrYQuantum(image,quantum_info,span,quantum,n);
+      cursor.quantum=quantum;
+      cursor.n=n;
+      ExportUnpacked10BitCbYCrYQuantum(image,quantum_info,span,&cursor);
       break;
     }
     default:
