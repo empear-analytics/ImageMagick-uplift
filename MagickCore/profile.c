@@ -860,6 +860,20 @@ static void CloseLCMSProfiles(const LCMSInfo *source_info,
 }
 
 #if defined(MAGICKCORE_LCMS_DELEGATE)
+#if !defined(MAGICKCORE_HDRI_SUPPORT) || (MAGICKCORE_QUANTUM_DEPTH > 16)
+static MagickBooleanType GetTransformResolution(const Image *image,
+  MagickBooleanType highres)
+{
+  const char
+    *artifact;
+
+  artifact=GetImageArtifact(image,"profile:highres-transform");
+  if (IsStringFalse(artifact) != MagickFalse)
+    highres=MagickFalse;
+  return(highres);
+}
+#endif
+
 static MagickBooleanType TransformColorProfile(Image *image,const char *name,
   StringInfo *profile,const StringInfo *icc_profile,MagickBooleanType status,
   ExceptionInfo *exception)
@@ -930,14 +944,7 @@ static MagickBooleanType TransformColorProfile(Image *image,const char *name,
         }
       highres=MagickTrue;
 #if !defined(MAGICKCORE_HDRI_SUPPORT) || (MAGICKCORE_QUANTUM_DEPTH > 16)
-      {
-        const char
-          *artifact;
-
-        artifact=GetImageArtifact(image,"profile:highres-transform");
-        if (IsStringFalse(artifact) != MagickFalse)
-          highres=MagickFalse;
-      }
+      highres=GetTransformResolution(image,highres);
 #endif
       SetLCMSInfoScale(&source_info,1.0);
       SetLCMSInfoTranslate(&source_info,0.0);
