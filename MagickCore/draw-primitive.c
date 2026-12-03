@@ -1041,6 +1041,75 @@ static PrimitiveInfo *ThrowStrokePathAllocationFailure(
   return((PrimitiveInfo *) NULL);
 }
 
+typedef struct _StrokedPolygonInput
+{
+  PrimitiveInfo
+    *polygon_primitive;
+
+  PointInfo
+    *stroke_p,
+    *stroke_q;
+
+  ssize_t
+    p,
+    q;
+
+  MagickBooleanType
+    closed_path;
+
+  ExceptionInfo
+    *exception;
+} StrokedPolygonInput;
+
+static PrimitiveInfo *TraceStrokedPolygon(const StrokedPolygonInput *stroked)
+{
+  PrimitiveInfo
+    *polygon_primitive = stroked->polygon_primitive;
+
+  PointInfo
+    *stroke_p = stroked->stroke_p,
+    *stroke_q = stroked->stroke_q;
+
+  const ssize_t
+    p = stroked->p,
+    q = stroked->q;
+
+  const MagickBooleanType
+    closed_path = stroked->closed_path;
+
+  ExceptionInfo
+    *const exception = stroked->exception;
+
+  PrimitiveInfo
+    *stroke_polygon;
+
+  /*
+    Trace stroked polygon.
+  */
+  stroke_polygon=(PrimitiveInfo *) AcquireQuantumMemory((size_t)
+    (p+q+2L),(size_t) (closed_path+2L)*sizeof(*stroke_polygon));
+  if (stroke_polygon == (PrimitiveInfo *) NULL)
+    {
+      (void) ThrowMagickException(exception,GetMagickModule(),
+        ResourceLimitError,"MemoryAllocationFailed","`%s'","");
+      stroke_p=(PointInfo *) RelinquishMagickMemory(stroke_p);
+      stroke_q=(PointInfo *) RelinquishMagickMemory(stroke_q);
+      polygon_primitive=(PrimitiveInfo *) RelinquishMagickMemory(
+        polygon_primitive);
+      return(stroke_polygon);
+    }
+  {
+    const StrokePolygonInput
+      assembly = { polygon_primitive, stroke_p, stroke_q, p, q, closed_path };
+
+    AssembleStrokePolygon(&assembly,stroke_polygon);
+  }
+  stroke_p=(PointInfo *) RelinquishMagickMemory(stroke_p);
+  stroke_q=(PointInfo *) RelinquishMagickMemory(stroke_q);
+  polygon_primitive=(PrimitiveInfo *) RelinquishMagickMemory(polygon_primitive);
+  return(stroke_polygon);
+}
+
 static PrimitiveInfo *TraceStrokePolygon(const DrawInfo *draw_info,
   const PrimitiveInfo *primitive_info,ExceptionInfo *exception)
 {
@@ -1065,8 +1134,7 @@ static PrimitiveInfo *TraceStrokePolygon(const DrawInfo *draw_info,
 
   PrimitiveInfo
     *polygon_primitive,
-    *returned,
-    *stroke_polygon;
+    *returned;
 
   ssize_t
     i;
@@ -1094,6 +1162,9 @@ static PrimitiveInfo *TraceStrokePolygon(const DrawInfo *draw_info,
 
   StrokeArc
     arc;
+
+  StrokedPolygonInput
+    stroked;
 
   /*
     Allocate paths.
@@ -1268,29 +1339,12 @@ static PrimitiveInfo *TraceStrokePolygon(const DrawInfo *draw_info,
   }
   stroke_p[p++]=box_p[1];
   stroke_q[q++]=box_q[1];
-  /*
-    Trace stroked polygon.
-  */
-  stroke_polygon=(PrimitiveInfo *) AcquireQuantumMemory((size_t)
-    (p+q+2L),(size_t) (closed_path+2L)*sizeof(*stroke_polygon));
-  if (stroke_polygon == (PrimitiveInfo *) NULL)
-    {
-      (void) ThrowMagickException(exception,GetMagickModule(),
-        ResourceLimitError,"MemoryAllocationFailed","`%s'","");
-      stroke_p=(PointInfo *) RelinquishMagickMemory(stroke_p);
-      stroke_q=(PointInfo *) RelinquishMagickMemory(stroke_q);
-      polygon_primitive=(PrimitiveInfo *) RelinquishMagickMemory(
-        polygon_primitive);
-      return(stroke_polygon);
-    }
-  {
-    const StrokePolygonInput
-      assembly = { polygon_primitive, stroke_p, stroke_q, p, q, closed_path };
-
-    AssembleStrokePolygon(&assembly,stroke_polygon);
-  }
-  stroke_p=(PointInfo *) RelinquishMagickMemory(stroke_p);
-  stroke_q=(PointInfo *) RelinquishMagickMemory(stroke_q);
-  polygon_primitive=(PrimitiveInfo *) RelinquishMagickMemory(polygon_primitive);
-  return(stroke_polygon);
+  stroked.polygon_primitive=polygon_primitive;
+  stroked.stroke_p=stroke_p;
+  stroked.stroke_q=stroke_q;
+  stroked.p=p;
+  stroked.q=q;
+  stroked.closed_path=closed_path;
+  stroked.exception=exception;
+  return(TraceStrokedPolygon(&stroked));
 }
