@@ -134,10 +134,15 @@ static MagickStatusType SetPercentGeometrySize(MagickStatusType flags,
   return(flags);
 }
 
+static inline MagickBooleanType IsGeometrySign(char **p)
+{
+  return(((**p == '+') || (**p == '-')) ? MagickTrue : MagickFalse);
+}
+
 static void SkipGeometrySigns(char **p,MagickStatusType *flags,
   const MagickStatusType negative)
 {
-  while ((**p == '+') || (**p == '-'))
+  while (IsGeometrySign(p) != MagickFalse)
   {
     if (**p == '-')
       *flags^=negative;  /* negate sign */
@@ -182,7 +187,7 @@ static MagickStatusType ParseGeometryWidth(char **p,MagickStatusType flags,
   (void) value;
   if (LocaleNCompare(*p,"0x",2) == 0)
     value=(double) strtol(*p,&q,10);
-  if ((**p == '+') || (**p == '-'))
+  if (IsGeometrySign(p) != MagickFalse)
     return(flags);
   c=(int) ((unsigned char) *q);
   if (IsGeometryWidthTerminator(c,q) == MagickFalse)
@@ -212,13 +217,13 @@ static MagickStatusType ParseGeometryHeight(char **p,MagickStatusType flags,
   int
     c;
 
-  if ((**p == '+') || (**p == '-'))
+  if (IsGeometrySign(p) != MagickFalse)
     return(flags);
   c=(int) ((unsigned char) **p);
   if (IsGeometryHeightSeparator(c,*p) == MagickFalse)
     return(flags);
   (*p)++;
-  if ((**p == '+') || (**p == '-'))
+  if (IsGeometrySign(p) != MagickFalse)
     return(flags);
   /*
     Parse height.
@@ -319,9 +324,9 @@ static inline MagickBooleanType IsGeometryAdvanceCharacter(const int c)
 static void ParseGeometryXYOffsets(char **p,MagickStatusType *flags,
   ssize_t *x,ssize_t *y)
 {
-  if ((**p == '+') || (**p == '-'))
+  if (IsGeometrySign(p) != MagickFalse)
     ParseGeometryXOffset(p,flags,x);
-  if ((**p == '+') || (**p == '-'))
+  if (IsGeometrySign(p) != MagickFalse)
     ParseGeometryYOffset(p,flags,y);
 }
 
