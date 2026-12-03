@@ -213,12 +213,23 @@ static MagickStatusType ParseGeometryWidth(char **p,MagickStatusType flags,
   return(flags);
 }
 
-static MagickStatusType ParseGeometryHeight(char **p,MagickStatusType flags,
-  size_t *height)
+static MagickStatusType ParseGeometryHeightValue(char **p,
+  MagickStatusType flags,size_t *height)
 {
   char
     *q;
 
+  q=(*p);
+  if (height != (size_t *) NULL)
+    *height=CastDoubleToSizeT(StringToDouble(*p,p)+0.5);
+  if (*p != q)
+    flags|=HeightValue;
+  return(flags);
+}
+
+static MagickStatusType ParseGeometryHeight(char **p,MagickStatusType flags,
+  size_t *height)
+{
   int
     c;
 
@@ -233,12 +244,7 @@ static MagickStatusType ParseGeometryHeight(char **p,MagickStatusType flags,
   /*
     Parse height.
   */
-  q=(*p);
-  if (height != (size_t *) NULL)
-    *height=CastDoubleToSizeT(StringToDouble(*p,p)+0.5);
-  if (*p != q)
-    flags|=HeightValue;
-  return(flags);
+  return(ParseGeometryHeightValue(p,flags,height));
 }
 
 static void ParseGeometryYOffset(char **p,MagickStatusType *flags,ssize_t *y)
