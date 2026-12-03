@@ -25248,6 +25248,23 @@ leading-run nor the trailing-run form can take them. Step 4's proof is the trail
 form's: every including source's preprocessed C unit and object identical with the headers
 as at `HEAD` and as in the working tree, `__LINE__`/`__FILE__` pinned; every object of an
 OpenMP -O2 tree identical to the parent's, debug sections stripped. Step 1's bar holds.
+Middle-run form for *Code Duplication* and *Primitive Obsession* (mandate (2026-11-19),
+added 2026-12-03 for `compare-similarity-metric-private.h`, please confirm): the middle-run
+form also takes the file-level findings *Code Duplication* and *Primitive Obsession*, as the
+upstream shared mid-file form takes them, when a stub probe of the whole chain leaves the
+carved header and every new header at 10.0. The run may then be a single function, one twin
+of a duplicated set, and the chain moves the twins one per commit, each into a new header of
+its own; the twins are not merged, the copies stay copies in separate files, and each commit
+says so and names the set. The run may also be the header's first item, directly after its
+`extern "C"` opener and the blank line after it. This is wider than the reading of the
+OpenCL mid-file form below, which moves a *Code Duplication* copy only with the whole family
+that its caller alone uses, not one copy picked out of its family: here each commit picks one
+twin out, and the twins' one caller (the dispatcher that selects among them) stays in the
+carved header. Use it when the twins differ in formula, so that no recipe of the catalogue
+merges them (Recipes MT and SC take twins that differ in a constant), and carving each twin
+together with its measure's other functions leaves *Overall Code Complexity* in the carved
+header. Step 4's proof and step 1's bar are the middle-run form's; each new header's bar is
+the carved header's score before the chain's first step.
 X11 conditional form (mandate, 2026-11-19; campaign A round 35): Form A also applies to a
 `.c` file whose include block is followed directly by `#if defined(MAGICKCORE_X11_DELEGATE)`,
 whose matching `#endif` is the file's last directive (the `widget-*.c` split products). The
@@ -30286,3 +30303,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-30 | AMEND | Z | Step 8, existing input structs: when every input of the block is a `const` local the caller binds from a member of one of its own `const T *` parameters (at most two), the new function takes those parameters and binds the same locals from the same members (the binding lines copied), no new struct; the caller's now unused bindings go | `cache-virtual-private.h`'s `TransferVirtualPixel` (campaign B, M145 lane b round 3): the virtual-pixel-method `switch` writes `p` and `r` and reads nine locals bound from `virtual_rows` and `offsets`; probe 7.82 to 7.96, `cache.c` object IDENTICAL | mandate (2026-10-24) |
 | 2026-11-30 | NEW | GR | Merge Iterator Row Loops into One Generic Row Function with Per-Iterator Adapters: a family of public iterators whose parallel row loops differ only in which views they fetch, the callback type and the sync form share a row record (views, adapter, sync, the callback as `void (*)(void)`, context), one generic row function (fetch helper, adapter call, sync), one driver and one prologue (asserts, null callback, storage class); each iterator becomes its record and one call; guard level for unreached iterators (`obj_modulo.sh` and `omp_obj_modulo.py` with the new functions listed, the only literal change the moved asserts' `__func__`) | `image-view.c`'s five iterators (campaign B, M145 lane b round 4), none reached: after W, AP and PC the file held at 8.33 (*Complex Method* on three iterators, *Code Duplication*); a probe of the end state 9.68 | owner |
 | 2026-11-30 | WORDING | GR | Step 7: the guard flags a GR step needs (`--fnptr` for the callback, `--renamed` for a replaced PC helper or a removed W helper) and the object difference allowed in an iterator converted earlier (its call of the shared prologue or driver changing only by inlining or cloning, its text unchanged, the diff quoted) | `image-view.c`'s `TransferImageViewIterator` and `UpdateImageViewIterator` steps (campaign B, M145 lane b round 4) | mandate (2026-10-24) |
+| 2026-12-03 | AMEND | OH | Middle-run form, *Code Duplication* and *Primitive Obsession*: the form also takes these file-level findings when a stub probe of the chain leaves the carved header and every new header at 10.0, as the upstream shared mid-file form does; a run may be one twin of a duplicated set (one twin per header, not merged) or the header's first item after its `extern "C"` opener; wider than the OpenCL mid-file reading (whole family only) | `compare-similarity-metric-private.h` (campaign A, W57 round 40, lane d): 8.28 with *Overall Code Complexity*, *Code Duplication* (the five formula-different accumulators `AccumulateFUZZPixel`, `AccumulateMAEPixel`, `AccumulateMSEPixel`, `AccumulatePAPixel` and `AccumulatePDCPixel`, called only by `AccumulateMetricPixel`) and *Primitive Obsession*; carving the five one by one probes 8.54, 8.54, 8.54, 9.68, 10.0, every new header 10.0 | mandate (2026-11-19) |
