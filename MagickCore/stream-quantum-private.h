@@ -464,67 +464,14 @@ static void StreamQuantumQuantum(const Image *image,const QuantumType quantum,
   }
 }
 
-static void StreamShortAlphaIndexQuantum(const Image *image,
-  const QuantumType quantum,const Quantum *p,unsigned short *q)
-{
-  switch (quantum)
-  {
-    case AlphaQuantum:
-    {
-      *q=ScaleQuantumToShort(GetPixelAlpha(image,p));
-      break;
-    }
-    case OpacityQuantum:
-    {
-      *q=ScaleQuantumToShort(GetPixelOpacity(image,p));
-      break;
-    }
-    case BlackQuantum:
-    {
-      if (image->colorspace == CMYKColorspace)
-        *q=ScaleQuantumToShort(GetPixelBlack(image,p));
-      break;
-    }
-    case IndexQuantum:
-    {
-      *q=ScaleQuantumToShort(ClampToQuantum(
-        GetPixelIntensity(image,p)));
-      break;
-    }
-    default:
-      break;
-  }
-}
-
 static void StreamShortQuantum(const Image *image,const QuantumType quantum,
   const Quantum *p,unsigned short *q)
 {
-  switch (quantum)
-  {
-    case RedQuantum:
-    case CyanQuantum:
-    {
-      *q=ScaleQuantumToShort(GetPixelRed(image,p));
-      break;
-    }
-    case GreenQuantum:
-    case MagentaQuantum:
-    {
-      *q=ScaleQuantumToShort(GetPixelGreen(image,p));
-      break;
-    }
-    case BlueQuantum:
-    case YellowQuantum:
-    {
-      *q=ScaleQuantumToShort(GetPixelBlue(image,p));
-      break;
-    }
-    default:
-    {
-      StreamShortAlphaIndexQuantum(image,quantum,p,q);
-      break;
-    }
-  }
+  Quantum
+    value;
+
+  if (GetStreamChannel(image,quantum,p,&value) == ReadStreamChannel)
+    *q=ScaleQuantumToShort(value);
 }
 
 #endif
