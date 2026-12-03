@@ -120,15 +120,20 @@ static inline MagickBooleanType IsGeometryHeightOnly(
     (width != (size_t *) NULL)));
 }
 
+static MagickStatusType SetPercentGeometryHeight(MagickStatusType flags,
+  size_t *width,size_t *height)
+{
+  if ((height != (size_t *) NULL) && (width != (size_t *) NULL))
+    *height=(*width);
+  flags|=HeightValue;
+  return(flags);
+}
+
 static MagickStatusType SetPercentGeometrySize(MagickStatusType flags,
   size_t *width,size_t *height)
 {
   if (((flags & SeparatorValue) == 0) && ((flags & HeightValue) == 0))
-    {
-      if ((height != (size_t *) NULL) && (width != (size_t *) NULL))
-        *height=(*width);
-      flags|=HeightValue;
-    }
+    flags=SetPercentGeometryHeight(flags,width,height);
   if (IsGeometryHeightOnly(flags,width,height) != MagickFalse)
     *width=(*height);
   return(flags);
