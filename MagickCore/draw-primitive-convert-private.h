@@ -757,6 +757,43 @@ static void InitializePolygonPathState(const PolygonPathState *state)
   (*state->number_points)=number_points;
 }
 
+typedef enum
+{
+  PolygonPathConverted,
+  PolygonPathPointsFailed,
+  PolygonPathAllocationFailed,
+  PolygonPathSkipped
+} PolygonPathStatus;
+
+static PolygonPathStatus ConvertPathElement(const PolygonPathState *state,
+  PolygonInfo *polygon_info,const PathInfo *path_info,const ssize_t i)
+{
+  PolygonSubpathStatus
+    subpath_status;
+
+  PolygonPointStatus
+    point_status;
+
+  if (IsSubpathStart(path_info,i) != MagickFalse)
+    {
+      subpath_status=BeginPolygonSubpath(state,polygon_info,path_info,
+        i);
+      if (subpath_status == PolygonSubpathFlushFailed)
+        return(PolygonPathPointsFailed);
+      if (subpath_status == PolygonSubpathPointsFailed)
+        return(PolygonPathAllocationFailed);
+      return(PolygonPathSkipped);
+    }
+  point_status=AddPolygonPathPoint(state,polygon_info,path_info,i);
+  if (point_status == PolygonPointEdgeFailed)
+    return(PolygonPathPointsFailed);
+  if (point_status == PolygonPointAllocationFailed)
+    return(PolygonPathAllocationFailed);
+  if (point_status == PolygonPointSkipped)
+    return(PolygonPathSkipped);
+  return(PolygonPathConverted);
+}
+
 static PolygonInfo *ConvertPathToPolygon(const PathInfo *path_info,
   ExceptionInfo *exception)
 {
@@ -788,12 +825,6 @@ static PolygonInfo *ConvertPathToPolygon(const PathInfo *path_info,
   PolygonEdgeInput
     input;
 
-  PolygonSubpathStatus
-    subpath_status;
-
-  PolygonPointStatus
-    point_status;
-
   const PolygonEdgeTargets
     targets = { &number_edges, &points, &ghostline, &edge };
 
@@ -815,23 +846,17 @@ static PolygonInfo *ConvertPathToPolygon(const PathInfo *path_info,
   InitializePolygonPathState(&path_state);
   for (i=0; path_info[i].code != EndCode; i++)
   {
-    if (IsSubpathStart(path_info,i) != MagickFalse)
-      {
-        subpath_status=BeginPolygonSubpath(&path_state,polygon_info,path_info,
-          i);
-        if (subpath_status == PolygonSubpathFlushFailed)
-          return(ThrowPolygonPointsFailure(polygon_info,points,exception));
-        if (subpath_status == PolygonSubpathPointsFailed)
-          return(ThrowPolygonAllocationFailure(polygon_info,exception));
+    switch (ConvertPathElement(&path_state,polygon_info,path_info,i))
+    {
+      case PolygonPathPointsFailed:
+        return(ThrowPolygonPointsFailure(polygon_info,points,exception));
+      case PolygonPathAllocationFailed:
+        return(ThrowPolygonAllocationFailure(polygon_info,exception));
+      case PolygonPathSkipped:
         continue;
-      }
-    point_status=AddPolygonPathPoint(&path_state,polygon_info,path_info,i);
-    if (point_status == PolygonPointEdgeFailed)
-      return(ThrowPolygonPointsFailure(polygon_info,points,exception));
-    if (point_status == PolygonPointAllocationFailed)
-      return(ThrowPolygonAllocationFailure(polygon_info,exception));
-    if (point_status == PolygonPointSkipped)
-      continue;
+      default:
+        break;
+    }
   }
   input.n=n;
   input.direction=direction;
