@@ -175,6 +175,103 @@ static MagickBooleanType GlobCharacterClass(
   return(MagickTrue);
 }
 
+static MagickBooleanType GlobBraceExpression(
+  const char *magick_restrict expression,const char *magick_restrict pattern,
+  const MagickBooleanType case_insensitive,const size_t depth)
+{
+  char
+    *a,
+    *alternative;
+
+  const char
+    *p,
+    *q;
+
+  size_t
+    remaining = MagickPathExtent;
+
+  pattern+=GetUTFOctets(pattern);  /* Skip '{' */
+  if (GetUTFCode(pattern) == 0)
+    return(MagickFalse);
+  /*
+    End of brace expression: append remaining pattern.
+  */
+  p=FindGlobBraceEnd(pattern);
+  if (GetUTFCode(p) != '}')
+    return(MagickFalse);  /* malformed */
+  q=p+GetUTFOctets(p);
+  alternative=AcquireString(pattern);
+  a=alternative;
+  while (1)
+  {
+    int
+      code = GetUTFCode(pattern);
+
+    size_t
+      octets;
+
+    if ((code == 0) || (code == ',') || (code == '}'))
+      {
+        char
+          *subpattern;
+
+        MagickBooleanType
+          match;
+
+        /*
+          Try alternative as a full sub-pattern.
+        */
+        *a='\0';
+        subpattern=AcquireString(alternative);
+        if (ConcatenateString(&subpattern,q) == MagickFalse)
+          {
+            subpattern=DestroyString(subpattern);
+            alternative=DestroyString(alternative);
+            return(MagickFalse);
+          }
+        match=GlobExpression_(expression,subpattern,case_insensitive,
+          depth+1);
+        subpattern=DestroyString(subpattern);
+        if (match != MagickFalse)
+          {
+            /*
+              Consume rest of expression and pattern.
+            */
+            while (GetUTFCode(expression) != 0)
+              expression+=GetUTFOctets(expression);
+            pattern=q;
+            while (GetUTFCode(pattern) != 0)
+              pattern+=GetUTFOctets(pattern);
+            alternative=DestroyString(alternative);
+            return(MagickTrue);
+          }
+        /*
+          Reset buffer for next alternative.
+        */
+        a=alternative;
+        remaining=MagickPathExtent;
+        if (code == ',')
+          {
+            pattern+=GetUTFOctets(pattern);  /* skip ',' */
+            continue;
+          }
+        break;  /* '}' or end */
+      }
+    /*
+      Copy UTF-8 sequence into alternative.
+    */
+    octets=GetUTFOctets(pattern);
+    if ((octets == 0) || (octets >= remaining))
+      break;
+    (void) memcpy(a,pattern,octets);
+    a+=octets;
+    remaining-=octets;
+    pattern+=octets;
+  }
+  alternative=DestroyString(alternative);
+  return(MagickFalse);
+}
+
 static MagickBooleanType GlobExpression_(const char *magick_restrict expression,
   const char *magick_restrict pattern,const MagickBooleanType case_insensitive,
   const size_t depth)
@@ -235,99 +332,7 @@ static MagickBooleanType GlobExpression_(const char *magick_restrict expression,
         break;
       }
       case '{':
-      {
-        char
-          *a,
-          *alternative;
-
-        const char
-          *p,
-          *q;
-
-        size_t
-          remaining = MagickPathExtent;
-
-        pattern+=GetUTFOctets(pattern);  /* Skip '{' */
-        if (GetUTFCode(pattern) == 0)
-          return(MagickFalse);
-        /*
-          End of brace expression: append remaining pattern.
-        */
-        p=FindGlobBraceEnd(pattern);
-        if (GetUTFCode(p) != '}')
-          return(MagickFalse);  /* malformed */
-        q=p+GetUTFOctets(p);
-        alternative=AcquireString(pattern);
-        a=alternative;
-        while (1)
-        {
-          int
-            code = GetUTFCode(pattern);
-
-          size_t
-            octets;
-
-          if ((code == 0) || (code == ',') || (code == '}'))
-            {
-              char
-                *subpattern;
-
-              MagickBooleanType
-                match;
-
-              /*
-                Try alternative as a full sub-pattern.
-              */
-              *a='\0';
-              subpattern=AcquireString(alternative);
-              if (ConcatenateString(&subpattern,q) == MagickFalse)
-                {
-                  subpattern=DestroyString(subpattern);
-                  alternative=DestroyString(alternative);
-                  return(MagickFalse);
-                }
-              match=GlobExpression_(expression,subpattern,case_insensitive,
-                depth+1);
-              subpattern=DestroyString(subpattern);
-              if (match != MagickFalse)
-                {
-                  /*
-                    Consume rest of expression and pattern.
-                  */
-                  while (GetUTFCode(expression) != 0)
-                    expression+=GetUTFOctets(expression);
-                  pattern=q;
-                  while (GetUTFCode(pattern) != 0)
-                    pattern+=GetUTFOctets(pattern);
-                  alternative=DestroyString(alternative);
-                  return(MagickTrue);
-                }
-              /*
-                Reset buffer for next alternative.
-              */
-              a=alternative;
-              remaining=MagickPathExtent;
-              if (code == ',')
-                {
-                  pattern+=GetUTFOctets(pattern);  /* skip ',' */
-                  continue;
-                }
-              break;  /* '}' or end */
-            }
-          /*
-            Copy UTF-8 sequence into alternative.
-          */
-          octets=GetUTFOctets(pattern);
-          if ((octets == 0) || (octets >= remaining))
-            break;
-          (void) memcpy(a,pattern,octets);
-          a+=octets;
-          remaining-=octets;
-          pattern+=octets;
-        }
-        alternative=DestroyString(alternative);
-        return(MagickFalse);
-      }
+        return(GlobBraceExpression(expression,pattern,case_insensitive,depth));
 #if !defined(MAGICKCORE_WINDOWS_SUPPORT) || defined(__CYGWIN__)
       case '\\':
       {
