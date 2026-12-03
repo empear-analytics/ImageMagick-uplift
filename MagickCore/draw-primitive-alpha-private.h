@@ -378,6 +378,18 @@ static void UpdateSubpathAlpha(const MagickBooleanType fill,
     *subpath_alpha=alpha*alpha;
 }
 
+static inline MagickBooleanType IsEdgePointAbove(const EdgeInfo *p,
+  const ssize_t i,const ssize_t y,const double mid)
+{
+  return(((double) y <= (p->points[i-1].y-mid-0.5)) ? MagickTrue : MagickFalse);
+}
+
+static inline MagickBooleanType IsEdgePointBelow(const EdgeInfo *p,
+  const ssize_t i,const ssize_t y,const double mid)
+{
+  return(((double) y > (p->points[i].y+mid+0.5)) ? MagickTrue : MagickFalse);
+}
+
 static void GetEdgeFillAlpha(EdgeInfo *p,const FillAlphaSample *sample,
   double *stroke_alpha,double *subpath_alpha)
 {
@@ -401,9 +413,9 @@ static void GetEdgeFillAlpha(EdgeInfo *p,const FillAlphaSample *sample,
   i=(ssize_t) MagickMax((double) p->highwater,1.0);
   for ( ; i < (ssize_t) p->number_points; i++)
   {
-    if ((double) y <= (p->points[i-1].y-mid-0.5))
+    if (IsEdgePointAbove(p,i,y,mid) != MagickFalse)
       break;
-    if ((double) y > (p->points[i].y+mid+0.5))
+    if (IsEdgePointBelow(p,i,y,mid) != MagickFalse)
       continue;
     if (p->scanline != (double) y)
       {
