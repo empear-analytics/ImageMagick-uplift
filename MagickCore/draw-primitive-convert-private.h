@@ -660,6 +660,9 @@ static PolygonPointStatus AddPolygonPathPoint(const PolygonPathState *state,
     *direction = state->direction,
     next_direction;
 
+  PolygonEdgeStatus
+    edge_status;
+
   PointInfo
     *point = state->point,
     **points = state->points;
@@ -679,14 +682,12 @@ static PolygonPointStatus AddPolygonPathPoint(const PolygonPathState *state,
   next_direction=(IsPathPointAhead(path_info,i,(*point)) != MagickFalse) ?
     1 : -1;
   if (IsDirectionChange((*points),(*direction),next_direction) != MagickFalse)
-    switch (StartPolygonEdge(state,polygon_info))
     {
-      case PolygonEdgeGrowFailed:
+      edge_status=StartPolygonEdge(state,polygon_info);
+      if (edge_status == PolygonEdgeGrowFailed)
         return(PolygonPointEdgeFailed);
-      case PolygonEdgePointsFailed:
+      if (edge_status == PolygonEdgePointsFailed)
         return(PolygonPointAllocationFailed);
-      default:
-        break;
     }
   (*direction)=next_direction;
   if ((*points) == (PointInfo *) NULL)
