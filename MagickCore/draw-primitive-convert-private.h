@@ -787,6 +787,12 @@ static PolygonInfo *ConvertPathToPolygon(const PathInfo *path_info,
   PolygonEdgeInput
     input;
 
+  PolygonSubpathStatus
+    subpath_status;
+
+  PolygonPointStatus
+    point_status;
+
   const PolygonEdgeTargets
     targets = { &number_edges, &points, &ghostline, &edge };
 
@@ -810,28 +816,21 @@ static PolygonInfo *ConvertPathToPolygon(const PathInfo *path_info,
   {
     if (IsSubpathStart(path_info,i) != MagickFalse)
       {
-        switch (BeginPolygonSubpath(&path_state,polygon_info,path_info,i))
-        {
-          case PolygonSubpathFlushFailed:
-            return(ThrowPolygonPointsFailure(polygon_info,points,exception));
-          case PolygonSubpathPointsFailed:
-            return(ThrowPolygonAllocationFailure(polygon_info,exception));
-          default:
-            break;
-        }
+        subpath_status=BeginPolygonSubpath(&path_state,polygon_info,path_info,
+          i);
+        if (subpath_status == PolygonSubpathFlushFailed)
+          return(ThrowPolygonPointsFailure(polygon_info,points,exception));
+        if (subpath_status == PolygonSubpathPointsFailed)
+          return(ThrowPolygonAllocationFailure(polygon_info,exception));
         continue;
       }
-    switch (AddPolygonPathPoint(&path_state,polygon_info,path_info,i))
-    {
-      case PolygonPointEdgeFailed:
-        return(ThrowPolygonPointsFailure(polygon_info,points,exception));
-      case PolygonPointAllocationFailed:
-        return(ThrowPolygonAllocationFailure(polygon_info,exception));
-      case PolygonPointSkipped:
-        continue;
-      default:
-        break;
-    }
+    point_status=AddPolygonPathPoint(&path_state,polygon_info,path_info,i);
+    if (point_status == PolygonPointEdgeFailed)
+      return(ThrowPolygonPointsFailure(polygon_info,points,exception));
+    if (point_status == PolygonPointAllocationFailed)
+      return(ThrowPolygonAllocationFailure(polygon_info,exception));
+    if (point_status == PolygonPointSkipped)
+      continue;
   }
   input.n=n;
   input.direction=direction;
