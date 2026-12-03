@@ -29714,8 +29714,10 @@ targets through a struct the step declares; Recipe RV, whose returns differ.
    same point, so a callee given the state reads what it read before.
 3. A local the run writes that the state does not hold, and the caller reads after the run,
    goes by pointer as Recipe W step 3's widening says (`double *primitive_extent`), written
-   `(*v)` at every use: at most two such pointers. A local the run writes before reading and
-   nothing after it reads is declared in the helper (Recipe E step 4).
+   `(*v)` at every use: at most two such pointers. A local the state does not hold that the
+   run only reads, and that nothing in the run writes (directly or through a callee), goes by
+   value after them (Recipe CL step 2's form), at most two. A local the run writes before
+   reading and nothing after it reads is declared in the helper (Recipe E step 4).
 4. Cut the run into a new `static MagickBooleanType` function directly above the caller,
    taking `const Name *state` and then the pointers of step 3. Each `return(R);` becomes
    `return(MagickFalse);` (a throw macro's hidden `return(MagickFalse);` stays as it is when
@@ -30565,3 +30567,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-03 | NEW | CW | Extract a Run Returning Success Through a State of the Caller's Addresses: a run of the caller's own body outside every loop, leaving through one constant `return(R);`, moves to a `static MagickBooleanType` helper taking the caller's Recipe CS state (aliases bound by address, written `(*v)`) and at most two pointers for written locals the state does not hold; the run becomes `if (Helper(...) == MagickFalse) return(R);`; Lane: b | `draw-mvg-render-private.h`'s `RenderMVGContent` (the allocation run: three `MagickFalse` exits, eight aliased locals; probe 9.36 to 9.47) | mandate (2026-10-24) |
 | 2026-12-03 | WORDING | CW | Steps 1 and 4: a `return(F(...));` of a `static` throw helper whose every path returns `R` (Recipe E step 6's `ThrowMVGContextFailure`) counts as a return of `R` and stays as it is in the helper; Lane: b | `RenderMVGContent`'s allocation run, whose graphic-context failure returns `ThrowMVGContextFailure(primitive,image,exception)` | mandate (2026-10-24) |
 | 2026-12-03 | NEW | CL | Extract a Loop-Body Tail Through a State of the Caller's Addresses, Returning Whether the Loop Goes On: the statements ending a sequential loop's body, leaving only through `continue;` and `break;` of that loop, move to a `static MagickBooleanType` helper taking the caller's Recipe CS state (aliases bound by address) and at most two read-only values; `continue;` becomes `return(MagickTrue);`, `break;` `return(MagickFalse);`, and the tail becomes `if (Helper(...) == MagickFalse) break;`; Lane: b | `draw-mvg-render-private.h`'s `RenderMVGContent` (the keyword tail: two `continue;`, two `break;`, one with the status true; probe with the loop moved by CW: 9.47 to 10.0) | mandate (2026-10-24) |
+| 2026-12-03 | AMEND | CW | Step 3: a local the state does not hold that the run only reads, and nothing in the run writes, goes by value (at most two), as in Recipe CL step 2; Lane: b | `RenderMVGContent`'s keyword loop, which reads `primitive_extent` (written once before it) only to pass it to `RenderMVGPrimitive` | mandate (2026-10-24) |
