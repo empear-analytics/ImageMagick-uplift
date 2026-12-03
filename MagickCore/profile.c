@@ -859,69 +859,12 @@ static void CloseLCMSProfiles(const LCMSInfo *source_info,
   ThrowBinaryException(severity,tag,context); \
 }
 
-/*
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%   P r o f i l e I m a g e                                                   %
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%
-%  ProfileImage() associates, applies, or removes an ICM, IPTC, or generic
-%  profile with / to / from an image.  If the profile is NULL, it is removed
-%  from the image otherwise added or applied.  Use a name of '*' and a profile
-%  of NULL to remove all profiles from the image.
-%
-%  ICC and ICM profiles are handled as follows: If the image does not have
-%  an associated color profile, the one you provide is associated with the
-%  image and the image pixels are not transformed.  Otherwise, the colorspace
-%  transform defined by the existing and new profile are applied to the image
-%  pixels and the new profile is associated with the image.
-%
-%  The format of the ProfileImage method is:
-%
-%      MagickBooleanType ProfileImage(Image *image,const char *name,
-%        const void *datum,const size_t length,const MagickBooleanType clone)
-%
-%  A description of each parameter follows:
-%
-%    o image: the image.
-%
-%    o name: Name of profile to add or remove: ICC, IPTC, or generic profile.
-%
-%    o datum: the profile data.
-%
-%    o length: the length of the profile.
-%
-%    o clone: should be MagickFalse.
-%
-*/
-MagickExport MagickBooleanType ProfileImage(Image *image,const char *name,
-  const void *datum,const size_t length,ExceptionInfo *exception)
+static MagickBooleanType SetImageProfileByName(Image *image,
+  const char *name,StringInfo *profile,ExceptionInfo *exception)
 {
   MagickBooleanType
     status;
 
-  StringInfo
-    *profile;
-
-  assert(image != (Image *) NULL);
-  assert(image->signature == MagickCoreSignature);
-  assert(name != (const char *) NULL);
-  if (IsEventLogging() != MagickFalse)
-    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",image->filename);
-  if ((datum == (const void *) NULL) || (length == 0))
-    return(DeleteMatchingImageProfiles(image,name));
-  /*
-    Add a ICC, IPTC, or generic profile to the image.
-  */
-  profile=AcquireProfileStringInfo(name,(size_t) length,exception);
-  if (profile == (StringInfo *) NULL)
-    return(MagickFalse);
-  SetStringInfoDatum(profile,(unsigned char *) datum);
   status=MagickTrue;
   if ((LocaleCompare(name,"icc") != 0) && (LocaleCompare(name,"icm") != 0))
     {
@@ -1108,6 +1051,69 @@ MagickExport MagickBooleanType ProfileImage(Image *image,const char *name,
 #endif
     }
   return(status);
+}
+
+/*
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%                                                                             %
+%                                                                             %
+%                                                                             %
+%   P r o f i l e I m a g e                                                   %
+%                                                                             %
+%                                                                             %
+%                                                                             %
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+%  ProfileImage() associates, applies, or removes an ICM, IPTC, or generic
+%  profile with / to / from an image.  If the profile is NULL, it is removed
+%  from the image otherwise added or applied.  Use a name of '*' and a profile
+%  of NULL to remove all profiles from the image.
+%
+%  ICC and ICM profiles are handled as follows: If the image does not have
+%  an associated color profile, the one you provide is associated with the
+%  image and the image pixels are not transformed.  Otherwise, the colorspace
+%  transform defined by the existing and new profile are applied to the image
+%  pixels and the new profile is associated with the image.
+%
+%  The format of the ProfileImage method is:
+%
+%      MagickBooleanType ProfileImage(Image *image,const char *name,
+%        const void *datum,const size_t length,const MagickBooleanType clone)
+%
+%  A description of each parameter follows:
+%
+%    o image: the image.
+%
+%    o name: Name of profile to add or remove: ICC, IPTC, or generic profile.
+%
+%    o datum: the profile data.
+%
+%    o length: the length of the profile.
+%
+%    o clone: should be MagickFalse.
+%
+*/
+MagickExport MagickBooleanType ProfileImage(Image *image,const char *name,
+  const void *datum,const size_t length,ExceptionInfo *exception)
+{
+  StringInfo
+    *profile;
+
+  assert(image != (Image *) NULL);
+  assert(image->signature == MagickCoreSignature);
+  assert(name != (const char *) NULL);
+  if (IsEventLogging() != MagickFalse)
+    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",image->filename);
+  if ((datum == (const void *) NULL) || (length == 0))
+    return(DeleteMatchingImageProfiles(image,name));
+  /*
+    Add a ICC, IPTC, or generic profile to the image.
+  */
+  profile=AcquireProfileStringInfo(name,(size_t) length,exception);
+  if (profile == (StringInfo *) NULL)
+    return(MagickFalse);
+  SetStringInfoDatum(profile,(unsigned char *) datum);
+  return(SetImageProfileByName(image,name,profile,exception));
 }
 
 /*
