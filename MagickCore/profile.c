@@ -887,6 +887,18 @@ static cmsUInt32Number GetTransformFlags(const Image *image)
   return(flags);
 }
 
+static MagickBooleanType StoreTransformedProfile(Image *image,
+  StringInfo *profile,MagickBooleanType status,const LCMSInfo *source_info,
+  ExceptionInfo *exception)
+{
+  if ((status != MagickFalse) &&
+      (cmsGetDeviceClass((*source_info).profile) != cmsSigLinkClass))
+    status=SetImageProfilePrivate(image,profile,exception);
+  else
+    profile=DestroyStringInfo(profile);
+  return(status);
+}
+
 static MagickBooleanType TransformColorProfile(Image *image,const char *name,
   StringInfo *profile,const StringInfo *icc_profile,MagickBooleanType status,
   ExceptionInfo *exception)
@@ -1028,11 +1040,8 @@ static MagickBooleanType TransformColorProfile(Image *image,const char *name,
       SetImageTypeFromSignature(image,signature);
       transform=DestroyProfileTransform(&source_info,&target_info,
         transform);
-      if ((status != MagickFalse) &&
-          (cmsGetDeviceClass(source_info.profile) != cmsSigLinkClass))
-        status=SetImageProfilePrivate(image,profile,exception);
-      else
-        profile=DestroyStringInfo(profile);
+      status=StoreTransformedProfile(image,profile,status,&source_info,
+        exception);
       if (target_info.profile != (cmsHPROFILE) NULL)
         (void) cmsCloseProfile(target_info.profile);
     }
