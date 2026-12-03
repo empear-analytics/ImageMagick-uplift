@@ -29826,6 +29826,153 @@ KE) is the same table for the same letters. A probe: 8.54 to 10.0 (tools/ch.py, 
 
 ---
 
+## Recipe KW - Replace a Chain of Letter-Keyed Switch Functions Whose Groups Run Actions by a Table of Records
+
+**Use when:** CodeScene reports *Code Duplication* (and often *Overall Code Complexity*) on a
+chain of `static` functions that together parse one map letter, as Recipe KN's chain does,
+but whose groups do not share one exit test: each group `case 'X': case 'x': { v[i]=EnumX;
+<action> break; }` assigns an enumerator and then runs none, or one, of a few *actions*,
+each action one statement that differs between groups only in one enumerator it passes or
+assigns (`image->alpha_trait=BlendPixelTrait;`, `(void) SetImageColorspace(image,
+CMYKColorspace,exception);` or `...GRAYColorspace...`). The last function's `default:`
+holds the exit of the unknown letter. `pixel-import-private.h`'s `ImportMapQuantumMY` to
+`ImportMapQuantumGPR`, called once per map letter from `ImportMapQuantums`.
+
+**Not covered by:** Recipe KN, whose groups either break or run one identical test and exit:
+here a group runs a statement of its own, so a flag that selects one shared exit cannot say
+what the group did. Recipe KE, one `switch` in a loop body with the same flag form, throws
+kept in place. Recipe TB and KT, which replace a label run of one `switch` by a table and
+keep the function. Recipe CF, MT and MV, which merge the copies into one function that still
+parses letter by letter.
+
+**How:**
+
+1. The chain, as Recipe KN step 1 checks it (the loop calls the head once per element,
+   outside every OpenMP region; every function `static`, called only by the loop or the
+   `default:` of the one before; one `switch (map[i])` then `return(MagickTrue);`; every
+   `default:` but the last `if (Next(...) == MagickFalse) return(MagickFalse); break;`; the
+   last holds the unknown letter's exit ending in `return(MagickFalse);`), except that a
+   group runs, after its assignment and before its `break;`, at most one action. Each action
+   is one statement, the same in every group that runs it but for one enumerator argument or
+   right-hand side. Check by script that the labels of all the chain's groups are distinct and
+   that no group runs two actions.
+2. Write, directly above the first function of the chain, a `typedef struct` of the key
+   (`char`), the enumerator, and one field per action: a `MagickBooleanType` for an action
+   whose statement is the same in every group that runs it, or a field of the varying
+   enumerator's type for an action whose enumerator varies, with a value no group passes as
+   its "no action" value (`UndefinedColorspace`; check by reading that no group passes it).
+   Then its lookup function, as in Recipe KN step 2: a `static const` array, one element per
+   label in the order of the labels' characters, and a linear search returning a pointer to
+   the matching element or `NULL`.
+3. Replace the loop's call of the chain's head (and the struct fill it needed) by:
+   `info=Lookup(map[i]);`, an `if (info == NULL)` holding the last `default:`'s exit
+   unchanged, the assignment `v[i]=info->quantum;`, then one `if` per action in the order
+   the groups' statements stood: `if (info->flag != MagickFalse) <statement>;` or
+   `if (info->field != <no-action value>) <statement with info->field in place of the
+   enumerator>;`. Every other token of each statement is copied as it stands, with the names
+   the loop function uses for the same objects (Recipe E step 3's renaming, checked by
+   reading).
+4. Delete the chain's functions, and any typedef that only they named.
+5. The exit moves from the last chain function into the loop function: its
+   `GetMagickModule()` now names the loop function (KN step 5); every other token is
+   unchanged.
+6. `refactor_guard.py` prints `WARN` with only the `0` of the lookup's loop added.
+   `refactor_guard.py --calls` with `--renamed <each chain function>=<lookup>` prints `WARN`
+   with the lookup's count dropped by twice the number of chain functions less two, and each
+   action's callee (`SetImageColorspace`) dropped by the number of groups that called it less
+   one. Any other movement stops the step.
+7. Run `tools/ci_warnings.sh`, `cxx_warnings.sh` and `ci_gcc_mimic.sh` (also `-D NDEBUG`) on
+   the including `.c` file, and the oracle for the public function: every group's action
+   line and the exit line reached by a case (the oracle lcov), 0 diverged.
+
+**Before:**
+
+```c
+static MagickBooleanType ImportMapQuantumBI(const ImportMapRequest *request,
+  QuantumType *quantum_map)
+{
+  ...
+  switch (map[i])
+  {
+    case 'B':
+    case 'b':
+    {
+      quantum_map[i]=BlueQuantum;
+      break;
+    }
+    case 'I':
+    case 'i':
+    {
+      quantum_map[i]=IndexQuantum;
+      (void) SetImageColorspace(image,GRAYColorspace,exception);
+      break;
+    }
+    default:
+    {
+      if (ImportMapQuantumAO(request,quantum_map) == MagickFalse)
+        return(MagickFalse);
+      break;
+    }
+  }
+  return(MagickTrue);
+}
+...
+    if (ImportMapQuantumMY(&request,quantum_map) == MagickFalse)
+      return(MagickFalse);
+```
+
+**After:**
+
+```c
+      { 'I', IndexQuantum, MagickFalse, GRAYColorspace },
+      ...
+    map_info=GetImportMapInfo(map[i]);
+    if (map_info == (const ImportMapInfo *) NULL)
+      {
+        quantum_map=(QuantumType *) RelinquishMagickMemory(quantum_map);
+        (void) ThrowMagickException(exception,GetMagickModule(),OptionError,
+          "UnrecognizedPixelMap","`%s'",map);
+        return(MagickFalse);
+      }
+    quantum_map[i]=map_info->quantum;
+    if (map_info->alpha != MagickFalse)
+      image->alpha_trait=BlendPixelTrait;
+    if (map_info->colorspace != UndefinedColorspace)
+      (void) SetImageColorspace(image,map_info->colorspace,exception);
+```
+
+**Careful:**
+
+- The labels are distinct (step 1), so at most one group holds a letter and the table's
+  first match is that group: the same enumerator is assigned first, then the same action
+  with the same enumerator; a group that ran no action has every action field at its
+  no-action value. A letter no group holds reached the last `default:` and finds no element:
+  the same exit runs, before any assignment, as before.
+- No group runs two actions (step 1), so the order of the `if`s cannot reorder two
+  statements of one letter; across letters the loop still runs one letter's statements
+  before the next letter's, as the chain did.
+- The no-action value must be one no group passes: a group that passed it would lose its
+  action. Check it by reading the table against the groups.
+- The failure return and the `RelinquishMagickMemory` assignment to the element pointer
+  follow Recipe KN's *Careful* (the loop returns the same value; the pointer written is the
+  loop function's local copy, read by nothing after the `return`).
+- The lookup runs once per map letter, once per call of the public function: no per-pixel
+  code changes, so no timing (owner, 2026-11-18 evening).
+
+**Evidence level:** oracle (the cases that reach the loop function, every group's action
+line and the exit line reached), with step 6's guard fingerprint.
+
+**Provenance:** 2026-12-03, from `pixel-import-private.h`'s `ImportMapQuantumMY` to
+`ImportMapQuantumGPR` (campaign B, M147 lane c): after two Recipe OH carves the header's
+findings were *Overall Code Complexity* and *Code Duplication* in four of the chain's five
+functions (`ImportMapQuantumMY` and `CK` are copies but for their letters and enumerators,
+`BI` and `AO` likewise). Recipe KN, made for the export twin the same night, refuses it: the
+import groups set the alpha trait or the colorspace instead of testing it. A probe: 8.81 to
+10.0 (tools/ch.py, cs-mcp). Added by Claude Code (Claude Opus 5.5) under the mandate of
+2026-10-24.
+
+---
+
 ## Catalogue changes
 
 | Date | Type | Recipe | Change | Evidence | Decided by |
@@ -30496,3 +30643,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-30 | AMEND | SR | Step 2, adjacent moved groups: a moved group whose closing `break;` stands inside an `#if` arm, so that a build without the macro falls into the next group, may move when that next group moves too and stays directly after it in the new `switch`; checked in a build without the macro (`ci_gcc_mimic.sh`) | `blob-read.c`'s `ReadBlobString` (cc 11): its `ZipStream` group breaks only under `MAGICKCORE_ZLIB_DELEGATE` and falls into `default:` otherwise; moving StandardStream/FileStream, ZipStream and `default` together, a probe 8.28 to 8.54 (campaign B, M146 lane a) | mandate (2026-10-24) |
 | 2026-11-30 | AMEND | FU | Step 3, conditional groups in the tail: the tail may hold whole `#if` ... `#endif` groups opened and closed inside it, directives left at column 0; the added braces stand outside every group; the object comparison is made in a build that compiles each arm (or `ci_gcc_mimic.sh -D <macro>` for a CI-only arm). Closing at the function's end: when `B` is the function's body ending in a `return`, the compound statement may close after that `return` instead of after `L` | `blob-open.c`'s `OpenBlob`: the tail after the `request` fill holds the pipe (`MAGICKCORE_PIPES_SUPPORT`) and FIFO (`S_ISFIFO`) groups; FU there, then Recipe SM on the tail, a probe 8.94 to 10.0 with the file's DT steps (campaign B, M146 lane a) | mandate (2026-10-24) |
 | 2026-12-03 | NEW | KN | Replace a Chain of Letter-Keyed Switch Functions by a Table of Records: a chain of `static` functions, each a `switch` over one map letter whose `default:` calls the next (Recipe SR/SW's product), becomes Recipe KE's table and lookup, the loop body testing the record's flag; the exits move from the chain into the loop function (`GetMagickModule()` naming it); `--calls` fingerprint with `--renamed` | `pixel-export-private.h`'s `ExportMapQuantumC` to `ExportMapQuantumOPR` (campaign B, M147 lane c): *Code Duplication* in six of the chain's seven functions and *Overall Code Complexity*; KE refuses a chain and keeps throws in place; probe 8.54 to 10.0 | mandate (2026-10-24) |
+| 2026-12-03 | NEW | KW | Replace a Chain of Letter-Keyed Switch Functions Whose Groups Run Actions by a Table of Records: Recipe KN's chain whose groups run at most one action each (an alpha-trait assignment, a `SetImageColorspace` call whose colorspace varies) instead of one shared test and exit; the table carries one field per action (a flag, or the varying enumerator with a no-action value) and the loop runs one `if` per action; `--calls` fingerprint with `--renamed`, the action callee down by its copies less one | `pixel-import-private.h`'s `ImportMapQuantumMY` to `ImportMapQuantumGPR` (campaign B, M147 lane c): *Code Duplication* in four of the chain's five functions and *Overall Code Complexity*; KN refuses groups that act instead of testing; probe 8.81 to 10.0 | mandate (2026-10-24) |
