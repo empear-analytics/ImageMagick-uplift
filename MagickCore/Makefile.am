@@ -90,6 +90,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/accelerate-kernels-private.h \
   MagickCore/accelerate-kernels-blur-private.h \
   MagickCore/accelerate-kernels-contraststretch-private.h \
+  MagickCore/accelerate-kernels-contraststretchapply-private.h \
   MagickCore/accelerate-kernels-despeckle-private.h \
   MagickCore/accelerate-kernels-equalize-private.h \
   MagickCore/accelerate-kernels-function-private.h \
@@ -935,6 +936,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/accelerate-kernels-private.h \
   MagickCore/accelerate-kernels-blur-private.h \
   MagickCore/accelerate-kernels-contraststretch-private.h \
+  MagickCore/accelerate-kernels-contraststretchapply-private.h \
   MagickCore/accelerate-kernels-despeckle-private.h \
   MagickCore/accelerate-kernels-equalize-private.h \
   MagickCore/accelerate-kernels-function-private.h \

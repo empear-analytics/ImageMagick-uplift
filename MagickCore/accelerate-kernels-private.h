@@ -399,6 +399,7 @@ const char *accelerateKernels =
   )
 
 #include "MagickCore/accelerate-kernels-contraststretch-private.h"
+#include "MagickCore/accelerate-kernels-contraststretchapply-private.h"
 #include "MagickCore/accelerate-kernels-despeckle-private.h"
 #include "MagickCore/accelerate-kernels-equalize-private.h"
 #include "MagickCore/accelerate-kernels-function-private.h"
