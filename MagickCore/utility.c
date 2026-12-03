@@ -1361,10 +1361,23 @@ typedef struct _ShredPass
     *key;
 } ShredPass;
 
-static MagickOffsetType WriteShredPass(const int file,
-  const MagickSizeType length,RandomInfo *const random_info,
-  const size_t quantum,StringInfo *const key,const ssize_t i)
+static MagickOffsetType WriteShredPass(const ShredPass *pass,const ssize_t i)
 {
+  const int
+    file = pass->file;
+
+  const MagickSizeType
+    length = pass->length;
+
+  RandomInfo
+    *const random_info = pass->random_info;
+
+  const size_t
+    quantum = pass->quantum;
+
+  StringInfo
+    *const key = pass->key;
+
   MagickOffsetType
     j;
 
@@ -1391,21 +1404,12 @@ static MagickBooleanType ShredFilePass(const ShredPass *pass,const ssize_t i)
   const MagickSizeType
     length = pass->length;
 
-  RandomInfo
-    *const random_info = pass->random_info;
-
-  const size_t
-    quantum = pass->quantum;
-
-  StringInfo
-    *const key = pass->key;
-
   MagickOffsetType
     j;
 
   if (lseek(file,0,SEEK_SET) < 0)
     return(MagickFalse);
-  j=WriteShredPass(file,length,random_info,quantum,key,i);
+  j=WriteShredPass(pass,i);
   if (j < (MagickOffsetType) length)
     return(MagickFalse);
   return(MagickTrue);
