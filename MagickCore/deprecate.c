@@ -243,6 +243,11 @@ static ssize_t CopyCropPixelsToBitmap(Image *image,const RectangleInfo page,
   return(y);
 }
 
+static MagickBooleanType IsCropPageEmpty(const RectangleInfo page)
+{
+  return(((page.width == 0) || (page.height == 0)) ? MagickTrue : MagickFalse);
+}
+
 MagickExport void *CropImageToHBITMAP(Image *image,
   const RectangleInfo *geometry,ExceptionInfo *exception)
 {
@@ -278,7 +283,7 @@ MagickExport void *CropImageToHBITMAP(Image *image,
     ThrowImageException(OptionError,"GeometryDoesNotContainImage");
   page=ClipCropGeometryToImage(image,geometry);
 
-  if ((page.width == 0) || (page.height == 0))
+  if (IsCropPageEmpty(page) != MagickFalse)
     ThrowImageException(OptionError,"GeometryDimensionsAreZero");
   /*
     Initialize crop image attributes.
