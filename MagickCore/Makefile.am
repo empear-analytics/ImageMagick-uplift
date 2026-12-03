@@ -677,6 +677,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/stream-map-private.h \
   MagickCore/stream-pixels-private.h \
   MagickCore/string.c \
+  MagickCore/string-doubles.c \
   MagickCore/string-strip.c \
   MagickCore/string-copy.c \
   MagickCore/string-info.c \

@@ -247,6 +247,7 @@ $call Make statistic-image.c
 $call Make stream.c
 $call Make stream-read.c
 $call Make string.c
+$call Make string-doubles.c
 $call Make string-strip.c
 $call Make string-copy.c
 $call Make string-info.c
