@@ -29904,6 +29904,95 @@ Lane: b
 
 ---
 
+## Recipe XT - Replace a Result-Code Dispatch Switch by a Chain of Tests
+
+**Use when:** CodeScene reports *Complex Method*, *Large Method* or *Overall Code
+Complexity* on a function that dispatches a Recipe EX helper's result through `switch
+(Helper(...)) { case E1: S1 ... default: break; }`, every case one statement that leaves:
+`draw-primitive-convert-private.h`'s `ConvertPathToPolygon`, whose move-to and line-to
+dispatches cost a branch for the `switch`'s `default` on top of one per case, and nine
+lines of labels.
+
+**Not covered by:** Recipe EX, which writes the `switch`; Recipes KR, KS and KC, which
+replace a keyed `switch` by a table; Recipe SD, which splits a `switch` at its default;
+Recipe DL, which drops labels sharing the default's body. None turns a `switch` into
+tests.
+
+**How:**
+
+1. The `switch` lies outside every OpenMP region and holds no `#` line. Its controlling
+   expression is a call of a `static` function of the file whose return type is a `typedef
+   enum` (a Recipe EX helper), or a local of that type. Each `case` has one label, an
+   enumerator of that type, distinct from the others, and holds exactly one statement that
+   leaves: `return(R);`, or `continue;` of the loop around the `switch`. The last label is
+   `default:` holding only `break;`. No other label, no fall-through, no `break` but the
+   default's.
+2. Declare one local `T name_status;` of the enum's type among the declarations at the top
+   of the function (one per enum type, named for the result); its address is taken
+   nowhere.
+3. Replace the `switch` by `name_status=Helper(...);` (the controlling expression, copied
+   unchanged), followed, in the order of the cases, by `if (name_status == E) S` for each
+   case, `S` its statement copied unchanged. The default writes nothing.
+4. Check by reading that each case became one test of its own enumerator holding its own
+   statement, and that the `switch` was the only use of the call's value.
+5. Run `sh tools/obj_identical.sh <file>` (`HDRS=1` and an including `.c` for a header):
+   `IDENTICAL`, or `tools/obj_modulo.sh` `MODULO-IDENTICAL` with the caller alone
+   differing; otherwise the step is not taken. Then `refactor_guard.py --calls` (no count
+   moves), `ci_warnings.sh`, `cxx_warnings.sh`, and the oracle on the caller's cases.
+
+**Before:**
+
+```c
+        switch (BeginPolygonSubpath(&path_state,polygon_info,path_info,i))
+        {
+          case PolygonSubpathFlushFailed:
+            return(ThrowPolygonPointsFailure(polygon_info,points,exception));
+          case PolygonSubpathPointsFailed:
+            return(ThrowPolygonAllocationFailure(polygon_info,exception));
+          default:
+            break;
+        }
+        continue;
+```
+
+**After:**
+
+```c
+        subpath_status=BeginPolygonSubpath(&path_state,polygon_info,path_info,
+          i);
+        if (subpath_status == PolygonSubpathFlushFailed)
+          return(ThrowPolygonPointsFailure(polygon_info,points,exception));
+        if (subpath_status == PolygonSubpathPointsFailed)
+          return(ThrowPolygonAllocationFailure(polygon_info,exception));
+        continue;
+```
+
+**Careful:**
+
+- The call runs once, as before, and its value is stored before any test reads it. The
+  enumerators are distinct, so at most one test holds, and its statement is the one the
+  matching `case` ran; every such statement leaves, so no later test runs after it. When no
+  test holds, control reaches the statement after the chain, as `default: break;` led
+  to the statement after the `switch`.
+- A `continue;` in a `switch` continues the loop around it, as it does in an `if`; a
+  `break;` would not mean the same and is refused (step 1).
+- A label that is not an enumerator of the type, or two labels on one body, is refused:
+  the test would differ from the label set.
+
+**Evidence level:** guard, with the object comparison of step 5, `refactor_guard.py
+--calls` and the warning checks; the oracle on the caller's cases as well when it reaches
+them.
+
+**Provenance:** 2026-12-03, from `draw-primitive-convert-private.h`'s
+`ConvertPathToPolygon` (campaign B, M147 lane b): after the Recipe EX state chain the
+function stands at cc 15 and 71 lines with two dispatch `switch`es; a probe of both as
+chains of tests, 8.99 to 9.04 (*Large Method* leaves), the object file identical; a stub
+probe with every dispatch of the file in this form scores 9.68. Added by Claude Code
+(Claude Opus 5.5) under the mandate of 2026-10-24.
+Lane: b
+
+---
+
 ## Catalogue changes
 
 | Date | Type | Recipe | Change | Evidence | Decided by |
@@ -30578,3 +30667,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-03 | NEW | CL | Extract a Loop-Body Tail Through a State of the Caller's Addresses, Returning Whether the Loop Goes On: the statements ending a sequential loop's body, leaving only through `continue;` and `break;` of that loop, move to a `static MagickBooleanType` helper taking the caller's Recipe CS state (aliases bound by address) and at most two read-only values; `continue;` becomes `return(MagickTrue);`, `break;` `return(MagickFalse);`, and the tail becomes `if (Helper(...) == MagickFalse) break;`; Lane: b | `draw-mvg-render-private.h`'s `RenderMVGContent` (the keyword tail: two `continue;`, two `break;`, one with the status true; probe with the loop moved by CW: 9.47 to 10.0) | mandate (2026-10-24) |
 | 2026-12-03 | AMEND | CW | Step 3: a local the state does not hold that the run only reads, and nothing in the run writes, goes by value (at most two), as in Recipe CL step 2; Lane: b | `RenderMVGContent`'s keyword loop, which reads `primitive_extent` (written once before it) only to pass it to `RenderMVGPrimitive` | mandate (2026-10-24) |
 | 2026-12-03 | AMEND | EX | Step 3, *state form*: the block's written variables may travel in a Recipe CS state struct (declared by the step under CS step 3, or grown by it), aliases bound and written `(*v)` as CS step 2, the helper taking `const Name *state` in place of a targets struct; read-only locals the state does not hold go by value as CW step 3; Lane: b | `draw-primitive-convert-private.h`'s `ConvertPathToPolygon`: its "New edge" block writes nine locals (`point`, `points`, `n`, `edge`, `number_edges`, `ghostline`, `bounds`, `number_points`, and reads `direction`) and leaves through two different `return(R);` (a points failure and an allocation failure), which a Recipe I targets struct (six at most) cannot hold; CS refuses its `return`s and CW its loop. A step probe 8.63 to 8.71; a stub probe of the end state (move-to, new-edge and append segments and the head through one state) 10.0 | mandate (2026-10-24) |
+| 2026-12-03 | NEW | XT | Replace a Result-Code Dispatch Switch by a Chain of Tests: a `switch` on a Recipe EX helper's enum result whose cases each hold one leaving statement (`return(R);`, `continue;`) and whose default is `break;` becomes a store into a local of the enum type and one `if (v == E) S` per case, in order; object identity is the proof; Lane: b | `draw-primitive-convert-private.h`'s `ConvertPathToPolygon`: its two dispatches cost the `switch` and its default as branches; both as chains 8.99 to 9.04, object identical | mandate (2026-10-24) |
