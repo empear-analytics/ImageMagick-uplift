@@ -30143,6 +30143,174 @@ the first step alone 7.55 to 7.78 (tools/ch.py, cs-mcp). Added by Claude Code (C
 
 ---
 
+## Recipe OW - Share Typed Channel-Order Row Writers Through One Loop Taking an Order of Sample Writers
+
+**Use when:** CodeScene reports *Code Duplication* across a family of `static` row
+functions of one file, one per storage type and fixed channel map, each the same column
+loop that writes a fixed sequence of channel values per pixel through a pointer of its own
+element type, the conversion of each value being the type's own and the same at every
+position: `stream-row-private.h`'s 49 `Stream<Type><Map>Pixels` (seven storage types by
+the maps BGR, BGRA, BGRP, I, RGB, RGBA and RGBP), each
+`for (x...) { *q++=W(G_1); ... *q++=W(G_k); p+=(ptrdiff_t) GetPixelChannels(image); }`.
+
+**Not covered by:** Recipe QF and RW, which share the fetch or the row walk around the
+column loops and leave each loop in its own row function (the loops are this duplication);
+Recipe VS, whose writers write one value chosen by a key `switch`, not a fixed sequence per
+pixel; Recipe TT, whose twins differ in a type used only inside `sizeof` and in constants,
+not in the conversion written at every position; Recipes MV, MT and TI, which merge two
+twins through a selector and would leave one merged function per storage type, still
+clones of each other; Recipe CF, whose twins differ only in the function called, at one
+position.
+
+**How:**
+
+1. Copies. `static void` row functions of one file with one signature (the family's row
+   method type), outside every OpenMP region, no preprocessor line inside. Each body binds
+   `image` (and the members its conversion reads) from the row struct, declares `T *q =
+   (T *) pixels;` and the counter, then runs
+   `for (x=0; x < (ssize_t) E; x++) { *q++=W_T(G_1); ...; *q++=W_T(G_k); p+=S; }` where
+   `E` and `S` are the same in every copy, every `G_i` is a side-effect-free getter call on
+   `(image,p)` from a channel sequence the map names, `W_T` is the type's conversion (the
+   same text at every position of every copy of that type), and a padding position writes
+   a constant `Z_T` of the type. Check by script that every copy matches (step 7).
+2. Write one sample writer per type, `static inline void Stream<T>Sample(const RowInfo
+   *row,const MagickRealType value,void *pixels,const size_t n)`, whose body is
+   `((T *) pixels)[n]=W_T(v);` with `v` written `(Quantum) value` where `W_T` took a
+   `Quantum` and `(double) value` where it took `(double) G`; one zero writer per type
+   with padding, `static inline void Stream<T>Zero(void *pixels,const size_t n)`, writing
+   `Z_T` verbatim. A parameter a type's writer does not read is `magick_unused` with
+   `magick_unreferenced` in the body. Typedefs for both method types stand above them.
+3. Write one order struct (the selector of the sequence: which channel comes first, which
+   extra position follows, the type's sample and zero writers) and one loop function
+   `static magick_attribute((__always_inline__)) inline void` taking `(row,p,pixels,const
+   Order *order)`: the copies' loop with each `*q++=W_T(G_i);` written
+   `order->sample(row,G_i,pixels,n++);` (a getter pair that the selector swaps written
+   `order->bgr != MagickFalse ? G_a : G_b`), the extra position under `if`/`else if` on
+   the order's enumerator, and `n`, a `size_t` from 0, counting the samples written. A
+   sub-family whose sequence is one derived value (the intensity map) gets its own loop and
+   order struct the same way; a conversion that only some types apply first (`ClampToQuantum`)
+   becomes a flag of that order struct.
+4. Each copy keeps its name and signature; its body becomes
+   `static const Order order = { ... };` with its own selector values and its type's
+   writers, then the loop function's call. Callers do not change; the copies are still
+   used through the row method pointer.
+5. All copies move in one commit (rule 1, as Recipes QF and RW). Constants the copies
+   repeated now stand once: `refactor_guard.py` WARN for removed copies only, every value
+   still present, no new literal (hence the index `n` instead of a pointer advanced by `1`).
+6. `refactor_guard.py --calls`: each getter, conversion and `GetImageExtent` drops by the
+   copies removed; the loop functions and writers rise by their definitions and uses;
+   nothing else moves.
+7. Script check: rebuild each copy's old body from its new order initialiser and its
+   type's writers (substituting the getter for `value` in the writer's expression) and
+   compare it with the base's text; every copy must match.
+8. Check that every writer is inlined (`objdump -d` of the object: no indirect call inside
+   the row functions, the same out-of-line functions as the base). The object code is not
+   identical, so the step is per-pixel and carries `Timing: pending` until it is timed.
+
+**Before:**
+
+```c
+static void StreamCharBGRAPixels(const StreamRowInfo *row,const Quantum *p,
+  void *pixels)
+{
+  const Image
+    *image = row->image;
+
+  unsigned char
+    *q = (unsigned char *) pixels;
+
+  ssize_t
+    x;
+
+  for (x=0; x < (ssize_t) GetImageExtent(image); x++)
+  {
+    *q++=ScaleQuantumToChar(GetPixelBlue(image,p));
+    *q++=ScaleQuantumToChar(GetPixelGreen(image,p));
+    *q++=ScaleQuantumToChar(GetPixelRed(image,p));
+    *q++=ScaleQuantumToChar(GetPixelAlpha(image,p));
+    p+=(ptrdiff_t) GetPixelChannels(image);
+  }
+}
+```
+
+**After:**
+
+```c
+static magick_attribute((__always_inline__)) inline void
+  StreamOrderPixels(const StreamRowInfo *row,const Quantum *p,void *pixels,
+  const StreamRowOrder *order)
+{
+  ...
+  for (x=0; x < (ssize_t) GetImageExtent(image); x++)
+  {
+    order->sample(row,order->bgr != MagickFalse ? GetPixelBlue(image,p) :
+      GetPixelRed(image,p),pixels,n++);
+    order->sample(row,GetPixelGreen(image,p),pixels,n++);
+    order->sample(row,order->bgr != MagickFalse ? GetPixelRed(image,p) :
+      GetPixelBlue(image,p),pixels,n++);
+    if (order->extra == AlphaStreamExtra)
+      order->sample(row,GetPixelAlpha(image,p),pixels,n++);
+    else if (order->extra == ZeroStreamExtra)
+      order->zero(pixels,n++);
+    p+=(ptrdiff_t) GetPixelChannels(image);
+  }
+}
+
+static inline void StreamCharSample(const StreamRowInfo *magick_unused(row),
+  const MagickRealType value,void *pixels,const size_t n)
+{
+  magick_unreferenced(row);
+  ((unsigned char *) pixels)[n]=ScaleQuantumToChar((Quantum) value);
+}
+
+static void StreamCharBGRAPixels(const StreamRowInfo *row,const Quantum *p,
+  void *pixels)
+{
+  static const StreamRowOrder
+    order = { MagickTrue, AlphaStreamExtra, StreamCharSample, StreamCharZero };
+
+  StreamOrderPixels(row,p,pixels,&order);
+}
+```
+
+**Careful:**
+
+- Addresses: the old `q` started at `pixels` and advanced by one element per write; the
+  new write `k` of the row lands at `((T *) pixels)[n]` with `n == k`, the same element,
+  in the same order. `n` is counted only where a write happens (the extra position).
+- Values: a getter's `Quantum` passed as `MagickRealType` (a `double`) converts exactly
+  (every `float` and every 16-bit integer is a `double`), and `(Quantum) value` gives the
+  getter's value back; `(double) value` is the `(double) G` the copy wrote. The intensity
+  (already a `MagickRealType`) passes unconverted; `ClampToQuantum` applied before the
+  call and converted back by `(Quantum) value` is the `Quantum` the copy passed. A
+  signalling NaN could be quieted by an unfolded `float`/`double` round trip: read the
+  object (step 8) to see the conversions folded, and the oracle covers what is reached.
+- The getters are pure reads of the pixel and the image; their order per pixel is the
+  copy's. The selector reads constant members of a `static const` local.
+- Speed: the loop function is forced inline into each copy and the writers are then direct
+  calls of `static inline` functions through a constant object; step 8's object reading is
+  the evidence that each copy became its own specialised loop again. Without that (MSVC
+  ignores the attribute), the per-sample indirect calls would be a slowdown: the timing
+  stage measures it.
+- C++ (Windows CI): `void *` to `T *` needs the explicit cast the writers write; run
+  `tools/cxx_warnings.sh` on the including file.
+
+**Evidence level:** oracle (every case that reaches any copy; name the copies, or run the
+including file's case family), with step 7's script check, `refactor_guard.py --calls`
+and step 8's object reading; per-pixel timing pending.
+
+**Provenance:** 2026-12-03, from `stream-row-private.h` (campaign B, M147 lane c): *Code
+Duplication* over all 49 row writers, 8.03 with no other finding. Probes: one merged writer
+per type through a selector (six maps per type) stayed 8.03 (the seven merged loops clone
+each other); per-type writers returning the advanced pointer with a local `q` gave 8.81
+(the writers clone each other) and with `pixels+1` added a literal; the indexed form
+above scored 10.0. Without the forced inline, clang -O2 kept `StreamOrderPixels` out of
+line with five indirect calls per pixel. Added by Claude Code (Claude Opus 5.5) under the
+mandate of 2026-10-24.
+Lane: c
+
+---
+
 ## Catalogue changes
 
 | Date | Type | Recipe | Change | Evidence | Decided by |
@@ -30816,3 +30984,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-03 | NEW | KW | Replace a Chain of Letter-Keyed Switch Functions Whose Groups Run Actions by a Table of Records: Recipe KN's chain whose groups run at most one action each (an alpha-trait assignment, a `SetImageColorspace` call whose colorspace varies) instead of one shared test and exit; the table carries one field per action (a flag, or the varying enumerator with a no-action value) and the loop runs one `if` per action; `--calls` fingerprint with `--renamed`, the action callee down by its copies less one | `pixel-import-private.h`'s `ImportMapQuantumMY` to `ImportMapQuantumGPR` (campaign B, M147 lane c): *Code Duplication* in four of the chain's five functions and *Overall Code Complexity*; KN refuses groups that act instead of testing; probe 8.81 to 10.0 | mandate (2026-10-24) |
 | 2026-12-03 | NEW | VS | Read a Keyed Writer Switch's Values Through a Status-Returning Selector: a family of `static` writers, each a `switch` on one key whose groups write `*q=W(G_L);` (or guarded by `C_L`) with the value expression `G_L` common to the family and the conversion `W` the writer's own, becomes one selector chain returning Undefined/Skipped/Read and a value, and writers that convert the value (the default statement copied verbatim under the Undefined status); a second selector for a wider type with one differing label set | `stream-quantum-private.h`'s seven `Stream<Type>Quantum` writers and their SD helpers (campaign B, M147 lane c): *Code Duplication* in 14 functions and *Overall Code Complexity*; SK, KX, CF, NF refuse the shape; probe 7.55 to 9.38 | mandate (2026-10-24) |
 | 2026-12-03 | AMEND | VS | Step 3, *Constant default through the value*: when the writer's conversion is nothing or a cast and its default is `*q=0;` (or `(V) 0`), the selector's default may store that zero in `*value` and the writer test `!= Skipped`; step 4, *Shared formula*: the wider selector may compute the formula all wider writers share (taking their Recipe B input struct) and the writers keep only their cast | `stream-quantum-private.h`'s `StreamQuantumQuantum`, `StreamDoubleQuantum` and `StreamFloatQuantum` (campaign B, M147 lane c): in VS's first form the writers whose default writes a zero pair up in *Code Duplication* (`StreamLongLongQuantum`/`StreamQuantumQuantum`, `StreamDoubleQuantum`/`StreamFloatQuantum`), 9.38; with both forms a probe of the end state reaches 10.0 | mandate (2026-10-24) |
+| 2026-12-03 | NEW | OW | Share Typed Channel-Order Row Writers Through One Loop Taking an Order of Sample Writers: a family of `static` row functions, one per storage type and fixed channel map, each the same column loop writing a fixed channel sequence through a pointer of its own type with the type's conversion, becomes one forced-inline loop function taking a `static const` order struct (sequence selector, extra position, the type's sample and zero writers) and one indexed sample writer and zero writer per type; each copy keeps its name and becomes its order and the call; all copies in one commit; script check rebuilding each old body, `--calls`, object reading for inlining; timing pending | `stream-row-private.h`'s 49 `Stream<Type><Map>Pixels` (campaign B, M147 lane c): 8.03 to 10.0 in one step; per-type merges stayed 8.03, pointer-returning writers 8.81 | mandate (2026-10-24) |
