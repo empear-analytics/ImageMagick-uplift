@@ -66,6 +66,15 @@ typedef struct _CbYCrYSampleCursor
     n;
 } CbYCrYSampleCursor;
 
+typedef struct _QuantumExporter
+{
+  const Image
+    *image;
+
+  QuantumInfo
+    *quantum_info;
+} QuantumExporter;
+
 static inline unsigned char *PopQuantumDoublePixel(QuantumInfo *quantum_info,
   const double pixel,unsigned char *magick_restrict pixels)
 {
@@ -6622,10 +6631,16 @@ static void ExportCMYKFamilyQuantum(const Image *image,
   }
 }
 
-static void ExportIndexFamilyQuantum(const Image *image,
-  QuantumInfo *quantum_info,const QuantumType quantum_type,
-  QuantumPixelSpan span,ExceptionInfo *exception)
+static void ExportIndexFamilyQuantum(const QuantumExporter *exporter,
+  const QuantumType quantum_type,QuantumPixelSpan span,
+  ExceptionInfo *exception)
 {
+  const Image
+    *image = exporter->image;
+
+  QuantumInfo
+    *quantum_info = exporter->quantum_info;
+
   switch (quantum_type)
   {
     case IndexQuantum:
