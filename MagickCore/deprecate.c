@@ -166,15 +166,6 @@ MagickExport MagickBooleanType GetMagickSeekableStream(
 %    o exception: return any errors or warnings in this structure.
 %
 */
-static MagickBooleanType IsCropGeometryOutsideImage(const Image *image,
-  const RectangleInfo *geometry)
-{
-  return((((geometry->x+(ssize_t) geometry->width) < 0) ||
-      ((geometry->y+(ssize_t) geometry->height) < 0) ||
-      (geometry->x >= (ssize_t) image->columns) ||
-      (geometry->y >= (ssize_t) image->rows)) ? MagickTrue : MagickFalse);
-}
-
 static RectangleInfo ClipCropGeometryToImage(const Image *image,
   const RectangleInfo *geometry)
 {
@@ -246,7 +237,10 @@ MagickExport void *CropImageToHBITMAP(Image *image,
   assert(geometry != (const RectangleInfo *) NULL);
   assert(exception != (ExceptionInfo *) NULL);
   assert(exception->signature == MagickCoreSignature);
-  if (IsCropGeometryOutsideImage(image,geometry) != MagickFalse)
+  if (((geometry->x+(ssize_t) geometry->width) < 0) ||
+      ((geometry->y+(ssize_t) geometry->height) < 0) ||
+      (geometry->x >= (ssize_t) image->columns) ||
+      (geometry->y >= (ssize_t) image->rows))
     ThrowImageException(OptionError,"GeometryDoesNotContainImage");
   page=ClipCropGeometryToImage(image,geometry);
 
