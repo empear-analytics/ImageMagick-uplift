@@ -926,33 +926,14 @@ static void InitializeTargetLCMSInfo(LCMSInfo *target_info)
   (*target_info).channels=3;
 }
 
-static MagickBooleanType TransformColorProfile(Image *image,const char *name,
+static MagickBooleanType ApplyColorProfiles(Image *image,const char *name,
   StringInfo *profile,const StringInfo *icc_profile,MagickBooleanType status,
-  ExceptionInfo *exception)
+  cmsContext cms_context,ExceptionInfo *exception)
 {
-  cmsContext
-    cms_context;
-
-  CMSExceptionInfo
-    cms_exception;
-
   LCMSInfo
     source_info,
     target_info;
 
-  /*
-    Transform pixel colors as defined by the color profiles.
-  */
-  cms_exception.image=image;
-  cms_exception.exception=exception;
-  cms_context=cmsCreateContext(NULL,&cms_exception);
-  if (cms_context == (cmsContext) NULL)
-    {
-      profile=DestroyStringInfo(profile);
-      ThrowBinaryException(ResourceLimitError,
-        "ColorspaceColorProfileMismatch",name);
-    }
-  cmsSetLogErrorHandlerTHR(cms_context,CMSExceptionHandler);
   source_info.profile=cmsOpenProfileFromMemTHR(cms_context,
     GetStringInfoDatum(profile),(cmsUInt32Number)
     GetStringInfoLength(profile));
@@ -1068,6 +1049,33 @@ static MagickBooleanType TransformColorProfile(Image *image,const char *name,
   (void) cmsCloseProfile(source_info.profile);
   cmsDeleteContext(cms_context);
   return(status);
+}
+
+static MagickBooleanType TransformColorProfile(Image *image,const char *name,
+  StringInfo *profile,const StringInfo *icc_profile,MagickBooleanType status,
+  ExceptionInfo *exception)
+{
+  cmsContext
+    cms_context;
+
+  CMSExceptionInfo
+    cms_exception;
+
+  /*
+    Transform pixel colors as defined by the color profiles.
+  */
+  cms_exception.image=image;
+  cms_exception.exception=exception;
+  cms_context=cmsCreateContext(NULL,&cms_exception);
+  if (cms_context == (cmsContext) NULL)
+    {
+      profile=DestroyStringInfo(profile);
+      ThrowBinaryException(ResourceLimitError,
+        "ColorspaceColorProfileMismatch",name);
+    }
+  cmsSetLogErrorHandlerTHR(cms_context,CMSExceptionHandler);
+  return(ApplyColorProfiles(image,name,profile,icc_profile,status,cms_context,
+    exception));
 }
 #endif
 
