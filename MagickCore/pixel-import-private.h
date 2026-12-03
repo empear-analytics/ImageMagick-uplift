@@ -22,216 +22,57 @@
 extern "C" {
 #endif
 
-static MagickBooleanType ImportMapQuantumGPR(const char *map,const ssize_t i,
-  QuantumType *quantum_map,ExceptionInfo *exception)
+typedef struct _ImportMapInfo
 {
-  switch (map[i])
-  {
-    case 'g':
-    case 'G':
-    {
-      quantum_map[i]=GreenQuantum;
-      break;
-    }
-    case 'P':
-    case 'p':
-    {
-      quantum_map[i]=UndefinedQuantum;
-      break;
-    }
-    case 'R':
-    case 'r':
-    {
-      quantum_map[i]=RedQuantum;
-      break;
-    }
-    default:
-    {
-      quantum_map=(QuantumType *) RelinquishMagickMemory(quantum_map);
-      (void) ThrowMagickException(exception,GetMagickModule(),OptionError,
-        "UnrecognizedPixelMap","`%s'",map);
-      return(MagickFalse);
-    }
-  }
-  return(MagickTrue);
-}
+  char
+    key;
 
-typedef struct _ImportMapRequest
+  QuantumType
+    quantum;
+
+  MagickBooleanType
+    alpha;
+
+  ColorspaceType
+    colorspace;
+} ImportMapInfo;
+
+static const ImportMapInfo *GetImportMapInfo(const char key)
 {
-  Image
-    *image;
-
-  const char
-    *map;
+  static const ImportMapInfo
+    map_info[] =
+    {
+      { 'A', AlphaQuantum, MagickTrue, UndefinedColorspace },
+      { 'a', AlphaQuantum, MagickTrue, UndefinedColorspace },
+      { 'B', BlueQuantum, MagickFalse, UndefinedColorspace },
+      { 'b', BlueQuantum, MagickFalse, UndefinedColorspace },
+      { 'C', CyanQuantum, MagickFalse, CMYKColorspace },
+      { 'c', CyanQuantum, MagickFalse, CMYKColorspace },
+      { 'G', GreenQuantum, MagickFalse, UndefinedColorspace },
+      { 'g', GreenQuantum, MagickFalse, UndefinedColorspace },
+      { 'I', IndexQuantum, MagickFalse, GRAYColorspace },
+      { 'i', IndexQuantum, MagickFalse, GRAYColorspace },
+      { 'K', BlackQuantum, MagickFalse, CMYKColorspace },
+      { 'k', BlackQuantum, MagickFalse, CMYKColorspace },
+      { 'M', MagentaQuantum, MagickFalse, CMYKColorspace },
+      { 'm', MagentaQuantum, MagickFalse, CMYKColorspace },
+      { 'O', OpacityQuantum, MagickTrue, UndefinedColorspace },
+      { 'o', OpacityQuantum, MagickTrue, UndefinedColorspace },
+      { 'P', UndefinedQuantum, MagickFalse, UndefinedColorspace },
+      { 'p', UndefinedQuantum, MagickFalse, UndefinedColorspace },
+      { 'R', RedQuantum, MagickFalse, UndefinedColorspace },
+      { 'r', RedQuantum, MagickFalse, UndefinedColorspace },
+      { 'Y', YellowQuantum, MagickFalse, CMYKColorspace },
+      { 'y', YellowQuantum, MagickFalse, CMYKColorspace }
+    };
 
   ssize_t
     i;
 
-  ExceptionInfo
-    *exception;
-} ImportMapRequest;
-
-static MagickBooleanType ImportMapQuantumAO(const ImportMapRequest *request,
-  QuantumType *quantum_map)
-{
-  Image
-    *image = request->image;
-
-  const char
-    *map = request->map;
-
-  const ssize_t
-    i = request->i;
-
-  ExceptionInfo
-    *exception = request->exception;
-
-  switch (map[i])
-  {
-    case 'a':
-    case 'A':
-    {
-      quantum_map[i]=AlphaQuantum;
-      image->alpha_trait=BlendPixelTrait;
-      break;
-    }
-    case 'O':
-    case 'o':
-    {
-      quantum_map[i]=OpacityQuantum;
-      image->alpha_trait=BlendPixelTrait;
-      break;
-    }
-    default:
-    {
-      if (ImportMapQuantumGPR(map,i,quantum_map,exception) == MagickFalse)
-        return(MagickFalse);
-      break;
-    }
-  }
-  return(MagickTrue);
-}
-
-static MagickBooleanType ImportMapQuantumBI(const ImportMapRequest *request,
-  QuantumType *quantum_map)
-{
-  Image
-    *image = request->image;
-
-  const char
-    *map = request->map;
-
-  const ssize_t
-    i = request->i;
-
-  ExceptionInfo
-    *exception = request->exception;
-
-  switch (map[i])
-  {
-    case 'B':
-    case 'b':
-    {
-      quantum_map[i]=BlueQuantum;
-      break;
-    }
-    case 'I':
-    case 'i':
-    {
-      quantum_map[i]=IndexQuantum;
-      (void) SetImageColorspace(image,GRAYColorspace,exception);
-      break;
-    }
-    default:
-    {
-      if (ImportMapQuantumAO(request,quantum_map) == MagickFalse)
-        return(MagickFalse);
-      break;
-    }
-  }
-  return(MagickTrue);
-}
-
-static MagickBooleanType ImportMapQuantumCK(const ImportMapRequest *request,
-  QuantumType *quantum_map)
-{
-  Image
-    *image = request->image;
-
-  const char
-    *map = request->map;
-
-  const ssize_t
-    i = request->i;
-
-  ExceptionInfo
-    *exception = request->exception;
-
-  switch (map[i])
-  {
-    case 'C':
-    case 'c':
-    {
-      quantum_map[i]=CyanQuantum;
-      (void) SetImageColorspace(image,CMYKColorspace,exception);
-      break;
-    }
-    case 'K':
-    case 'k':
-    {
-      quantum_map[i]=BlackQuantum;
-      (void) SetImageColorspace(image,CMYKColorspace,exception);
-      break;
-    }
-    default:
-    {
-      if (ImportMapQuantumBI(request,quantum_map) == MagickFalse)
-        return(MagickFalse);
-      break;
-    }
-  }
-  return(MagickTrue);
-}
-
-static MagickBooleanType ImportMapQuantumMY(const ImportMapRequest *request,
-  QuantumType *quantum_map)
-{
-  Image
-    *image = request->image;
-
-  const char
-    *map = request->map;
-
-  const ssize_t
-    i = request->i;
-
-  ExceptionInfo
-    *exception = request->exception;
-
-  switch (map[i])
-  {
-    case 'm':
-    case 'M':
-    {
-      quantum_map[i]=MagentaQuantum;
-      (void) SetImageColorspace(image,CMYKColorspace,exception);
-      break;
-    }
-    case 'Y':
-    case 'y':
-    {
-      quantum_map[i]=YellowQuantum;
-      (void) SetImageColorspace(image,CMYKColorspace,exception);
-      break;
-    }
-    default:
-    {
-      if (ImportMapQuantumCK(request,quantum_map) == MagickFalse)
-        return(MagickFalse);
-      break;
-    }
-  }
-  return(MagickTrue);
+  for (i=0; i < (ssize_t) (sizeof(map_info)/sizeof(*map_info)); i++)
+    if (map_info[i].key == key)
+      return(map_info+i);
+  return((const ImportMapInfo *) NULL);
 }
 
 typedef struct _ImportTypeRequest
@@ -351,15 +192,22 @@ static MagickBooleanType ImportMapQuantums(const ImportMapParse *parse)
 
   for (i=0; i < (ssize_t) length; i++)
   {
-    ImportMapRequest
-      request;
+    const ImportMapInfo
+      *map_info;
 
-    request.image=image;
-    request.map=map;
-    request.i=i;
-    request.exception=exception;
-    if (ImportMapQuantumMY(&request,quantum_map) == MagickFalse)
-      return(MagickFalse);
+    map_info=GetImportMapInfo(map[i]);
+    if (map_info == (const ImportMapInfo *) NULL)
+      {
+        quantum_map=(QuantumType *) RelinquishMagickMemory(quantum_map);
+        (void) ThrowMagickException(exception,GetMagickModule(),OptionError,
+          "UnrecognizedPixelMap","`%s'",map);
+        return(MagickFalse);
+      }
+    quantum_map[i]=map_info->quantum;
+    if (map_info->alpha != MagickFalse)
+      image->alpha_trait=BlendPixelTrait;
+    if (map_info->colorspace != UndefinedColorspace)
+      (void) SetImageColorspace(image,map_info->colorspace,exception);
   }
   return(MagickTrue);
 }
