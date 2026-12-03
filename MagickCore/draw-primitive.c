@@ -1110,6 +1110,31 @@ static PrimitiveInfo *TraceStrokedPolygon(const StrokedPolygonInput *stroked)
   return(stroke_polygon);
 }
 
+static size_t CopyStrokePath(const DrawInfo *draw_info,
+  const PrimitiveInfo *primitive_info,PrimitiveInfo *polygon_primitive,
+  size_t number_vertices)
+{
+  MagickBooleanType
+    closed_path;
+
+  PointInfo
+    offset;
+
+  (void) memcpy(polygon_primitive,primitive_info,(size_t) number_vertices*
+    sizeof(*polygon_primitive));
+  offset.x=primitive_info[number_vertices-1].point.x-primitive_info[0].point.x;
+  offset.y=primitive_info[number_vertices-1].point.y-primitive_info[0].point.y;
+  closed_path=(fabs(offset.x) < MagickEpsilon) &&
+    (fabs(offset.y) < MagickEpsilon) ? MagickTrue : MagickFalse;
+  if (IsRoundStrokeJoin(draw_info,closed_path) != MagickFalse)
+    {
+      polygon_primitive[number_vertices]=primitive_info[1];
+      number_vertices++;
+    }
+  polygon_primitive[number_vertices].primitive=UndefinedPrimitive;
+  return(number_vertices);
+}
+
 static PrimitiveInfo *TraceStrokePolygon(const DrawInfo *draw_info,
   const PrimitiveInfo *primitive_info,ExceptionInfo *exception)
 {
@@ -1174,18 +1199,8 @@ static PrimitiveInfo *TraceStrokePolygon(const DrawInfo *draw_info,
     number_vertices+2UL,sizeof(*polygon_primitive));
   if (polygon_primitive == (PrimitiveInfo *) NULL)
     return(ThrowStrokePathAllocationFailure(exception));
-  (void) memcpy(polygon_primitive,primitive_info,(size_t) number_vertices*
-    sizeof(*polygon_primitive));
-  offset.x=primitive_info[number_vertices-1].point.x-primitive_info[0].point.x;
-  offset.y=primitive_info[number_vertices-1].point.y-primitive_info[0].point.y;
-  closed_path=(fabs(offset.x) < MagickEpsilon) &&
-    (fabs(offset.y) < MagickEpsilon) ? MagickTrue : MagickFalse;
-  if (IsRoundStrokeJoin(draw_info,closed_path) != MagickFalse)
-    {
-      polygon_primitive[number_vertices]=primitive_info[1];
-      number_vertices++;
-    }
-  polygon_primitive[number_vertices].primitive=UndefinedPrimitive;
+  number_vertices=CopyStrokePath(draw_info,primitive_info,polygon_primitive,
+    number_vertices);
   /*
     Compute the slope for the first line segment, p.
   */
