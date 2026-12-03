@@ -48,6 +48,15 @@ typedef struct _BilevelThreshold
     white;
 } BilevelThreshold;
 
+typedef struct _Unpacked12BitScale
+{
+  const Image
+    *image;
+
+  QuantumAny
+    range;
+} Unpacked12BitScale;
+
 static inline unsigned char *PopQuantumDoublePixel(QuantumInfo *quantum_info,
   const double pixel,unsigned char *magick_restrict pixels)
 {
@@ -537,10 +546,15 @@ static void Export10BitBGRQuantum(const Image *image,QuantumInfo *quantum_info,
   }
 }
 
-static void ExportUnpacked12BitSample(const Image *image,
-  const ssize_t index,const QuantumAny range,unsigned int *pixel,
-  const Quantum *magick_restrict *p)
+static void ExportUnpacked12BitSample(const Unpacked12BitScale *scale,
+  const ssize_t index,unsigned int *pixel,const Quantum *magick_restrict *p)
 {
+  const Image
+    *image = scale->image;
+
+  const QuantumAny
+    range = scale->range;
+
   switch (index % 3)
   {
     default:
@@ -587,19 +601,22 @@ static void ExportUnpacked12BitBGRQuantum(const Image *image,
   unsigned int
     pixel;
 
+  const Unpacked12BitScale
+    scale = { image, range };
+
   for (x=0; x < (3*(ssize_t) number_pixels-1); x+=2)
   {
-    ExportUnpacked12BitSample(image,x,range,&pixel,&p);
+    ExportUnpacked12BitSample(&scale,x,&pixel,&p);
     q=PopShortPixel(quantum_info->endian,(unsigned short) (pixel << 4),
       q);
-    ExportUnpacked12BitSample(image,x+1,range,&pixel,&p);
+    ExportUnpacked12BitSample(&scale,x+1,&pixel,&p);
     q=PopShortPixel(quantum_info->endian,(unsigned short) (pixel << 4),
       q);
     q+=(ptrdiff_t) quantum_info->pad;
   }
   for (bit=0; bit < (ssize_t) (3*number_pixels % 2); bit++)
   {
-    ExportUnpacked12BitSample(image,x+bit,range,&pixel,&p);
+    ExportUnpacked12BitSample(&scale,x+bit,&pixel,&p);
     q=PopShortPixel(quantum_info->endian,(unsigned short) (pixel << 4),
       q);
     q+=(ptrdiff_t) quantum_info->pad;
@@ -5153,19 +5170,22 @@ static void ExportUnpacked12BitRGBQuantum(const Image *image,
   unsigned int
     pixel;
 
+  const Unpacked12BitScale
+    scale = { image, range };
+
   for (x=0; x < (3*(ssize_t) number_pixels-1); x+=2)
   {
-    ExportUnpacked12BitSample(image,x,range,&pixel,&p);
+    ExportUnpacked12BitSample(&scale,x,&pixel,&p);
     q=PopShortPixel(quantum_info->endian,(unsigned short) (pixel << 4),
       q);
-    ExportUnpacked12BitSample(image,x+1,range,&pixel,&p);
+    ExportUnpacked12BitSample(&scale,x+1,&pixel,&p);
     q=PopShortPixel(quantum_info->endian,(unsigned short) (pixel << 4),
       q);
     q+=(ptrdiff_t) quantum_info->pad;
   }
   for (bit=0; bit < (ssize_t) (3*number_pixels % 2); bit++)
   {
-    ExportUnpacked12BitSample(image,x+bit,range,&pixel,&p);
+    ExportUnpacked12BitSample(&scale,x+bit,&pixel,&p);
     q=PopShortPixel(quantum_info->endian,(unsigned short) (pixel << 4),
       q);
     q+=(ptrdiff_t) quantum_info->pad;
