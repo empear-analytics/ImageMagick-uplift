@@ -78,6 +78,7 @@
 #include "MagickCore/transform.h"
 #include "MagickCore/utility.h"
 #include "MagickCore/pixel-export-char-private.h"
+#include "MagickCore/pixel-export-storage-private.h"
 #include "MagickCore/pixel-export-private.h"
 
 /*
