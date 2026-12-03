@@ -169,10 +169,10 @@ MagickExport MagickBooleanType GetMagickSeekableStream(
 static MagickBooleanType IsCropGeometryOutsideImage(const Image *image,
   const RectangleInfo *geometry)
 {
-  return((((geometry->x+(ssize_t) geometry->width) < 0) ||
+  return((MagickBooleanType) (((geometry->x+(ssize_t) geometry->width) < 0) ||
       ((geometry->y+(ssize_t) geometry->height) < 0) ||
       (geometry->x >= (ssize_t) image->columns) ||
-      (geometry->y >= (ssize_t) image->rows)) ? MagickTrue : MagickFalse);
+      (geometry->y >= (ssize_t) image->rows)));
 }
 
 static RectangleInfo ClipCropGeometryToImage(const Image *image,
