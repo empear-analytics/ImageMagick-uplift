@@ -326,6 +326,19 @@ static void FinishMVGKeyword(const MVGRenderState *state)
       ((*q)-(*p)-1),(*p));
 }
 
+static void EndMVGRender(const MVGRenderState *state)
+{
+  const DrawInfo
+    *draw_info = state->draw_info;
+
+  if (draw_info->debug != MagickFalse)
+    (void) LogMagickEvent(DrawEvent,GetMagickModule(),"end draw-image");
+  /*
+    Relinquish resources.
+  */
+  ReleaseMVGRenderResources(state);
+}
+
 static MagickBooleanType RenderMVGContent(Image *image,
   const DrawInfo *draw_info,const size_t depth,ExceptionInfo *exception)
 {
@@ -475,12 +488,7 @@ static MagickBooleanType RenderMVGContent(Image *image,
     if (IsMVGRenderStopped(proceed,status) != MagickFalse)
       break;
   }
-  if (draw_info->debug != MagickFalse)
-    (void) LogMagickEvent(DrawEvent,GetMagickModule(),"end draw-image");
-  /*
-    Relinquish resources.
-  */
-  ReleaseMVGRenderResources(&render_state);
+  EndMVGRender(&render_state);
   return(FinishMVGRender(status,keyword,exception));
 }
 
