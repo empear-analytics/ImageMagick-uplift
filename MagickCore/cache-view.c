@@ -240,6 +240,25 @@ MagickExport CacheView *DestroyCacheView(CacheView *cache_view)
   return(cache_view);
 }
 
+static NexusInfo *GetCacheViewNexus(const CacheView *cache_view)
+{
+  const int
+    id = GetOpenMPThreadId();
+
+  assert(cache_view != (CacheView *) NULL);
+  assert(cache_view->signature == MagickCoreSignature);
+  assert(id < (int) cache_view->number_threads);
+  return(cache_view->nexus_info[id]);
+}
+
+static NexusInfo *GetCacheViewCacheNexus(const CacheView *cache_view)
+{
+  assert(cache_view != (CacheView *) NULL);
+  assert(cache_view->signature == MagickCoreSignature);
+  assert(cache_view->image->cache != (Cache) NULL);
+  return(GetCacheViewNexus(cache_view));
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %   G e t C a c h e V i e w A u t h e n t i c P i x e l s                     %
@@ -522,19 +541,10 @@ MagickExport const void *GetCacheViewVirtualMetacontent(
 MagickExport const Quantum *GetCacheViewVirtualPixelQueue(
   const CacheView *cache_view)
 {
-  const int
-    id = GetOpenMPThreadId();
+  NexusInfo
+    *nexus_info = GetCacheViewCacheNexus(cache_view);
 
-  const Quantum
-    *magick_restrict pixels;
-
-  assert(cache_view != (const CacheView *) NULL);
-  assert(cache_view->signature == MagickCoreSignature);
-  assert(cache_view->image->cache != (Cache) NULL);
-  assert(id < (int) cache_view->number_threads);
-  pixels=GetVirtualPixelsNexus(cache_view->image->cache,
-    cache_view->nexus_info[id]);
-  return(pixels);
+  return(GetVirtualPixelsNexus(cache_view->image->cache,nexus_info));
 }
 
 /*
