@@ -29,6 +29,43 @@ static void ReadGlobRangeEnd(const char **next,int *ncode)
     }
 }
 
+static void MatchCharacterClassItem(const char **p,const char *q,
+  const int ecode,MagickBooleanType *matched)
+{
+  const char
+    *next;
+
+  int
+    code = GetUTFCode((*p));
+
+  size_t
+    octets = GetUTFOctets((*p));
+
+  if (code == '\\')
+    {
+      (*p)+=octets;
+      code=GetUTFCode((*p));
+      octets=GetUTFOctets((*p));
+    }
+  next=(*p)+octets;
+  if ((next < q) && (GetUTFCode(next) == '-'))
+    {
+      int
+        ncode;
+
+      ReadGlobRangeEnd(&next,&ncode);
+      if ((ecode >= code) && (ecode <= ncode))
+        *matched=MagickTrue;
+      (*p)=next+GetUTFOctets(next);
+    }
+  else
+    {
+      if (ecode == code)
+        *matched=MagickTrue;
+      (*p)+=octets;
+    }
+}
+
 static MagickBooleanType MatchCharacterClass(const char *p,const char *q,
   const int ecode)
 {
@@ -37,38 +74,7 @@ static MagickBooleanType MatchCharacterClass(const char *p,const char *q,
 
   while (p < q)
   {
-    const char
-      *next;
-
-    int
-      code = GetUTFCode(p);
-
-    size_t
-      octets = GetUTFOctets(p);
-
-    if (code == '\\')
-      {
-        p+=octets;
-        code=GetUTFCode(p);
-        octets=GetUTFOctets(p);
-      }
-    next=p+octets;
-    if ((next < q) && (GetUTFCode(next) == '-'))
-      {
-        int
-          ncode;
-
-        ReadGlobRangeEnd(&next,&ncode);
-        if ((ecode >= code) && (ecode <= ncode))
-          matched=MagickTrue;
-        p=next+GetUTFOctets(next);
-      }
-    else
-      {
-        if (ecode == code)
-          matched=MagickTrue;
-        p+=octets;
-      }
+    MatchCharacterClassItem(&p,q,ecode,&matched);
   }
   return(matched);
 }
