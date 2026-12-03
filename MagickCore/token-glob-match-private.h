@@ -46,6 +46,12 @@ static MagickBooleanType GlobCharacterClass(
   return(MagickTrue);
 }
 
+static inline MagickBooleanType IsGlobAlternativeEnd(const int code)
+{
+  return(((code == 0) || (code == ',') || (code == '}')) ? MagickTrue :
+    MagickFalse);
+}
+
 static MagickBooleanType GlobBraceExpression(
   const char *magick_restrict expression,const char *magick_restrict pattern,
   const MagickBooleanType case_insensitive,const size_t depth)
@@ -81,7 +87,7 @@ static MagickBooleanType GlobBraceExpression(
     size_t
       octets;
 
-    if ((code == 0) || (code == ',') || (code == '}'))
+    if (IsGlobAlternativeEnd(code) != MagickFalse)
       {
         char
           *subpattern;
