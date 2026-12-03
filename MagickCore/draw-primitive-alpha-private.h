@@ -357,6 +357,27 @@ static double GetFillOpacity(PolygonInfo *polygon_info,
   return(subpath_alpha);
 }
 
+static void UpdateSubpathAlpha(const MagickBooleanType fill,
+  const double distance,double beta,double *subpath_alpha)
+{
+  double
+    alpha;
+
+  if (IsFillAlphaSkipped(fill,distance,*subpath_alpha) != MagickFalse)
+    return;
+  if (distance <= 0.0)
+    {
+      *subpath_alpha=1.0;
+      return;
+    }
+  if (distance > 1.0)
+    return;
+  beta=GetSubpathBeta(beta,distance);
+  alpha=beta-1.0;
+  if (*subpath_alpha < (alpha*alpha))
+    *subpath_alpha=alpha*alpha;
+}
+
 static double GetFillAlpha(PolygonInfo *polygon_info,
   const FillAlphaSample *sample,const FillRule fill_rule,double *stroke_alpha)
 {
@@ -371,7 +392,6 @@ static double GetFillAlpha(PolygonInfo *polygon_info,
     y = sample->y;
 
   double
-    alpha,
     beta,
     distance,
     subpath_alpha;
@@ -419,19 +439,7 @@ static double GetFillAlpha(PolygonInfo *polygon_info,
         Compute stroke & subpath opacity.
       */
       beta=GetStrokeBeta(p,distance,mid,stroke_alpha);
-      if (IsFillAlphaSkipped(fill,distance,subpath_alpha) != MagickFalse)
-        continue;
-      if (distance <= 0.0)
-        {
-          subpath_alpha=1.0;
-          continue;
-        }
-      if (distance > 1.0)
-        continue;
-      beta=GetSubpathBeta(beta,distance);
-      alpha=beta-1.0;
-      if (subpath_alpha < (alpha*alpha))
-        subpath_alpha=alpha*alpha;
+      UpdateSubpathAlpha(fill,distance,beta,&subpath_alpha);
     }
   }
   /*
