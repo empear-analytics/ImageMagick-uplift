@@ -493,89 +493,6 @@ static MagickBooleanType AcquireDashPolygon(
   return(MagickTrue);
 }
 
-typedef struct _DashPolygonState
-{
-  const PrimitiveInfo
-    *primitive_info;
-
-  Image
-    *image;
-
-  ExceptionInfo
-    *exception;
-
-  double
-    *maximum_length,
-    *total_length;
-
-  DrawInfo
-    **clone_info;
-
-  MagickStatusType
-    *status;
-
-  PrimitiveInfo
-    **dash_polygon;
-
-  ssize_t
-    *i,
-    *j,
-    *n;
-} DashPolygonState;
-
-static void DrawPendingDashSegment(const DashPolygonState *state)
-{
-  const PrimitiveInfo
-    *primitive_info = state->primitive_info;
-
-  Image
-    *image = state->image;
-
-  ExceptionInfo
-    *exception = state->exception;
-
-  const double
-    maximum_length = (*state->maximum_length),
-    total_length = (*state->total_length);
-
-  DrawInfo
-    *const clone_info = (*state->clone_info);
-
-  MagickStatusType
-    status = (*state->status);
-
-  PrimitiveInfo
-    *const dash_polygon = (*state->dash_polygon);
-
-  const ssize_t
-    i = (*state->i),
-    n = (*state->n);
-
-  ssize_t
-    j = (*state->j);
-
-  {
-    const DashSegmentPendingInput
-      pending = { status, total_length, maximum_length, n, j };
-
-    if (IsDashSegmentPending(&pending) != MagickFalse)
-      {
-        dash_polygon[j]=primitive_info[i-1];
-        dash_polygon[j].closed_subpath=MagickFalse;
-        dash_polygon[j].point.x+=MagickEpsilon;
-        dash_polygon[j].point.y+=MagickEpsilon;
-        dash_polygon[j].coordinates=1;
-        j++;
-        dash_polygon[0].coordinates=(size_t) j;
-        dash_polygon[j].primitive=UndefinedPrimitive;
-        status&=(MagickStatusType) DrawStrokePolygon(image,clone_info,
-          dash_polygon,exception);
-      }
-  }
-  (*state->status)=status;
-  (*state->j)=j;
-}
-
 static MagickBooleanType DrawDashPolygon(const DrawInfo *draw_info,
   const PrimitiveInfo *primitive_info,Image *image,ExceptionInfo *exception)
 {
@@ -609,11 +526,6 @@ static MagickBooleanType DrawDashPolygon(const DrawInfo *draw_info,
 
   const DashSegmentTargets
     targets = { (&j), (&status) };
-
-  const DashPolygonState
-    dash_state = { primitive_info, image, exception, (&maximum_length),
-      (&total_length), (&clone_info), (&status), (&dash_polygon), (&i), (&j),
-      (&n) };
 
   assert(draw_info != (const DrawInfo *) NULL);
   if (draw_info->debug != MagickFalse)
@@ -680,7 +592,24 @@ static MagickBooleanType DrawDashPolygon(const DrawInfo *draw_info,
     dash_polygon[j].coordinates=1;
     j++;
   }
-  DrawPendingDashSegment(&dash_state);
+  {
+    const DashSegmentPendingInput
+      pending = { status, total_length, maximum_length, n, j };
+
+    if (IsDashSegmentPending(&pending) != MagickFalse)
+      {
+        dash_polygon[j]=primitive_info[i-1];
+        dash_polygon[j].closed_subpath=MagickFalse;
+        dash_polygon[j].point.x+=MagickEpsilon;
+        dash_polygon[j].point.y+=MagickEpsilon;
+        dash_polygon[j].coordinates=1;
+        j++;
+        dash_polygon[0].coordinates=(size_t) j;
+        dash_polygon[j].primitive=UndefinedPrimitive;
+        status&=(MagickStatusType) DrawStrokePolygon(image,clone_info,
+          dash_polygon,exception);
+      }
+  }
   dash_polygon=(PrimitiveInfo *) RelinquishMagickMemory(dash_polygon);
   clone_info=DestroyDrawInfo(clone_info);
   if (draw_info->debug != MagickFalse)
