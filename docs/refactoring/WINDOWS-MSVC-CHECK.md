@@ -65,6 +65,22 @@ literal (expect `DIFFERENT`).
   !(MAGICKCORE_CONFIGURE_PATH || MAGICKCORE_SHARE_PATH)` under
   `MAGICKCORE_INSTALLED_SUPPORT`) and `deprecate.c`'s GDI functions are compiled in CI.
 
+## Owner ruling, 2026-12-03 evening: code-generation differences are accepted
+
+"don't be too strict now, better to reach 10" (recorded in AGENTS.md on campaign/M147).
+A step whose MSVC objects differ only in code generation passes: a helper emitted out of
+line and called instead of inlined, a different inlining decision for an existing callee,
+register allocation or instruction scheduling, provided the step is a catalogue recipe
+whose equivalence was checked by reading, the Mac checks passed and MSVC adds no warning.
+A difference in what the code computes (a changed constant, a dropped or added call or
+memory access, a changed branch condition) still fails it. **Windows lane: do not revert a
+step for a code-generation-only DIFFERENT verdict.** Checker: please say in Notes which
+kind of difference you saw (as you did).
+
+On that ruling `0701302fd`, `22c26a2a3`, `9c280ebba` (and `938b36e87`, which the revert
+chain took with them) are ACCEPTED and reapplied on this branch (reverts of the reverts
+`ff9338a25`, `b29923292`, `42f685d40`, `1e828b3d9`).
+
 ## Queue (Mac appends)
 
 | Commit | File(s) | Recipe | Windows-only code touched |
