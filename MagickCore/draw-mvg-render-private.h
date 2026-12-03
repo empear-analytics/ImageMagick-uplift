@@ -281,6 +281,36 @@ static void InitializeMVGRenderState(const MVGRenderState *state)
   (*status)=MagickTrue;
 }
 
+static void ResetMVGPrimitiveState(const MVGRenderState *state)
+{
+  AffineMatrix
+    *affine = state->affine,
+    *current = state->current;
+
+  char
+    *keyword = state->keyword,
+    **token = state->token;
+
+  const char
+    **p = state->p,
+    **q = state->q;
+
+  DrawInfo
+    **graphic_context = (*state->graphic_context);
+
+  PrimitiveType
+    *primitive_type = state->primitive_type;
+
+  ssize_t
+    n = (*state->n);
+
+  (*p)=(*q)-strlen(keyword)-1;
+  (*primitive_type)=UndefinedPrimitive;
+  (*current)=graphic_context[n]->affine;
+  GetAffineMatrix(&(*affine));
+  *(*token)='\0';
+}
+
 static MagickBooleanType RenderMVGContent(Image *image,
   const DrawInfo *draw_info,const size_t depth,ExceptionInfo *exception)
 {
@@ -401,11 +431,7 @@ static MagickBooleanType RenderMVGContent(Image *image,
         q=SkipMVGComment(q);
         continue;
       }
-    p=q-strlen(keyword)-1;
-    primitive_type=UndefinedPrimitive;
-    current=graphic_context[n]->affine;
-    GetAffineMatrix(&affine);
-    *token='\0';
+    ResetMVGPrimitiveState(&render_state);
     if (ParseMVGKeyword(&render_state) == MagickFalse)
       return(MagickFalse);
     if (status == MagickFalse)
