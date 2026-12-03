@@ -89,6 +89,18 @@ static inline void ConvertRGBToHCLp(const double red,const double green,
   *luma=QuantumScale*(0.298839*red+0.586811*green+0.114350*blue);
 }
 
+static inline double GetMinimumOfThree(const double red,const double green,
+  const double blue)
+{
+  double
+    min;
+
+  min=red < green ? red : green;
+  if (blue < min)
+    min=blue;
+  return(min);
+}
+
 static inline void ConvertRGBToHSB(const double red,const double green,
   const double blue,double *hue,double *saturation,double *brightness)
 {
@@ -106,9 +118,7 @@ static inline void ConvertRGBToHSB(const double red,const double green,
   *hue=0.0;
   *saturation=0.0;
   *brightness=0.0;
-  min=red < green ? red : green;
-  if (blue < min)
-    min=blue;
+  min=GetMinimumOfThree(red,green,blue);
   max=red > green ? red : green;
   if (blue > max)
     max=blue;
