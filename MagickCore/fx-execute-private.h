@@ -29,6 +29,7 @@
 #include "MagickCore/thread-private.h"
 #include "MagickCore/timer-private.h"
 #include "MagickCore/fx-execute-tables-private.h"
+#include "MagickCore/fx-execute-stat-attr-private.h"
 #include "MagickCore/fx-execute-helpers-private.h"
 
 #if defined(__cplusplus) || defined(c_plusplus)
