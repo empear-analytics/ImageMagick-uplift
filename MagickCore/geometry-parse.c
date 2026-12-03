@@ -403,17 +403,7 @@ static MagickStatusType FinishGeometryFlags(MagickStatusType flags,
 {
   if ((flags & PercentValue) != 0)
     flags=SetPercentGeometrySize(flags,width,height);
-#if 0
-  /* Debugging Geometry */
-  (void) fprintf(stderr,"GetGeometry...\n");
-  (void) fprintf(stderr,"Input: %s\n",geometry);
-  (void) fprintf(stderr,"Flags: %c %c %s %s\n",
-    (flags & WidthValue) ? 'W' : ' ',(flags & HeightValue) ? 'H' : ' ',
-    (flags & XValue) ? ((flags & XNegative) ? "-X" : "+X") : "  ",
-    (flags & YValue) ? ((flags & YNegative) ? "-Y" : "+Y") : "  ");
-  (void) fprintf(stderr,"Geometry: %ldx%ld%+ld%+ld\n",(long) *width,(long)
-    *height,(long) *x,(long) *y);
-#endif
+#include "MagickCore/geometry-parse-get-debug-private.h"
   return(flags);
 }
 
