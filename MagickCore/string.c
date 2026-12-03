@@ -367,95 +367,6 @@ MagickExport char *FileToString(const char *filename,const size_t extent,
 }
 
 
-/*
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%  F o r m a t M a g i c k S i z e                                            %
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%
-%  FormatMagickSize() converts a size to a human readable format, for example,
-%  14k, 234m, 2.7g, or 3.0t.  Scaling is done by repetitively dividing by
-%  1000.
-%
-%  The format of the FormatMagickSize method is:
-%
-%      ssize_t FormatMagickSize(const MagickSizeType size,const char *suffix,
-%        const size_t length,char *format)
-%
-%  A description of each parameter follows:
-%
-%    o size:  convert this size to a human readable format.
-%
-%    o bi:  use power of two rather than power of ten.
-%
-%    o suffix:  append suffix, typically B or P.
-%
-%    o length: the maximum length of the string.
-%
-%    o format:  human readable format.
-%
-*/
-MagickExport ssize_t FormatMagickSize(const MagickSizeType size,
-  const MagickBooleanType bi,const char *suffix,const size_t length,
-  char *format)
-{
-  const char
-    **units;
-
-  double
-    bytes,
-    extent;
-
-  ssize_t
-    i;
-
-  ssize_t
-    count;
-
-  static const char
-    *bi_units[] =
-    {
-      "", "Ki", "Mi", "Gi", "Ti", "Pi", "Ei", "Zi", "Yi", "Ri", "Qi", (char *) NULL
-    },
-    *traditional_units[] =
-    {
-      "", "K", "M", "G", "T", "P", "E", "Z", "Y", "R", "Q", (char *) NULL
-    };
-
-  bytes=1000.0;
-  units=traditional_units;
-  if (bi != MagickFalse)
-    {
-      bytes=1024.0;
-      units=bi_units;
-    }
-  extent=(double) size;
-  (void) FormatLocaleString(format,MagickFormatExtent,"%.*g",
-    GetMagickPrecision(),extent);
-  if (strstr(format,"e+") == (char *) NULL)
-    {
-      if (suffix == (const char *) NULL)
-        count=FormatLocaleString(format,length,"%.17g%s",extent,units[0]);
-      else
-        count=FormatLocaleString(format,length,"%.17g%s%s",extent,units[0],
-          suffix);
-      return(count);
-    }
-  for (i=0; (extent >= bytes) && (units[i+1] != (const char *) NULL); i++)
-    extent/=bytes;
-  if (suffix == (const char *) NULL)
-    count=FormatLocaleString(format,length,"%.*g%s",GetMagickPrecision(),
-      extent,units[i]);
-  else
-    count=FormatLocaleString(format,length,"%.*g%s%s",GetMagickPrecision(),
-      extent,units[i],suffix);
-  return(count);
-}
 
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
