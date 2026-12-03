@@ -379,6 +379,17 @@ MagickPrivate void ChopPathComponents(char *path,const size_t components)
 %      path.
 %
 */
+static char *GetHomeDirectory(void)
+{
+  char
+    *home;
+
+  home=GetEnvironmentValue("HOME");
+  if (home == (char *) NULL)
+    home=GetEnvironmentValue("USERPROFILE");
+  return(home);
+}
+
 static void ExpandHomeDirectory(const char *path,char *expand_path)
 {
   char
@@ -386,9 +397,7 @@ static void ExpandHomeDirectory(const char *path,char *expand_path)
 
   (void) CopyMagickString(expand_path,".",MagickPathExtent);
   (void) ConcatenateMagickString(expand_path,path+1,MagickPathExtent);
-  home=GetEnvironmentValue("HOME");
-  if (home == (char *) NULL)
-    home=GetEnvironmentValue("USERPROFILE");
+  home=GetHomeDirectory();
   if (home != (char *) NULL)
     {
       (void) CopyMagickString(expand_path,home,MagickPathExtent);
