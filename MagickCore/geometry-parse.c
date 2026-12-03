@@ -514,9 +514,9 @@ static inline MagickBooleanType IsGeometrySigmaParsable(const int c,
 static inline MagickBooleanType IsNegativeHeightGeometry(
   const MagickStatusType flags)
 {
-  return((((flags & RhoValue) != 0) && ((flags & SigmaValue) == 0) &&
-    ((flags & XiValue) != 0) && ((flags & XiNegative) != 0)) ? MagickTrue :
-    MagickFalse);
+  return((MagickBooleanType) (((flags & RhoValue) != 0) &&
+    ((flags & SigmaValue) == 0) && ((flags & XiValue) != 0) &&
+    ((flags & XiNegative) != 0)));
 }
 
 static void NormalizeSamplingFactor(const MagickStatusType flags,
