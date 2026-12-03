@@ -414,11 +414,11 @@ static MagickBooleanType AcquireMVGRenderState(const MVGRenderState *state,
   return(MagickTrue);
 }
 
+#define RenderImageTag  "Render/Image"
+
 static MagickBooleanType RenderMVGContent(Image *image,
   const DrawInfo *draw_info,const size_t depth,ExceptionInfo *exception)
 {
-#define RenderImageTag  "Render/Image"
-
   AffineMatrix
     affine,
     current;
