@@ -458,6 +458,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/image.h \
   MagickCore/image-private.h \
   MagickCore/image-cast-size-private.h \
+  MagickCore/image-cast-narrow-private.h \
   MagickCore/image-filename-private.h \
   MagickCore/image-view.c \
   MagickCore/image-view.h \
@@ -1176,6 +1177,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/identify-print-private.h \
   MagickCore/image-private.h \
   MagickCore/image-cast-size-private.h \
+  MagickCore/image-cast-narrow-private.h \
   MagickCore/image-filename-private.h \
   MagickCore/layer-frames-bounds-private.h \
   MagickCore/layer-frames-private.h \

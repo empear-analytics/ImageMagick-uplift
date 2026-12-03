@@ -89,77 +89,7 @@ static inline int CastDoubleToInt(const double x)
 
 #include "MagickCore/image-cast-size-private.h"
 
-static inline unsigned char CastDoubleToUChar(const double x)
-{
-  double
-    value;
-
-  if (IsNaN(x) != 0)
-    {
-      errno=ERANGE;
-      return(0);
-    }
-  value=(x < 0.0) ? ceil(x) : floor(x);
-  if (value < 0.0)
-    {
-      errno=ERANGE;
-      return(0);
-    }
-  if (value >= ((double) MAGICK_UCHAR_MAX))
-    {
-      errno=ERANGE;
-      return(MAGICK_UCHAR_MAX);
-    }
-  return((unsigned char) value);
-}
-
-static inline unsigned int CastDoubleToUInt(const double x)
-{
-  double
-    value;
-
-  if (IsNaN(x) != 0)
-    {
-      errno=ERANGE;
-      return(0);
-    }
-  value=(x < 0.0) ? ceil(x) : floor(x);
-  if (value < 0.0)
-    {
-      errno=ERANGE;
-      return(0);
-    }
-  if (value >= ((double) MAGICK_UINT_MAX))
-    {
-      errno=ERANGE;
-      return(MAGICK_UINT_MAX);
-    }
-  return((unsigned int) value);
-}
-
-static inline unsigned short CastDoubleToUShort(const double x)
-{
-  double
-    value;
-
-  if (IsNaN(x) != 0)
-    {
-      errno=ERANGE;
-      return(0);
-    }
-  value=(x < 0.0) ? ceil(x) : floor(x);
-  if (value < 0.0)
-    {
-      errno=ERANGE;
-      return(0);
-    }
-  if (value >= ((double) MAGICK_USHORT_MAX))
-    {
-      errno=ERANGE;
-      return(MAGICK_USHORT_MAX);
-    }
-  return((unsigned short) value);
-}
+#include "MagickCore/image-cast-narrow-private.h"
 
 static inline double DegreesToRadians(const double degrees)
 {
