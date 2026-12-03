@@ -28,14 +28,6 @@ static inline MagickBooleanType IsDiskRegionContiguous(
     (extent <= MagickMaxBufferExtent)) ? MagickTrue : MagickFalse);
 }
 
-static inline MagickBooleanType IsDistributedRegionSplit(
-  const CacheInfo *magick_restrict cache_info,
-  const NexusInfo *magick_restrict nexus_info,const MagickSizeType extent)
-{
-  return(((cache_info->columns != nexus_info->region.width) ||
-    (extent > MagickMaxBufferExtent)) ? MagickTrue : MagickFalse);
-}
-
 static void UnlockPixelCacheOnDisk(CacheInfo *cache_info)
 {
   if (IsFileDescriptorLimitExceeded() != MagickFalse)
@@ -167,7 +159,8 @@ static MagickBooleanType WritePixelCacheMetacontent(CacheInfo *cache_info,
       */
       LockSemaphoreInfo(cache_info->file_semaphore);
       region=nexus_info->region;
-      if (IsDistributedRegionSplit(cache_info,nexus_info,extent) != MagickFalse)
+      if ((cache_info->columns != nexus_info->region.width) ||
+          (extent > MagickMaxBufferExtent))
         region.height=1UL;
       else
         {
@@ -316,7 +309,8 @@ static MagickBooleanType WritePixelCachePixels(
       */
       LockSemaphoreInfo(cache_info->file_semaphore);
       region=nexus_info->region;
-      if (IsDistributedRegionSplit(cache_info,nexus_info,extent) != MagickFalse)
+      if ((cache_info->columns != nexus_info->region.width) ||
+          (extent > MagickMaxBufferExtent))
         region.height=1UL;
       else
         {
