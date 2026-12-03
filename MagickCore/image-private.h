@@ -87,77 +87,7 @@ static inline int CastDoubleToInt(const double x)
   return((int) value);
 }
 
-static inline ptrdiff_t CastDoubleToPtrdiffT(const double x)
-{
-  double
-    value;
-
-  if (IsNaN(x) != 0)
-    {
-      errno=ERANGE;
-      return(0);
-    }
-  value=(x < 0.0) ? ceil(x) : floor(x);
-  if (value < ((double) MAGICK_PTRDIFF_MIN))
-    {
-      errno=ERANGE;
-      return(MAGICK_PTRDIFF_MIN);
-    }
-  if (value >= ((double) MAGICK_PTRDIFF_MAX))
-    {
-      errno=ERANGE;
-      return(MAGICK_PTRDIFF_MAX);
-    }
-  return((ptrdiff_t) value);
-}
-
-static inline size_t CastDoubleToSizeT(const double x)
-{
-  double
-    value;
-
-  if (IsNaN(x) != 0)
-    {
-      errno=ERANGE;
-      return(0);
-    }
-  value=(x < 0.0) ? ceil(x) : floor(x);
-  if (value < 0.0)
-    {
-      errno=ERANGE;
-      return(0);
-    }
-  if (value >= ((double) MAGICK_SIZE_MAX))
-    {
-      errno=ERANGE;
-      return(MAGICK_SIZE_MAX);
-    }
-  return((size_t) value);
-}
-
-static inline ssize_t CastDoubleToSsizeT(const double x)
-{
-  double
-    value;
-
-  if (IsNaN(x) != 0)
-    {
-      errno=ERANGE;
-      return(0);
-    }
-  value=(x < 0.0) ? ceil(x) : floor(x);
-  if (value < ((double) MAGICK_SSIZE_MIN))
-    {
-      errno=ERANGE;
-      return((ssize_t) MAGICK_SSIZE_MIN);
-    }
-  if (value >= ((double) MAGICK_SSIZE_MAX))
-    {
-      errno=ERANGE;
-      return((ssize_t) MAGICK_SSIZE_MAX);
-    }
-  return((ssize_t) value);
-}
+#include "MagickCore/image-cast-size-private.h"
 
 static inline unsigned char CastDoubleToUChar(const double x)
 {
