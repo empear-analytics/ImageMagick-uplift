@@ -493,6 +493,94 @@ static PolygonInfo *SortPolygonEdges(PolygonInfo *polygon_info,
   return(polygon_info);
 }
 
+typedef struct _PolygonPathState
+{
+  long
+    *direction;
+
+  PointInfo
+    *point,
+    **points;
+
+  SegmentInfo
+    *bounds;
+
+  ssize_t
+    *n;
+
+  MagickBooleanType
+    *ghostline;
+
+  size_t
+    *edge,
+    *number_edges,
+    *number_points;
+} PolygonPathState;
+
+typedef enum
+{
+  PolygonEdgeStarted,
+  PolygonEdgeGrowFailed,
+  PolygonEdgePointsFailed
+} PolygonEdgeStatus;
+
+static PolygonEdgeStatus StartPolygonEdge(const PolygonPathState *state,
+  PolygonInfo *polygon_info)
+{
+  long
+    *direction = state->direction;
+
+  PointInfo
+    *point = state->point,
+    **points = state->points;
+
+  SegmentInfo
+    *bounds = state->bounds;
+
+  ssize_t
+    *n = state->n;
+
+  MagickBooleanType
+    *ghostline = state->ghostline;
+
+  size_t
+    *edge = state->edge,
+    *number_edges = state->number_edges,
+    *number_points = state->number_points;
+
+  /*
+    New edge.
+  */
+  (*point)=(*points)[(*n)-1];
+  if (GrowPolygonEdges(polygon_info,(*edge),number_edges) == MagickFalse)
+    return(PolygonEdgeGrowFailed);
+  polygon_info->edges[(*edge)].number_points=(size_t) (*n);
+  polygon_info->edges[(*edge)].scanline=(-1.0);
+  polygon_info->edges[(*edge)].highwater=0;
+  polygon_info->edges[(*edge)].ghostline=(*ghostline);
+  polygon_info->edges[(*edge)].direction=(ssize_t) ((*direction) > 0);
+  if ((*direction) < 0)
+    ReversePoints((*points),(size_t) (*n));
+  polygon_info->edges[(*edge)].points=(*points);
+  polygon_info->edges[(*edge)].bounds=(*bounds);
+  polygon_info->edges[(*edge)].bounds.y1=(*points)[0].y;
+  polygon_info->edges[(*edge)].bounds.y2=(*points)[(*n)-1].y;
+  polygon_info->number_edges=(*edge)+1;
+  (*points)=(PointInfo *) NULL;
+  (*number_points)=16;
+  (*points)=(PointInfo *) AcquireQuantumMemory((size_t) (*number_points),
+    sizeof(*(*points)));
+  if ((*points) == (PointInfo *) NULL)
+    return(PolygonEdgePointsFailed);
+  (*n)=1;
+  (*ghostline)=MagickFalse;
+  (*points)[0]=(*point);
+  (*bounds).x1=(*point).x;
+  (*bounds).x2=(*point).x;
+  (*edge)++;
+  return(PolygonEdgeStarted);
+}
+
 static PolygonInfo *ConvertPathToPolygon(const PathInfo *path_info,
   ExceptionInfo *exception)
 {
@@ -527,6 +615,10 @@ static PolygonInfo *ConvertPathToPolygon(const PathInfo *path_info,
 
   const PolygonEdgeTargets
     targets = { &number_edges, &points, &ghostline, &edge };
+
+  const PolygonPathState
+    path_state = { &direction, &point, &points, &bounds, &n, &ghostline,
+      &edge, &number_edges, &number_points };
 
   /*
     Convert a path to the more efficient sorted rendering form.
@@ -586,37 +678,14 @@ static PolygonInfo *ConvertPathToPolygon(const PathInfo *path_info,
     next_direction=(IsPathPointAhead(path_info,i,point) != MagickFalse) ?
       1 : -1;
     if (IsDirectionChange(points,direction,next_direction) != MagickFalse)
+      switch (StartPolygonEdge(&path_state,polygon_info))
       {
-        /*
-          New edge.
-        */
-        point=points[n-1];
-        if (GrowPolygonEdges(polygon_info,edge,&number_edges) == MagickFalse)
+        case PolygonEdgeGrowFailed:
           return(ThrowPolygonPointsFailure(polygon_info,points,exception));
-        polygon_info->edges[edge].number_points=(size_t) n;
-        polygon_info->edges[edge].scanline=(-1.0);
-        polygon_info->edges[edge].highwater=0;
-        polygon_info->edges[edge].ghostline=ghostline;
-        polygon_info->edges[edge].direction=(ssize_t) (direction > 0);
-        if (direction < 0)
-          ReversePoints(points,(size_t) n);
-        polygon_info->edges[edge].points=points;
-        polygon_info->edges[edge].bounds=bounds;
-        polygon_info->edges[edge].bounds.y1=points[0].y;
-        polygon_info->edges[edge].bounds.y2=points[n-1].y;
-        polygon_info->number_edges=edge+1;
-        points=(PointInfo *) NULL;
-        number_points=16;
-        points=(PointInfo *) AcquireQuantumMemory((size_t) number_points,
-          sizeof(*points));
-        if (points == (PointInfo *) NULL)
+        case PolygonEdgePointsFailed:
           return(ThrowPolygonAllocationFailure(polygon_info,exception));
-        n=1;
-        ghostline=MagickFalse;
-        points[0]=point;
-        bounds.x1=point.x;
-        bounds.x2=point.x;
-        edge++;
+        default:
+          break;
       }
     direction=next_direction;
     if (points == (PointInfo *) NULL)
