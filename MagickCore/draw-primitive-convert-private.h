@@ -571,7 +571,7 @@ static PolygonInfo *ConvertPathToPolygon(const PathInfo *path_info,
           return(ThrowPolygonPointsFailure(polygon_info,points,exception));
         if (AcquireEdgePoints(&points,&number_points) == MagickFalse)
           return(ThrowPolygonAllocationFailure(polygon_info,exception));
-        ghostline=path_info[i].code == GhostlineCode ? MagickTrue : MagickFalse;
+        ghostline=(MagickBooleanType) (path_info[i].code == GhostlineCode);
         point=path_info[i].point;
         points[0]=point;
         bounds.x1=point.x;
