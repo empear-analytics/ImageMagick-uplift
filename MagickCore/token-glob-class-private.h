@@ -18,6 +18,17 @@
 #ifndef MAGICKCORE_TOKEN_GLOB_CLASS_PRIVATE_H
 #define MAGICKCORE_TOKEN_GLOB_CLASS_PRIVATE_H
 
+static void ReadGlobRangeEnd(const char **next,int *ncode)
+{
+  *next+=GetUTFOctets(*next);
+  *ncode=GetUTFCode(*next);
+  if (*ncode == '\\')
+    {
+      *next+=GetUTFOctets(*next);
+      *ncode=GetUTFCode(*next);
+    }
+}
+
 static MagickBooleanType MatchCharacterClass(const char *p,const char *q,
   const int ecode)
 {
@@ -47,13 +58,7 @@ static MagickBooleanType MatchCharacterClass(const char *p,const char *q,
         int
           ncode;
 
-        next+=GetUTFOctets(next);
-        ncode=GetUTFCode(next);
-        if (ncode == '\\')
-          {
-            next+=GetUTFOctets(next);
-            ncode=GetUTFCode(next);
-          }
+        ReadGlobRangeEnd(&next,&ncode);
         if ((ecode >= code) && (ecode <= ncode))
           matched=MagickTrue;
         p=next+GetUTFOctets(next);
