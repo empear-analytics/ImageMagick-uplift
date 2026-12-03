@@ -695,6 +695,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/token-isglob.c \
   MagickCore/token-next.c \
   MagickCore/token-glob.c \
+  MagickCore/token-glob-class-private.h \
   MagickCore/token.h \
   MagickCore/token-private.h \
   MagickCore/token-utf8-private.h \
@@ -1267,6 +1268,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/threshold-private.h \
   MagickCore/timer-private.h \
   MagickCore/token-private.h \
+  MagickCore/token-glob-class-private.h \
   MagickCore/token-utf8-private.h \
   MagickCore/transform-private.h \
   MagickCore/transform-region-private.h \

@@ -1,0 +1,71 @@
+/*
+  Copyright @ 1999 ImageMagick Studio LLC, a non-profit organization
+  dedicated to making software imaging solutions freely available.
+
+  You may not use this file except in compliance with the License.  You may
+  obtain a copy of the License at
+
+    https://imagemagick.org/license/
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+
+  MagickCore private glob character class methods.
+*/
+#ifndef MAGICKCORE_TOKEN_GLOB_CLASS_PRIVATE_H
+#define MAGICKCORE_TOKEN_GLOB_CLASS_PRIVATE_H
+
+static MagickBooleanType MatchCharacterClass(const char *p,const char *q,
+  const int ecode)
+{
+  MagickBooleanType
+    matched = MagickFalse;
+
+  while (p < q)
+  {
+    const char
+      *next;
+
+    int
+      code = GetUTFCode(p);
+
+    size_t
+      octets = GetUTFOctets(p);
+
+    if (code == '\\')
+      {
+        p+=octets;
+        code=GetUTFCode(p);
+        octets=GetUTFOctets(p);
+      }
+    next=p+octets;
+    if ((next < q) && (GetUTFCode(next) == '-'))
+      {
+        int
+          ncode;
+
+        next+=GetUTFOctets(next);
+        ncode=GetUTFCode(next);
+        if (ncode == '\\')
+          {
+            next+=GetUTFOctets(next);
+            ncode=GetUTFCode(next);
+          }
+        if ((ecode >= code) && (ecode <= ncode))
+          matched=MagickTrue;
+        p=next+GetUTFOctets(next);
+      }
+    else
+      {
+        if (ecode == code)
+          matched=MagickTrue;
+        p+=octets;
+      }
+  }
+  return(matched);
+}
+
+#endif

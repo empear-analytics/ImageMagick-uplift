@@ -60,56 +60,7 @@
 #include "MagickCore/token-private.h"
 #include "MagickCore/utility.h"
 #include "MagickCore/utility-private.h"
-
-static MagickBooleanType MatchCharacterClass(const char *p,const char *q,
-  const int ecode)
-{
-  MagickBooleanType
-    matched = MagickFalse;
-
-  while (p < q)
-  {
-    const char
-      *next;
-
-    int
-      code = GetUTFCode(p);
-
-    size_t
-      octets = GetUTFOctets(p);
-
-    if (code == '\\')
-      {
-        p+=octets;
-        code=GetUTFCode(p);
-        octets=GetUTFOctets(p);
-      }
-    next=p+octets;
-    if ((next < q) && (GetUTFCode(next) == '-'))
-      {
-        int
-          ncode;
-
-        next+=GetUTFOctets(next);
-        ncode=GetUTFCode(next);
-        if (ncode == '\\')
-          {
-            next+=GetUTFOctets(next);
-            ncode=GetUTFCode(next);
-          }
-        if ((ecode >= code) && (ecode <= ncode))
-          matched=MagickTrue;
-        p=next+GetUTFOctets(next);
-      }
-    else
-      {
-        if (ecode == code)
-          matched=MagickTrue;
-        p+=octets;
-      }
-  }
-  return(matched);
-}
+#include "MagickCore/token-glob-class-private.h"
 
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
