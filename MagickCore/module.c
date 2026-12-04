@@ -66,13 +66,8 @@
 #include "MagickCore/token.h"
 #include "MagickCore/utility.h"
 #include "MagickCore/utility-private.h"
+#include "MagickCore/module-filter-private.h"
 #if defined(MAGICKCORE_MODULES_SUPPORT)
-#if defined(MAGICKCORE_LTDL_DELEGATE)
-#include "ltdl.h"
-typedef lt_dlhandle ModuleHandle;
-#else
-typedef void *ModuleHandle;
-#endif
 
 /*
   Define declarations.
@@ -132,7 +127,6 @@ static MagickBooleanType
 
 static void
   TagToCoderModuleName(const char *,char *),
-  TagToFilterModuleName(const char *,char *),
   TagToModuleName(const char *,const char *,char *);
 
 /*
@@ -933,68 +927,8 @@ static MagickBooleanType IsModuleTreeInstantiated(void)
   return(module_list != (SplayTreeInfo *) NULL ? MagickTrue : MagickFalse);
 }
 
-typedef struct _ImageFilterInvocation
-{
-  const char
-    *tag;
-
-  Image
-    **images;
-
-  int
-    argc;
-
-  const char
-    **argv;
-
-  ExceptionInfo
-    *exception;
-} ImageFilterInvocation;
-
-static void RunImageFilter(const ImageFilterInvocation *invocation,
-  ImageFilterHandler *image_filter)
-{
-  const char
-    *const tag = invocation->tag;
-
-  Image
-    **const images = invocation->images;
-
-  const int
-    argc = invocation->argc;
-
-  const char
-    **const argv = invocation->argv;
-
-  ExceptionInfo
-    *const exception = invocation->exception;
-
-  size_t
-    signature;
-
-  if (IsEventLogging() != MagickFalse)
-    (void) LogMagickEvent(ModuleEvent,GetMagickModule(),
-      "Invoking \"%s\" dynamic image filter",tag);
-  signature=image_filter(images,argc,argv,exception);
-  if (IsEventLogging() != MagickFalse)
-    (void) LogMagickEvent(ModuleEvent,GetMagickModule(),"\"%s\" completes",
-      tag);
-  if (signature != MagickImageFilterSignature)
-    (void) ThrowMagickException(exception,GetMagickModule(),ModuleError,
-      "ImageFilterSignatureMismatch","'%s': %8lx != %8lx",tag,
-      (unsigned long) signature,(unsigned long) MagickImageFilterSignature);
-}
-
-static void CloseImageFilterModule(ModuleHandle handle,const char *name,
-  ExceptionInfo *exception)
-{
-  if (lt_dlclose(handle) != 0)
-    (void) ThrowMagickException(exception,GetMagickModule(),ModuleWarning,
-      "UnableToCloseModule","'%s': %s",name,lt_dlerror());
-}
-
-static MagickBooleanType FindImageFilterModule(const char *name,char *path,
-  ExceptionInfo *exception)
+MagickPrivate MagickBooleanType FindImageFilterModule(const char *name,
+  char *path,ExceptionInfo *exception)
 {
   MagickBooleanType
     status;
@@ -1009,125 +943,6 @@ static MagickBooleanType FindImageFilterModule(const char *name,char *path,
   return(MagickTrue);
 }
 
-/*
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%   I n v o k e D y n a m i c I m a g e F i l t e r                           %
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%
-%  InvokeDynamicImageFilter() invokes a dynamic image filter.
-%
-%  The format of the InvokeDynamicImageFilter module is:
-%
-%      MagickBooleanType InvokeDynamicImageFilter(const char *tag,Image **image,
-%        const int argc,const char **argv,ExceptionInfo *exception)
-%
-%  A description of each parameter follows:
-%
-%    o tag: a character string that represents the name of the particular
-%      module.
-%
-%    o image: the image.
-%
-%    o argc: a pointer to an integer describing the number of elements in the
-%      argument vector.
-%
-%    o argv: a pointer to a text array containing the command line arguments.
-%
-%    o exception: return any errors or warnings in this structure.
-%
-*/
-MagickExport MagickBooleanType InvokeDynamicImageFilter(const char *tag,
-  Image **images,const int argc,const char **argv,ExceptionInfo *exception)
-{
-  char
-    name[MagickPathExtent],
-    path[MagickPathExtent];
-
-  ImageFilterHandler
-    *image_filter;
-
-  ModuleHandle
-    handle;
-
-  PolicyRights
-    rights;
-
-  /*
-    Find the module.
-  */
-  assert(images != (Image **) NULL);
-  assert((*images)->signature == MagickCoreSignature);
-  if (IsEventLogging() != MagickFalse)
-    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",
-      (*images)->filename);
-  rights=ReadPolicyRights;
-  if (IsRightsAuthorized(FilterPolicyDomain,rights,tag) == MagickFalse)
-    ThrowPolicyException(tag,MagickFalse);
-#if !defined(MAGICKCORE_BUILD_MODULES)
-  {
-    MagickBooleanType
-      status;
-
-    status=InvokeStaticImageFilter(tag,images,argc,argv,exception);
-    if (status != MagickFalse)
-      return(status);
-  }
-#endif
-  TagToFilterModuleName(tag,name);
-  if (FindImageFilterModule(name,path,exception) == MagickFalse)
-    return(MagickFalse);
-  /*
-    Open the module.
-  */
-  handle=(ModuleHandle) lt_dlopen(path);
-  if (handle == (ModuleHandle) NULL)
-    {
-      (void) ThrowMagickException(exception,GetMagickModule(),ModuleError,
-        "UnableToLoadModule","'%s': %s",name,lt_dlerror());
-      return(MagickFalse);
-    }
-  /*
-    Locate the module.
-  */
-#if !defined(MAGICKCORE_NAMESPACE_PREFIX)
-  (void) FormatLocaleString(name,MagickPathExtent,"%sImage",tag);
-#else
-  (void) FormatLocaleString(name,MagickPathExtent,"%s%sImage",
-    MAGICKCORE_NAMESPACE_PREFIX_TAG,tag);
-#endif
-  /*
-    Execute the module.
-  */
-  ClearMagickException(exception);
-  image_filter=(ImageFilterHandler *) lt_dlsym(handle,name);
-  if (image_filter == (ImageFilterHandler *) NULL)
-    (void) ThrowMagickException(exception,GetMagickModule(),ModuleError,
-      "UnableToLoadModule","'%s': %s",name,lt_dlerror());
-  else
-    {
-      ImageFilterInvocation
-        invocation;
-
-      invocation.tag=tag;
-      invocation.images=images;
-      invocation.argc=argc;
-      invocation.argv=argv;
-      invocation.exception=exception;
-      RunImageFilter(&invocation,image_filter);
-    }
-  /*
-    Close the module.
-  */
-  CloseImageFilterModule(handle,name,exception);
-  return(exception->severity < ErrorException ? MagickTrue : MagickFalse);
-}
-
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -1622,7 +1437,7 @@ static void TagToCoderModuleName(const char *tag,char *name)
 %    o name: return the filter name here.
 %
 */
-static void TagToFilterModuleName(const char *tag,char *name)
+MagickPrivate void TagToFilterModuleName(const char *tag,char *name)
 {
   assert(tag != (char *) NULL);
   assert(name != (char *) NULL);
@@ -1744,71 +1559,11 @@ static MagickBooleanType UnregisterModule(const ModuleInfo *module_info,
 }
 #else
 
-#if !defined(MAGICKCORE_BUILD_MODULES)
-extern size_t
-  analyzeImage(Image **,const int,const char **,ExceptionInfo *);
-#endif
-
 MagickExport MagickBooleanType ListModuleInfo(FILE *magick_unused(file),
   ExceptionInfo *magick_unused(exception))
 {
   magick_unreferenced(file);
   magick_unreferenced(exception);
-  return(MagickTrue);
-}
-
-MagickExport MagickBooleanType InvokeDynamicImageFilter(const char *tag,
-  Image **image,const int argc,const char **argv,ExceptionInfo *exception)
-{
-  PolicyRights
-    rights;
-
-  assert(image != (Image **) NULL);
-  assert((*image)->signature == MagickCoreSignature);
-  if (IsEventLogging() != MagickFalse)
-    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",(*image)->filename);
-  rights=ReadPolicyRights;
-  if (IsRightsAuthorized(FilterPolicyDomain,rights,tag) == MagickFalse)
-    ThrowPolicyException(tag,MagickFalse);
-#if defined(MAGICKCORE_BUILD_MODULES)
-  (void) tag;
-  (void) argc;
-  (void) argv;
-  (void) exception;
-#else
-  {
-    ImageFilterHandler
-      *image_filter;
-
-    image_filter=(ImageFilterHandler *) NULL;
-    if (LocaleCompare("analyze",tag) == 0)
-      image_filter=(ImageFilterHandler *) analyzeImage;
-    if (image_filter == (ImageFilterHandler *) NULL)
-      (void) ThrowMagickException(exception,GetMagickModule(),ModuleError,
-        "UnableToLoadModule","`%s'",tag);
-    else
-      {
-        size_t
-          signature;
-
-        if ((*image)->debug != MagickFalse)
-          (void) LogMagickEvent(TransformEvent,GetMagickModule(),
-            "Invoking \"%s\" static image filter",tag);
-        signature=image_filter(image,argc,argv,exception);
-        if ((*image)->debug != MagickFalse)
-          (void) LogMagickEvent(TransformEvent,GetMagickModule(),
-            "\"%s\" completes",tag);
-        if (signature != MagickImageFilterSignature)
-          {
-            (void) ThrowMagickException(exception,GetMagickModule(),ModuleError,
-              "ImageFilterSignatureMismatch","'%s': %8lx != %8lx",tag,
-              (unsigned long) signature,(unsigned long)
-              MagickImageFilterSignature);
-            return(MagickFalse);
-          }
-      }
-  }
-#endif
   return(MagickTrue);
 }
 #endif

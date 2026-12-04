@@ -74,6 +74,8 @@ $call Make client.c
 $call Make coder.c
 $call Make coder-list.c
 $call Make color.c
+$call Make color-equivalent.c
+$call Make color-name.c
 $call Make color-tuple.c
 $call Make colormap.c
 $call Make colorspace.c
@@ -181,6 +183,7 @@ $call Make memory-quantum.c
 $call Make memory-copy.c
 $call Make mime.c
 $call Make module.c
+$call Make module-filter.c
 $call Make monitor.c
 $call Make montage.c
 $call Make montage-info.c

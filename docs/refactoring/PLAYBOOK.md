@@ -2070,6 +2070,79 @@ is worth it.
    file keeps the original's whole include block (every declaration the arms name stays
    visible in the new unit), the arms are not edited, and the MSVC object comparison of the
    step is queued in `docs/refactoring/WINDOWS-MSVC-CHECK.md`. Lane: d
+   *Both arms and widened statics* (amendment, 2026-12-04, owner: "we amend rules when
+   broken, we don't revert"; the owner's ruling of the same afternoon allows the
+   argument-count split of `module.c`'s `InvokeDynamicImageFilter`, carrying both arms of
+   `MAGICKCORE_MODULES_SUPPORT`). When the public root is defined in both arms of one
+   conditional that wraps the original's code (`#if` ... `#else` ... `#endif`), the new
+   file holds the same conditional with each arm's share of the family in it, verbatim and
+   in the original's order: a file-scope declaration that only the moved definition of an
+   arm names (the `#else` arm's `extern size_t analyzeImage(...)` under its own
+   `#if !defined(MAGICKCORE_BUILD_MODULES)`) moves with it, and the kept arm keeps the rest.
+   A static of the original that the moved family and a kept function both call (here
+   `TagToFilterModuleName`, and `FindImageFilterModule`, which calls the kept
+   `GetMagickModulePath`) may, when it holds a branch the Mac does not compile (so step 2's
+   `static inline` header would move Windows-only lines), stay in the original and become
+   `MagickPrivate` instead: only `static` on its definition line changes, its `static`
+   forward declaration leaves the original, and it is declared `extern MagickPrivate` in a
+   new non-installed, declaration-only private header (`MAGICKCORE_NOINST_HDRS`, listed
+   in `tools/noscore_headers.txt`) that the original includes at the end of its include
+   block. This is the widening step 2 refuses, taken as the owner's same ruling takes it
+   for `log.c`'s `GetLogInfo` and `color.c`'s accessors: hidden visibility, so no symbol is
+   added to the library's dynamic symbol table, and no public name or signature changes. A
+   conditional typedef block both parts name (`ModuleHandle`, `lt_dlhandle` under
+   `MAGICKCORE_LTDL_DELEGATE` with its `#include "ltdl.h"`, `void *` otherwise) moves
+   verbatim into that header under the wrapping conditional, so each file preprocesses it
+   where the original did, after its other includes. Evidence: `refactor_guard.py
+   --combined --calls` over the original, the new file and the header; an ordered
+   comparison showing every line that left the original standing in the new file or the
+   header in the same order, the definition lines' `static` aside; the per-function
+   `-fno-inline` object comparison, by hand on the Mac, in a build of each arm (the oracle
+   build for one, `build-oracle/cand-mod-lite` for the loader arm), every moved and kept
+   function identical but the widened statics and a static they call, whose only
+   differences are `assert` tests the compiler had dropped because every caller of the
+   `static` passed an array (now evaluated, never firing: the same callers pass the same
+   arrays); `tools/ci_gcc_mimic.sh` with every `-D`/`-U` combination of the conditional's
+   macros, `-D NDEBUG` too; and the green CI run that ruling (c) of 2026-11-30 asks for a
+   branch the Mac does not compile. The case is `module.c` (9.25): `InvokeDynamicImageFilter`
+   (5 arguments, both arms) with `ImageFilterInvocation`, `RunImageFilter` and
+   `CloseImageFilterModule` to `module-filter.c` (9.68), `module.c` 9.54. Lane: e
+   *Widened cache loader and one file per root* (amendment, 2026-12-04, owner: "we amend
+   rules when broken, we don't revert"; the owner's ruling of the same afternoon allows the
+   argument-count split of `color.c`'s `QueryColorname` into a `color-name.c`, adding
+   `MagickPrivate` `ColorCacheReference`, `ColorSemaphoreReference` and
+   `IsColorCacheInstantiated`). (a) A `static` that the family and kept functions both call
+   and that names the original's shared variables and a `static` loader only the kept part
+   reaches (`IsColorCacheInstantiated`, which reads `color_cache` and calls
+   `AcquireColorCache`) may become `MagickPrivate` when the owner's ruling names it, with no
+   branch the Mac does not compile: only `static` on its definition line changes (the line
+   rewrapped at the parameter list to stay within 80 columns), its `static` forward
+   declaration leaves the original, and it is declared in the accessors' declaration-only
+   private header (step 2's accessor form), which the original includes directly after
+   its own private header. (b) The new file's include block is the original's leading run
+   of `#include` lines; a quoted private-header include standing later in the original,
+   above a kept function (a Recipe OH header such as `color-parse-private.h`, which defines
+   `static` functions), is not copied when no line of the family names anything it
+   declares or defines and the family's text stood below it only by position; the new
+   file then compiles with `-Wall -Wextra` free of diagnostics, and the moved functions are
+   compared per function. (`tools/split_source.py` takes every `#include` above the first
+   moved function as the block; the step is made with its include block capped at the
+   leading run, stated in the commit.) (c) When the original's argument-count roots, moved
+   together into one new file as the form says, would leave that file below the
+   original's score (*Overall Code Complexity* from a seventh function on), each root goes
+   to a new file of its own, one root per commit, a chain the stub probe of its end
+   decides as the ratio-finding chain form below does: the original at 10.0 at the end,
+   every product at or above the original's score before the chain, and a step may leave
+   the original flat. A product an earlier whole-original existing-file step folded back
+   into the original while the original still carried the finding may be split off again
+   this way once the chain brings the original to 10.0. Evidence as the form's: combined
+   guards, ordered comparison, per-function `-fno-inline` object comparison by hand on the
+   Mac (every kept function identical, the moved ones identical but the accessor calls),
+   `nm` showing each shared variable once, and the oracle on the cases that reach each
+   moved root. The case is `color.c` (9.68: `QueryColorname` and `IsEquivalentImage`, 5
+   arguments each; both in one file 9.09): `QueryColorname` with `IsColorNameMatch` and
+   `FindColorName` to `color-name.c` (9.68, color.c flat at 9.68), then `IsEquivalentImage`
+   with its three statics to `color-equivalent.c` (9.68), color.c 10.0. Lane: e
    Ratio-finding chain form (amendment, 2026-12-04, owner: "we amend rules when broken, we
    don't revert"): the recipe may also be used when the original has no *Lines of Code in
    a Single File* finding and its findings are file-level ratio findings (*String Heavy
@@ -18414,6 +18487,21 @@ success and leaves the caller to repeat the early return; Recipe RV, whose block
    0, 0, 0, 0 };`, filled by the arm through `&pixel`), is declared in the new function
    with the same declaration (Recipe E step 4), not passed. Only one arm moves: with
    both moved, the caller's `return(R);` could not be reached.
+   *Return-tail run* (amendment, 2026-12-04, owner: "we amend rules when broken, we don't
+   revert"; `profile.c`'s `ApplyColorProfiles`). The caller's tail after the `if` may be a
+   run of statements ending in `return(R);` (`(void) cmsCloseProfile(source_info.profile);
+   cmsDeleteContext(cms_context); return(status);`), with no label, `goto` or `#if` in it:
+   the whole run is copied after the moved arm, and the caller keeps its own. Either path
+   runs the run once, on the values the arm left (step 2). Step 2's limit of four
+   parameters does not hold when the caller itself takes more than four (the helper takes
+   what the arm and the run read, at most one more than the caller), and a struct local
+   that the caller has set only partly before the `if` (`source_info.profile`, the arm
+   filling the rest) goes by value as declared, the copy ImageMagick's own code already
+   makes of such structs (`transform_in.source_info=source_info;`). A local declared in
+   the caller that only the moved arm uses (`target_info`, first written by the arm) is
+   declared in the new function (Recipe E step 4), so that a statement macro naming it
+   (`ThrowProfileException`) still binds, with the caller's parameters and locals that
+   the macro names (`profile`, `cms_context`, `source_info`) passed under the same names.
 
 **Before:**
 
@@ -21925,6 +22013,10 @@ and you do not add one, record it here: the file, its score, and the smells left
 | `MagickCore/quantum-import-private.h` | 8.54 | Number of Functions in a Single Module only (241 statics: the per-depth x channel-order grid of `Import<Depth><Order>Quantum` loops, per pixel). The full file's score hides Code Duplication: every reduction of the count exposes it. End-state stub probes (M147 lane c, 2026-12-04, `build-oracle/probe/qi-endstate`, whole functions deleted by name as if merged): channel-order axis merged (148 statics) 7.32, Number of Functions + Duplication 109 functions; plus GrayAlpha/Index/IndexAlpha/Opacity/Multispectral per-depth loops (92) 7.32; plus Gray (73) 7.1, Lines of Code, Overall Code Complexity, Duplication 40; depth axis alone merged, only `AnyDepth` kept per family (71) 7.55; both axes merged (48) 7.55, Lines of Code, Duplication 16; also the per-depth `Import<Depth>PixelChannel` gone (39) 8.54, Duplication 9 functions. So even collapsing the file into depth- and order-generic loops (a redesign of the per-pixel import path, whose per-depth specialisation is there for speed) does not pass 8.54; no recipe chain raises it. Twin of `quantum-export-private.h`. | 2026-12-04, Mac (M147) |
 | `MagickCore/constitute-pixels.c` | 9.68 | Excess Number of Function Arguments only: the file is the public `ConstituteImage` (6 arguments, `MagickExport`, declared in `constitute.h`), whose signature AGENTS.md forbids changing. Its body already hands the work to `SetImageDepthFromStorage` and `SetImageTraitsFromMap` (`constitute-pixels-private.h`, Recipes FD and TB in M142) and to `ImportImagePixels`. Stub probe (M147 lane c, 2026-12-04): the same file with a four-argument signature scores 10.0, so nothing else holds it; a Recipe S split would only move the finding. | 2026-12-04, Mac (M147) |
 | `MagickCore/stream-read-handlers-private.h` | 9.68 | Excess Number of Function Arguments only, on six functions: the five stream pixel-cache handlers `GetAuthenticPixelsStream` (6), `GetOneAuthenticPixelFromStream` (5), `GetOneVirtualPixelFromStream` (6), `GetVirtualPixelStream` (7) and `QueueAuthenticPixelsStream` (6), entries of `stream-read.c`'s `CacheMethods` table whose pointer typedefs in `cache-private.h` also type `cache.c`'s handlers, so their parameter lists cannot change in this lane; and the helper `IsOutsideStreamRegion` (5), which alone does not move the score. Stub probes (M147 lane c, 2026-12-04, before the carve): helper at four arguments 9.68, handlers at four arguments 10.0. Carved off `stream-read-private.h` (Recipe OH trailing run, `d81a329a5`), which went 9.68 to 10.0. Opening it needs the `CacheMethods` typedefs and every handler of both tables changed in one commit (Recipe B through the method table, owner 2026-11-20), across `cache-private.h`, `cache.c` and `stream-read*`. | 2026-12-04, Mac (M147) |
+| `MagickCore/module-filter.c` | 9.68 | Excess Number of Function Arguments only, on the two definitions of the public `InvokeDynamicImageFilter` (5 arguments, `MagickExport`, declared in `module.h`), one in each arm of `MAGICKCORE_MODULES_SUPPORT`; AGENTS.md forbids changing the signature. The file is the product of a Recipe S argument-count split of `module.c` (`3f7a7d260`, owner's ruling of 2026-12-04 afternoon), which the form records as a plateau held by the signature. Stub probe (M148 lane e, 2026-12-04): the same file with both signatures at four arguments scores 10.0, so nothing else holds it. | 2026-12-04, Mac (M148) |
+| `MagickCore/color-name.c` | 9.68 | Excess Number of Function Arguments only, on the public `QueryColorname` (5 arguments, `MagickExport`, declared in `color.h`; its `image` argument is unused but part of the API), whose signature AGENTS.md forbids changing. The file is the product of a Recipe S argument-count split of `color.c` (`c320d11c0`, owner's ruling of 2026-12-04 afternoon), which the form records as a plateau held by the signature. Stub probe (M148 lane e, 2026-12-04, `build-oracle/lane-tmp/m148e-color`): the same file with a four-argument signature scores 10.0, so nothing else holds it. Folding it into `color-equivalent.c` (the other 9.68 product) gives 9.09 (Overall Code Complexity). | 2026-12-04, Mac (M148) |
+| `MagickCore/profile.c` | 9.68 | Excess Number of Function Arguments only (10 functions): the public `ProfileImage` (5 arguments, `MagickExport`) and the `MagickPrivate` `AppendImageProfileProperty` (5 arguments, called from campaign A's `resize-image.c`, `shear-rotate.c` and `transform-crop.c`) keep the category on whatever the statics do (stub probe of M147: every static at four arguments, flat). No in-place recipe remains. Stub probe (M148 lane e, 2026-12-04, `build-oracle/lane-tmp/pr148`): the `ProfileImage` family (the LCMS transform and the sRGB table) in a new file scores 9.68, but the kept file without it and without `AppendImageProfileProperty` scores 9.09 (*Code Duplication* over the assert/trace prologues of the public `DestroyImageProfiles`, `GetImageProfile`, `GetNextImageProfile` and `RemoveImageProfile`, which the shrunken file now shows; 3 statics still over four arguments), and no owner ruling names `profile.c` for a Recipe S argument-count split. | 2026-12-04, Mac (M148) |
+| `MagickCore/color-equivalent.c` | 9.68 | Excess Number of Function Arguments only, on the public `IsEquivalentImage` (5 arguments, `MagickExport`, declared in `color.h`), whose signature AGENTS.md forbids changing. Product of the second step of the same chain (`ec16ebd6f`), which brought `color.c` to 10.0; `66f0d5203` had folded it back into `color.c` while `color.c` still carried `QueryColorname`'s finding. Stub probe (M148 lane e, 2026-12-04): a four-argument signature gives 10.0, so nothing else holds it. | 2026-12-04, Mac (M148) |
 
 ### Tool notes
 
@@ -32603,3 +32695,6 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | NEW | TL | Split a Returning Fall-Through Chain into a Head Calling Its Tail: a `switch` whose groups form one chain ending in a `return`, beside a returning `default:`, is cut at a single-label group `H`; the tail (from `H`, with `default:`) becomes `static T Tail(...)`, the head `static T Head(...)` whose `default:` calls `Tail` and whose last group returns `Tail` called with `H`'s label value; guard-level fingerprint (`K` once more, `+2`/`+3` calls) and a differential run of old against new | `memory-quantum.c`'s `CopyMagickMemory` (cc 13, no case reaches it), the M147 plateau row removed: in `memory-copy.c` 9.63 to 10.0 in a probe | mandate (2026-10-24) |
 | 2026-12-04 | AMEND | S | Argument-count form, *widened lookup*: a kept `static` the family calls, named by an owner ruling, becomes `MagickPrivate` (declared in a new non-installed private header that also takes the enum and struct both parts name, verbatim); object differences limited to the dropped-argument propagation and lost cross-file inlining of a kept public function; a by-hand assembly when `split_source.py` misreads a mid-file include; a moved `#include` of a header with Windows-only arms when the full include block is kept, MSVC check queued | `log.c`'s `LogMagickEventList` (campaign B, M148 lane d) to `log-event.c` with `GetLogInfo` `MagickPrivate` in `log-info-private.h`: log.c 9.68 to 10.0, log-event.c 9.68 | owner |
 | 2026-12-04 | AMEND | S | Ratio-finding chain form, *lane-ceiling end*: the chain may end below 10.0 when the probe shows every ratio finding gone and the only finding left sits in code the lane may not edit (Windows-only blocks); a family's `#include` of a header with a Windows-only arm moves under the widened-lookup terms (whole include block kept, MSVC check queued); a non-inline `static` two products call moves verbatim to a step 2 shared header; a new file that calls none of a shared header's non-inline statics leaves its `#include` out (no `-Wunused-function`) | `utility.c` (campaign B, M148 lane d): Base64, census, path and expansion families, 8.81 to 9.68 (`GetPathTemplate`'s Windows-only *Complex Method* left), `IsPathDirectory` in `utility-directory-private.h` | owner |
+| 2026-12-04 | AMEND | S | Argument-count form, *Both arms and widened statics*: a public root defined in both arms of a wrapping conditional moves with each arm's share into the same conditional in the new file; a shared static holding a branch the Mac does not compile may stay and become `MagickPrivate` (definition line only), declared in a new declaration-only private header that also takes a conditional typedef block both parts name; evidence by combined guards, ordered comparison, per-arm `-fno-inline` object comparison (lost `assert` elision in the widened statics only), `ci_gcc_mimic` over every macro combination, green CI | `module.c` (campaign B, M148 lane e): `InvokeDynamicImageFilter` (5 arguments, `MAGICKCORE_MODULES_SUPPORT` and `#else` arms) to `module-filter.c` 9.68, `TagToFilterModuleName` and `FindImageFilterModule` `MagickPrivate` in `module-filter-private.h`; module.c 9.25 to 9.54 | owner |
+| 2026-12-04 | AMEND | S | Argument-count form, *Widened cache loader and one file per root*: a shared static that names the original's shared variables and a kept static loader may become `MagickPrivate` (definition line only, owner-named) and be declared in the accessors' private header; the new file's include block is the original's leading include run, a later Recipe OH private-header include the family does not name left out; when the roots together would put one new file below the original's score, each root goes to its own new file, one per commit, a stub-probed chain that may leave the original flat and may re-create a product folded back earlier | `color.c` (campaign B, M148 lane e): `QueryColorname` to `color-name.c` 9.68 with `ColorCacheReference`, `ColorSemaphoreReference` and `IsColorCacheInstantiated` `MagickPrivate` in `color-cache-private.h`; `IsEquivalentImage` to `color-equivalent.c` 9.68; color.c 9.68 to 10.0 (both roots in one file: 9.09) | owner |
+| 2026-12-04 | AMEND | AT | Step 6, *Return-tail run*: the tail after the `if` may be a run of statements ending in `return(R);`, copied whole after the moved arm; more than four parameters when the caller takes more than four (at most one more than the caller); a struct local set only partly before the `if` goes by value; a caller local only the arm uses is declared in the helper so a statement macro naming it still binds | `profile.c`'s `ApplyColorProfiles` (campaign B, M148 lane e): its `else` arm (cc 15, 113 lines) with the close/delete/return tail to `TransformImageColors`, 9.08 -> 9.17; the chain's next step (Recipe E step 7 in the helper) clears Complex and Large Method | owner |

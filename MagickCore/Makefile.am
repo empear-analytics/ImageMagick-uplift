@@ -193,10 +193,13 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/coder-list.c \
   MagickCore/coder.h \
   MagickCore/color.c \
+  MagickCore/color-equivalent.c \
+  MagickCore/color-name.c \
   MagickCore/color-tuple.c \
   MagickCore/color.h \
   MagickCore/color-private.h \
   MagickCore/color-parse-private.h \
+  MagickCore/color-cache-private.h \
   MagickCore/colormap.c \
   MagickCore/colormap.h \
   MagickCore/colormap-private.h \
@@ -527,8 +530,10 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/mime.c \
   MagickCore/mime.h \
   MagickCore/module.c \
+  MagickCore/module-filter.c \
   MagickCore/module.h \
   MagickCore/module-uninstalled-path-private.h \
+  MagickCore/module-filter-private.h \
   MagickCore/monitor.c \
   MagickCore/monitor.h \
   MagickCore/monitor-private.h \
@@ -1067,6 +1072,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/color-private.h \
   MagickCore/color-private.h \
   MagickCore/color-parse-private.h \
+  MagickCore/color-cache-private.h \
   MagickCore/colorspace-private.h \
   MagickCore/colorspace-rgb-predicates-private.h \
   MagickCore/colorspace-lab-compatible-private.h \
@@ -1270,6 +1276,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/mime-private.h \
   MagickCore/module-private.h \
   MagickCore/module-uninstalled-path-private.h \
+  MagickCore/module-filter-private.h \
   MagickCore/monitor-private.h \
   MagickCore/montage-tile-private.h \
   MagickCore/morphology-private.h \
