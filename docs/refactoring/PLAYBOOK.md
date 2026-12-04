@@ -16252,6 +16252,20 @@ SF, which flattens a `switch`; Recipe KT, which replaces a keyed run by a table.
 4. The caller assigns `var=Name(x);` where the default assignment and the ladder were.
    A statement that reads `var` inside the ladder, or `x` modified in it, refuses the
    step.
+5. *Table form* (2026-12-04). A ladder of descending returns (step 3's result, the
+   outer and inner functions together when step 3 split it) may instead become one
+   function that scans a function-local `static const` array of `{ limit, value }`
+   pairs, declared with a function-local typedef (the file's form for such tables,
+   `GetSubstituteTypeInfo`'s `Fontmap`), the pairs in the ladder's order from the
+   greatest limit down, the inner function's fall-through value at `Lm` written as the
+   pair `{ Lm, value }`: `for (i=0; i < (sizeof(t)/sizeof(t[0])); i++) if (x >=
+   t[i].limit) return(t[i].value);` then `return(DEFAULT);`. Taken when the two
+   functions of step 3 read as *Code Duplication* (or do in a stub-probed later state
+   of a chain). Step 2's check is redone on the table: the limits strictly descending,
+   each pair the limit and value of one test, the default unchanged. Proof: the oracle
+   on the function, `refactor_guard.py` `WARN` with only the loop's `0`s added and
+   every value literal kept, `--calls` showing the inner function gone (its definition
+   and its one call), nothing else. Lane: d
 
 **Before:**
 
@@ -30458,3 +30472,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | AMEND | OH | *Nested placement of a trailing or middle run*: a carved-again mid-file header's trailing run, or a run ending directly before an `#include` an earlier nested step wrote, may be named by the carved header on the run's own first line when the `.c` file's include would lower the `.c` file's score; the trailing-run form and this placement also take *Primitive Obsession* and *String Heavy Function Arguments* on a stub-probed chain ending at 10.0 for every product; proof `HDRS=1` object and preprocessed unit identical but for a moved `assert`'s `__FILE_NAME__`, plus the oracle | `utility-expand-private.h` (campaign B, M147 lane d; 9.38, both ratio findings): probe r1 (keep `FormatExpandedPath` to `getcwd_utf8`, carve `IsTextMagick` to `FindNonDirectory`, `ParseExpandableArgument` to `ListArgumentFiles`, `HasFileListFiles` to `FinishArgumentVector`) gives 10.0 for all four; a third include in `utility.c` makes `ExpandFilenames` a *Large Method* (8.81 -> 8.47), nested it stays 8.81 | mandate (2026-10-24) |
 | 2026-12-04 | AMEND | LF | *Advancing form*: the skip blocks of a `while` loop may each be `{ <advance>; continue; }` with one and the same advance statement, the run becoming one test of the predicate with that block; two loops of one file sharing the run share the predicate under Recipe P's *Several sites* conditions; `--calls` fingerprint and `obj_identical.sh` when inlined | `type.c`'s `GetExactTypeInfo` and `GetBestFamilyTypeInfo` (campaign B, M147 lane d): both open with `if (p->family == NULL) { p=GetNext...; continue; }` and `if (IsFamilyMismatch(p->family,family) != MagickFalse) { p=GetNext...; continue; }`; with `IsFamilyCandidate` type.c stays 9.68 (flat chain step) and the stub-probed Recipe S argument-count product `type-family.c` goes 9.09 to 9.68 with the later E step, clearing *Overall Code Complexity* | owner |
 | 2026-12-04 | AMEND | E | Step 7, *fallback form*: a run of first-non-null lookups `v=F1(...); if (v != N) return(v); ... v=Fk(...);` followed by the same test may move into a function of `v`'s type returning `Fk(...)` last, the run becoming `v=Helper(...);` with the caller's test kept; `--calls` `+2` | `type.c`'s `GetTypeInfoByFamily` (campaign B, M147 lane d): its exact and same-family lookups as `GetFamilyTypeInfo`; type.c flat at 9.68, a chain step whose stub-probed Recipe S product goes 9.09 to 9.68 (clears *Overall Code Complexity*); object identical | owner |
+| 2026-12-04 | AMEND | LL | Step 5, *table form*: a ladder of descending returns (with step 3's inner function) may become one scan of a function-local `static const` table of `{ limit, value }` pairs in descending order, then the default; taken when the two functions read as *Code Duplication* (now or in a stub-probed chain state); guard `WARN` with the loop's `0`s only, `--calls` the inner function gone | `type.c`'s `GetFontConfigWeight` and `GetFontConfigHeavyWeight` (campaign B, M147 lane d): once the Recipe S argument-count split takes `GetTypeInfoByFamily` out, the kept type.c reports them as *Code Duplication* (probe kA, 9.38); with the table the kept file is 10.0 (probe kept-w.c); type.c flat at 9.68 | owner |
