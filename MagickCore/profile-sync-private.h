@@ -1180,8 +1180,12 @@ typedef struct _XMPRational
 } XMPRational;
 
 static void GetXMPContinuedFraction(double value,
-  unsigned long *numerator,unsigned long *denominator)
+  const XMPRational *rational)
 {
+  unsigned long
+    *const numerator = rational->numerator,
+    *const denominator = rational->denominator;
+
   double
     remainder;
 
@@ -1264,7 +1268,7 @@ static void GetXMPNumeratorAndDenominator(double value,
       *denominator=1;
       return;
     }
-  GetXMPContinuedFraction(value,numerator,denominator);
+  GetXMPContinuedFraction(value,rational);
 }
 
 static inline MagickBooleanType IsDistinctXMPYResolution(const Image *image,
