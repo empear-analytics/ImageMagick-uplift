@@ -322,47 +322,18 @@ static ssize_t WriteBlobBZipStream(BlobInfo *magick_restrict blob_info,
 #endif
 
 #if defined(MAGICKCORE_ZLIB_DELEGATE)
-static ssize_t WriteBlobZipStream(BlobInfo *magick_restrict blob_info,
-  const size_t length,const void *data)
+static ssize_t WriteBlobZipTail(ssize_t count,BlobInfo *magick_restrict blob_info,
+  const size_t length,const unsigned char *p)
 {
   int
-    c,
-    status;
+    c;
 
-  const unsigned char
-    *p;
-
-  unsigned char
-    *q;
-
-  ssize_t
-    count;
-
-  count=0;
-  p=(const unsigned char *) data;
-  q=(unsigned char *) data;
   switch (length)
   {
     default:
     {
-      count=WriteBlobGzip(blob_info,length,q,count);
+      count=WriteBlobGzip(blob_info,length,(unsigned char *) p,count);
       break;
-    }
-    case 4:
-    {
-      c=gzputc(blob_info->file_info.gzfile,(int) *p++);
-      if (c == EOF)
-        break;
-      count++;
-      magick_fallthrough;
-    }
-    case 3:
-    {
-      c=gzputc(blob_info->file_info.gzfile,(int) *p++);
-      if (c == EOF)
-        break;
-      count++;
-      magick_fallthrough;
     }
     case 2:
     {
@@ -383,6 +354,58 @@ static ssize_t WriteBlobZipStream(BlobInfo *magick_restrict blob_info,
     case 0:
       break;
   }
+  return(count);
+}
+#endif
+
+#if defined(MAGICKCORE_ZLIB_DELEGATE)
+static ssize_t WriteBlobZipHead(ssize_t count,BlobInfo *magick_restrict blob_info,
+  const size_t length,const unsigned char *p)
+{
+  int
+    c;
+
+  switch (length)
+  {
+    default:
+      return(WriteBlobZipTail(count,blob_info,length,p));
+    case 4:
+    {
+      c=gzputc(blob_info->file_info.gzfile,(int) *p++);
+      if (c == EOF)
+        break;
+      count++;
+      magick_fallthrough;
+    }
+    case 3:
+    {
+      c=gzputc(blob_info->file_info.gzfile,(int) *p++);
+      if (c == EOF)
+        break;
+      count++;
+      return(WriteBlobZipTail(count,blob_info,2,p));
+    }
+  }
+  return(count);
+}
+#endif
+
+#if defined(MAGICKCORE_ZLIB_DELEGATE)
+static ssize_t WriteBlobZipStream(BlobInfo *magick_restrict blob_info,
+  const size_t length,const void *data)
+{
+  int
+    status;
+
+  const unsigned char
+    *p;
+
+  ssize_t
+    count;
+
+  count=0;
+  p=(const unsigned char *) data;
+  count=WriteBlobZipHead(count,blob_info,length,p);
   status=Z_OK;
   (void) gzerror(blob_info->file_info.gzfile,&status);
   if ((count != (ssize_t) length) && (status != Z_OK))
