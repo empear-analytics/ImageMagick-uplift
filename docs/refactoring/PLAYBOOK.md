@@ -26553,10 +26553,22 @@ parameter the callee can read from another.
    `SetArcOuterRadius(coeff,number_arguments,arguments)`, the coefficient array beside the
    argument array and its count. Each member keeps its parameter's exact type, and every
    rule above applies to each member as in the two plain forms.
+   *Dereferenced plain identifiers* (owner, 2026-12-04, "we amend rules when broken";
+   campaign B M147 lane e, `xml-tree-markup-private.h`): a call may also pass, for a
+   member, `*v` where `v` is a plain local or parameter of the caller of pointer type (no
+   other expression, no side effect), as `ParseDeclaration` calls
+   `*p=ParseCDataContent(root,*tag,*p,ignore_depth);` with `char **p` and `char **tag`.
+   The initialiser reads `*v` directly before the call with nothing between, so the member
+   holds the value the argument held; an assignment through `v` that the call statement
+   makes (`*p=...`) happens after the call returns, as before.
 2. Declare `typedef struct _Name { ... } Name;` with one member per group parameter, the
    parameter's type without top-level `const` and its name, directly above the first
    function that will take it, outside every `#if` block (in the commit of the first step;
    later steps that take the same group reuse it, as Recipe N step 8's shared typedef).
+   In a stub-probed chain, "the first function that will take it" counts the chain's later
+   steps: the typedef may stand directly above a function that a later step of the same
+   chain makes take it, when that function comes first in the file (2026-12-04,
+   `CommentCursor` above `IsUnclosedComment` for `SkipComment`, campaign B M147 lane e).
    When every function and call that will name the typedef stands inside one `#if` block
    (a header's `#if defined(MAGICKCORE_OPENCL_SUPPORT)`), the typedef stands inside that
    block, directly above the first function (2026-11-19, `opencl-environment-private.h`'s
@@ -26573,6 +26585,11 @@ parameter the callee can read from another.
    the call (`if (F(...) == MagickFalse) return(...);`), the whole `if` moves into the
    compound statement after the declaration and the blank line (`8475fe80b`); likewise a
    `return(F(...));` moves whole.
+   *Existing block* (owner, 2026-12-04, "we amend rules when broken"; campaign B M147 lane
+   e): when the call statement, or the `if` that tests it, already stands in a compound
+   statement whose statements before it are declarations only (or none), the new
+   declaration joins them as the last declaration instead of opening a new brace pair;
+   nothing runs between the fill and the call either way.
 5. One function per commit. Run `refactor_guard.py --calls` on the file and every includer,
    `tools/ci_warnings.sh`, `tools/cxx_warnings.sh`, `tools/ci_linux_warnings.sh
    --campaign-a`, and the oracle on the function's cases; score the file and its
@@ -30429,3 +30446,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | AMEND | IP | Step 2 (a), third reading: the caller may pass the member expression `name->member` of its own `const Name *name` parameter directly, with no bound local; the callee's binding reads the same member of the same object, and nothing runs between | `color-parse-private.h` (campaign B, M147 lane e, *Primitive Obsession* 39 %): `ParseColorConfigureToken` passes `input->keyword`, `input->extent` and `input->token` to `SkipMarkupElement`; a stub probe of ten IP/BP steps gives 9.68 to 10.0 | mandate (2026-10-24) |
 | 2026-12-04 | AMEND | S | Step 4, existing-file form, sibling destination: when the parent no longer carries the finding, the destination may be another split product of the same parent (directly or through a product of a product) that carries the same finding on a public function of its own and keeps its score (stub probe); the inline-helper refusal does not apply when no destination function runs per pixel, per row or in an OpenMP region and every function of `HEAD:destination` stays instruction-identical; other conditions and evidence of the existing-file and whole-original forms unchanged | `geometry-meta.c`'s `ParseMetaGeometry` (campaign B, M147 lane e): its only finding is the public *Excess Number of Function Arguments*; geometry.c, its parent, is 10.0; appended to `geometry-get.c` (`GetGeometry` 5 arguments; both call `CastDoubleToSizeT` once per call), stub probe geometry-get.c 9.68 held, the 9.68 file removed | mandate (2026-11-19) |
 | 2026-12-04 | AMEND | S | Step 4, existing-file form, several public functions and per-pixel destination: the whole-original form may move every public function of the original together (none can go alone, a `static` being shared); the sibling destination's inline-helper relaxation covers a destination with per-pixel, per-row or OpenMP functions when every function and region of `HEAD:destination` and of the moved text is instruction-identical in the oracle and an OpenMP build, cold outliner stubs aside; other conditions and evidence unchanged | `image-clone.c`'s `CloneImage`, `CloneImageInfo` and `CopyImagePixels` (campaign B, M147 lane e): its only finding is the public *Excess Number of Function Arguments* (`CloneImage`, `CopyImagePixels`); image.c, its parent, is 10.0; appended to `image-fill.c` (`NewMagickImage` 5 arguments; per-row regions calling `GetPixelChannels`), stub probe image-fill.c 9.68 held, the 9.68 file removed | mandate (2026-11-19) |
+| 2026-12-04 | AMEND | BP | Step 1, dereferenced plain identifiers: a member may be filled from `*v` of a plain pointer local or parameter of the caller; step 2, a stub-probed chain's typedef may stand above a later step's function that comes first in the file; step 4, existing block: the declaration may join the declarations of a compound statement the call (or its testing `if`) already stands in | `xml-tree-markup-private.h` (campaign B, M147 lane e, *Primitive Obsession* 42 % -> 29 %): `ParseCDataContent(root,*tag,*p,ignore_depth)`, `CommentCursor` above `IsUnclosedComment`, `SkipComment` and `ParseInternalDoctypeDeclarations` in existing blocks; objects identical, oracle 0 diverged | mandate (2026-11-19) |
