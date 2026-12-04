@@ -1318,6 +1318,24 @@ b), which set `windows->image.window_changes.width` and `.height` to their own s
 then make the same `XConfigureImage` call, as the targets of `display-image-apply-private.h`'s
 command table; the helper `XResizeImageWindow(context,width,height)`.
 
+**A function of an installed header that nothing in the tree calls** (2026-12-04, M147
+lane c, under the owner's ruling of that day, "we amend rules when broken"). In form (b)
+with *Unreached functions*, the file may be an installed header (`MagickCore/pixel-accessor.h`)
+whose `static inline` function holding the block, and the existing `static inline` helper,
+are both its own, when no file of the tree calls the function: the block becomes the call,
+and a forward declaration of the helper (as *A helper defined further down*, in the header's
+own one-declaration style) may stand above the function. Nothing public changes: no
+function is added, renamed or re-typed, and the declaration names the function the header
+defines below. Since no includer instantiates the function, `obj_identical.sh` (`HDRS=1`) on
+includers proves only that nothing else moved; the step's own proof is a harness
+translation unit under `build-oracle/` that wraps the function (and any alias calling it) in
+an external function, `void Wrap(<params>) { Function(<args>); }`, compiled with the
+oracle build's `CFLAGS`/`CPPFLAGS` at `-g0` against `HEAD`'s header (its directory placed
+ahead of every `-I` path) and against the working tree's: the two object files are
+byte-identical (`cmp`). The commit quotes the harness and the result and carries `Verified:
+guard`. First use: `SetPixelBackgroundColor`'s tail as `SetPixelViaPixelInfo(image,
+&image->background_color,pixel)` (8.06 to 8.84).
+
 **Careful:**
 
 - Why identical object code is proof: `obj_identical.sh` compiles the file as
@@ -31241,3 +31259,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | NEW | OM | Share Typed Map-Driven Row Writers Through One Loop Taking an Element Size and a Sample Writer: a family of `static` row functions, one per storage type, each the same pixel and map-position loops that clear `*q` with the type's zero and call the type's keyed writer, becomes one forced-inline loop function (over a `const` copy of the row struct) taking a `static const` order of the element size and a per-type `static inline` sample writer holding the zero and the call; each copy keeps its name and becomes its order and the call; all copies in one commit; script check rebuilding each old body, `--calls`, object reading of the inner loops | `stream-map-private.h`'s seven `Stream<Type>MapPixels` (campaign B, M147 lane c): 8.81 to 10.0 in one step; OW refuses a run-time map and keyed writers, CF a family differing in type, zero and argument; the index as a fifth parameter scored 9.68 | mandate (2026-10-24) |
 | 2026-12-04 | AMEND | S | Argument-count form, private-include and first-span variant: an `#include` of a family-only private header (no other includer, no macro or conditional but its guard) standing above a moved function moves with it; when the first-function span (Recipe FO) would flag the first moved function as *Large Method*, the new file's include block may be the needed subsequence of the original's (`studio.h` first, original order, warning-free in every checked configuration); moved functions IDENTICAL-MODULO-LAYOUT in the oracle and OpenMP builds | `pixel.c` (campaign B, M147 lane c): the three public `InterpolatePixel*` functions to `pixel-interpolate.c`; stub probe: full include block 9.21 (*Large Method*), nine needed headers 9.68, `pixel.c` 9.68 to 10.0 | mandate (2026-12-04) |
 | 2026-12-04 | AMEND | OH | Form A on a header this recipe produced that one `.c` file includes: the run may be the header's trailing one (no `#include`, conditional, external definition or file-scope object), moved verbatim into a new header with its own guard and `extern "C"` pair, named by the `.c` file directly below the carved header; proof: preprocessed C and C++ units identical with each side's own headers except the moved asserts' `__FILE_NAME__` strings, `HDRS=1` objects differing only in those cold assertion paths, oracle on the roots; for findings on function-pointer table entries whose typedefs another file's entries share | `stream-read-private.h` (campaign B, M147 lane c, `d81a329a5`): the five stream pixel-cache handlers and the helpers after `GetAuthenticMetacontentFromStream` to `stream-read-handlers-private.h` (9.68, plateau held by the `CacheMethods` signatures), carved header 9.68 to 10.0, `stream-read.c` 10.0 kept | mandate (2026-12-04) |
+| 2026-12-04 | AMEND | D | *Unreached functions* in an installed header: a `static inline` function no file of the tree calls may take form (b) with the header's own `static inline` helper (forward declaration allowed), nothing public added or changed; proof: a harness unit wrapping the function in an external function, compiled with the oracle build's flags against `HEAD`'s header and the working tree's, byte-identical objects, plus `HDRS=1` `obj_identical.sh` on includers; Lane: c | `pixel-accessor.h`'s `SetPixelBackgroundColor`, whose tail is `SetPixelViaPixelInfo`'s body (8.06 to 8.84); no includer instantiates it, so the file-level object comparison alone shows nothing | mandate (2026-12-04) |
