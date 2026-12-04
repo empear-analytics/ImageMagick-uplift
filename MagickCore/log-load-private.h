@@ -20,66 +20,7 @@
 #define MAGICKCORE_LOG_LOAD_PRIVATE_H
 
 #if !MAGICKCORE_ZERO_CONFIGURATION_SUPPORT
-static inline MagickBooleanType IsIncludeElementOpen(const char *token,
-  const char *q)
-{
-  return((((*token != '/') && (*(token+1) != '>')) && (*q != '\0')) ?
-    MagickTrue : MagickFalse);
-}
-
-static const char *SkipQuotedText(const char *q)
-{
-  const char
-    quote = (*q),
-    *p = q+1;
-
-  /*
-    Return the last character of the quoted text: the closing quote, or the
-    last character of the string if the quote is not closed.
-  */
-  while ((*p != '\0') && (*p != quote))
-    p++;
-  return(*p == '\0' ? p-1 : p);
-}
-
-static const char *SkipDoctypeElement(const char *q)
-{
-  int
-    bracket_depth = 0;
-
-  while (*q != '\0')
-  {
-    if (strchr("\"'",*q) != (char *) NULL)
-      q=SkipQuotedText(q);
-    else if (*q == '[')
-      bracket_depth++;
-    else if ((*q == ']') && (bracket_depth > 0))
-      bracket_depth--;
-    else if ((*q == '>') && (bracket_depth == 0))
-      return(q+1);   /* consume final '>' */
-    q++;
-  }
-  return(q);
-}
-
-static const char *SkipCommentElement(const char *q,const size_t extent,
-  char *token)
-{
-  while ((LocaleNCompare(q,"->",2) != 0) && (*q != '\0'))
-    (void) GetNextToken(q,&q,extent,token);
-  return(q);
-}
-
-static MagickBooleanType IsIncludeFileAttribute(const char **q,
-  const size_t extent,char *keyword,char *token)
-{
-  (void) CopyMagickString(keyword,token,MagickPathExtent);
-  (void) GetNextToken(*q,q,extent,token);
-  if (*token != '=')
-    return(MagickFalse);
-  (void) GetNextToken(*q,q,extent,token);
-  return(LocaleCompare(keyword,"file") == 0 ? MagickTrue : MagickFalse);
-}
+#include "MagickCore/log-load-scan-private.h"
 
 static MagickBooleanType LoadLogInclude(const LogLoadTarget *target,
   const char *filename,const char *token,const size_t depth)
