@@ -1806,6 +1806,24 @@ is worth it.
    `compare-image.c` (9.68), and `compare.c` keeps `IsImagesEqual` at 10.0. The W21
    round held the same split (`w21b-compare-split-held`) because *Use when* was not met;
    this form answers that hold.
+   *Shared renderer* (amendment, 2026-12-04, owner: "we amend rules when broken, we don't
+   revert"): when a public root of this form calls a static that a kept root also reaches
+   (`draw.c`'s `DrawPatternPath` and `DrawImage`, both calling `RenderMVGContent`), and that
+   static and everything it reaches already stand in headers Recipe OH produced, which a
+   Recipe OH shared-core carve has named from one header at the end of the original's
+   include block, `split_source.py` copies that line into the new file and the split moves
+   only the root and the statics only it reaches. The headers' helpers then compile in both
+   units as step 2's shared form says, with two differences from its text: they stay plain
+   `static` (not made `inline`) when every one of them is called in both units, which the
+   warning runs show (no `-Wunused-function` from `tools/ci_warnings.sh`,
+   `tools/cxx_warnings.sh`, `tools/ci_gcc_mimic.sh` on both files); and a `static const`
+   table of function pointers in them (the MVG keyword and path-command tables) is one table
+   per unit, each pointing at its own unit's functions, so no address crosses files. The
+   object comparison (per function, string and constant-pool label numbers normalised) must
+   show the moved functions identical and every other difference to be inlining or outlining
+   of the shared helpers (a kept root of the other unit now called rather than inlined); a
+   per-pixel difference takes the timing rule. The library holds the renderer's code twice,
+   from one text (`draw.c` 9.68 to 10.0, `draw-pattern.c` 9.68, e30b5ca1d).
 
 **Careful:**
 
@@ -25267,7 +25285,21 @@ header of seven functions or more), when the carve moves one copy of the pair wi
 as the leading run and the probe of the whole chain leaves both headers at 10.0, the carve
 itself flat or rising (amendment, 2026-12-04, owner: "we amend rules when broken, we don't
 revert"; `draw-primitive-fill-private.h`'s `DrawPolygonPoints` beside `DrawPolygonFill`,
-eb65e515a). Where the new header is
+eb65e515a). *Shared-core form* (amendment, 2026-12-04, owner: "we amend rules when broken, we
+don't revert"): when the carve is the first step of an owner-approved Recipe S argument-count
+split whose public root calls a static that a kept root also reaches, and that static and
+everything it reaches already stand in headers this recipe produced, the original's include
+lines of those headers, wherever they stand in the file (after a kept function, at its end),
+move with the run, in their order, to the end of the new header, after its `extern "C"`
+pair, and the original names the new header as the last line of its include block; nothing
+else includes the new header. Proof: `HDRS=1 tools/obj_identical.sh` on the original prints
+IDENTICAL (the unit's definitions now stand before the kept functions, which changes no
+token of any function), `refactor_guard.py --combined` and `--combined --calls` over the
+original and the new header pass. Leaving the include lines in the original's include block
+instead counts them toward its first function (CodeScene measures the first function from
+the end of the licence): `draw.c` 9.28 with a *Large Method* on `DrawClipPath`, against
+9.68 flat in this form (`draw.c`'s define, typedef and prototype blocks and its eight
+renderer headers into `draw-mvg-private.h`, b44694b52). Where the new header is
 named depends on the carved header, not on how many files include it: a header that has
 an include block of its own (`layer-frames-private.h`, `distort-private.h`) names the new
 header as the last line of that block, before its `extern "C"` opener, and stays the new
@@ -30730,3 +30762,5 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | AMEND | CS | Step 4, *written-first locals*: a member's local that the segment writes wholly before any read on every path, and the caller reads after it, is declared in the helper without the copy in and still copied out (no read of a value nothing uses, possibly unset); Lane: b | `draw-primitive.c`'s `TraceStrokePolygon`: `ComputeRoundJoinArcQ` (15f8b978c) writes `center`, `theta` and `arc_segments` first; the caller's `center` and `arc_segments` are unset before the first round join, so CK step 4's copy in would read them; 8.97 to 9.00, the oracle 0 diverged on 47 cases, object identical with and without the copy in; owner, 2026-12-04: "we amend rules when broken, we don't revert" | owner |
 | 2026-12-04 | AMEND | E | Step 3, *array-struct form*: a block writing only elements of caller arrays whose addresses an existing `const` struct of pointer members already holds moves with that struct as its one written parameter (`const T *boxes`), the arrays bound from it and the text unchanged; step 4's count does not apply to those arrays; Lane: b | `draw-primitive.c`'s `TraceStrokePolygon`: `SetStrokeIntersections` (77742148bc) and `ShiftStrokeBoxes` (b5c28c16d) write only `box_p` and `box_q` elements through `StrokeBoxes`; b5c28c16d 8.85 to 8.87, the oracle 0 diverged on 47 cases, object identical; found in review, M147; owner, 2026-12-04: "we amend rules when broken, we don't revert" | owner |
 | 2026-12-04 | AMEND | OH | Form A on a split or OH product: also takes a *Code Duplication* pair or *Overall Code Complexity* that appear only once later chain steps bring the header to seven functions, when the carve moves one copy's family as the leading run and the whole chain's probe leaves both headers at 10.0; Lane: b | `draw-primitive-fill-private.h` (M147 lane b): N, N, FB took it 9.13 -> 9.54 with `DrawPolygonPoints` and `DrawPolygonFill` twin row loops; P, P, E, E, E on `DrawPolygonPrimitive` reported Code Duplication and Overall Code Complexity (8.81) with the pair in one header; carve eb65e515a (preprocessed unit and object identical), chain ended at 10.0, new header 10.0, oracle 360 cases 0 diverged per step | owner |
+| 2026-12-04 | AMEND | OH | Form A, *shared-core form*: as the first step of an owner-approved Recipe S argument-count split whose root shares a static with a kept root, the original's include lines of its OH headers move, in order, to the end of the new header after its `extern "C"` pair, the original naming the new header last in its include block; proof `HDRS=1 obj_identical.sh` IDENTICAL; Lane: b | `draw.c` (M147 lane b): `DrawPatternPath` (5 public arguments) calls `RenderMVGContent`, which `DrawImage` also calls; with the include lines left in draw.c's include block the carve gave `DrawClipPath` a *Large Method* (9.28), in the header 9.68 flat (b44694b52) | owner |
+| 2026-12-04 | AMEND | S | Argument-count form, *shared renderer*: a root that shares a static with a kept root may split when that static and all it reaches stand in OH headers named from the original's include block (OH shared-core form); the helpers stay plain `static` when both units call every one (no `-Wunused-function`), and `static const` function-pointer tables are one per unit; object comparison: moved functions identical, other differences inlining or outlining only; Lane: b | `draw.c` (M147 lane b): `DrawPatternPath` and `ClonePatternDrawInfo` to `draw-pattern.c`; draw.c 9.68 -> 10.0, draw-pattern.c 9.68; oracle 474 cases 0 diverged (e30b5ca1d) | owner |
