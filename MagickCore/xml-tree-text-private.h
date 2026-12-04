@@ -286,8 +286,12 @@ static void DecodeCharacterReference(char **xml)
   (void) memmove(*xml,strchr(*xml,';')+1,strlen(strchr(*xml,';')));
 }
 
-static ssize_t FindEntityIndex(char **entities,const char *xml)
+static ssize_t FindEntityIndex(const EntityReference *reference,
+  const char *xml)
 {
+  char
+    **const entities = reference->entities;
+
   ssize_t
     i;
 
@@ -320,7 +324,7 @@ static void DecodeEntityReference(const EntityReference *reference)
   /*
     Find entity in the list.
   */
-  i=FindEntityIndex(entities,*xml);
+  i=FindEntityIndex(reference,*xml);
   if (entities[i++] == (char *) NULL)
     (*xml)++;
   else
