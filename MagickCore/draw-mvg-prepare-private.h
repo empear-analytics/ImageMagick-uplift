@@ -20,6 +20,31 @@
 #ifndef MAGICKCORE_DRAW_MVG_PREPARE_PRIVATE_H
 #define MAGICKCORE_DRAW_MVG_PREPARE_PRIVATE_H
 
+static MagickStatusType RenderClippingPath(Image *clip_mask,
+  const DrawInfo *draw_info,const char *clip_path,ExceptionInfo *exception)
+{
+  DrawInfo
+    *clone_info;
+
+  MagickStatusType
+    status;
+
+  clone_info=CloneDrawInfo((ImageInfo *) NULL,draw_info);
+  (void) CloneString(&clone_info->primitive,clip_path);
+  status=QueryColorCompliance("#ffffff",AllCompliance,&clone_info->fill,
+    exception);
+  if (clone_info->clip_mask != (char *) NULL)
+    clone_info->clip_mask=DestroyString(clone_info->clip_mask);
+  status=QueryColorCompliance("#00000000",AllCompliance,&clone_info->stroke,
+    exception);
+  clone_info->stroke_width=0.0;
+  clone_info->alpha=OpaqueAlpha;
+  clone_info->clip_path=MagickTrue;
+  status=RenderMVGContent(clip_mask,clone_info,0,exception);
+  clone_info=DestroyDrawInfo(clone_info);
+  return(status);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -59,9 +84,6 @@ static Image *DrawClippingMask(Image *image,const DrawInfo *draw_info,
     *const id = path->id,
     *const clip_path = path->clip_path;
 
-  DrawInfo
-    *clone_info;
-
   Image
     *clip_mask,
     *separate_mask;
@@ -90,19 +112,7 @@ static Image *DrawClippingMask(Image *image,const DrawInfo *draw_info,
   if (draw_info->debug != MagickFalse)
     (void) LogMagickEvent(DrawEvent,GetMagickModule(),"\nbegin clip-path %s",
       id);
-  clone_info=CloneDrawInfo((ImageInfo *) NULL,draw_info);
-  (void) CloneString(&clone_info->primitive,clip_path);
-  status=QueryColorCompliance("#ffffff",AllCompliance,&clone_info->fill,
-    exception);
-  if (clone_info->clip_mask != (char *) NULL)
-    clone_info->clip_mask=DestroyString(clone_info->clip_mask);
-  status=QueryColorCompliance("#00000000",AllCompliance,&clone_info->stroke,
-    exception);
-  clone_info->stroke_width=0.0;
-  clone_info->alpha=OpaqueAlpha;
-  clone_info->clip_path=MagickTrue;
-  status=RenderMVGContent(clip_mask,clone_info,0,exception);
-  clone_info=DestroyDrawInfo(clone_info);
+  status=RenderClippingPath(clip_mask,draw_info,clip_path,exception);
   separate_mask=SeparateImage(clip_mask,AlphaChannel,exception);
   if (separate_mask == (Image *) NULL)
     status=MagickFalse;
