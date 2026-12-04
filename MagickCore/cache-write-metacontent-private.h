@@ -94,6 +94,42 @@ static ssize_t WriteDiskCacheMetacontent(
   return(y);
 }
 
+static ssize_t WriteDistributedCacheMetacontent(
+  const CacheInfo *magick_restrict cache_info,
+  const NexusInfo *magick_restrict nexus_info,CacheMetacontentWriteSpan *span,
+  const unsigned char *magick_restrict p)
+{
+  MagickOffsetType
+    count;
+
+  RectangleInfo
+    region;
+
+  ssize_t
+    y;
+
+  region=nexus_info->region;
+  if (IsDistributedRegionSplit(cache_info,nexus_info,span->extent) !=
+      MagickFalse)
+    region.height=1UL;
+  else
+    {
+      span->length=span->extent;
+      span->rows=1UL;
+    }
+  for (y=0; y < (ssize_t) span->rows; y++)
+  {
+    count=WriteDistributePixelCacheMetacontent((DistributeCacheInfo *)
+      cache_info->server_info,&region,span->length,(const unsigned char *) p);
+    if (count != (MagickOffsetType) span->length)
+      break;
+    p+=(ptrdiff_t) (cache_info->metacontent_extent*
+      nexus_info->region.width);
+    region.y++;
+  }
+  return(y);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 +   W r i t e P i x e l C a c h e M e t a c o n t e n t                       %
@@ -121,9 +157,6 @@ static MagickBooleanType WritePixelCacheMetacontent(CacheInfo *cache_info,
 {
   CacheMetacontentWriteSpan
     span;
-
-  MagickOffsetType
-    count;
 
   const unsigned char
     *magick_restrict p;
@@ -171,33 +204,11 @@ static MagickBooleanType WritePixelCacheMetacontent(CacheInfo *cache_info,
     }
     case DistributedCache:
     {
-      RectangleInfo
-        region;
-
       /*
         Write metacontent to distributed cache.
       */
       LockSemaphoreInfo(cache_info->file_semaphore);
-      region=nexus_info->region;
-      if (IsDistributedRegionSplit(cache_info,nexus_info,span.extent) !=
-          MagickFalse)
-        region.height=1UL;
-      else
-        {
-          span.length=span.extent;
-          span.rows=1UL;
-        }
-      for (y=0; y < (ssize_t) span.rows; y++)
-      {
-        count=WriteDistributePixelCacheMetacontent((DistributeCacheInfo *)
-          cache_info->server_info,&region,span.length,
-          (const unsigned char *) p);
-        if (count != (MagickOffsetType) span.length)
-          break;
-        p+=(ptrdiff_t) (cache_info->metacontent_extent*
-          nexus_info->region.width);
-        region.y++;
-      }
+      y=WriteDistributedCacheMetacontent(cache_info,nexus_info,&span,p);
       UnlockSemaphoreInfo(cache_info->file_semaphore);
       break;
     }
