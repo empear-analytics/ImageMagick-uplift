@@ -393,9 +393,6 @@ static MagickBooleanType DrawPolygonPrimitive(Image *image,
     fill,
     status;
 
-  PolygonFill
-    polygon_fill;
-
   PolygonInfo
     **magick_restrict polygon_info;
 
@@ -462,14 +459,13 @@ static MagickBooleanType DrawPolygonPrimitive(Image *image,
 
       return(DrawPolygonPoints(&point_fill,image_view,polygon_info,status));
     }
-  polygon_fill.image=image;
-  polygon_fill.draw_info=draw_info;
-  polygon_fill.poly_extent=poly_extent;
-  polygon_fill.mid=mid;
-  polygon_fill.fill=fill;
-  polygon_fill.number_threads=number_threads;
-  polygon_fill.exception=exception;
-  return(DrawPolygonFill(&polygon_fill,image_view,polygon_info,status));
+  {
+    const PolygonFill
+      polygon_fill = { image, draw_info, poly_extent, mid, fill,
+        number_threads, exception };
+
+    return(DrawPolygonFill(&polygon_fill,image_view,polygon_info,status));
+  }
 }
 
 
