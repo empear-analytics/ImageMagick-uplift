@@ -319,6 +319,52 @@ static void *ReadSeekableFileToBlob(int file,const char *filename,
   return(blob);
 }
 
+typedef struct _StreamBlobTargets
+{
+  unsigned char
+    **blob;
+
+  size_t
+    *i;
+
+  ssize_t
+    *count;
+} StreamBlobTargets;
+
+static void ReadStreamToBlob(int file,const size_t extent,
+  const StreamBlobTargets *targets)
+{
+  unsigned char
+    **const blob = targets->blob;
+
+  size_t
+    *const i = targets->i;
+
+  ssize_t
+    *const count = targets->count;
+
+  size_t
+    quantum;
+
+  quantum=GetFileBufferQuantum(file);
+  (*blob)=(unsigned char *) AcquireQuantumMemory(quantum,sizeof(*(*blob)));
+  for ((*i)=0; (*blob) != (unsigned char *) NULL; (*i)+=(size_t) (*count))
+  {
+    (*count)=MagickRead(file,(*blob)+(*i),quantum);
+    if ((*count) <= 0)
+      break;
+    if (~(*i) < ((size_t) (*count)+quantum+1))
+      {
+        (*blob)=(unsigned char *) RelinquishMagickMemory((*blob));
+        break;
+      }
+    (*blob)=(unsigned char *) ResizeQuantumMemory((*blob),(*i)+(size_t)
+      (*count)+quantum+1,sizeof(*(*blob)));
+    if (((*i)+(size_t) (*count)) >= extent)
+      break;
+  }
+}
+
 MagickExport void *FileToBlob(const char *filename,const size_t extent,
   size_t *length,ExceptionInfo *exception)
 {
@@ -336,6 +382,9 @@ MagickExport void *FileToBlob(const char *filename,const size_t extent,
 
   unsigned char
     *blob;
+
+  const StreamBlobTargets
+    targets = { &blob, &i, &count };
 
   assert(filename != (const char *) NULL);
   assert(exception != (ExceptionInfo *) NULL);
@@ -362,30 +411,11 @@ MagickExport void *FileToBlob(const char *filename,const size_t extent,
   count=0;
   if (IsUnseekableBlobFile(file,offset) != MagickFalse)
     {
-      size_t
-        quantum;
-
       /*
         Stream is not seekable.
       */
       offset=(MagickOffsetType) lseek(file,0,SEEK_SET);
-      quantum=GetFileBufferQuantum(file);
-      blob=(unsigned char *) AcquireQuantumMemory(quantum,sizeof(*blob));
-      for (i=0; blob != (unsigned char *) NULL; i+=(size_t) count)
-      {
-        count=MagickRead(file,blob+i,quantum);
-        if (count <= 0)
-          break;
-        if (~i < ((size_t) count+quantum+1))
-          {
-            blob=(unsigned char *) RelinquishMagickMemory(blob);
-            break;
-          }
-        blob=(unsigned char *) ResizeQuantumMemory(blob,i+(size_t) count+
-          quantum+1,sizeof(*blob));
-        if ((i+(size_t) count) >= extent)
-          break;
-      }
+      ReadStreamToBlob(file,extent,&targets);
       if (LocaleCompare(filename,"-") != 0)
         file=close_utf8(file);
       if (blob == (unsigned char *) NULL)
