@@ -123,7 +123,24 @@ static PixelInfo BlendGradientStops(const GradientInfo *gradient,
   return(composite);
 }
 
-static inline PixelInfo GetStopGradientColor(const GradientInfo *gradient,
+static PixelInfo GetPadGradientColor(const GradientInfo *gradient,
+  const double offset,PixelInfo composite)
+{
+  ssize_t
+    i;
+
+  i=FindGradientStop(gradient,offset);
+  if ((offset < 0.0) || (i == 0))
+    composite=gradient->stops[0].color;
+  else
+    if ((offset > 1.0) || (i == (ssize_t) gradient->number_stops))
+      composite=gradient->stops[gradient->number_stops-1].color;
+    else
+      composite=BlendGradientStops(gradient,offset,i,composite);
+  return(composite);
+}
+
+static PixelInfo GetStopGradientColor(const GradientInfo *gradient,
   const double offset,const ssize_t i,PixelInfo composite)
 {
   if (i == 0)
@@ -133,31 +150,6 @@ static inline PixelInfo GetStopGradientColor(const GradientInfo *gradient,
       composite=gradient->stops[gradient->number_stops-1].color;
     else
       composite=BlendGradientStops(gradient,offset,i,composite);
-  return(composite);
-}
-
-static ssize_t GetPadGradientStop(const GradientInfo *gradient,
-  const double offset)
-{
-  ssize_t
-    i;
-
-  i=FindGradientStop(gradient,offset);
-  if ((offset < 0.0) || (i == 0))
-    return(0);
-  if ((offset > 1.0) || (i == (ssize_t) gradient->number_stops))
-    return((ssize_t) gradient->number_stops);
-  return(i);
-}
-
-static PixelInfo GetPadGradientColor(const GradientInfo *gradient,
-  const double offset,PixelInfo composite)
-{
-  ssize_t
-    i;
-
-  i=GetPadGradientStop(gradient,offset);
-  composite=GetStopGradientColor(gradient,offset,i,composite);
   return(composite);
 }
 
