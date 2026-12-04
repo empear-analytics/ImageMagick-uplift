@@ -24,8 +24,9 @@
 extern "C" {
 #endif
 
-static void *ExportLongLongBGRPixels(const ExportRowInfo *row,
-  const Quantum *magick_restrict p,void *pixels)
+static magick_attribute((__always_inline__)) inline void
+  *ExportLongLongOrderPixels(const ExportRowInfo *row,
+  const Quantum *magick_restrict p,void *pixels,const ExportRowOrder *order)
 {
   const Image
     *image = row->image;
@@ -41,64 +42,45 @@ static void *ExportLongLongBGRPixels(const ExportRowInfo *row,
 
   for (x=0; x < (ssize_t) roi->width; x++)
   {
-    *q++=ScaleQuantumToLongLong(GetPixelBlue(image,p));
+    *q++=ScaleQuantumToLongLong(order->bgr != MagickFalse ?
+      GetPixelBlue(image,p) : GetPixelRed(image,p));
     *q++=ScaleQuantumToLongLong(GetPixelGreen(image,p));
-    *q++=ScaleQuantumToLongLong(GetPixelRed(image,p));
+    *q++=ScaleQuantumToLongLong(order->bgr != MagickFalse ?
+      GetPixelRed(image,p) : GetPixelBlue(image,p));
+    if (order->extra == AlphaExportExtra)
+      *q++=ScaleQuantumToLongLong(GetPixelAlpha(image,p));
+    else if (order->extra == ZeroExportExtra)
+      *q++=0;
     p+=(ptrdiff_t) GetPixelChannels(image);
   }
   return(q);
+}
+
+static void *ExportLongLongBGRPixels(const ExportRowInfo *row,
+  const Quantum *magick_restrict p,void *pixels)
+{
+  static const ExportRowOrder
+    order = { MagickTrue, NoExportExtra };
+
+  return(ExportLongLongOrderPixels(row,p,pixels,&order));
 }
 
 static void *ExportLongLongBGRAPixels(const ExportRowInfo *row,
   const Quantum *magick_restrict p,void *pixels)
 {
-  const Image
-    *image = row->image;
+  static const ExportRowOrder
+    order = { MagickTrue, AlphaExportExtra };
 
-  const RectangleInfo
-    *roi = row->roi;
-
-  MagickSizeType
-    *magick_restrict q = (MagickSizeType *) pixels;
-
-  ssize_t
-    x;
-
-  for (x=0; x < (ssize_t) roi->width; x++)
-  {
-    *q++=ScaleQuantumToLongLong(GetPixelBlue(image,p));
-    *q++=ScaleQuantumToLongLong(GetPixelGreen(image,p));
-    *q++=ScaleQuantumToLongLong(GetPixelRed(image,p));
-    *q++=ScaleQuantumToLongLong(GetPixelAlpha(image,p));
-    p+=(ptrdiff_t) GetPixelChannels(image);
-  }
-  return(q);
+  return(ExportLongLongOrderPixels(row,p,pixels,&order));
 }
 
 static void *ExportLongLongBGRPPixels(const ExportRowInfo *row,
   const Quantum *magick_restrict p,void *pixels)
 {
-  const Image
-    *image = row->image;
+  static const ExportRowOrder
+    order = { MagickTrue, ZeroExportExtra };
 
-  const RectangleInfo
-    *roi = row->roi;
-
-  MagickSizeType
-    *magick_restrict q = (MagickSizeType *) pixels;
-
-  ssize_t
-    x;
-
-  for (x=0; x < (ssize_t) roi->width; x++)
-  {
-    *q++=ScaleQuantumToLongLong(GetPixelBlue(image,p));
-    *q++=ScaleQuantumToLongLong(GetPixelGreen(image,p));
-    *q++=ScaleQuantumToLongLong(GetPixelRed(image,p));
-    *q++=0;
-    p+=(ptrdiff_t) GetPixelChannels(image);
-  }
-  return(q);
+  return(ExportLongLongOrderPixels(row,p,pixels,&order));
 }
 
 static void *ExportLongLongIPixels(const ExportRowInfo *row,
@@ -128,78 +110,28 @@ static void *ExportLongLongIPixels(const ExportRowInfo *row,
 static void *ExportLongLongRGBPixels(const ExportRowInfo *row,
   const Quantum *magick_restrict p,void *pixels)
 {
-  const Image
-    *image = row->image;
+  static const ExportRowOrder
+    order = { MagickFalse, NoExportExtra };
 
-  const RectangleInfo
-    *roi = row->roi;
-
-  MagickSizeType
-    *magick_restrict q = (MagickSizeType *) pixels;
-
-  ssize_t
-    x;
-
-  for (x=0; x < (ssize_t) roi->width; x++)
-  {
-    *q++=ScaleQuantumToLongLong(GetPixelRed(image,p));
-    *q++=ScaleQuantumToLongLong(GetPixelGreen(image,p));
-    *q++=ScaleQuantumToLongLong(GetPixelBlue(image,p));
-    p+=(ptrdiff_t) GetPixelChannels(image);
-  }
-  return(q);
+  return(ExportLongLongOrderPixels(row,p,pixels,&order));
 }
 
 static void *ExportLongLongRGBAPixels(const ExportRowInfo *row,
   const Quantum *magick_restrict p,void *pixels)
 {
-  const Image
-    *image = row->image;
+  static const ExportRowOrder
+    order = { MagickFalse, AlphaExportExtra };
 
-  const RectangleInfo
-    *roi = row->roi;
-
-  MagickSizeType
-    *magick_restrict q = (MagickSizeType *) pixels;
-
-  ssize_t
-    x;
-
-  for (x=0; x < (ssize_t) roi->width; x++)
-  {
-    *q++=ScaleQuantumToLongLong(GetPixelRed(image,p));
-    *q++=ScaleQuantumToLongLong(GetPixelGreen(image,p));
-    *q++=ScaleQuantumToLongLong(GetPixelBlue(image,p));
-    *q++=ScaleQuantumToLongLong(GetPixelAlpha(image,p));
-    p+=(ptrdiff_t) GetPixelChannels(image);
-  }
-  return(q);
+  return(ExportLongLongOrderPixels(row,p,pixels,&order));
 }
 
 static void *ExportLongLongRGBPPixels(const ExportRowInfo *row,
   const Quantum *magick_restrict p,void *pixels)
 {
-  const Image
-    *image = row->image;
+  static const ExportRowOrder
+    order = { MagickFalse, ZeroExportExtra };
 
-  const RectangleInfo
-    *roi = row->roi;
-
-  MagickSizeType
-    *magick_restrict q = (MagickSizeType *) pixels;
-
-  ssize_t
-    x;
-
-  for (x=0; x < (ssize_t) roi->width; x++)
-  {
-    *q++=ScaleQuantumToLongLong(GetPixelRed(image,p));
-    *q++=ScaleQuantumToLongLong(GetPixelGreen(image,p));
-    *q++=ScaleQuantumToLongLong(GetPixelBlue(image,p));
-    *q++=0;
-    p+=(ptrdiff_t) GetPixelChannels(image);
-  }
-  return(q);
+  return(ExportLongLongOrderPixels(row,p,pixels,&order));
 }
 
 static void ExportLongLongAlphaIndexQuantum(const Image *image,
