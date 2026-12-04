@@ -61,40 +61,6 @@ static ssize_t ReadMemoryCacheMetacontent(
   return(y);
 }
 
-static ssize_t ReadDiskCacheMetacontent(
-  const CacheInfo *magick_restrict cache_info,
-  const NexusInfo *magick_restrict nexus_info,CacheMetacontentReadSpan *span,
-  unsigned char *magick_restrict q)
-{
-  MagickOffsetType
-    count;
-
-  ssize_t
-    y;
-
-  if ((cache_info->columns == nexus_info->region.width) &&
-      (span->extent <= MagickMaxBufferExtent))
-    {
-      span->length=span->extent;
-      span->rows=1UL;
-    }
-  span->extent=(MagickSizeType) cache_info->columns*cache_info->rows;
-  for (y=0; y < (ssize_t) span->rows; y++)
-  {
-    count=ReadPixelCacheRegion(cache_info,cache_info->offset+
-      (MagickOffsetType) span->extent*(MagickOffsetType)
-      cache_info->number_channels*(MagickOffsetType) sizeof(Quantum)+
-      span->offset*(MagickOffsetType) cache_info->metacontent_extent,
-      span->length,(unsigned char *) q);
-    if (count != (MagickOffsetType) span->length)
-      break;
-    span->offset+=(MagickOffsetType) cache_info->columns;
-    q+=(ptrdiff_t) (cache_info->metacontent_extent*
-      nexus_info->region.width);
-  }
-  return(y);
-}
-
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 +   R e a d P i x e l C a c h e M e t a c o n t e n t                         %
@@ -166,7 +132,26 @@ static MagickBooleanType ReadPixelCacheMetacontent(
       */
       if (LockPixelCacheOnDisk(cache_info,exception) == MagickFalse)
         return(MagickFalse);
-      y=ReadDiskCacheMetacontent(cache_info,nexus_info,&span,q);
+      if ((cache_info->columns == nexus_info->region.width) &&
+          (span.extent <= MagickMaxBufferExtent))
+        {
+          span.length=span.extent;
+          span.rows=1UL;
+        }
+      span.extent=(MagickSizeType) cache_info->columns*cache_info->rows;
+      for (y=0; y < (ssize_t) span.rows; y++)
+      {
+        count=ReadPixelCacheRegion(cache_info,cache_info->offset+
+          (MagickOffsetType) span.extent*(MagickOffsetType)
+          cache_info->number_channels*(MagickOffsetType) sizeof(Quantum)+
+          span.offset*(MagickOffsetType) cache_info->metacontent_extent,
+          span.length,(unsigned char *) q);
+        if (count != (MagickOffsetType) span.length)
+          break;
+        span.offset+=(MagickOffsetType) cache_info->columns;
+        q+=(ptrdiff_t) (cache_info->metacontent_extent*
+          nexus_info->region.width);
+      }
       if (IsFileDescriptorLimitExceeded() != MagickFalse)
         (void) ClosePixelCacheOnDisk(cache_info);
       UnlockSemaphoreInfo(cache_info->file_semaphore);
