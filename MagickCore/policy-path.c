@@ -112,43 +112,15 @@ static inline MagickBooleanType IsPolicyPathSeparator(const char c)
   return((MagickBooleanType) (c == *DirectorySeparator));
 }
 
-static inline MagickBooleanType IsPolicyPathComponentCharacter(const char c)
-{
-  return((MagickBooleanType) ((c != '\0') &&
-    (IsPolicyPathSeparator(c) == MagickFalse)));
-}
+#include "MagickCore/policy-path-component-private.h"
 
-static MagickBooleanType AppendPolicyPathRoot(char *partial,
-  const size_t extent,ssize_t *offset,const char **p)
-{
-  if (IsPolicyPathSeparator(*(*p)) != MagickFalse)
-    {
-      /*
-        Path starts with a directory separator, include it.
-      */
-      if (((*offset)+1) >= (ssize_t) extent)
-        return(MagickFalse);
-      partial[(*offset)++]=(*DirectorySeparator);
-      (*p)++;
-      partial[(*offset)]='\0';
-    }
-  return(MagickTrue);
-}
+#include "MagickCore/policy-path-walk-private.h"
 
-static MagickBooleanType AppendPolicyPathSeparator(char *partial,
-  const size_t extent,ssize_t *offset)
+static inline MagickBooleanType IsPolicyPathPrefixSymlink(const char *p,
+  const char *partial)
 {
-  if (((*offset) > 0) && (partial[(*offset)-1] != *DirectorySeparator))
-    {
-      /*
-        Append separator if needed.
-      */
-      if (((*offset)+1) >= (ssize_t) extent)
-        return MagickFalse;
-      partial[(*offset)++]=(*DirectorySeparator);
-      partial[(*offset)]='\0';
-    }
-  return(MagickTrue);
+  return((MagickBooleanType) ((*p != '\0') &&
+    (is_symlink_utf8(partial) != MagickFalse)));
 }
 
 static inline MagickBooleanType IsPathContainsSymlink(const char *path)
@@ -179,39 +151,30 @@ static inline MagickBooleanType IsPathContainsSymlink(const char *path)
     /*
       Copy next component into a temporary buffer.
     */
-    while ((IsPolicyPathComponentCharacter(*p) != MagickFalse) &&
-           ((i+1) < (ssize_t) sizeof(component)))
-      component[i++]=(*p++);
-    component[i]='\0';
+    CopyPolicyPathComponent(component,sizeof(component),&p,&i);
     if (i == 0)
       {
         /*
           skip repeated separators.
         */
-        if (IsPolicyPathSeparator(*p) != MagickFalse)
-          p++;
+        SkipPolicyPathSeparator(&p);
         continue;
       }
-    if (AppendPolicyPathSeparator(partial,sizeof(partial),&offset) == MagickFalse)
+    if (ReservePolicyPathComponent(partial,sizeof(partial),&offset,i) ==
+        MagickFalse)
       return MagickFalse;
-    /*
-      Append component.
-    */
-    if ((offset+i) >= (ssize_t) sizeof(partial))
-      return(MagickFalse);
     (void) memcpy(partial+offset,component,i);
     offset+=i;
     partial[offset]='\0';
     /*
       Check whether this prefix is a symlink.
     */
-    if ((*p != '\0') && (is_symlink_utf8(partial) != MagickFalse))
+    if (IsPolicyPathPrefixSymlink(p,partial) != MagickFalse)
       return(MagickTrue);
     /*
       Skip separator.
     */
-    if (IsPolicyPathSeparator(*p) != MagickFalse)
-      p++;
+    SkipPolicyPathSeparator(&p);
   }
   return(MagickFalse);
 }

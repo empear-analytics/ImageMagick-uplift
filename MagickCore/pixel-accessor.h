@@ -545,31 +545,30 @@ static inline MagickBooleanType IsPixelEquivalent(
     beta,
     color;
 
+  ssize_t
+    i;
+
   color=(MagickRealType) p[image->channel_map[AlphaPixelChannel].offset];
   alpha=image->alpha_trait == UndefinedPixelTrait ? (MagickRealType)
     OpaqueAlpha : color;
-  beta=q->alpha_trait == UndefinedPixelTrait ? (MagickRealType) OpaqueAlpha :
-    q->alpha;
+  beta=GetPixelInfoChannel(q,AlphaPixelChannel);
   if (AbsolutePixelValue(alpha-beta) >= MagickEpsilon)
     return(MagickFalse);
   if ((AbsolutePixelValue(alpha-(MagickRealType) TransparentAlpha) < MagickEpsilon) ||
       (AbsolutePixelValue(beta-(MagickRealType) TransparentAlpha) < MagickEpsilon))
     return(MagickTrue);  /* no color component if pixel is transparent */
-  color=(MagickRealType) p[image->channel_map[RedPixelChannel].offset];
-  if (AbsolutePixelValue(color-q->red) >= MagickEpsilon)
+  for (i=(ssize_t) RedPixelChannel; i <= (ssize_t) BluePixelChannel; i++)
+  {
+    color=(MagickRealType) p[image->channel_map[i].offset];
+    if (AbsolutePixelValue(color-GetPixelInfoChannel(q,(PixelChannel) i)) >=
+        MagickEpsilon)
+      return(MagickFalse);
+  }
+  if ((image->colorspace == CMYKColorspace) &&
+      (AbsolutePixelValue((MagickRealType)
+        p[image->channel_map[BlackPixelChannel].offset]-q->black) >=
+        MagickEpsilon))
     return(MagickFalse);
-  color=(MagickRealType) p[image->channel_map[GreenPixelChannel].offset];
-  if (AbsolutePixelValue(color-q->green) >= MagickEpsilon)
-    return(MagickFalse);
-  color=(MagickRealType) p[image->channel_map[BluePixelChannel].offset];
-  if (AbsolutePixelValue(color-q->blue) >= MagickEpsilon)
-    return(MagickFalse);
-  if (image->colorspace == CMYKColorspace)
-    {
-      color=(MagickRealType) p[image->channel_map[BlackPixelChannel].offset];
-      if (AbsolutePixelValue(color-q->black) >= MagickEpsilon)
-        return(MagickFalse);
-    }
   return(MagickTrue);
 }
 
@@ -599,26 +598,23 @@ static inline MagickBooleanType IsPixelInfoEquivalent(
     alpha,
     beta;
 
-  alpha=p->alpha_trait == UndefinedPixelTrait ? (MagickRealType) OpaqueAlpha :
-    p->alpha;
-  beta=q->alpha_trait == UndefinedPixelTrait ? (MagickRealType) OpaqueAlpha :
-    q->alpha;
+  ssize_t
+    i;
+
+  alpha=GetPixelInfoChannel(p,AlphaPixelChannel);
+  beta=GetPixelInfoChannel(q,AlphaPixelChannel);
   if (AbsolutePixelValue(alpha-beta) >= MagickEpsilon)
     return(MagickFalse);
   if ((AbsolutePixelValue(alpha-(MagickRealType) TransparentAlpha) < MagickEpsilon) ||
       (AbsolutePixelValue(beta-(MagickRealType) TransparentAlpha) < MagickEpsilon))
     return(MagickTrue);  /* no color component if pixel is transparent */
-  if (AbsolutePixelValue(p->red-q->red) >= MagickEpsilon)
+  for (i=(ssize_t) RedPixelChannel; i <= (ssize_t) BluePixelChannel; i++)
+    if (AbsolutePixelValue(GetPixelInfoChannel(p,(PixelChannel) i)-
+        GetPixelInfoChannel(q,(PixelChannel) i)) >= MagickEpsilon)
+      return(MagickFalse);
+  if ((p->colorspace == CMYKColorspace) &&
+      (AbsolutePixelValue(p->black-q->black) >= MagickEpsilon))
     return(MagickFalse);
-  if (AbsolutePixelValue(p->green-q->green) >= MagickEpsilon)
-    return(MagickFalse);
-  if (AbsolutePixelValue(p->blue-q->blue) >= MagickEpsilon)
-    return(MagickFalse);
-  if (p->colorspace == CMYKColorspace)
-    {
-      if (AbsolutePixelValue(p->black-q->black) >= MagickEpsilon)
-        return(MagickFalse);
-    }
   return(MagickTrue);
 }
 
@@ -699,6 +695,9 @@ static inline void SetPixelb(const Image *magick_restrict image,
     pixel[image->channel_map[bPixelChannel].offset]=b;
 }
 
+static inline void SetPixelViaPixelInfo(const Image *magick_restrict,
+  const PixelInfo *magick_restrict,Quantum *magick_restrict);
+
 static inline void SetPixelBackgroundColor(const Image *magick_restrict image,
   Quantum *magick_restrict pixel)
 {
@@ -707,19 +706,7 @@ static inline void SetPixelBackgroundColor(const Image *magick_restrict image,
 
   for (i=0; i < (ssize_t) GetPixelChannels(image); i++)
     pixel[i]=(Quantum) 0;
-  pixel[image->channel_map[RedPixelChannel].offset]=
-    ClampToQuantum(image->background_color.red);
-  pixel[image->channel_map[GreenPixelChannel].offset]=
-    ClampToQuantum(image->background_color.green);
-  pixel[image->channel_map[BluePixelChannel].offset]=
-    ClampToQuantum(image->background_color.blue);
-  if (image->channel_map[BlackPixelChannel].traits != UndefinedPixelTrait)
-    pixel[image->channel_map[BlackPixelChannel].offset]=
-      ClampToQuantum(image->background_color.black);
-  if (image->channel_map[AlphaPixelChannel].traits != UndefinedPixelTrait)
-    pixel[image->channel_map[AlphaPixelChannel].offset]=
-      image->background_color.alpha_trait == UndefinedPixelTrait ? OpaqueAlpha :
-      ClampToQuantum(image->background_color.alpha);
+  SetPixelViaPixelInfo(image,&image->background_color,pixel);
 }
 
 static inline void SetPixelBackgoundColor(const Image *magick_restrict image,

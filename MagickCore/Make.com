@@ -63,6 +63,7 @@ $call Make blob-to-blob.c
 $call Make blob-custom.c
 $call Make cache.c
 $call Make cache-access.c
+$call Make cache-methods.c
 $call Make cache-view.c
 $call Make channel.c
 $call Make channel-combine.c
@@ -73,7 +74,6 @@ $call Make coder.c
 $call Make coder-list.c
 $call Make color.c
 $call Make color-tuple.c
-$call Make color-equivalent.c
 $call Make colormap.c
 $call Make colorspace.c
 $call Make colorspace-transform.c
@@ -108,6 +108,7 @@ $call Make distort-affine.c
 $call Make distort-resize.c
 $call Make distribute-cache.c
 $call Make draw.c
+$call Make draw-pattern.c
 $call Make draw-primitive.c
 $call Make draw-info.c
 $call Make draw-gradient.c
@@ -145,8 +146,8 @@ $call Make fx.c
 $call Make fx-execute.c
 $call Make gem.c
 $call Make geometry.c
-$call Make geometry-meta.c
 $call Make geometry-parse.c
+$call Make geometry-get.c
 $call Make hashmap.c
 $call Make histogram.c
 $call Make histogram-stretch.c
@@ -154,7 +155,6 @@ $call Make identify.c
 $call Make image.c
 $call Make image-mask.c
 $call Make image-fill.c
-$call Make image-clone.c
 $call Make image-settings.c
 $call Make image-append.c
 $call Make image-filename.c
@@ -195,6 +195,7 @@ $call Make option-image.c
 $call Make paint.c
 $call Make paint-floodfill.c
 $call Make pixel.c
+$call Make pixel-interpolate.c
 $call Make pixel-fuzzy.c
 $call Make pixel-gamma.c
 $call Make pixel-import.c
@@ -247,6 +248,12 @@ $call Make statistic-image.c
 $call Make stream.c
 $call Make stream-read.c
 $call Make string.c
+$call Make string-list.c
+$call Make string-value.c
+$call Make string-format.c
+$call Make string-escape.c
+$call Make string-doubles.c
+$call Make string-strip.c
 $call Make string-copy.c
 $call Make string-info.c
 $call Make string-argv.c
@@ -268,6 +275,7 @@ $call Make threshold-range.c
 $call Make threshold-adaptive.c
 $call Make threshold-auto.c
 $call Make type.c
+$call Make type-family.c
 $call Make type-list.c
 $call Make utility.c
 $call Make utility-unique.c

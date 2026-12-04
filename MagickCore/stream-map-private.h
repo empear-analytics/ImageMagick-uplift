@@ -14,26 +14,43 @@
   limitations under the License.
 
   MagickCore private methods of stream.c: the row writers for any channel
-  map of each storage type, StreamCharMapPixels to StreamShortMapPixels;
-  included by that file only.
+  map of each storage type, from StreamMapSampleMethod to
+  StreamShortMapPixels; included by that file only.
 */
 #ifndef MAGICKCORE_STREAM_MAP_PRIVATE_H
 #define MAGICKCORE_STREAM_MAP_PRIVATE_H
 
-static void StreamCharMapPixels(const StreamRowInfo *row,const Quantum *p,
-  void *pixels)
+typedef void
+  (*StreamMapSampleMethod)(const StreamRowInfo *,const QuantumType,
+    const Quantum *,void *);
+
+typedef struct _StreamMapOrder
 {
+  size_t
+    size;
+
+  StreamMapSampleMethod
+    sample;
+} StreamMapOrder;
+
+static magick_attribute((__always_inline__)) inline void
+  StreamMapPixels(const StreamRowInfo *row,const Quantum *p,void *pixels,
+  const StreamMapOrder *order)
+{
+  const StreamRowInfo
+    map_row = *row;
+
   const Image
-    *image = row->image;
+    *image = map_row.image;
 
   const QuantumType
-    *quantum_map = row->quantum_map;
+    *quantum_map = map_row.quantum_map;
 
   const size_t
-    length = row->length;
+    length = map_row.length;
 
-  unsigned char
-    *q = (unsigned char *) pixels;
+  size_t
+    n = 0;
 
   ssize_t
     i,
@@ -42,205 +59,143 @@ static void StreamCharMapPixels(const StreamRowInfo *row,const Quantum *p,
   for (x=0; x < (ssize_t) GetImageExtent(image); x++)
   {
     for (i=0; i < (ssize_t) length; i++)
-    {
-      *q=0;
-      StreamCharQuantum(image,quantum_map[i],p,q);
-      q++;
-    }
+      order->sample(&map_row,quantum_map[i],p,(unsigned char *) pixels+
+        order->size*n++);
     p+=(ptrdiff_t) GetPixelChannels(image);
   }
+}
+
+static inline void StreamCharMapSample(const StreamRowInfo *row,
+  const QuantumType quantum,const Quantum *p,void *pixel)
+{
+  unsigned char
+    *q = (unsigned char *) pixel;
+
+  *q=0;
+  StreamCharQuantum(row->image,quantum,p,q);
+}
+
+static void StreamCharMapPixels(const StreamRowInfo *row,const Quantum *p,
+  void *pixels)
+{
+  static const StreamMapOrder
+    order = { sizeof(unsigned char), StreamCharMapSample };
+
+  StreamMapPixels(row,p,pixels,&order);
+}
+
+static inline void StreamDoubleMapSample(const StreamRowInfo *row,
+  const QuantumType quantum,const Quantum *p,void *pixel)
+{
+  double
+    *q = (double *) pixel;
+
+  *q=0;
+  StreamDoubleQuantum(row,quantum,p,q);
 }
 
 static void StreamDoubleMapPixels(const StreamRowInfo *row,const Quantum *p,
   void *pixels)
 {
-  const Image
-    *image = row->image;
+  static const StreamMapOrder
+    order = { sizeof(double), StreamDoubleMapSample };
 
-  const QuantumInfo
-    *quantum_info = row->quantum_info;
+  StreamMapPixels(row,p,pixels,&order);
+}
 
-  const QuantumType
-    *quantum_map = row->quantum_map;
+static inline void StreamFloatMapSample(const StreamRowInfo *row,
+  const QuantumType quantum,const Quantum *p,void *pixel)
+{
+  float
+    *q = (float *) pixel;
 
-  const size_t
-    length = row->length;
-
-  double
-    *q = (double *) pixels;
-
-  ssize_t
-    i,
-    x;
-
-  for (x=0; x < (ssize_t) GetImageExtent(image); x++)
-  {
-    for (i=0; i < (ssize_t) length; i++)
-    {
-      *q=0;
-      StreamDoubleQuantum(image,quantum_info,quantum_map[i],p,q);
-      q++;
-    }
-    p+=(ptrdiff_t) GetPixelChannels(image);
-  }
+  *q=0;
+  StreamFloatQuantum(row,quantum,p,q);
 }
 
 static void StreamFloatMapPixels(const StreamRowInfo *row,const Quantum *p,
   void *pixels)
 {
-  const Image
-    *image = row->image;
+  static const StreamMapOrder
+    order = { sizeof(float), StreamFloatMapSample };
 
-  const QuantumInfo
-    *quantum_info = row->quantum_info;
+  StreamMapPixels(row,p,pixels,&order);
+}
 
-  const QuantumType
-    *quantum_map = row->quantum_map;
+static inline void StreamLongMapSample(const StreamRowInfo *row,
+  const QuantumType quantum,const Quantum *p,void *pixel)
+{
+  unsigned int
+    *q = (unsigned int *) pixel;
 
-  const size_t
-    length = row->length;
-
-  float
-    *q = (float *) pixels;
-
-  ssize_t
-    i,
-    x;
-
-  for (x=0; x < (ssize_t) GetImageExtent(image); x++)
-  {
-    for (i=0; i < (ssize_t) length; i++)
-    {
-      *q=0;
-      StreamFloatQuantum(image,quantum_info,quantum_map[i],p,q);
-      q++;
-    }
-    p+=(ptrdiff_t) GetPixelChannels(image);
-  }
+  *q=0;
+  StreamLongQuantum(row->image,quantum,p,q);
 }
 
 static void StreamLongMapPixels(const StreamRowInfo *row,const Quantum *p,
   void *pixels)
 {
-  const Image
-    *image = row->image;
+  static const StreamMapOrder
+    order = { sizeof(unsigned int), StreamLongMapSample };
 
-  const QuantumType
-    *quantum_map = row->quantum_map;
+  StreamMapPixels(row,p,pixels,&order);
+}
 
-  const size_t
-    length = row->length;
+static inline void StreamLongLongMapSample(const StreamRowInfo *row,
+  const QuantumType quantum,const Quantum *p,void *pixel)
+{
+  MagickSizeType
+    *q = (MagickSizeType *) pixel;
 
-  unsigned int
-    *q = (unsigned int *) pixels;
-
-  ssize_t
-    i,
-    x;
-
-  for (x=0; x < (ssize_t) GetImageExtent(image); x++)
-  {
-    for (i=0; i < (ssize_t) length; i++)
-    {
-      *q=0;
-      StreamLongQuantum(image,quantum_map[i],p,q);
-      q++;
-    }
-    p+=(ptrdiff_t) GetPixelChannels(image);
-  }
+  *q=0;
+  StreamLongLongQuantum(row->image,quantum,p,q);
 }
 
 static void StreamLongLongMapPixels(const StreamRowInfo *row,const Quantum *p,
   void *pixels)
 {
-  const Image
-    *image = row->image;
+  static const StreamMapOrder
+    order = { sizeof(MagickSizeType), StreamLongLongMapSample };
 
-  const QuantumType
-    *quantum_map = row->quantum_map;
+  StreamMapPixels(row,p,pixels,&order);
+}
 
-  const size_t
-    length = row->length;
+static inline void StreamQuantumMapSample(const StreamRowInfo *row,
+  const QuantumType quantum,const Quantum *p,void *pixel)
+{
+  Quantum
+    *q = (Quantum *) pixel;
 
-  MagickSizeType
-    *q = (MagickSizeType *) pixels;
-
-  ssize_t
-    i,
-    x;
-
-  for (x=0; x < (ssize_t) GetImageExtent(image); x++)
-  {
-    for (i=0; i < (ssize_t) length; i++)
-    {
-      *q=0;
-      StreamLongLongQuantum(image,quantum_map[i],p,q);
-      q++;
-    }
-    p+=(ptrdiff_t) GetPixelChannels(image);
-  }
+  *q=(Quantum) 0;
+  StreamQuantumQuantum(row->image,quantum,p,q);
 }
 
 static void StreamQuantumMapPixels(const StreamRowInfo *row,const Quantum *p,
   void *pixels)
 {
-  const Image
-    *image = row->image;
+  static const StreamMapOrder
+    order = { sizeof(Quantum), StreamQuantumMapSample };
 
-  const QuantumType
-    *quantum_map = row->quantum_map;
+  StreamMapPixels(row,p,pixels,&order);
+}
 
-  const size_t
-    length = row->length;
+static inline void StreamShortMapSample(const StreamRowInfo *row,
+  const QuantumType quantum,const Quantum *p,void *pixel)
+{
+  unsigned short
+    *q = (unsigned short *) pixel;
 
-  Quantum
-    *q = (Quantum *) pixels;
-
-  ssize_t
-    i,
-    x;
-
-  for (x=0; x < (ssize_t) GetImageExtent(image); x++)
-  {
-    for (i=0; i < (ssize_t) length; i++)
-    {
-      *q=(Quantum) 0;
-      StreamQuantumQuantum(image,quantum_map[i],p,q);
-      q++;
-    }
-    p+=(ptrdiff_t) GetPixelChannels(image);
-  }
+  *q=0;
+  StreamShortQuantum(row->image,quantum,p,q);
 }
 
 static void StreamShortMapPixels(const StreamRowInfo *row,const Quantum *p,
   void *pixels)
 {
-  const Image
-    *image = row->image;
+  static const StreamMapOrder
+    order = { sizeof(unsigned short), StreamShortMapSample };
 
-  const QuantumType
-    *quantum_map = row->quantum_map;
-
-  const size_t
-    length = row->length;
-
-  unsigned short
-    *q = (unsigned short *) pixels;
-
-  ssize_t
-    i,
-    x;
-
-  for (x=0; x < (ssize_t) GetImageExtent(image); x++)
-  {
-    for (i=0; i < (ssize_t) length; i++)
-    {
-      *q=0;
-      StreamShortQuantum(image,quantum_map[i],p,q);
-      q++;
-    }
-    p+=(ptrdiff_t) GetPixelChannels(image);
-  }
+  StreamMapPixels(row,p,pixels,&order);
 }
 
 #endif

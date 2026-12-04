@@ -484,6 +484,18 @@ static MagickStatusType CompositeDrawImage(const DrawPrimitiveContext *context,
   return(status);
 }
 
+static MagickStatusType SetCompositeImageAlpha(const DrawInfo *draw_info,
+  Image *composite_image,MagickStatusType status,ExceptionInfo *exception)
+{
+  if (composite_image->alpha_trait == UndefinedPixelTrait)
+    status&=(MagickStatusType) SetImageAlphaChannel(composite_image,
+      OpaqueAlphaChannel,exception);
+  if (draw_info->alpha != OpaqueAlpha)
+    status&=(MagickStatusType) SetImageAlpha(composite_image,
+      draw_info->alpha,exception);
+  return(status);
+}
+
 static MagickStatusType DrawImagePrimitive(const DrawPrimitiveContext *context,
   MagickStatusType status)
 {
@@ -535,12 +547,8 @@ static MagickStatusType DrawImagePrimitive(const DrawPrimitiveContext *context,
       status&=(MagickStatusType) TransformImage(&composite_image,
         (char *) NULL,composite_geometry,exception);
     }
-  if (composite_image->alpha_trait == UndefinedPixelTrait)
-    status&=(MagickStatusType) SetImageAlphaChannel(composite_image,
-      OpaqueAlphaChannel,exception);
-  if (draw_info->alpha != OpaqueAlpha)
-    status&=(MagickStatusType) SetImageAlpha(composite_image,
-      draw_info->alpha,exception);
+  status=SetCompositeImageAlpha(draw_info,composite_image,status,
+    exception);
   status=CompositeDrawImage(context,composite_image,status);
   composite_image=DestroyImage(composite_image);
   return(status);

@@ -357,9 +357,53 @@ static double GetFillOpacity(PolygonInfo *polygon_info,
   return(subpath_alpha);
 }
 
-static double GetFillAlpha(PolygonInfo *polygon_info,
-  const FillAlphaSample *sample,const FillRule fill_rule,double *stroke_alpha)
+static void UpdateSubpathAlpha(const MagickBooleanType fill,
+  const double distance,double beta,double *subpath_alpha)
 {
+  double
+    alpha;
+
+  if (IsFillAlphaSkipped(fill,distance,*subpath_alpha) != MagickFalse)
+    return;
+  if (distance <= 0.0)
+    {
+      *subpath_alpha=1.0;
+      return;
+    }
+  if (distance > 1.0)
+    return;
+  beta=GetSubpathBeta(beta,distance);
+  alpha=beta-1.0;
+  if (*subpath_alpha < (alpha*alpha))
+    *subpath_alpha=alpha*alpha;
+}
+
+static inline MagickBooleanType IsEdgePointAbove(const EdgeInfo *p,
+  const ssize_t i,const ssize_t y,const double mid)
+{
+  return(((double) y <= (p->points[i-1].y-mid-0.5)) ? MagickTrue : MagickFalse);
+}
+
+static inline MagickBooleanType IsEdgePointBelow(const EdgeInfo *p,
+  const ssize_t i,const ssize_t y,const double mid)
+{
+  return(((double) y > (p->points[i].y+mid+0.5)) ? MagickTrue : MagickFalse);
+}
+
+typedef struct _FillAlphaTargets
+{
+  double
+    *stroke_alpha,
+    *subpath_alpha;
+} FillAlphaTargets;
+
+static void GetEdgeFillAlpha(EdgeInfo *p,const FillAlphaSample *sample,
+  const FillAlphaTargets *targets)
+{
+  double
+    *const stroke_alpha = targets->stroke_alpha,
+    *const subpath_alpha = targets->subpath_alpha;
+
   const double
     mid = sample->mid;
 
@@ -371,16 +415,50 @@ static double GetFillAlpha(PolygonInfo *polygon_info,
     y = sample->y;
 
   double
-    alpha,
     beta,
-    distance,
+    distance;
+
+  ssize_t
+    i;
+
+  i=(ssize_t) MagickMax((double) p->highwater,1.0);
+  for ( ; i < (ssize_t) p->number_points; i++)
+  {
+    if (IsEdgePointAbove(p,i,y,mid) != MagickFalse)
+      break;
+    if (IsEdgePointBelow(p,i,y,mid) != MagickFalse)
+      continue;
+    if (p->scanline != (double) y)
+      {
+        p->scanline=(double) y;
+        p->highwater=(size_t) i;
+      }
+    distance=GetEdgeDistance(p,i,x,y);
+    /*
+      Compute stroke & subpath opacity.
+    */
+    beta=GetStrokeBeta(p,distance,mid,stroke_alpha);
+    UpdateSubpathAlpha(fill,distance,beta,subpath_alpha);
+  }
+}
+
+static double GetFillAlpha(PolygonInfo *polygon_info,
+  const FillAlphaSample *sample,const FillRule fill_rule,double *stroke_alpha)
+{
+  const double
+    mid = sample->mid;
+
+  const ssize_t
+    x = sample->x,
+    y = sample->y;
+
+  double
     subpath_alpha;
 
   EdgeInfo
     *p;
 
   ssize_t
-    i,
     j;
 
   /*
@@ -402,36 +480,11 @@ static double GetFillAlpha(PolygonInfo *polygon_info,
     if (((double) x <= (p->bounds.x1-mid-0.5)) ||
         ((double) x > (p->bounds.x2+mid+0.5)))
       continue;
-    i=(ssize_t) MagickMax((double) p->highwater,1.0);
-    for ( ; i < (ssize_t) p->number_points; i++)
     {
-      if ((double) y <= (p->points[i-1].y-mid-0.5))
-        break;
-      if ((double) y > (p->points[i].y+mid+0.5))
-        continue;
-      if (p->scanline != (double) y)
-        {
-          p->scanline=(double) y;
-          p->highwater=(size_t) i;
-        }
-      distance=GetEdgeDistance(p,i,x,y);
-      /*
-        Compute stroke & subpath opacity.
-      */
-      beta=GetStrokeBeta(p,distance,mid,stroke_alpha);
-      if (IsFillAlphaSkipped(fill,distance,subpath_alpha) != MagickFalse)
-        continue;
-      if (distance <= 0.0)
-        {
-          subpath_alpha=1.0;
-          continue;
-        }
-      if (distance > 1.0)
-        continue;
-      beta=GetSubpathBeta(beta,distance);
-      alpha=beta-1.0;
-      if (subpath_alpha < (alpha*alpha))
-        subpath_alpha=alpha*alpha;
+      const FillAlphaTargets
+        targets = { stroke_alpha, &subpath_alpha };
+
+      GetEdgeFillAlpha(p,sample,&targets);
     }
   }
   /*

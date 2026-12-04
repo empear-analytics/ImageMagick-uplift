@@ -285,24 +285,8 @@ MagickExport float ReadBlobFloat(Image *image)
   return(quantum.float_value);
 }
 
-/*
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-+  R e a d B l o b L o n g                                                    %
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%
-%  ReadBlobLong() reads a unsigned int value as a 32-bit quantity in the
-%  byte-order specified by the endian member of the image structure.
-%
-%  The format of the ReadBlobLong method is:
-%
-%      unsigned int ReadBlobLong(Image *image)
-%
-%  A description of each parameter follows.
-%
-%    o image: the image.
-%
-*/
-MagickExport unsigned int ReadBlobLong(Image *image)
+static inline unsigned int ReadBlobLongInOrder(Image *image,
+  const EndianType endian)
 {
   const unsigned char
     *p;
@@ -322,7 +306,7 @@ MagickExport unsigned int ReadBlobLong(Image *image)
   p=(const unsigned char *) ReadBlobStream(image,4,buffer,&count);
   if (count != 4)
     return(0UL);
-  if (image->endian == LSBEndian)
+  if (endian == LSBEndian)
     {
       value=(unsigned int) (*p++);
       value|=(unsigned int) (*p++) << 8;
@@ -336,25 +320,32 @@ MagickExport unsigned int ReadBlobLong(Image *image)
   value|=(unsigned int) (*p++);
   return(value);
 }
-
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-+  R e a d B l o b L o n g L o n g                                            %
++  R e a d B l o b L o n g                                                    %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %
-%  ReadBlobLongLong() reads a long long value as a 64-bit quantity in the
+%  ReadBlobLong() reads a unsigned int value as a 32-bit quantity in the
 %  byte-order specified by the endian member of the image structure.
 %
-%  The format of the ReadBlobLongLong method is:
+%  The format of the ReadBlobLong method is:
 %
-%      MagickSizeType ReadBlobLongLong(Image *image)
+%      unsigned int ReadBlobLong(Image *image)
 %
 %  A description of each parameter follows.
 %
 %    o image: the image.
 %
 */
-MagickExport MagickSizeType ReadBlobLongLong(Image *image)
+MagickExport unsigned int ReadBlobLong(Image *image)
+{
+  assert(image != (Image *) NULL);
+  return(ReadBlobLongInOrder(image,image->endian));
+}
+
+static inline MagickSizeType ReadBlobLongLongInOrder(Image *image,
+  const EndianType endian)
 {
   MagickSizeType
     value;
@@ -374,7 +365,7 @@ MagickExport MagickSizeType ReadBlobLongLong(Image *image)
   p=(const unsigned char *) ReadBlobStream(image,8,buffer,&count);
   if (count != 8)
     return(MagickULLConstant(0));
-  if (image->endian == LSBEndian)
+  if (endian == LSBEndian)
     {
       value=(MagickSizeType) (*p++);
       value|=(MagickSizeType) (*p++) << 8;
@@ -396,25 +387,32 @@ MagickExport MagickSizeType ReadBlobLongLong(Image *image)
   value|=(MagickSizeType) (*p++);
   return(value);
 }
-
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-+  R e a d B l o b S h o r t                                                  %
++  R e a d B l o b L o n g L o n g                                            %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %
-%  ReadBlobShort() reads a short value as a 16-bit quantity in the byte-order
-%  specified by the endian member of the image structure.
+%  ReadBlobLongLong() reads a long long value as a 64-bit quantity in the
+%  byte-order specified by the endian member of the image structure.
 %
-%  The format of the ReadBlobShort method is:
+%  The format of the ReadBlobLongLong method is:
 %
-%      unsigned short ReadBlobShort(Image *image)
+%      MagickSizeType ReadBlobLongLong(Image *image)
 %
 %  A description of each parameter follows.
 %
 %    o image: the image.
 %
 */
-MagickExport unsigned short ReadBlobShort(Image *image)
+MagickExport MagickSizeType ReadBlobLongLong(Image *image)
+{
+  assert(image != (Image *) NULL);
+  return(ReadBlobLongLongInOrder(image,image->endian));
+}
+
+static inline unsigned short ReadBlobShortInOrder(Image *image,
+  const EndianType endian)
 {
   const unsigned char
     *p;
@@ -434,7 +432,7 @@ MagickExport unsigned short ReadBlobShort(Image *image)
   p=(const unsigned char *) ReadBlobStream(image,2,buffer,&count);
   if (count != 2)
     return((unsigned short) 0U);
-  if (image->endian == LSBEndian)
+  if (endian == LSBEndian)
     {
       value=(unsigned short) (*p++);
       value|=(unsigned short) (*p++) << 8;
@@ -443,6 +441,29 @@ MagickExport unsigned short ReadBlobShort(Image *image)
   value=(unsigned short) ((unsigned short) (*p++) << 8);
   value|=(unsigned short) (*p++);
   return(value);
+}
+
+/*
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
++  R e a d B l o b S h o r t                                                  %
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+%  ReadBlobShort() reads a short value as a 16-bit quantity in the byte-order
+%  specified by the endian member of the image structure.
+%
+%  The format of the ReadBlobShort method is:
+%
+%      unsigned short ReadBlobShort(Image *image)
+%
+%  A description of each parameter follows.
+%
+%    o image: the image.
+%
+*/
+MagickExport unsigned short ReadBlobShort(Image *image)
+{
+  assert(image != (Image *) NULL);
+  return(ReadBlobShortInOrder(image,image->endian));
 }
 
 /*
@@ -464,29 +485,7 @@ MagickExport unsigned short ReadBlobShort(Image *image)
 */
 MagickExport unsigned int ReadBlobLSBLong(Image *image)
 {
-  const unsigned char
-    *p;
-
-  unsigned int
-    value;
-
-  ssize_t
-    count;
-
-  unsigned char
-    buffer[4];
-
-  assert(image != (Image *) NULL);
-  assert(image->signature == MagickCoreSignature);
-  *buffer='\0';
-  p=(const unsigned char *) ReadBlobStream(image,4,buffer,&count);
-  if (count != 4)
-    return(0U);
-  value=(unsigned int) (*p++);
-  value|=(unsigned int) (*p++) << 8;
-  value|=(unsigned int) (*p++) << 16;
-  value|=(unsigned int) (*p++) << 24;
-  return(value);
+  return(ReadBlobLongInOrder(image,LSBEndian));
 }
 
 /*
@@ -530,27 +529,7 @@ MagickExport signed int ReadBlobLSBSignedLong(Image *image)
 */
 MagickExport unsigned short ReadBlobLSBShort(Image *image)
 {
-  const unsigned char
-    *p;
-
-  unsigned short
-    value;
-
-  ssize_t
-    count;
-
-  unsigned char
-    buffer[2];
-
-  assert(image != (Image *) NULL);
-  assert(image->signature == MagickCoreSignature);
-  *buffer='\0';
-  p=(const unsigned char *) ReadBlobStream(image,2,buffer,&count);
-  if (count != 2)
-    return((unsigned short) 0U);
-  value=(unsigned short) (*p++);
-  value|=(unsigned short) (*p++) << 8;
-  return(value);
+  return(ReadBlobShortInOrder(image,LSBEndian));
 }
 
 /*
@@ -594,29 +573,7 @@ MagickExport signed short ReadBlobLSBSignedShort(Image *image)
 */
 MagickExport unsigned int ReadBlobMSBLong(Image *image)
 {
-  const unsigned char
-    *p;
-
-  unsigned int
-    value;
-
-  ssize_t
-    count;
-
-  unsigned char
-    buffer[4];
-
-  assert(image != (Image *) NULL);
-  assert(image->signature == MagickCoreSignature);
-  *buffer='\0';
-  p=(const unsigned char *) ReadBlobStream(image,4,buffer,&count);
-  if (count != 4)
-    return(0UL);
-  value=(unsigned int) (*p++) << 24;
-  value|=(unsigned int) (*p++) << 16;
-  value|=(unsigned int) (*p++) << 8;
-  value|=(unsigned int) (*p++);
-  return(value);
+  return(ReadBlobLongInOrder(image,MSBEndian));
 }
 
 /*
@@ -638,33 +595,7 @@ MagickExport unsigned int ReadBlobMSBLong(Image *image)
 */
 MagickExport MagickSizeType ReadBlobMSBLongLong(Image *image)
 {
-  const unsigned char
-    *p;
-
-  MagickSizeType
-    value;
-
-  ssize_t
-    count;
-
-  unsigned char
-    buffer[8];
-
-  assert(image != (Image *) NULL);
-  assert(image->signature == MagickCoreSignature);
-  *buffer='\0';
-  p=(const unsigned char *) ReadBlobStream(image,8,buffer,&count);
-  if (count != 8)
-    return(MagickULLConstant(0));
-  value=(MagickSizeType) (*p++) << 56;
-  value|=(MagickSizeType) (*p++) << 48;
-  value|=(MagickSizeType) (*p++) << 40;
-  value|=(MagickSizeType) (*p++) << 32;
-  value|=(MagickSizeType) (*p++) << 24;
-  value|=(MagickSizeType) (*p++) << 16;
-  value|=(MagickSizeType) (*p++) << 8;
-  value|=(MagickSizeType) (*p++);
-  return(value);
+  return(ReadBlobLongLongInOrder(image,MSBEndian));
 }
 
 /*

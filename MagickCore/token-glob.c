@@ -60,56 +60,7 @@
 #include "MagickCore/token-private.h"
 #include "MagickCore/utility.h"
 #include "MagickCore/utility-private.h"
-
-static MagickBooleanType MatchCharacterClass(const char *p,const char *q,
-  const int ecode)
-{
-  MagickBooleanType
-    matched = MagickFalse;
-
-  while (p < q)
-  {
-    const char
-      *next;
-
-    int
-      code = GetUTFCode(p);
-
-    size_t
-      octets = GetUTFOctets(p);
-
-    if (code == '\\')
-      {
-        p+=octets;
-        code=GetUTFCode(p);
-        octets=GetUTFOctets(p);
-      }
-    next=p+octets;
-    if ((next < q) && (GetUTFCode(next) == '-'))
-      {
-        int
-          ncode;
-
-        next+=GetUTFOctets(next);
-        ncode=GetUTFCode(next);
-        if (ncode == '\\')
-          {
-            next+=GetUTFOctets(next);
-            ncode=GetUTFCode(next);
-          }
-        if ((ecode >= code) && (ecode <= ncode))
-          matched=MagickTrue;
-        p=next+GetUTFOctets(next);
-      }
-    else
-      {
-        if (ecode == code)
-          matched=MagickTrue;
-        p+=octets;
-      }
-  }
-  return(matched);
-}
+#include "MagickCore/token-glob-class-private.h"
 
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -196,32 +147,30 @@ static const char *FindGlobBraceEnd(const char *p)
   return(p);
 }
 
-static MagickBooleanType GlobCharacterClass(
-  const char *magick_restrict *expression,const char *magick_restrict *pattern,
-  const int ecode)
+#include "MagickCore/token-glob-match-private.h"
+
+#include "MagickCore/token-glob-test-private.h"
+
+static MagickBooleanType IsGlobPatternMatchingAll(
+  const char *magick_restrict pattern)
 {
-  const char
-    *p = (*pattern)+GetUTFOctets((*pattern)),
-    *q = (*pattern)+GetUTFOctets((*pattern));
+  if (pattern == (const char *) NULL)
+    return(MagickTrue);
+  if (GetUTFCode(pattern) == 0)
+    return(MagickTrue);
+  if ((GetUTFCode(pattern) == '*') &&
+      (GetUTFCode(pattern+GetUTFOctets(pattern)) == 0))
+    return(MagickTrue);
+  return(MagickFalse);
+}
 
-  MagickBooleanType
-    matched = MagickFalse;
-
-  if (ecode == 0)
-    return(MagickFalse);
-  while ((GetUTFCode(q) != 0) && (GetUTFCode(q) != ']'))
-    q+=GetUTFOctets(q);
-  if (GetUTFCode(q) == 0)
-    return(MagickFalse);  /* malformed */
-  matched=MatchCharacterClass(p,q,ecode);
-  /*
-    Skip consecutive '*'.
-  */
-  if (matched == MagickFalse)
-    return(MagickFalse);
-  (*pattern)=q+GetUTFOctets(q);  /* skip ']' */
-  (*expression)+=GetUTFOctets((*expression));
-  return(MagickTrue);
+static MagickBooleanType GlobExpressionTail(
+  const char *magick_restrict expression,const char *magick_restrict pattern)
+{
+  while (GetUTFCode(pattern) == '*')
+    pattern+=GetUTFOctets(pattern);
+  return(((GetUTFCode(expression) == 0) &&
+          (GetUTFCode(pattern) == 0)) ? MagickTrue : MagickFalse);
 }
 
 static MagickBooleanType GlobExpression_(const char *magick_restrict expression,
@@ -236,27 +185,10 @@ static MagickBooleanType GlobExpression_(const char *magick_restrict expression,
   /*
     Empty pattern or single '*' always matches.
   */
-  if (pattern == (const char *) NULL)
+  if (IsGlobPatternMatchingAll(pattern) != MagickFalse)
     return(MagickTrue);
-  if (GetUTFCode(pattern) == 0)
-    return(MagickTrue);
-  if ((GetUTFCode(pattern) == '*') &&
-      (GetUTFCode(pattern+GetUTFOctets(pattern)) == 0))
-    return(MagickTrue);
-  if ((strchr(pattern,'{') == NULL) &&
-      (strchr(pattern,'*') == NULL) &&
-      (strchr(pattern,'?') == NULL))
-    {
-      char
-        path[MagickPathExtent]= { 0 };
-
-      /*
-        If no glob characters exist, ensure no subimage specifier.
-      */
-      GetPathComponent(pattern,SubimagePath,path);
-      if (*path != '\0')
-        return(MagickFalse);
-    }
+  if (CheckGlobSubimagePath(pattern) == MagickFalse)
+    return(MagickFalse);
   while (GetUTFCode(pattern) != 0)
   {
     int
@@ -284,99 +216,7 @@ static MagickBooleanType GlobExpression_(const char *magick_restrict expression,
         break;
       }
       case '{':
-      {
-        char
-          *a,
-          *alternative;
-
-        const char
-          *p,
-          *q;
-
-        size_t
-          remaining = MagickPathExtent;
-
-        pattern+=GetUTFOctets(pattern);  /* Skip '{' */
-        if (GetUTFCode(pattern) == 0)
-          return(MagickFalse);
-        /*
-          End of brace expression: append remaining pattern.
-        */
-        p=FindGlobBraceEnd(pattern);
-        if (GetUTFCode(p) != '}')
-          return(MagickFalse);  /* malformed */
-        q=p+GetUTFOctets(p);
-        alternative=AcquireString(pattern);
-        a=alternative;
-        while (1)
-        {
-          int
-            code = GetUTFCode(pattern);
-
-          size_t
-            octets;
-
-          if ((code == 0) || (code == ',') || (code == '}'))
-            {
-              char
-                *subpattern;
-
-              MagickBooleanType
-                match;
-
-              /*
-                Try alternative as a full sub-pattern.
-              */
-              *a='\0';
-              subpattern=AcquireString(alternative);
-              if (ConcatenateString(&subpattern,q) == MagickFalse)
-                {
-                  subpattern=DestroyString(subpattern);
-                  alternative=DestroyString(alternative);
-                  return(MagickFalse);
-                }
-              match=GlobExpression_(expression,subpattern,case_insensitive,
-                depth+1);
-              subpattern=DestroyString(subpattern);
-              if (match != MagickFalse)
-                {
-                  /*
-                    Consume rest of expression and pattern.
-                  */
-                  while (GetUTFCode(expression) != 0)
-                    expression+=GetUTFOctets(expression);
-                  pattern=q;
-                  while (GetUTFCode(pattern) != 0)
-                    pattern+=GetUTFOctets(pattern);
-                  alternative=DestroyString(alternative);
-                  return(MagickTrue);
-                }
-              /*
-                Reset buffer for next alternative.
-              */
-              a=alternative;
-              remaining=MagickPathExtent;
-              if (code == ',')
-                {
-                  pattern+=GetUTFOctets(pattern);  /* skip ',' */
-                  continue;
-                }
-              break;  /* '}' or end */
-            }
-          /*
-            Copy UTF-8 sequence into alternative.
-          */
-          octets=GetUTFOctets(pattern);
-          if ((octets == 0) || (octets >= remaining))
-            break;
-          (void) memcpy(a,pattern,octets);
-          a+=octets;
-          remaining-=octets;
-          pattern+=octets;
-        }
-        alternative=DestroyString(alternative);
-        return(MagickFalse);
-      }
+        return(GlobBraceExpression(expression,pattern,case_insensitive,depth));
 #if !defined(MAGICKCORE_WINDOWS_SUPPORT) || defined(__CYGWIN__)
       case '\\':
       {
@@ -388,18 +228,7 @@ static MagickBooleanType GlobExpression_(const char *magick_restrict expression,
 #endif
       default:
       {
-        int
-          ec = ecode,
-          pc = pcode;
-
-        if (ecode == 0)
-          return(MagickFalse);
-        if (case_insensitive != MagickFalse)
-          {
-            pc=LocaleToLowercase(pc);
-            ec=LocaleToLowercase(ec);
-          }
-        if (pc != ec)
+        if (MatchGlobCharacter(ecode,pcode,case_insensitive) == MagickFalse)
           return(MagickFalse);
         pattern+=GetUTFOctets(pattern);
         expression+=GetUTFOctets(expression);
@@ -407,10 +236,7 @@ static MagickBooleanType GlobExpression_(const char *magick_restrict expression,
       }
     }
   }
-  while (GetUTFCode(pattern) == '*')
-    pattern+=GetUTFOctets(pattern);
-  return(((GetUTFCode(expression) == 0) &&
-          (GetUTFCode(pattern) == 0)) ? MagickTrue : MagickFalse);
+  return(GlobExpressionTail(expression,pattern));
 }
 
 MagickExport MagickBooleanType GlobExpression(

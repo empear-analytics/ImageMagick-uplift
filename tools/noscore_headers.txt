@@ -28,6 +28,7 @@ MagickCore/exception-private.h b65d9ac7a3fbd7bbe6e817cb899fe6dc8f597f9f  # Throw
 MagickCore/fx-private.h 0c44c015c9028307f70a211c18775e1cac0813ef  # declarations only
 MagickCore/gem-private.h 15d570c9e4f788a0a3eaef31a2a1ba82c337ae06  # declarations only
 MagickCore/geometry-parse-debug-private.h 48e6ecc4356c5eed91bb7b470744f91fdb67daba  # Recipe UB fragment: statements of an #if 0 debugging block, no function
+MagickCore/geometry-parse-get-debug-private.h 6bc5240c3d298da4df9a2c210649af9c0ba9f1c5  # Recipe UB fragment: statements of an #if 0 debugging block, no function
 MagickCore/geometry-private.h 4e82a0c5b095769d45947062d6790a4f9ab9bf2f  # declarations only
 MagickCore/linked-list-private.h eb5e90c85edfe3b4ac6a610009ee46ebbf70aae8  # a struct and declarations
 MagickCore/log-private.h 515cfd2f9f1d7f992d335e1b9023f6778ac98ba4  # declarations only
@@ -60,6 +61,7 @@ MagickCore/semaphore-private.h 5ede08477f418a9663eaa301e19207ec29b6d714  # decla
 MagickCore/signature-private.h 14a5dcc6c252130bb0e2f0586a863b5dbc4a506c  # macros and declarations
 MagickCore/stream-private.h 85c6790218a0efe848f516489f9e2ce6a9749e74  # declarations only
 MagickCore/transform-private.h 9bc354f911881abab635f0d84794a150ae078012  # declarations only
+MagickCore/type-cache-private.h 835d7352ad8a7c42f42e3786a6f2d14fcc15ce85  # declarations only (the two type-cache accessors)
 MagickCore/type-private.h 4b5718a1095d83f6d783e59065adb6c8395d58d5  # declarations only
 MagickCore/utility-gnu-path-private.h 2ab609670fdf372bfbc3ec68bb50dc267ee7c817  # Recipe UB fragment: GetExecutionPath's #if defined(__GNU__) block, no function
 MagickCore/utility-vms-list-private.h d936bcdf8143bf2d04cfd09929121be5a0769fe3  # Recipe UB fragment: ListFiles's #if defined(vms) block, no function
@@ -71,3 +73,4 @@ MagickWand/operation-private.h 114065db51182b7afbd82de2a1c711a004599cb1  # decla
 MagickWand/pixel-wand-private.h bef846a1f23c571ab9cea2f1540bbfb332bfdf75  # declarations only
 MagickWand/wandcli-private.h 2d93f9f1e4476b673c7df7908673975ca9cda4ee  # CLIWandException* statement macros, an enum and structs
 coders/psd-private.h 686d846dd35e090fe8bc5914317abf76e1f9d623  # a struct and declarations
+MagickCore/draw-mvg-private.h a19ca626136a5b60f100f86094d4c6a6ea2a2689  # draw.c's define, typedef and prototype blocks and its renderer include lines; no function (its '{' lines open the five typedef structs and ThrowPointExpectedException's macro body)

@@ -41,8 +41,29 @@ static ssize_t WriteUTF8Bytes(char *utf8,ssize_t j,const int c)
   return(j);
 }
 
-static void AppendUTF8Character(char *utf8,const int c,ssize_t *j)
+typedef struct _UTF8Append
 {
+  char
+    *utf8;
+
+  int
+    c;
+
+  ssize_t
+    *j;
+} UTF8Append;
+
+static void AppendUTF8Character(const UTF8Append *append)
+{
+  char
+    *const utf8 = append->utf8;
+
+  const int
+    c = append->c;
+
+  ssize_t
+    *const j = append->j;
+
   if (c < 0x80)
     {
       utf8[*j]=(char) c;
@@ -55,21 +76,41 @@ static void AppendUTF8Character(char *utf8,const int c,ssize_t *j)
   *j=WriteUTF8Bytes(utf8,*j,c);
 }
 
-static int ReadUTF16Unit(const char *content,const ssize_t i,
-  const int encoding)
+typedef struct _UTF16Cursor
 {
+  const char
+    *content;
+
+  const size_t
+    *length;
+
+  int
+    encoding;
+
+  ssize_t
+    *i;
+} UTF16Cursor;
+
+static int ReadUTF16Unit(const UTF16Cursor *cursor,const ssize_t i)
+{
+  const char
+    *const content = cursor->content;
+
+  const int
+    encoding = cursor->encoding;
+
   return((encoding != 0) ? ((content[i] & 0xff) << 8) |
     (content[i+1] & 0xff) : ((content[i+1] & 0xff) << 8) |
     (content[i] & 0xff));
 }
 
-static int CombineUTF16Surrogates(const char *content,const ssize_t i,
-  const int encoding,int c)
+static int CombineUTF16Surrogates(const UTF16Cursor *cursor,
+  const ssize_t i,int c)
 {
   int
     byte;
 
-  byte=ReadUTF16Unit(content,i,encoding);
+  byte=ReadUTF16Unit(cursor,i);
   c=(((c & 0x3ff) << 10) | (byte & 0x3ff))+0x10000;
   return(c);
 }
@@ -79,23 +120,40 @@ static inline MagickBooleanType IsUTF16Surrogate(const int c)
   return(((c >= 0xd800) && (c <= 0xdfff)) ? MagickTrue : MagickFalse);
 }
 
-static int ReadUTF16Character(const char *content,const size_t *length,
-  const int encoding,ssize_t *i)
+static int ReadUTF16Character(const UTF16Cursor *cursor)
 {
+  const size_t
+    *const length = cursor->length;
+
+  ssize_t
+    *const i = cursor->i;
+
   int
     c;
 
-  c=ReadUTF16Unit(content,(*i),encoding);
+  c=ReadUTF16Unit(cursor,(*i));
   if ((IsUTF16Surrogate(c) != MagickFalse) &&
       (((*i)+=2) < (ssize_t) (*length-1)))
     {
-      c=CombineUTF16Surrogates(content,(*i),encoding,c);
+      c=CombineUTF16Surrogates(cursor,(*i),c);
     }
   return(c);
 }
 
-static int GetUTF16Encoding(const char *content)
+typedef struct _UTF16Text
 {
+  const char
+    *content;
+
+  size_t
+    *length;
+} UTF16Text;
+
+static int GetUTF16Encoding(const UTF16Text *text)
+{
+  const char
+    *const content = text->content;
+
   int
     encoding;
 
@@ -103,8 +161,14 @@ static int GetUTF16Encoding(const char *content)
   return(encoding);
 }
 
-static char *ConvertUTF16ToUTF8(const char *content,size_t *length)
+static char *ConvertUTF16ToUTF8(const UTF16Text *text)
 {
+  const char
+    *const content = text->content;
+
+  size_t
+    *const length = text->length;
+
   char
     *utf8;
 
@@ -122,7 +186,7 @@ static char *ConvertUTF16ToUTF8(const char *content,size_t *length)
   utf8=(char *) AcquireQuantumMemory(*length+1,sizeof(*utf8));
   if (utf8 == (char *) NULL)
     return((char *) NULL);
-  encoding=GetUTF16Encoding(content);
+  encoding=GetUTF16Encoding(text);
   if (encoding == -1)
     {
       /*
@@ -136,7 +200,12 @@ static char *ConvertUTF16ToUTF8(const char *content,size_t *length)
   extent=(*length);
   for (i=2; i < (ssize_t) (*length-1); i+=2)
   {
-    c=ReadUTF16Character(content,length,encoding,&i);
+    {
+      const UTF16Cursor
+        cursor = { content, length, encoding, &i };
+
+      c=ReadUTF16Character(&cursor);
+    }
     if ((size_t) (j+MagickPathExtent) > extent)
       {
         extent=(size_t) j+MagickPathExtent;
@@ -144,7 +213,12 @@ static char *ConvertUTF16ToUTF8(const char *content,size_t *length)
         if (utf8 == (char *) NULL)
           return(utf8);
       }
-    AppendUTF8Character(utf8,c,&j);
+    {
+      const UTF8Append
+        append = { utf8, c, &j };
+
+      AppendUTF8Character(&append);
+    }
   }
   *length=(size_t) j;
   utf8=(char *) ResizeQuantumMemory(utf8,(*length+1),sizeof(*utf8));
@@ -176,8 +250,23 @@ static inline MagickBooleanType IsCollapsibleSpace(const char *xml,
     (isspace((int) ((unsigned char) *xml)) != 0)) ? MagickTrue : MagickFalse);
 }
 
-static char *CopyEntityBuffer(const char *p,const size_t extent)
+typedef struct _EntityBufferCopy
 {
+  const char
+    *p;
+
+  size_t
+    extent;
+} EntityBufferCopy;
+
+static char *CopyEntityBuffer(const EntityBufferCopy *copy)
+{
+  const char
+    *const p = copy->p;
+
+  const size_t
+    extent = copy->extent;
+
   char
     *extent_xml;
 
@@ -192,8 +281,21 @@ static char *CopyEntityBuffer(const char *p,const size_t extent)
   return(extent_xml);
 }
 
-static char *ResizeEntityBuffer(char *p,const char *q,const size_t extent)
+typedef struct _EntityReference
 {
+  char
+    **entities,
+    *q,
+    **p,
+    **xml;
+} EntityReference;
+
+static char *ResizeEntityBuffer(char *p,const EntityReference *reference,
+  const size_t extent)
+{
+  const char
+    *const q = reference->q;
+
   if (p != q)
     {
       p=(char *) ResizeQuantumMemory(p,extent+1,sizeof(*p));
@@ -201,7 +303,12 @@ static char *ResizeEntityBuffer(char *p,const char *q,const size_t extent)
         p[extent]='\0';
     }
   else
-    p=CopyEntityBuffer(p,extent);
+    {
+      const EntityBufferCopy
+        copy = { p, extent };
+
+      p=CopyEntityBuffer(&copy);
+    }
   return(p);
 }
 
@@ -277,8 +384,12 @@ static void DecodeCharacterReference(char **xml)
   (void) memmove(*xml,strchr(*xml,';')+1,strlen(strchr(*xml,';')));
 }
 
-static ssize_t FindEntityIndex(char **entities,const char *xml)
+static ssize_t FindEntityIndex(const EntityReference *reference,
+  const char *xml)
 {
+  char
+    **const entities = reference->entities;
+
   ssize_t
     i;
 
@@ -289,9 +400,13 @@ static ssize_t FindEntityIndex(char **entities,const char *xml)
   return(i);
 }
 
-static void DecodeEntityReference(char **entities,char *q,char **p,
-  char **xml)
+static void DecodeEntityReference(const EntityReference *reference)
 {
+  char
+    **const entities = reference->entities,
+    **const p = reference->p,
+    **const xml = reference->xml;
+
   char
     *entity;
 
@@ -306,7 +421,7 @@ static void DecodeEntityReference(char **entities,char *q,char **p,
   /*
     Find entity in the list.
   */
-  i=FindEntityIndex(entities,*xml);
+  i=FindEntityIndex(reference,*xml);
   if (entities[i++] == (char *) NULL)
     (*xml)++;
   else
@@ -322,7 +437,7 @@ static void DecodeEntityReference(char **entities,char *q,char **p,
           {
             offset=(ssize_t) (*xml-*p);
             extent=((size_t) offset+length+strlen(entity));
-            *p=ResizeEntityBuffer(*p,q,extent);
+            *p=ResizeEntityBuffer(*p,reference,extent);
             if (*p == (char *) NULL)
               ThrowFatalException(ResourceLimitFatalError,
                 "MemoryAllocationFailed");
@@ -335,8 +450,23 @@ static void DecodeEntityReference(char **entities,char *q,char **p,
       }
 }
 
-static MagickBooleanType SkipEntityText(char **xml,int state)
+typedef struct _EntityTextScan
 {
+  char
+    **xml;
+
+  int
+    state;
+} EntityTextScan;
+
+static MagickBooleanType SkipEntityText(const EntityTextScan *scan)
+{
+  char
+    **const xml = scan->xml;
+
+  const int
+    state = scan->state;
+
   while (IsEntityTextChar(*xml,state) != MagickFalse)
     (*xml)++;
   if (**xml == '\0')
@@ -344,8 +474,23 @@ static MagickBooleanType SkipEntityText(char **xml,int state)
   return(MagickTrue);
 }
 
-static char *SkipEntityTextChar(char *xml,int state)
+typedef struct _EntityTextChar
 {
+  char
+    *xml;
+
+  int
+    state;
+} EntityTextChar;
+
+static char *SkipEntityTextChar(const EntityTextChar *text)
+{
+  char
+    *xml = text->xml;
+
+  const int
+    state = text->state;
+
   if (IsCollapsibleSpace(xml,state) != MagickFalse)
     *(xml++)=' ';
   else
@@ -367,8 +512,13 @@ static char *ParseEntities(char *xml,char **entities,int state)
   NormalizeLineEndings(xml);
   for (xml=p; ; )
   {
-    if (SkipEntityText(&xml,state) == MagickFalse)
-      break;
+    {
+      const EntityTextScan
+        scan = { &xml, state };
+
+      if (SkipEntityText(&scan) == MagickFalse)
+        break;
+    }
     /*
       States include:
         '&' for general entity decoding
@@ -381,9 +531,19 @@ static char *ParseEntities(char *xml,char **entities,int state)
       DecodeCharacterReference(&xml);
     else
       if (IsEntityReference(xml,state) != MagickFalse)
-        DecodeEntityReference(entities,q,&p,&xml);
+        {
+          const EntityReference
+            reference = { entities, q, &p, &xml };
+
+          DecodeEntityReference(&reference);
+        }
       else
-        xml=SkipEntityTextChar(xml,state);
+        {
+          const EntityTextChar
+            text = { xml, state };
+
+          xml=SkipEntityTextChar(&text);
+        }
   }
   if (state == '*')
     {
@@ -427,18 +587,39 @@ static void ParseCharacterContent(XMLTreeRoot *root,char *xml,
     }
 }
 
-static inline MagickBooleanType IsUnmatchedCloseTag(const XMLTreeRoot *root,
-  const char *tag)
+typedef struct _CloseTag
 {
+  XMLTreeRoot
+    *root;
+
+  char
+    *tag;
+} CloseTag;
+
+static inline MagickBooleanType IsUnmatchedCloseTag(
+  const CloseTag *close_tag)
+{
+  const XMLTreeRoot
+    *const root = close_tag->root;
+
+  const char
+    *const tag = close_tag->tag;
+
   return(((root->node == (XMLTreeInfo *) NULL) ||
     (root->node->tag == (char *) NULL) ||
     (strcmp(tag,root->node->tag) != 0)) ? MagickTrue : MagickFalse);
 }
 
-static XMLTreeInfo *ParseCloseTag(XMLTreeRoot *root,char *tag,
+static XMLTreeInfo *ParseCloseTag(const CloseTag *close_tag,
   ExceptionInfo *exception)
 {
-  if (IsUnmatchedCloseTag(root,tag) != MagickFalse)
+  XMLTreeRoot
+    *const root = close_tag->root;
+
+  char
+    *const tag = close_tag->tag;
+
+  if (IsUnmatchedCloseTag(close_tag) != MagickFalse)
     {
       (void) ThrowMagickException(exception,GetMagickModule(),OptionWarning,
         "ParseError","unexpected closing tag </%s>",tag);
@@ -448,8 +629,23 @@ static XMLTreeInfo *ParseCloseTag(XMLTreeRoot *root,char *tag,
   return((XMLTreeInfo *) NULL);
 }
 
-static char *SkipToDelimiter(char *xml,const int delimiter)
+typedef struct _DelimiterScan
 {
+  char
+    *xml;
+
+  int
+    delimiter;
+} DelimiterScan;
+
+static char *SkipToDelimiter(const DelimiterScan *scan)
+{
+  char
+    *xml = scan->xml;
+
+  const int
+    delimiter = scan->delimiter;
+
   while ((*xml != '\0') && (*xml != delimiter))
     xml++;
   return(xml);

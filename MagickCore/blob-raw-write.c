@@ -169,14 +169,118 @@ static ssize_t WriteBlobBZip(BlobInfo *magick_restrict blob_info,
 }
 #endif
 
+static ssize_t WriteBlobCustom(BlobInfo *magick_restrict blob_info,
+  const size_t length,const void *data,ssize_t count)
+{
+  if (blob_info->custom_stream->writer != (CustomStreamHandler) NULL)
+    count=blob_info->custom_stream->writer((unsigned char *) data,
+      length,blob_info->custom_stream->data);
+  return(count);
+}
+
+static ssize_t WriteBlobFile(BlobInfo *magick_restrict blob_info,
+  const size_t length,const void *data)
+{
+  int
+    c;
+
+  const unsigned char
+    *p;
+
+  ssize_t
+    count;
+
+  count=0;
+  p=(const unsigned char *) data;
+  switch (length)
+  {
+    default:
+    {
+      count=(ssize_t) fwrite((const char *) data,1,length,
+        blob_info->file_info.file);
+      break;
+    }
+    case 4:
+    {
+      c=putc((int) *p++,blob_info->file_info.file);
+      if (c == EOF)
+        break;
+      count++;
+      magick_fallthrough;
+    }
+    case 3:
+    {
+      c=putc((int) *p++,blob_info->file_info.file);
+      if (c == EOF)
+        break;
+      count++;
+      magick_fallthrough;
+    }
+    case 2:
+    {
+      c=putc((int) *p++,blob_info->file_info.file);
+      if (c == EOF)
+        break;
+      count++;
+      magick_fallthrough;
+    }
+    case 1:
+    {
+      c=putc((int) *p++,blob_info->file_info.file);
+      if (c == EOF)
+        break;
+      count++;
+      magick_fallthrough;
+    }
+    case 0:
+      break;
+  }
+  if ((count != (ssize_t) length) &&
+      (ferror(blob_info->file_info.file) != 0))
+    ThrowBlobException(blob_info);
+  return(count);
+}
+
+static ssize_t WriteBlobMemory(Image *image,const size_t length,
+  const unsigned char *p,unsigned char *q)
+{
+  BlobInfo
+    *magick_restrict blob_info;
+
+  MagickSizeType
+    extent;
+
+  ssize_t
+    count;
+
+  blob_info=image->blob;
+  if (blob_info->offset > (MagickOffsetType) (MAGICK_SSIZE_MAX-length))
+    {
+      errno=EOVERFLOW;
+      return(0);
+    }
+  extent=(MagickSizeType) (blob_info->offset+(MagickOffsetType) length);
+  if (extent >= blob_info->extent)
+    {
+      extent+=blob_info->quantum+length;
+      blob_info->quantum<<=1;
+      if (SetBlobExtent(image,extent) == MagickFalse)
+        return(0);
+    }
+  q=blob_info->data+blob_info->offset;
+  (void) memcpy(q,p,length);
+  blob_info->offset+=(MagickOffsetType) length;
+  if (blob_info->offset >= (MagickOffsetType) blob_info->length)
+    blob_info->length=(size_t) blob_info->offset;
+  count=(ssize_t) length;
+  return(count);
+}
+
 MagickExport ssize_t WriteBlob(Image *image,const size_t length,
   const void *data)
 {
   BlobInfo
     *magick_restrict blob_info;
-
-  int
-    c;
 
   const unsigned char
     *p;
@@ -206,58 +310,14 @@ MagickExport ssize_t WriteBlob(Image *image,const size_t length,
     case FileStream:
     case PipeStream:
     {
-      switch (length)
-      {
-        default:
-        {
-          count=(ssize_t) fwrite((const char *) data,1,length,
-            blob_info->file_info.file);
-          break;
-        }
-        case 4:
-        {
-          c=putc((int) *p++,blob_info->file_info.file);
-          if (c == EOF)
-            break;
-          count++;
-          magick_fallthrough;
-        }
-        case 3:
-        {
-          c=putc((int) *p++,blob_info->file_info.file);
-          if (c == EOF)
-            break;
-          count++;
-          magick_fallthrough;
-        }
-        case 2:
-        {
-          c=putc((int) *p++,blob_info->file_info.file);
-          if (c == EOF)
-            break;
-          count++;
-          magick_fallthrough;
-        }
-        case 1:
-        {
-          c=putc((int) *p++,blob_info->file_info.file);
-          if (c == EOF)
-            break;
-          count++;
-          magick_fallthrough;
-        }
-        case 0:
-          break;
-      }
-      if ((count != (ssize_t) length) &&
-          (ferror(blob_info->file_info.file) != 0))
-        ThrowBlobException(blob_info);
+      count=WriteBlobFile(blob_info,length,data);
       break;
     }
     case ZipStream:
     {
 #if defined(MAGICKCORE_ZLIB_DELEGATE)
       int
+        c,
         status;
 
       switch (length)
@@ -330,35 +390,12 @@ MagickExport ssize_t WriteBlob(Image *image,const size_t length,
     }
     case BlobStream:
     {
-      MagickSizeType
-        extent;
-
-      if (blob_info->offset > (MagickOffsetType) (MAGICK_SSIZE_MAX-length))
-        {
-          errno=EOVERFLOW;
-          return(0);
-        }
-      extent=(MagickSizeType) (blob_info->offset+(MagickOffsetType) length);
-      if (extent >= blob_info->extent)
-        {
-          extent+=blob_info->quantum+length;
-          blob_info->quantum<<=1;
-          if (SetBlobExtent(image,extent) == MagickFalse)
-            return(0);
-        }
-      q=blob_info->data+blob_info->offset;
-      (void) memcpy(q,p,length);
-      blob_info->offset+=(MagickOffsetType) length;
-      if (blob_info->offset >= (MagickOffsetType) blob_info->length)
-        blob_info->length=(size_t) blob_info->offset;
-      count=(ssize_t) length;
+      count=WriteBlobMemory(image,length,p,q);
       break;
     }
     case CustomStream:
     {
-      if (blob_info->custom_stream->writer != (CustomStreamHandler) NULL)
-        count=blob_info->custom_stream->writer((unsigned char *) data,
-          length,blob_info->custom_stream->data);
+      count=WriteBlobCustom(blob_info,length,data,count);
       break;
     }
   }

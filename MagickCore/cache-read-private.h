@@ -78,6 +78,14 @@ static MagickBooleanType LockPixelCacheOnDisk(CacheInfo *cache_info,
   return(MagickTrue);
 }
 
+static inline MagickBooleanType IsMemoryRegionContiguous(
+  const CacheInfo *magick_restrict cache_info,
+  const NexusInfo *magick_restrict nexus_info,const MagickSizeType extent)
+{
+  return(((cache_info->columns == nexus_info->region.width) &&
+    (extent == (MagickSizeType) ((size_t) extent))) ? MagickTrue : MagickFalse);
+}
+
 static void LogPixelCacheNexusRegion(
   const CacheInfo *magick_restrict cache_info,
   const NexusInfo *magick_restrict nexus_info)
@@ -136,8 +144,7 @@ static MagickBooleanType ReadPixelCacheMetacontent(
       /*
         Read meta-content from memory.
       */
-      if ((cache_info->columns == nexus_info->region.width) &&
-          (extent == (MagickSizeType) ((size_t) extent)))
+      if (IsMemoryRegionContiguous(cache_info,nexus_info,extent) != MagickFalse)
         {
           length=extent;
           rows=1UL;
@@ -303,8 +310,7 @@ static MagickBooleanType ReadPixelCachePixels(
       /*
         Read pixels from memory.
       */
-      if ((cache_info->columns == nexus_info->region.width) &&
-          (extent == (MagickSizeType) ((size_t) extent)))
+      if (IsMemoryRegionContiguous(cache_info,nexus_info,extent) != MagickFalse)
         {
           length=extent;
           rows=1UL;

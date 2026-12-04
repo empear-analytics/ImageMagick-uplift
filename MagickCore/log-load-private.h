@@ -20,66 +20,7 @@
 #define MAGICKCORE_LOG_LOAD_PRIVATE_H
 
 #if !MAGICKCORE_ZERO_CONFIGURATION_SUPPORT
-static inline MagickBooleanType IsIncludeElementOpen(const char *token,
-  const char *q)
-{
-  return((((*token != '/') && (*(token+1) != '>')) && (*q != '\0')) ?
-    MagickTrue : MagickFalse);
-}
-
-static const char *SkipQuotedText(const char *q)
-{
-  const char
-    quote = (*q),
-    *p = q+1;
-
-  /*
-    Return the last character of the quoted text: the closing quote, or the
-    last character of the string if the quote is not closed.
-  */
-  while ((*p != '\0') && (*p != quote))
-    p++;
-  return(*p == '\0' ? p-1 : p);
-}
-
-static const char *SkipDoctypeElement(const char *q)
-{
-  int
-    bracket_depth = 0;
-
-  while (*q != '\0')
-  {
-    if (strchr("\"'",*q) != (char *) NULL)
-      q=SkipQuotedText(q);
-    else if (*q == '[')
-      bracket_depth++;
-    else if ((*q == ']') && (bracket_depth > 0))
-      bracket_depth--;
-    else if ((*q == '>') && (bracket_depth == 0))
-      return(q+1);   /* consume final '>' */
-    q++;
-  }
-  return(q);
-}
-
-static const char *SkipCommentElement(const char *q,const size_t extent,
-  char *token)
-{
-  while ((LocaleNCompare(q,"->",2) != 0) && (*q != '\0'))
-    (void) GetNextToken(q,&q,extent,token);
-  return(q);
-}
-
-static MagickBooleanType IsIncludeFileAttribute(const char **q,
-  const size_t extent,char *keyword,char *token)
-{
-  (void) CopyMagickString(keyword,token,MagickPathExtent);
-  (void) GetNextToken(*q,q,extent,token);
-  if (*token != '=')
-    return(MagickFalse);
-  (void) GetNextToken(*q,q,extent,token);
-  return(LocaleCompare(keyword,"file") == 0 ? MagickTrue : MagickFalse);
-}
+#include "MagickCore/log-load-scan-private.h"
 
 static MagickBooleanType LoadLogInclude(const LogLoadTarget *target,
   const char *filename,const char *token,const size_t depth)
@@ -107,75 +48,7 @@ static MagickBooleanType LoadLogInclude(const LogLoadTarget *target,
   return(status);
 }
 
-static void SetLogString(char **target,const char *token)
-{
-  if (*target != (char *) NULL)
-    *target=(char *) RelinquishMagickMemory(*target);
-  *target=ConstantString(token);
-}
-
-static void SetLogGenerations(LogInfo *log_info,const char *token)
-{
-  if (LocaleCompare(token,"unlimited") == 0)
-    log_info->generations=(~0UL);
-  else
-    log_info->generations=StringToUnsignedLong(token);
-}
-
-static void SetLogLimit(LogInfo *log_info,const char *token)
-{
-  if (LocaleCompare(token,"unlimited") == 0)
-    {
-      log_info->limit=(~0UL);
-      return;
-    }
-  log_info->limit=StringToMagickSizeType(token,100.0);
-  if (log_info->limit < 1024)
-    log_info->limit=1024*1024*StringToUnsignedLong(token);
-}
-
-static void SetLogInfoAttribute(LogInfo *log_info,const char *keyword,
-  const char *token)
-{
-  if (LocaleCompare((char *) keyword,"events") == 0)
-    log_info->event_mask=(LogEventType) (log_info->event_mask |
-      ParseCommandOption(MagickLogEventOptions,MagickTrue,token));
-  else if (LocaleCompare((char *) keyword,"filename") == 0)
-    SetLogString(&log_info->filename,token);
-  else if (LocaleCompare((char *) keyword,"format") == 0)
-    SetLogString(&log_info->format,token);
-  else if (LocaleCompare((char *) keyword,"generations") == 0)
-    SetLogGenerations(log_info,token);
-  else if (LocaleCompare((char *) keyword,"limit") == 0)
-    SetLogLimit(log_info,token);
-  else if (LocaleCompare((char *) keyword,"output") == 0)
-    log_info->handler_mask=(LogHandlerType)
-      (log_info->handler_mask | ParseLogHandlers(token));
-}
-
-static MagickBooleanType SkipMarkupElement(const char *keyword,const char **q,
-  const size_t extent,char *token)
-{
-  if (LocaleNCompare(keyword,"<!DOCTYPE",9) == 0)
-    *q=SkipDoctypeElement(*q);
-  else
-    if (LocaleNCompare(keyword,"<!--",4) == 0)
-      *q=SkipCommentElement(*q,extent,token);
-    else
-      return(MagickFalse);
-  return(MagickTrue);
-}
-
-static MagickBooleanType ReadLogAttributeValue(const char **q,
-  const size_t extent,char *token)
-{
-  (void) GetNextToken(*q,(const char **) NULL,extent,token);
-  if (*token != '=')
-    return(MagickFalse);
-  (void) GetNextToken(*q,q,extent,token);
-  (void) GetNextToken(*q,q,extent,token);
-  return(MagickTrue);
-}
+#include "MagickCore/log-load-attribute-private.h"
 
 static MagickStatusType AppendLogElement(LinkedListInfo *cache,
   LogInfo *log_info,const char *filename,ExceptionInfo *exception)

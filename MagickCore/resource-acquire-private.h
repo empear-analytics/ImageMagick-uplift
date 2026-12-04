@@ -13,81 +13,13 @@
   See the License for the specific language governing permissions and
   limitations under the License.
 
-  MagickCore private methods of resource.c: the resource semaphore and size
-  helpers and the acquire helpers of AcquireMagickResource; included by that
-  file only, after the file-scope objects they name.
+  MagickCore private methods of resource.c: the acquire helpers of
+  AcquireMagickResource, AcquireFileResourceCounter to
+  AcquireMagickResourceMiddle; included by that file only, after the
+  file-scope objects they name and after resource-limit-private.h.
 */
 #ifndef MAGICKCORE_RESOURCE_ACQUIRE_PRIVATE_H
 #define MAGICKCORE_RESOURCE_ACQUIRE_PRIVATE_H
-
-static void LockResourceSemaphore(const ResourceType type)
-{
-  switch (type)
-  {
-    case DiskResource:
-    case FileResource:
-    case MapResource:
-    case MemoryResource:
-    case TimeResource:
-    {
-      if (resource_semaphore[type] == (SemaphoreInfo *) NULL)
-        ActivateSemaphoreInfo(&resource_semaphore[type]);
-      LockSemaphoreInfo(resource_semaphore[type]);
-      break;
-    }
-    default: ;
-  }
-}
-
-static void FormatResourceSize(const MagickSizeType size,
-  const MagickBooleanType bi,char *format)
-{
-  (void) FormatMagickSize(size,bi,(bi != MagickFalse) ? "B" :
-    (const char *) NULL,MagickFormatExtent,format);
-}
-
-static void UnlockResourceSemaphore(const ResourceType type)
-{
-  switch (type)
-  {
-    case DiskResource:
-    case FileResource:
-    case MapResource:
-    case MemoryResource:
-    case TimeResource:
-    {
-      UnlockSemaphoreInfo(resource_semaphore[type]);
-      break;
-    }
-    default: ;
-  }
-}
-
-static MagickBooleanType IsSizeWithinLimit(const MagickSizeType size,
-  const MagickSizeType limit)
-{
-  return(((limit == MagickResourceInfinity) || (size < limit)) ? MagickTrue :
-    MagickFalse);
-}
-
-static MagickBooleanType IsOffsetWithinLimit(const MagickOffsetType value,
-  const MagickSizeType limit)
-{
-  return(((limit == MagickResourceInfinity) ||
-    (value < (MagickOffsetType) limit)) ? MagickTrue : MagickFalse);
-}
-
-static MagickBooleanType AcquireResourceCounter(MagickOffsetType *counter,
-  const MagickOffsetType request,const MagickSizeType limit)
-{
-  if (*counter > (MagickOffsetMax-request))
-    return(MagickFalse);
-  *counter+=request;
-  if (IsOffsetWithinLimit(*counter,limit) != MagickFalse)
-    return(MagickTrue);
-  *counter-=request;
-  return(MagickFalse);
-}
 
 static void AcquireFileResourceCounter(const MagickOffsetType request,
   MagickSizeType *limit,MagickBooleanType *status,MagickOffsetType *current)

@@ -1,8 +1,9 @@
 # Refactoring Playbook
 
 This is a **catalogue that grows**. Apply only the recipes below. When findings recur
-that no recipe reaches, do not stretch an existing recipe: add a new one (see *Growing the
-catalogue*), or record a plateau.
+that no recipe reaches, do not stretch an existing recipe silently: add a new one, or amend
+the existing one in a `playbook:` commit directly before the step that needs it (see
+*Growing the catalogue*; owner, 2026-12-04, in `AGENTS.md`), or record a plateau.
 
 Every recipe here is *behaviour-preserving*: it moves code around without changing what
 the program computes. That property is what makes the campaign safe to run at scale, and
@@ -41,6 +42,11 @@ OpenMP, compiled differently on every platform. Every recipe added since is list
    set (of functions or of blocks) leaves the score flat instead, rule 2 decides it as
    it decides a single flat step: the set is kept when a targeted function leaves a
    finding category, and the message names that finding and the next step.
+   The same recipe applied to several functions may also share one commit when each
+   step alone leaves the score flat and the set raises it, provided each step alone
+   would be kept under rule 2 (its targeted function leaves a finding category): the set
+   then changes only how the steps are cut into commits. The message names each function
+   with the score it gave alone and the finding it leaves.
 2. **Re-measure after every commit.** If the Code Health score improved, keep the step. If
    it fell, revert. If it did not move, keep the step only when it is part of a plan: the
    review (`python3 tools/ch.py --review <file>`) shows the targeted function left a smell
@@ -589,6 +595,17 @@ blocks of nested logic). Each bump is a missing function.
    When that value is an array of the caller's that the block updates element by
    element (an accumulator, `mean[i]+=...`), pass the array as a pointer parameter
    whose uses do not change, as Recipe K does; the OpenMP rule below still applies.
+   *Array-struct form* (amendment, 2026-12-04, owner: "we amend rules when broken, we
+   don't revert"): when the caller already holds the addresses of two or more of its
+   arrays in one `const` struct of pointer members (`TraceStrokePolygon`'s `const
+   StrokeBoxes boxes = { box_p, box_q };`, read by other helpers), a block that writes
+   only elements of those arrays (no other caller variable) may move with that struct
+   as its one written parameter, `const T *boxes`, the helper binding each array it
+   names as `PointInfo *const box_p = boxes->box_p;` and the block's text unchanged;
+   the call passes `&boxes`. Step 4's count does not apply to those arrays: the struct
+   holds their addresses, which nothing reseats, so each statement writes the element
+   it wrote before, in the same order (first used: `SetStrokeIntersections`, 77742148bc,
+   and `ShiftStrokeBoxes`, b5c28c16d, M147 lane b, object identical).
    When that value is a member the block assigns in a struct local of the caller
    whose other members are not all set (`MontageImageList`'s `bounds.height`, a
    `RectangleInfo` whose `x` and `y` nothing sets), pass the struct as a pointer and
@@ -742,6 +759,31 @@ blocks of nested logic). Each bump is a missing function.
    initialiser instead of taking it, as step 4 does for such a variable: the value it
    held on entry is never read, and the caller may not have set it. The block contains no `continue`, `return` or `goto`,
    and a `break` of a loop or `switch` nested inside it does not change.
+   Returning-case form (2026-12-04, `blob-raw-write.c`'s `WriteBlobMemory`): when the
+   caller runs nothing after the `switch` but `return(v);`, the block may also contain
+   `return(c);` with a constant `c`; it stays `return(c);` in the new function, which
+   returns the caller's type, and the case becomes `v=Helper(...);` and its `break;`. The
+   caller's old path returned `c` at once; the new one stores `c` in `v`, leaves the
+   `switch` and returns `v`, the same value after the same statements. A `v` the block
+   writes before it reads on every path is declared in the new function, its text
+   unchanged. In this form a pointer local the caller binds once from a member of a
+   parameter, before the `switch`, and never assigns again (`blob_info=image->blob;`) may
+   be bound the same way at the top of the new function instead of being passed, when
+   that parameter goes in: nothing between the two bindings assigns the member, so each
+   use sees the same pointer. And a local the block writes before it reads, which other
+   cases still use under `#if` branches (`q`, read only by the zlib and bzlib cases), may
+   go by value although the block overwrites it, so that a build with those branches off
+   still reads it (no `-Wunused-but-set-variable`, an error under CI's `-Werror`).
+   Bound-inputs form of the same (2026-12-04, `blob-raw-write.c`'s `WriteBlobFile`): locals
+   the caller binds before the `switch`, from a parameter (`p=(const unsigned char *)
+   data;`) or to a constant (`count=0;`), that no statement between the binding and the
+   case writes, may be bound by the same statements at the top of the new function
+   instead of being passed, when the parameter goes in; `v` among them is then declared
+   there. Each holds on entry to the block the value it held in the caller. A
+   declaration the caller keeps only for another case's `#if` branch (`int c;`, after
+   the move read only by the zlib case) moves into that branch's own declaration list,
+   so that a build without it declares no unused variable (`-Wunused-variable` under
+   `-Werror`); a declaration emits no code, so the object is unchanged by that move.
    A block of that kind with no `v`, which writes no variable of the caller that the
    caller reads after it (its writes go through pointers it already uses, `*pixel`,
    `resample_filter->average_pixel`, or into temporaries step 4 declares in the new
@@ -756,6 +798,18 @@ blocks of nested logic). Each bump is a missing function.
    first form does for a block that ends a `void` function. The body's variables that
    only the block writes and reads move into it with their declarations (step 4); one
    the staying statements write and the block reads is an input.
+   *Fallback form* (2026-12-04). A run of a value-returning function `v=F1(...); if (v
+   != N) return(v); ... v=Fk(...);` directly followed by `if (v != N) return(v);` (the
+   same test and `return(v);`, `N` a null constant), where `v` is a plain local, each
+   `Fi(...)` a call whose arguments the run does not write, and the run holds no other
+   statement but comments, moves to a function of `v`'s type: its body declares `v`,
+   keeps the run but the last assignment, which becomes `return(Fk(...));`. The run
+   becomes `v=Helper(...);` and the caller's test and `return(v);` stay. Each path
+   returns what it returned: a non-null `Fi` result is returned by the helper and then
+   by the caller's test; when every earlier `Fi` gave `N`, the helper returns `Fk`'s
+   result, which the caller returns when non-null and otherwise holds in `v` as before.
+   Proof as the recipe's, `refactor_guard.py --calls` `+2` for the helper, nothing
+   else. Lane: d
 8. Whole parallel loops (2026-11-13). A block that lies outside every OpenMP region may
    hold whole parallel loops on Recipe N step 1's terms, when its inputs fit this
    recipe's parameters and N's *Use when* (five or more inputs) does not take it: each
@@ -1202,6 +1256,27 @@ that names it, so the call runs the text the block held, on the objects the call
 as for a helper of the file; a `static inline` function of a header has internal linkage
 in each including unit, exactly as a `static` function of the file has.
 
+**A helper in a sibling private header** (2026-12-04, under the owner's ruling of that day
+that a step shown to preserve behaviour amends its recipe rather than being reverted;
+`cache-write-private.h`, M147 lane a). When the copy stands in a private header that one
+`.c` file alone includes (a header carved out of that file), the existing helper may be a
+`static` or `static inline` function of another such header that the same `.c` file
+includes before it (`LockPixelCacheOnDisk`, `IsMemoryRegionContiguous` and
+`LogPixelCacheNexusRegion` of `cache-read-private.h`, called from
+`cache-write-private.h`, both included by `cache.c` only, the read header first). The
+helper is then defined above the call in the one translation unit, as a helper of the
+file would be. This covers a further copy under Recipe W step 7 and a further site under
+Recipe P's *Several sites* as well as the copies of this recipe. Conditions: the helper's
+header is unchanged by the step; `git grep` shows that both headers are included by that
+one `.c` file and nowhere else, the helper's first; the copy is the helper's body token
+for token (by script, under the renaming above). `refactor_guard.py` over the edited
+header alone blocks when the last copy of a callee or literal leaves it; the check is then
+`refactor_guard.py --combined` and `--combined --calls` over both headers, which must show
+no literal added or changed, and only the deduplicated callees one fewer per copy and the
+helper one more. A copy whose error or log call moves into the helper reports the
+helper's name through `GetMagickModule()` (the 2026-11-12 ruling). Evidence as the
+recipe the step applies asks: the oracle where a case reaches the copy.
+
 **A helper defined further down, or taking an input struct** (2026-11-11). Form (b),
 *Unreached functions* and *Object code that differs only in the caller* may call a
 helper that the file defines below the caller, and one whose block reads its inputs
@@ -1312,6 +1387,24 @@ First use: `display-image-key-command-private.h`'s `XApplyHalfSizeCommand`,
 b), which set `windows->image.window_changes.width` and `.height` to their own sizes and
 then make the same `XConfigureImage` call, as the targets of `display-image-apply-private.h`'s
 command table; the helper `XResizeImageWindow(context,width,height)`.
+
+**A function of an installed header that nothing in the tree calls** (2026-12-04, M147
+lane c, under the owner's ruling of that day, "we amend rules when broken"). In form (b)
+with *Unreached functions*, the file may be an installed header (`MagickCore/pixel-accessor.h`)
+whose `static inline` function holding the block, and the existing `static inline` helper,
+are both its own, when no file of the tree calls the function: the block becomes the call,
+and a forward declaration of the helper (as *A helper defined further down*, in the header's
+own one-declaration style) may stand above the function. Nothing public changes: no
+function is added, renamed or re-typed, and the declaration names the function the header
+defines below. Since no includer instantiates the function, `obj_identical.sh` (`HDRS=1`) on
+includers proves only that nothing else moved; the step's own proof is a harness
+translation unit under `build-oracle/` that wraps the function (and any alias calling it) in
+an external function, `void Wrap(<params>) { Function(<args>); }`, compiled with the
+oracle build's `CFLAGS`/`CPPFLAGS` at `-g0` against `HEAD`'s header (its directory placed
+ahead of every `-I` path) and against the working tree's: the two object files are
+byte-identical (`cmp`). The commit quotes the harness and the result and carries `Verified:
+guard`. First use: `SetPixelBackgroundColor`'s tail as `SetPixelViaPixelInfo(image,
+&image->background_color,pixel)` (8.06 to 8.84).
 
 **Careful:**
 
@@ -1770,6 +1863,57 @@ is worth it.
    `GetSimilarityForMetric` a second caller there and changed its inlining into
    `SimilarityImage`'s per-offset `GetSimilarityMetric` in the OpenMP build, which the
    refusal above excludes.
+   Whole-original form (mandate, 2026-11-19; campaign B M147 lane e): when the family is
+   everything the original defines (its one public function and the `static` functions
+   only it calls, with the types and macros only they use), the step leaves the original
+   with no code; it is then deleted in the same commit and its lines removed from
+   `MagickCore/Makefile.am`, `Makefile.in`, `MagickCore/Make.com` and
+   `scripts/format_c_api_docs` (the reverse of step 4's registration, every line that names
+   it). The form's other conditions hold unchanged (the parent, the include block, the
+   inline-helper refusal, the stub probe showing the destination at its score), and the
+   object comparison is `HEAD:original` against the destination for the moved functions
+   and `HEAD:destination` against the destination for its own. The case is
+   `color-equivalent.c` (9.68, *Excess Number of Function Arguments* on `IsEquivalentImage`
+   alone): with its three statics it goes back to the end of `color.c`, upstream's home of
+   the function, where `QueryColorname` carries the same finding; color.c holds 9.68 and
+   the 9.68 file is gone.
+   Sibling destination (mandate, 2026-11-19; owner, 2026-12-04, "we amend rules when
+   broken"; campaign B M147 lane e): when the parent no longer carries the finding (it has
+   reached 10.0, so it would drop), the destination may instead be another split product
+   of the same parent, directly or through a product of a product, that carries the same
+   finding on a public function of its own and keeps its score (stub probe). Every other
+   condition of the existing-file and whole-original forms holds, with one relaxation of
+   the inline-helper refusal: a destination that already calls a `static inline` helper
+   the moved code calls is not refused when no function of the destination runs per pixel,
+   per row or in an OpenMP region and the object comparison shows every function of
+   `HEAD:destination` instruction-identical in the new object (addresses and relocation
+   placeholders aside), so the second caller changed no inlining there. The moved
+   functions are compared against `HEAD:original` as in the whole-original form. The case
+   is `geometry-meta.c` (9.68, *Excess Number of Function Arguments* on `ParseMetaGeometry`
+   alone), split off `geometry.c` (now 10.0): with its four statics it goes to the end of
+   `geometry-get.c` (split off `geometry-parse.c`, itself split off `geometry.c`), where
+   `GetGeometry`, which `ParseMetaGeometry` calls, carries the same finding; both call
+   `CastDoubleToSizeT` once per call, every function of both objects stays
+   instruction-identical, geometry-get.c holds 9.68 and the 9.68 file is gone.
+   Several public functions, per-pixel destination (mandate, 2026-11-19; owner,
+   2026-12-04, "we amend rules when broken"; campaign B M147 lane e): the whole-original
+   form may move more than one public function when the original's every public function
+   goes, so that none is left behind on a `static` it shares with a moved one; each public
+   function keeps its signature and its `%` banner, and the text moves verbatim in the
+   original's order. The sibling destination's inline-helper relaxation also covers a
+   destination whose own functions run per pixel, per row or in an OpenMP region when every
+   function of `HEAD:destination` and every moved function (each `.omp_outlined` region
+   included) is instruction-identical to its `HEAD` counterpart in both the oracle build and
+   an OpenMP build of the three objects (`HEAD:destination`, `HEAD:original`, the new
+   destination); only the machine outliner's cold stubs (an `assert` failure's
+   `__assert_rtn` call) may be shared differently, which is code generation and takes no
+   timing. The case is `image-clone.c` (9.68, *Excess Number of Function Arguments* on
+   `CloneImage` and `CopyImagePixels`; `CloneImageInfo` shares `CloneStringIfSet` with
+   `CloneImage`, so no public function could go alone and leave a 10.0 file), split off
+   `image.c` (now 10.0): all of it goes to the end of `image-fill.c` (split off `image.c`,
+   `NewMagickImage` 5 arguments, per-row OpenMP regions calling `GetPixelChannels`, as
+   `CopyImagePixels`' row does); every function and region of both objects stays
+   instruction-identical, image-fill.c holds 9.68 and the 9.68 file is gone.
    Argument-count form (mandate, 2026-11-19; campaign A round 38): the recipe may also be
    used when the original has no *Lines of Code in a Single File* finding and its only
    findings are *Excess Number of Function Arguments* on `MagickExport` functions, which no
@@ -1795,6 +1939,94 @@ is worth it.
    `compare-image.c` (9.68), and `compare.c` keeps `IsImagesEqual` at 10.0. The W21
    round held the same split (`w21b-compare-split-held`) because *Use when* was not met;
    this form answers that hold.
+   Method-table roots (owner's 2026-12-04 ruling, amend rather than revert): the family's
+   roots may also be a `MagickPrivate` function that installs `static` handlers by address
+   in a method table, with those handlers as the statics only it reaches, when their
+   *Excess Number of Function Arguments* comes from signatures the table's typedefs fix.
+   The moved functions may then differ from IDENTICAL-MODULO-LAYOUT only by lost
+   cross-file inlining of a `MagickPrivate` function that stays in the kept file (owner,
+   2026-11-17); a moved function that runs per row then carries `Timing: pending`. Where
+   `tools/split_branch_check.py` cannot run (the Mac's arm64 Mach-O objects), the
+   comparison is per function on `objdump -dr` of the oracle build's flags, branch targets
+   taken relative to the function and page addresses and outlined or cold label numbers
+   normalised, every kept function identical. The kept file's forward-declaration block,
+   empty once its declarations moved, is dropped with its `extern "C"` pair. The case is
+   `cache-access.c` (campaign B, M147 lane a): `GetPixelCacheMethods`, its eleven cache-method
+   handlers and the six public accessors to `cache-methods.c` (9.68), cache-access.c 8.81
+   (9.68 before the shared helper's header move) to 10.0.
+   *Shared renderer* (amendment, 2026-12-04, owner: "we amend rules when broken, we don't
+   revert"): when a public root of this form calls a static that a kept root also reaches
+   (`draw.c`'s `DrawPatternPath` and `DrawImage`, both calling `RenderMVGContent`), and that
+   static and everything it reaches already stand in headers Recipe OH produced, which a
+   Recipe OH shared-core carve has named from one header at the end of the original's
+   include block, `split_source.py` copies that line into the new file and the split moves
+   only the root and the statics only it reaches. The headers' helpers then compile in both
+   units as step 2's shared form says, with two differences from its text: they stay plain
+   `static` (not made `inline`) when every one of them is called in both units, which the
+   warning runs show (no `-Wunused-function` from `tools/ci_warnings.sh`,
+   `tools/cxx_warnings.sh`, `tools/ci_gcc_mimic.sh` on both files); and a `static const`
+   table of function pointers in them (the MVG keyword and path-command tables) is one table
+   per unit, each pointing at its own unit's functions, so no address crosses files. The
+   object comparison (per function, string and constant-pool label numbers normalised) must
+   show the moved functions identical and every other difference to be inlining or outlining
+   of the shared helpers (a kept root of the other unit now called rather than inlined); a
+   per-pixel difference takes the timing rule. The library holds the renderer's code twice,
+   from one text (`draw.c` 9.68 to 10.0, `draw-pattern.c` 9.68, e30b5ca1d).
+   Private-include and first-span variant of the argument-count form (2026-12-04, M147
+   lane c, under the owner's ruling of that day, "we amend rules when broken"): an
+   `#include` of a private header that stands directly above a moved function (above its
+   banner) moves with the family where it stands, when no other file includes the header,
+   the header defines no macro but its include guard and holds no conditional but that
+   guard, and the kept part compiles without it (it names nothing the header declares).
+   And when CodeScene's span of a file's first function, which starts at the include
+   block (Recipe FO), would report *Large Method* on the first moved function, the new
+   file's include block may be the subsequence of the original's that the family needs:
+   `studio.h` first and every kept line in the original's order, so that the new file
+   compiles in the oracle build with `-Wall -Wextra -Werror=implicit-function-declaration`
+   free of diagnostics, and `ci_warnings.sh`, `cxx_warnings.sh` and `ci_gcc_mimic.sh` stay
+   clean. The moved text and the private headers then hold no preprocessor line but those
+   includes and guards, so a header left out can change nothing but declarations, and
+   `split_branch_check.py` still prints IDENTICAL-MODULO-LAYOUT for every moved function
+   in the oracle and OpenMP builds. The stub probe measures the new file with that block.
+   The case is `pixel.c` (9.68: `InterpolatePixelChannel`, `InterpolatePixelChannels`
+   (8 arguments each) and `InterpolatePixelInfo` (7), nothing else), each below its own
+   `pixel-interpolate-*-private.h` include: with the original's 34-line block the new
+   `pixel-interpolate.c` scores 9.21 (*Large Method* on `InterpolatePixelChannel`, 89
+   lines of which 35 are includes), with the nine headers it needs 9.68, and `pixel.c`
+   10.0.
+   A `static` function that only the family's public functions reach may carry the same
+   finding (2026-12-04): it moves with the family, so the kept file loses it too, and the
+   product holds it beside the public signature (`type.c`'s `GetSubstituteTypeInfo`, 5
+   arguments, which calls `GetTypeInfoByFamily` back). File-scope variables both parts
+   name are shared by step 2's accessor form, the accessors declared in a new
+   declaration-only private header that the original includes after its own private
+   header (so the new file's copy of the include block has it); on a Mac, where
+   `split_branch_check.py` does not run, the per-function object comparison with
+   `-fno-inline` is done by hand and quoted. Lane: d
+   Ratio-finding chain form (amendment, 2026-12-04, owner: "we amend rules when broken, we
+   don't revert"): the recipe may also be used when the original has no *Lines of Code in
+   a Single File* finding and its findings are file-level ratio findings (*String Heavy
+   Function Arguments*, *Primitive Obsession*), alone or with *Excess Number of Function
+   Arguments* on `MagickExport` functions, which no in-place recipe takes in full because
+   the public signatures alone hold the ratio above its threshold. A small file does not
+   draw the ratio finding (CodeScene does not report it below a size), so families of
+   public functions, each with the `static` functions only it reaches and the types and
+   one-line defines only they use, move by steps 1 to 4 into new files, one family per
+   commit, in the order a stub probe chose. It is taken only when a stub probe of the
+   whole chain, made before its first step, shows the original at 10.0 at the chain's end
+   and every product at or above the original's score before the chain; a step may leave
+   the original flat (the owner's 2026-11-16 ruling on flat carves) and the
+   argument-count family may be one step of the chain although the kept file reaches
+   10.0 only at its end, its product then a plateau held by those signatures. Each commit
+   names the probe, its end scores and the next step. Evidence as the recipe's, plus an
+   ordered comparison showing the lines that left the original stand in the new file in
+   the same order with nothing added but blank lines, and a per-function object
+   comparison in which a difference is only lost cross-file inlining of a kept public
+   function or the machine outliner's handling of cold assert paths. The case is
+   `string.c` (campaign B, M147 lane d; 9.38, *String Heavy Function Arguments* 59 % and
+   `FormatMagickSize`'s five arguments): Recipe BF, then the strip, doubles, escape,
+   format, value and list families, 9.38 to 10.0, products 10.0 but `string-format.c`
+   and `string-list.c` at 9.68.
 
 **Careful:**
 
@@ -2342,6 +2574,13 @@ merges code, not parameters.
    call changes in the same commit (2026-11-19, `GetSimilarityForMetric` of
    `compare-similarity-private.h`, `964f4cd49`): it is still never used through a function
    pointer, and the build of each including file refuses a call left with the old arguments.
+   The same holds for a plain `static` function of a private header that one `.c` file
+   includes, whose forward declaration stands in that file and whose calls all stand in its
+   translation unit (2026-12-04, `cache-nexus-private.h`'s `SetPixelCacheNexusPixels`,
+   declared in `cache.c` and called there and in `cache-clone-private.h`, which `cache.c`
+   also includes): the typedef of step 2 then stands under that `.c` file's *Typedef
+   declarations*, above the forward declaration that names it, and the step changes the
+   forward declaration with the definition.
    *MagickPrivate form* (owner 2026-11-20, "I answer yes to that"; written under the
    mandate (2026-11-19), please confirm). A function declared `MagickPrivate` (internal,
    hidden, never `MagickExport` or `WandExport`, whose signatures stay) in a private header
@@ -2548,6 +2787,18 @@ merges code, not parameters.
    step 3's reasoning: `-Wunused-variable` shows it). The callee reads the same members
    of the same struct the caller read, which nothing writes, so each use sees the value
    the argument carried.
+   *Recipe B struct* (2026-12-04, `quantum-export-private.h`'s `ExportCMYKFamilyQuantum`,
+   `844f0de69`). The input struct may also be one that an earlier step of this recipe
+   gave the caller, in any form of step 1 (a `static` function of the file, a `static`
+   function of a private header, or the *MagickPrivate form*, whose closing sentence
+   says the same): the caller binds the group's arguments from its `const Name *name`
+   under step 3, and those bindings stand for Recipe N's. A binding counts as a `const`
+   local here when it has the old parameter's own type, with or without a top-level
+   `const` (`QuantumInfo *quantum_info = exporter->quantum_info;`), and no statement of
+   the caller assigns it, checked by reading; the callee binds its locals the same way.
+   The struct's object is still filled once by the outermost caller (step 5) and written
+   by nothing until that call returns, so every caller down the chain reads the members
+   it was filled with.
 
 **Before:**
 
@@ -5834,6 +6085,13 @@ Recipe D, whose copies are moved whole and so may not leave the caller.
 5. Pass what the block reads, at most four parameters. A side-effect-free expression the
    block only reads (`xml_info->tag`) may go as one value parameter, every occurrence of
    it in the text becoming that parameter.
+   Bound-struct form (2026-12-04, `cache-nexus-private.h`'s `IsValidNexusRegion`): when
+   locals the block reads are `const` locals the caller binds at the top of its body from
+   the members of its own `const Name *name` parameter (Recipe B step 3), and nothing
+   assigns them, the new function may take `const Name *name` in their place and bind the
+   same locals, with the same declarations and initialisers, at the top of its body; the
+   block's text is unchanged. Each binding reads the member the caller's read, from a
+   struct nothing writes, so each use sees the caller's value.
 6. Where the block stood, write `if (Helper(...) == MagickFalse) return(R);` with the
    block's own `R`, and check every argument against its parameter by reading.
 7. Another copy of the block, identical but for the expression of step 5 and its own `R`,
@@ -13464,6 +13722,23 @@ whole groups and keeps their nesting in the new function.
    `break;`, the rewrite line for line with `break;` as `return;`, nothing else added).
    For a block with a nested loop's `break`, it prints `FAIL` on that line: check that
    line by reading instead and say so in the commit.
+   *Existing-targets form* (amendment, 2026-12-04, owner: "we amend rules when broken,
+   we don't revert"). When the caller already fills a targets struct of this recipe's
+   kind for other helpers (`TraceStrokePolygon`'s `StrokeTargets`, `{ &stroke_p,
+   &stroke_q, &p, &q }`, used by `TraceMiterPoints` and Recipe SD's `TraceStrokeJoinQ`),
+   a case tail whose written variables are all among its members moves in this form
+   even when it writes only one of them (step 2's count of two does not apply). The
+   helper takes that struct as `const T *targets` and binds, as step 5
+   and `TraceStrokeJoinQ` do, every member its text names, a pointer member it only
+   stores through included (`PointInfo **const stroke_q = targets->stroke_q;`, each
+   `stroke_q[i]` written `(*stroke_q)[i]`, the same element); a member the block passes
+   on to a callee as `targets.m` is written `targets->m` (the same address). The block's
+   read-only inputs go in a `const` input struct filled by initialiser in a compound
+   block of its own where the tail stood (Recipe FB's form, `{ const In in = { a, b };`
+   blank line `Helper(&boxes,&in,&targets); }`). `case_tail_check.py` prints `FAIL` on
+   these forms: each line is checked by reading, and the step needs, besides the oracle,
+   `tools/obj_identical.sh` `IDENTICAL` or a body line saying why the object differs
+   (first used: `TraceRoundJoinArcQ`, M147 lane b, object identical).
 
 **Before:**
 
@@ -15071,6 +15346,23 @@ Recipe SD, whose groups do not return.
    helper after the statements that ran before it in the caller, and the caller's
    `return;` follows the call at once, so the caller ends at the same point; nothing
    after the `switch` ran on any path of the group, before or after.
+   *Dispatch form* (amendment, 2026-12-04, owner: "we amend rules when broken, we don't
+   revert"): in a loop body, a run made of an `if (c) switch ... else switch ...` (with
+   the statement computing `c` before it) whose groups either `break;` or leave through
+   `return(F);` (every `return` alike), followed by statements of the body that stay,
+   moves into a `static MagickBooleanType` dispatcher taking one input struct of Recipe N
+   (the state and targets structs the loop already has, the read-only values) that
+   computes `c` into a local and returns one helper per `switch`; each helper holds its
+   `switch` with the groups that `break;` unchanged and ends with `return(MagickTrue);`,
+   and each group that returns becomes `return(Group(step));`, the group's statements in
+   that function, its `return(F);` written `return(MagickFalse);`. The loop holds `if
+   (Dispatch(&step) == MagickFalse) return(F);` where the run stood. The groups' writes
+   go through the pointers the loop already used (Recipe O's `(*v)`); a variable a group
+   writes before reading and nothing reads after it is declared in its function (Recipe E
+   step 4). Why the behaviour is the same: a group that broke let the loop go on to the
+   statements after the run, and the dispatcher's `MagickTrue` does the same; a group
+   that returned `F` made the caller return `F`, and now the caller returns it after the
+   group's function returned `MagickFalse` at the same point.
 
 **Before:**
 
@@ -15228,6 +15520,19 @@ moves a run of skip tests as one predicate.
    by script), one predicate serves both, under Recipe P's *Several sites* conditions:
    every argument an identifier, `refactor_guard.py --calls` `+2` for the predicate and
    `+1` for the second site, nothing else.
+6. *Advancing form* (2026-12-04). In a `while` loop that advances its iterator in each
+   skip block, the run's statements may each be `if (<test>) { <advance>; continue; }`,
+   where `<advance>` is one and the same statement in every block of the run (character
+   for character, `p=(const TypeInfo *) GetNextValueInSplayTree(type_cache);`) and the
+   loop's own tail advances the same way. The tests go into the predicate as step 2 says;
+   the run becomes one `if (Is<Name>(<inputs>) == MagickFalse) { <advance>; continue; }`
+   with the block's text unchanged. Two loops of one file opening with the same run
+   (identical once their variables are named by the same parameters, checked by script)
+   share one predicate under Recipe P's *Several sites* conditions, as step 5's case form
+   does: every argument an identifier, `refactor_guard.py --calls` `+3` for the predicate
+   (its definition and two calls), each run's advance calls and its tests' calls removed
+   once per removed block or test, nothing else. Proof as the recipe's, and
+   `obj_identical.sh` when the predicate is inlined. Lane: d
 
 **Before:**
 
@@ -15807,6 +16112,15 @@ share one expression and whose other exit is `break;`; Recipe LC, whose block ha
    written `v`; a variable the block writes before it reads it and nothing reads after is
    declared in the new function (Recipe E step 4); variables the block declares move with it.
    A `continue;` that follows `i++;` takes that write with it, through the pointer.
+   *State form* (2026-12-03): the written variables may instead travel in a Recipe CS
+   state struct, when they are more than a targets struct holds: the caller declares it
+   under CS step 3 (this step may declare it, as CS's first step does, with the members
+   the block needs; a later step adds members), each local whose address it holds is an
+   alias bound `T *v = state->v;` with every use written `(*v)` (CS step 2), and the new
+   function takes `const Name *state` in place of the targets struct; a local the state
+   does not hold that the block only reads, and that nothing in the block writes
+   (directly or through a callee), goes by value after it (Recipe CW step 3's form).
+   Step 2 holds as written: an `R` that reads such an alias reads the caller's variable.
 4. Declare a `typedef enum` directly above the new function with one enumerator per exit
    and one for falling off the end, named for what the exit does. Cut the block into a new
    `static` function of that type, directly above the caller. Each `continue;` and each
@@ -16203,6 +16517,20 @@ SF, which flattens a `switch`; Recipe KT, which replaces a keyed run by a table.
 4. The caller assigns `var=Name(x);` where the default assignment and the ladder were.
    A statement that reads `var` inside the ladder, or `x` modified in it, refuses the
    step.
+5. *Table form* (2026-12-04). A ladder of descending returns (step 3's result, the
+   outer and inner functions together when step 3 split it) may instead become one
+   function that scans a function-local `static const` array of `{ limit, value }`
+   pairs, declared with a function-local typedef (the file's form for such tables,
+   `GetSubstituteTypeInfo`'s `Fontmap`), the pairs in the ladder's order from the
+   greatest limit down, the inner function's fall-through value at `Lm` written as the
+   pair `{ Lm, value }`: `for (i=0; i < (sizeof(t)/sizeof(t[0])); i++) if (x >=
+   t[i].limit) return(t[i].value);` then `return(DEFAULT);`. Taken when the two
+   functions of step 3 read as *Code Duplication* (or do in a stub-probed later state
+   of a chain). Step 2's check is redone on the table: the limits strictly descending,
+   each pair the limit and value of one test, the default unchanged. Proof: the oracle
+   on the function, `refactor_guard.py` `WARN` with only the loop's `0`s added and
+   every value literal kept, `--calls` showing the inner function gone (its definition
+   and its one call), nothing else. Lane: d
 
 **Before:**
 
@@ -16358,6 +16686,14 @@ keeps every operand.
    `A1 && ... && Ak`, the new predicate returns it in step 3's form (`&&` for `||`, the
    ternary or the cast as the original has it), and step 4 writes `(<Name>(...) !=
    MagickFalse) && A(k+1) && ... && An`. Nothing else changes.
+7. An existing predicate (2026-12-03). When a `static` predicate of the file, defined
+   above the one being split, already has the body step 3 would write (its `return`
+   is `(MagickBooleanType) (B1 || ... || Bk)` and each `Bi` is `Ai` with that
+   predicate's parameters written for the split one's, by position, same types), step 3
+   writes nothing and step 4 calls that predicate, its arguments the split predicate's
+   parameters in that order. Check by script that each `Bi`, with the parameter names
+   substituted, is the text of `Ai`, and that only the run changed. This is Recipe D
+   applied to the twin step 3 would make, as SR step 3 allows for a call group.
 
 **Before:**
 
@@ -18043,7 +18379,12 @@ Lane: b
 code is not alike, because it counts the `%` banner comment above a function as part of
 the function (the span starts at the banner) and finds the banners' framing near
 identical, as in `locale.c`, where `AcquireCLocale`/`DestroyCLocale` and six other
-functions pair up in *Code Duplication* though their bodies share nothing.
+functions pair up in *Code Duplication* though their bodies share nothing. Also
+(amendment, 2026-12-04, owner: "we amend rules when broken, we don't revert") as the first
+step of a stub-probed Recipe S chain, before the finding appears, when the probe shows
+that without this step a later state of the chain reports such *Code Duplication* in the
+kept file and with it does not (`string.c`, campaign B, M147 lane d: 8.81 without it,
+10.0 with it at the chain's end); the step is then flat and names the probe.
 
 **Not covered by:** Recipe D, which deduplicates code, not comments; every other recipe,
 which changes tokens of the program. The owner allowed banners to be shortened by a
@@ -18585,6 +18926,26 @@ and refuse a `goto` (MB step 1, CK step 1); Recipes V and VC, which move a block
 8. Run `tools/refactor_guard.py --calls` (each new function `+2` or more, nothing
    dropped), `tools/ci_warnings.sh` and `tools/cxx_warnings.sh`, and the oracle on the
    caller's cases.
+
+*Returning-exit form* (amendment, 2026-12-04, owner: "we amend rules when broken, we don't
+revert"): the macro's only exit may instead be a cleanup followed by `return(c);` of one
+constant `c` (releases of the caller's locals, a `ThrowMagickException(...)`, then
+`return((PrimitiveInfo *) NULL);`, as `draw-primitive.c`'s `CheckPathExtent`). The
+function of step 4 then holds the cleanup and the throw on its failure path, through the
+struct's pointers (a parameter the macro only read, `exception`, is a by-value member),
+and returns `MagickFalse` there; the `#define`'s body becomes `{ if (F(&name,...) ==
+MagickFalse) return(c); }`. The throw names `F` in `GetMagickModule()` (owner,
+2026-11-12, as Recipe MF step 6 (d)). Two halves of the macro body that are the same text
+on two sets of variables (`stroke_p, extent_p, p` and `stroke_q, extent_q, q`) may be one
+`static void` function called once per half, in the macro's order. A macro parameter
+that the uses pass as an `int` constant and as a `size_t` expression becomes `size_t`
+when every comparison and arithmetic in which it stands already converted it to `size_t`,
+or compares non-negative values (read each). Step 6 also serves a step that moves the
+caller's whole loop holding the uses (Recipe U or N, the loop's written variables through
+the caller's existing targets struct as Recipe O's `(*v)` writes): each use is written out
+as `if (F(name,...) == MagickFalse) return(MagickFalse);`, and a
+`DisableMSCWarning(...)`/`RestoreMSCWarning` pair around a use stays around it.
+`refactor_guard.py --calls --renamed M=F` then shows the macro's uses as calls of `F`.
 
 **Before:**
 
@@ -19590,7 +19951,15 @@ variables or one that leaves the loop.
    statements of the caller's own body outside every loop (before its loop or after
    it), with no `break`, `continue`, `goto` or `return` in it but those of loops or
    `switch`es nested inside it, when the caller already declares the state struct of
-   step 3 as its last declaration. The rest of the recipe holds as written: the copies
+   step 3 as its last declaration. *Amendment (2026-12-04, owner: "we amend rules when
+   broken, we don't revert"):* when the caller declares no state struct yet, the
+   outside-loop step may create it, as step 3 describes (the `typedef` above the first
+   helper, the caller's `const Name state = { ... };` as its last declaration, in member
+   order). Every member's initialiser must then be a parameter's value or a local's
+   address, never a local's value, so declaring the struct reads no indeterminate value
+   and changes nothing the caller computes; later Recipe CL and CW steps may use the
+   struct as if an in-loop CS step had created it (first used: `DrawDashPolygon`,
+   `DashPolygonState`, M147). The rest of the recipe holds as written: the copies
    in read the values the locals hold at that point, a segment outside the loop runs
    once, and the copy out writes the values back before the caller's next statement.
 2. Variables as Recipe CK step 2: locals, parameters, arrays; temporaries (written
@@ -19610,6 +19979,14 @@ variables or one that leaves the loop.
    the segment's text, in form B inside `do { ... } while (0);`, then the copy out
    `(*state->v)=v;` of each copied local the segment writes. The segment becomes
    `Helper(&render_state);`.
+   *Written-first locals* (amendment, 2026-12-04, owner: "we amend rules when broken,
+   we don't revert"): a member's local that the segment writes wholly (every member of a
+   struct local) before any read on every path through it, and that the caller reads
+   after it, is declared in the helper without the copy in (`PointInfo center;`) and
+   still copied out; the copy in would read a value nothing uses, possibly one the caller
+   has not set yet. Check the written-first condition by reading and quote it in the
+   commit (first used: `TraceStrokePolygon`'s `ComputeRoundJoinArcQ`, M147 lane b,
+   object identical with and without the copy in).
 5. Check by reading: (a) Recipe CK step 6 (a), (c), (d) and (e) for the copied locals;
    (b) every write to an alias goes through the caller's variable, as before, and
    every copied pointer local a callee may reallocate through an alias
@@ -21423,6 +21800,14 @@ and you do not add one, record it here: the file, its score, and the smells left
 | `MagickCore/opencl.c` | 10.0 | Wide build only (WIDE=1). W16 lane a (2026-11-10): 35 steps (E, P, D, H, O, SD, new Recipe EC, TB amended for character labels), 2.85 to 5.03; out of Overall Code Complexity, Number of Functions now shown instead of Lines of Code. Left: `LoadOpenCLDeviceBenchmark` (cc 25; its DOCTYPE scan needs an LB `S break;` form, owner question), `GetOpenCLCacheDirectory` (pinned by an uncompiled `#if defined(MAGICKCORE_WINDOWS_SUPPORT)` block), `LoadOpenCLDevices` (cleanup returns; the device loop would need six parameters), `HasOpenCLDevices` (lock, `continue` and `break` in one loop), `RecordProfileData` (70 lines), argument counts of `CompileOpenCLKernel` and MagickPrivate `EnqueueOpenCLKernel`, three clone pairs (different struct types; public Get/SetOpenCLEnabled; Platform/Device strings calling library pointers of different types, CF step 3 covers only file functions). W34 round twenty-six lane a (2026-11-16): two splits (`opencl-enqueue.c` 9.68, `opencl-environment.c` 9.38) with the external globals declared in `opencl-private.h`. W38 round twenty-seven: `opencl-environment.c` 10.0 by moving `InitializeOpenCL` to `opencl-initialize.c` (9.38). | 2026-11-10, WSL (W16) |
 | `MagickCore/widget.c` | 8.28 | Wide build only (WIDE=1). W16 lane a (2026-11-10): P (`IsUnusableSelection` at five sites, `FontCompare`) and E (`XProgressMonitorWidget`, `XDrawMatteText`), 1.19 to 1.28, object code IDENTICAL each step. Not a plateau: the 700-990-line browser widgets (cc 160-180, depth 6) need long chains; next is `XScreenEvent`'s Expose case (CN or P, then E and MA). W16 lane a, second pass (2026-11-10): CN and E on `XScreenEvent`, `XEditText`, `XDrawTriangleEast` and `XDrawMatteText`; 1.28 to 1.44 (file leaves Overall Function Size). Stub ceilings: any one widget at most 1.56, the four browsers 1.81, the seven mid-size widgets 2.12, all eleven 6.76, everything 8.03; the score moves only when nearly all eleven 250-990-line widgets are peeled. Next: a leaf-first chain per widget, starting with `XListBrowserWidget`. W16 lane a, pass 4 (2026-11-10): leaf-first chains (CN, E, N, Z, SD, D, I and new Recipe CT) take ListBrowser, Dialog, TextView, Menu, Command and Notice out of Brain Method / Deep, Nested Complexity; 1.44 to 2.26. They keep Bumpy Road (4-6), Complex and Large Method and public argument counts. Stub ceilings from 2.21: each of Color, File, Font browser +0.16, all three 2.68; Confirm and Preferences +0.06 each. Blockers: Font (likely Color, File) leaves its event loop by `break` from depth 5 on unreached lines (LB has no unreached level); Confirm's three release blocks differ in a whole button struct and the `confirm` value. W34 round twenty-three lane c (2026-11-16): the long chains are gone; held only by Number of Functions (368) and five `MagickPrivate` argument counts (`XEditText`'s 5 alone is flat). The file-scope variables `selection_info`, `submenu_info`, `toggle_info` and `monitor_info` fix the families; the only cut they allow shares 34 helpers (876 lines) and its new file scores 7.32 (*Code Duplication* in 19 functions), below the original: no legal step. W34 round twenty-four lane b (2026-11-16): two splits (`widget-dialog.c` 9.09, `widget-confirm.c` 9.38) through `widget-core-private.h` (9.68), `BorderOffset`/`DoubleClick` through read-only accessors: 7.78 to 8.28. Held by Number of Functions and four `MagickPrivate` argument counts; the stub-probed full carve leaves products with Lines of Code findings and no further split raises the kept file. W34 round twenty-five lane b (2026-11-16): `widget-confirm.c` 10.0 and `widget-dialog.c` 9.68 after small E steps; `widget.c` itself unchanged. | 2026-11-10, WSL (W16) |
 | `MagickCore/xwindow.c` | 1.57 | Wide build only (WIDE=1). W16 lane b (2026-11-10): P (many sites), L, B (incl. unreached form) and E on the colormap, window-image, annotate and resource functions; 1.10 to 1.57; Complex Conditional leaves the file, Brain Methods 6 to 2. Not a plateau. Left: Lines of Code (6,629) caps the score; `XMakeImage` pinned by `#if defined(MAGICKCORE_HAVE_SHARED_MEMORY)` blocks; `XMakeStandardColormap` (depth 5, 434 lines, `GetMagickModule` log blocks); LSBFirst/MSBFirst (cc 92/94; column loops then N row helpers; MSBFirst unreached); `XMakeMagnifyImage` (depth 8, 13 cases); `DestroyXResources` (depth inside a shared-memory `#if`); Large Methods in `XDrawImage`, `XBestVisualInfo`, `XMakeWindow`. | 2026-11-10, WSL (W16) |
+| `MagickCore/memory-quantum.c` | 9.63 | Complex Method (cc 13) in `CopyMagickMemory`, which no case reaches (`casemap.py` 0; its one caller is `coders/png.c`'s raw eXIf chunk path): nine `case` labels of one fall-through chain (`case 8:` to `case 0:`, each copying a byte into the next) plus a returning `default:`. SD, SW and SR refuse a chain whose groups return; E step 7 moves the `switch` whole into a helper of cc 11 and five arguments (probe 9.38); P on the overlap test saves one. Splitting the chain needs a remaining-count re-dispatch or a loop, a rewrite that `Recipe: none` allows only on executed code, and a probe of the loop form compiles DIFFERENT (`obj_identical.sh`). An oracle case reaching it (a PNG with an eXIf chunk lacking the `Exif\0\0` header) would open the oracle-level rewrite. | 2026-12-04, Mac (M147 lane c) |
+| `MagickCore/pixel-export.c` | 9.68 | Excess Number of Function Arguments only: the file is the public `ExportImagePixels` (9 arguments, `MagickExport`, declared in `pixel.h`), whose signature AGENTS.md forbids changing. Its body already hands the work to `ExportMapQuantums`, `ExportCharPixel` and `ExportPixelsOfType` (Recipe B structs `ExportMapParse`, `ExportPixelBuffer`, `ExportTypeRequest`). Stub probe (M147 lane c, 2026-12-04): the same file with a four-argument signature scores 10.0, so nothing else holds it; the same plateau as `colorspace-generic-rgb.c`. | 2026-12-04, Mac (M147) |
+| `MagickCore/pixel-import.c` | 9.68 | Excess Number of Function Arguments only: the file is the public `ImportImagePixels` (9 arguments, `MagickExport`, declared in `pixel.h`), whose signature AGENTS.md forbids changing. Its body already hands the work to `ImportMapQuantums`, `ImportCharPixel` and `ImportPixelsOfType` (Recipe B structs `ImportMapParse`, `ImportPixelBuffer`, `ImportTypeRequest`). Stub probe (M147 lane c, 2026-12-04): the same file with a four-argument signature scores 10.0, so nothing else holds it; the twin of `pixel-export.c`'s plateau. | 2026-12-04, Mac (M147) |
+| `MagickCore/quantum-export.c` | 9.68 | Excess Number of Function Arguments only: the file is the public `ExportQuantumPixels` (6 arguments, `MagickExport`, declared in `quantum.h`) and the inline `GetExportPixels`; AGENTS.md forbids changing the public signature. Its body already hands the work to `ExportAlphaQuantum` and `ExportIndexFamilyQuantum` in `quantum-export-private.h` (struct `QuantumPixelSpan`, `QuantumExporter`). Stub probe (M147 lane c, 2026-12-04): the same file with a four-argument signature scores 10.0, so nothing else holds it; a Recipe S split would only move the finding. Same plateau as `pixel-export.c`. | 2026-12-04, Mac (M147) |
+| `MagickCore/quantum-import.c` | 9.68 | Excess Number of Function Arguments only: the file is the public `ImportQuantumPixels` (6 arguments, `MagickExport`, declared in `quantum.h`) and the inline `GetImportPixels`; AGENTS.md forbids changing the public signature. Its body already hands the work to `ImportAlphaQuantum` and `ImportIndexFamilyQuantum` in `quantum-import-private.h` (struct `QuantumPixelSpan`, `QuantumImporter`). Stub probe (M147 lane c, 2026-12-04): the same file with a four-argument signature scores 10.0, so nothing else holds it; a Recipe S split would only move the finding. The twin of `quantum-export.c`'s plateau. | 2026-12-04, Mac (M147) |
+| `MagickCore/quantum-import-private.h` | 8.54 | Number of Functions in a Single Module only (241 statics: the per-depth x channel-order grid of `Import<Depth><Order>Quantum` loops, per pixel). The full file's score hides Code Duplication: every reduction of the count exposes it. End-state stub probes (M147 lane c, 2026-12-04, `build-oracle/probe/qi-endstate`, whole functions deleted by name as if merged): channel-order axis merged (148 statics) 7.32, Number of Functions + Duplication 109 functions; plus GrayAlpha/Index/IndexAlpha/Opacity/Multispectral per-depth loops (92) 7.32; plus Gray (73) 7.1, Lines of Code, Overall Code Complexity, Duplication 40; depth axis alone merged, only `AnyDepth` kept per family (71) 7.55; both axes merged (48) 7.55, Lines of Code, Duplication 16; also the per-depth `Import<Depth>PixelChannel` gone (39) 8.54, Duplication 9 functions. So even collapsing the file into depth- and order-generic loops (a redesign of the per-pixel import path, whose per-depth specialisation is there for speed) does not pass 8.54; no recipe chain raises it. Twin of `quantum-export-private.h`. | 2026-12-04, Mac (M147) |
+| `MagickCore/constitute-pixels.c` | 9.68 | Excess Number of Function Arguments only: the file is the public `ConstituteImage` (6 arguments, `MagickExport`, declared in `constitute.h`), whose signature AGENTS.md forbids changing. Its body already hands the work to `SetImageDepthFromStorage` and `SetImageTraitsFromMap` (`constitute-pixels-private.h`, Recipes FD and TB in M142) and to `ImportImagePixels`. Stub probe (M147 lane c, 2026-12-04): the same file with a four-argument signature scores 10.0, so nothing else holds it; a Recipe S split would only move the finding. | 2026-12-04, Mac (M147) |
+| `MagickCore/stream-read-handlers-private.h` | 9.68 | Excess Number of Function Arguments only, on six functions: the five stream pixel-cache handlers `GetAuthenticPixelsStream` (6), `GetOneAuthenticPixelFromStream` (5), `GetOneVirtualPixelFromStream` (6), `GetVirtualPixelStream` (7) and `QueueAuthenticPixelsStream` (6), entries of `stream-read.c`'s `CacheMethods` table whose pointer typedefs in `cache-private.h` also type `cache.c`'s handlers, so their parameter lists cannot change in this lane; and the helper `IsOutsideStreamRegion` (5), which alone does not move the score. Stub probes (M147 lane c, 2026-12-04, before the carve): helper at four arguments 9.68, handlers at four arguments 10.0. Carved off `stream-read-private.h` (Recipe OH trailing run, `d81a329a5`), which went 9.68 to 10.0. Opening it needs the `CacheMethods` typedefs and every handler of both tables changed in one commit (Recipe B through the method table, owner 2026-11-20), across `cache-private.h`, `cache.c` and `stream-read*`. | 2026-12-04, Mac (M147) |
 
 ### Tool notes
 
@@ -25204,10 +25589,52 @@ It also applies to a header that this recipe produced and that only one `.c` fil
 new header on the line directly above the old one, so the include block keeps every
 `#include` and the translation unit has the same tokens in the same order (the `extern
 "C"` lines are empty in C); the `.c` file is then the one includer of both.
+Trailing run of such a header (2026-12-04, M147 lane c, under the owner's ruling of that
+day, "we amend rules when broken"): the run may instead be the header's last one, from
+directly after a top-level item (the blank line before it stays) to the closing brace of
+its last item, ending before the header's closing `extern "C"` lines, with no `#include`,
+no conditional, no definition with external linkage and no file-scope object in it. The
+new header holds the run verbatim in its order inside its own include guard and `extern
+"C"` pair, and the `.c` file names it on the line directly below its `#include` of the
+carved header, so the translation unit has the same tokens in the same order (in C++ the
+pair closes and reopens, C linkage unchanged). Use it when the items that hold the
+findings trail the header and cannot change in place: entries of a function-pointer table
+whose pointer typedefs another file's entries share (`stream-read-private.h`'s five stream
+pixel-cache handlers, whose `CacheMethods` types in `cache-private.h` also type `cache.c`'s
+handlers). Proof: the `.c` file's preprocessed C and C++ units, `HEAD`'s source against
+`HEAD`'s headers and the working tree's against its own (placed ahead of every `-I` path),
+`__LINE__`/`__FILE__` pinned, identical except the header name in `assert`'s
+`__FILE_NAME__` strings of the moved functions; `HDRS=1` `obj_identical.sh` differing only
+in the cold assertion-failure paths that load those names (as Form A's first carve of the
+same header, `48d891a7d6`); the oracle on the `.c` file's public roots and the moved
+functions that cases reach. Step 1's bar holds: the carved header rises and the new header
+scores at least the carved header's score before (`stream-read-private.h` 9.68 to 10.0,
+`stream-read-handlers-private.h` 9.68, `stream-read.c` 10.0 kept).
 On such a header (a split or OH product) the recipe also takes *Overall Code Complexity*,
 when a probe of the carve leaves the header and the new header each at 10.0, or at least
 at the header's score before with a stub-probed chain ending at 10.0
-(`composite-image-coverage-private.h`, `layer-frames-private.h`). Where the new header is
+(`composite-image-coverage-private.h`, `layer-frames-private.h`). It likewise takes, on such a
+header, a *Code Duplication* pair or *Overall Code Complexity* that the file-level checks report
+only once later steps of a stub-probed chain add functions (CodeScene opens those checks on a
+header of seven functions or more), when the carve moves one copy of the pair with its family
+as the leading run and the probe of the whole chain leaves both headers at 10.0, the carve
+itself flat or rising (amendment, 2026-12-04, owner: "we amend rules when broken, we don't
+revert"; `draw-primitive-fill-private.h`'s `DrawPolygonPoints` beside `DrawPolygonFill`,
+eb65e515a). *Shared-core form* (amendment, 2026-12-04, owner: "we amend rules when broken, we
+don't revert"): when the carve is the first step of an owner-approved Recipe S argument-count
+split whose public root calls a static that a kept root also reaches, and that static and
+everything it reaches already stand in headers this recipe produced, the original's include
+lines of those headers, wherever they stand in the file (after a kept function, at its end),
+move with the run, in their order, to the end of the new header, after its `extern "C"`
+pair, and the original names the new header as the last line of its include block; nothing
+else includes the new header. Proof: `HDRS=1 tools/obj_identical.sh` on the original prints
+IDENTICAL (the unit's definitions now stand before the kept functions, which changes no
+token of any function), `refactor_guard.py --combined` and `--combined --calls` over the
+original and the new header pass. Leaving the include lines in the original's include block
+instead counts them toward its first function (CodeScene measures the first function from
+the end of the licence): `draw.c` 9.28 with a *Large Method* on `DrawClipPath`, against
+9.68 flat in this form (`draw.c`'s define, typedef and prototype blocks and its eight
+renderer headers into `draw-mvg-private.h`, b44694b52). Where the new header is
 named depends on the carved header, not on how many files include it: a header that has
 an include block of its own (`layer-frames-private.h`, `distort-private.h`) names the new
 header as the last line of that block, before its `extern "C"` opener, and stays the new
@@ -25252,6 +25679,17 @@ placed as at `HEAD` and as in the working tree, `__LINE__`/`__FILE__` pinned; ev
 including object of an OpenMP -O2 tree identical to the parent's, debug sections stripped.
 Step 1's bar holds: the new header scores at least the carved header's score before, and
 the carved header rises or, flat, stands in a stub-probed chain whose last step raises it.
+The trailing-run form also applies to a header of the mid-file form that one `.c` file
+includes (2026-12-04, `cache-nexus-private.h`, which `cache.c` names mid-file): the run is
+the header's last top-level items, up to its include guard's `#endif`, and may hold plain
+`static` functions with the `#if defined(MAGICKCORE_OPENMP_SUPPORT)` pragma pair of their
+parallel loop, moved as text with nothing in them edited (as the mid-file form's first carve
+moved `SetCacheAlphaChannel`); the `.c` file names the new header on the line directly below
+the carved header's `#include`, so the translation unit has the same tokens in the same order.
+Proof: the `.c` file's object identical with `HEAD`'s and the working tree's headers
+(`HDRS=1` `tools/obj_identical.sh`, `__LINE__`/`__FILE__` pinned; the moved asserts may name
+the new header), in the oracle build and in an OpenMP -O2 build, and the oracle on the moved
+functions. Step 1's bar holds.
 Declarations in the run (mandate, 2026-11-19; campaign A round 38): in the upstream shared
 form the run may also hold `extern MagickPrivate` declarations that stand among its items
 (declarations only: no definition with external linkage moves, each function stays defined
@@ -25350,6 +25788,29 @@ run that documents a function outside the run (a kept external definition, or a 
 of a later run) moves, unchanged, to directly above that function, as step 1 moves an
 external function's banner. Step 4's proof is `WIDE=1` `pp_identical.sh` and
 `obj_identical.sh` (the `.c` file changes, so both tools see the change), both `IDENTICAL`.
+Any `.c` file (amendment, 2026-12-04, owner: "we amend rules when broken, we don't
+revert"; the 2026-11-20 ruling allows mid-file includes in any file): the mid-file form
+also applies outside the X11 files, and the kept item the run follows may be a `static`
+function that stays because it is not part of the family being carved (`draw-primitive.c`'s
+`DrawStrokePolygon`, followed by the stroke-outline helpers). The run ends at a top-level
+boundary chosen so that each product scores at least the original's score before; when a
+probe of a longer run reports *Code Duplication* in the new header on a pair the original
+did not report, end the run before the second copy (`SetStrokeStartBoxes`, kept in the
+`.c` file). Without X11 the proof needs no `WIDE=1`: `pp_identical.sh` and `HDRS=1
+obj_identical.sh` on the `.c` file, both `IDENTICAL`.
+The kept item may also be a `static` function that stays in the `.c` file because it holds
+a preprocessor branch the step may not move (mandate (2026-10-24), added 2026-12-03 for
+`token-glob.c`; please confirm): an `#if` arm that a lane rule leaves to another lane (the
+2026-12-03 Windows lane, `FindGlobBraceEnd`'s `#if !defined(MAGICKCORE_WINDOWS_SUPPORT) ||
+defined(__CYGWIN__)`), or one no available build compiles. Under the owner's 2026-11-20 ruling
+that mid-file includes are allowed in any file, the form then applies to any `.c` file: the
+run begins directly after that function (the blank line after it stays in the `.c` file) and
+ends directly before the next item that stays, the `.c` file names the new header on the
+run's own first line, and nothing else changes. Use it when the statics a later step works
+stand below such a function, so that Form A's leading run cannot reach them without moving
+it. Step 4's proof is Form A's (`pp_identical.sh` and `obj_identical.sh`, both `IDENTICAL`,
+also with `HDRS=1`); step 1's bar holds (for a file carved before, the file's score before
+its first carve, the owner's 2026-11-25 ruling).
 Mid-file form in an OpenCL file, for *Code Duplication* (mandate (2026-11-19), added 2026-11-28
 for `accelerate-unsharp.c`; please confirm). Under the owner's 2026-11-20 ruling that mid-file
 includes are allowed in any file, the kept opener of the form may also be the
@@ -25433,6 +25894,27 @@ which one `.c` file includes; the translation unit has the same tokens in the sa
 Step 4's proof is the carved-again form's: the `.c` file compiled against the headers of
 `HEAD` and of the working tree, preprocessed unit and object both identical. Step 1's bar
 holds, scored with the new line in the carved header.
+Nested placement of a trailing or middle run (mandate (2026-10-24), added 2026-12-04 for
+`utility-expand-private.h`): the same placement serves a carved-again mid-file header's
+trailing run, and a run that ends directly before an `#include` line that an earlier step of
+this placement wrote in the carved header. When the `.c` file's `#include` of the new header
+would lower the `.c` file's score (`utility.c`'s third mid-file include in a row makes
+`ExpandFilenames` a *Large Method*, 8.81 -> 8.47), the carved header names the new header on
+the run's own first line, where the run stood; the blank lines at the run's edges stay in
+the carved header (above its include guard's `#endif`, or above the earlier `#include`). The
+run is one contiguous stretch between top-level items, outside every `#if` pair, with no
+`#include`, no definition with external linkage and no file-scope object; the new header has
+one includer, the carved header; the translation unit has the same tokens in the same order.
+On a carved-again mid-file header the trailing-run form and this placement also take the
+file-level ratio findings *Primitive Obsession* and *String Heavy Function Arguments*, on the
+middle carve's probe condition: a stub probe of the chain leaves the carved header and every
+new header at 10.0 at its end, each step's new header scores at least the carved header's
+score before the chain, and the carved header is flat only on the chain's earlier steps.
+Step 4's proof is the carved-again form's: the `.c` file compiled against `HEAD`'s and the
+working tree's headers (`HDRS=1` `tools/obj_identical.sh` and the preprocessed unit),
+`__LINE__`/`__FILE__` pinned, identical but for the `__FILE_NAME__` string of a moved
+`assert`, which now names the new header (as in `8529f7489`); plus the oracle on cases that
+reach the moved functions.
 Mid-file conditional form (mandate, 2026-11-19; campaign A round 36; owner 2026-11-20, "private
 headers may be ... included mid-file", read by the main session as covering mid-file includes
 in general, not only in X11 files, and flagged in the PR): Form A also applies to a `.c` file
@@ -25477,6 +25959,18 @@ Step 4's proof: the `.c` file compiled against `HEAD`'s and the working tree's h
 build that compiles it (the wide candidate, `ci-gcc-x`, and `ci-clang-x` where it compiles
 standalone): preprocessed unit and object identical (the unit under `diff -b` where
 `clang -E -P` re-indents); `NOTHING COMPILED` in the narrow build before and after.
+The same middle carve applies to a header of the mid-file form (a run after a kept item)
+whose items all stand inside one `#if` block of the header's own, between its include guard
+and its `#endif` (mandate (2026-10-24), added 2026-12-04 for `log-load-private.h`, the log
+configuration loader under `#if !MAGICKCORE_ZERO_CONFIGURATION_SUPPORT`, which `log.c` names
+at file scope): the leading-run and trailing-run forms cannot take a run of such a header
+without splitting its `#if` pair, so a run inside that block, beginning directly after its
+`#if` opener or after a kept item and ending directly before a kept item, moves as above,
+named on the run's own first line inside the block, and the file-level ratio
+findings are taken on the same probe condition. Step 4's proof is the one above, in the
+builds that compile the `.c` file (the narrow candidate, which compiles `log.c`, with
+`HDRS=1` `tools/pp_identical.sh` and `tools/obj_identical.sh`, both `IDENTICAL`), and the
+oracle on the cases that reach the moved functions' root.
 
 **Not covered by:** Recipe S, which moves a public root into a new `.c` file and shares helpers
 through a header that two `.c` files include; here nothing public leaves and no second `.c`
@@ -26351,6 +26845,14 @@ block and creates its input struct.
    context->image` with `context = call->context`), the callee binding the same chain,
    when nothing writes that member (or the pointer member it is read through) between
    the caller's binding and the call, checked by reading.
+   A third reading of form (a) (2026-12-04, `color-parse-private.h`): the caller passes
+   the member expression itself, `name->member`, of its own `const Name *name` parameter,
+   with no local between (`SkipMarkupElement(input->keyword,q,input->extent,input->token)`
+   in `ParseColorConfigureToken`); the argument is then the very read the callee's binding
+   makes, and nothing may write the member between the call's evaluation of its arguments
+   and the callee's binding (nothing runs there). A write through the member's pointer
+   (`CopyMagickString(input->keyword,...)`) changes the pointee, not the member, and does
+   not refuse the step.
 3. Replace the group by one parameter `const Name *name` at the group's first position
    (the other parameters keep their order). At the top of the body declare, for each
    group parameter, a local of its old name and the parameter's type, initialised from
@@ -26486,10 +26988,22 @@ parameter the callee can read from another.
    `SetArcOuterRadius(coeff,number_arguments,arguments)`, the coefficient array beside the
    argument array and its count. Each member keeps its parameter's exact type, and every
    rule above applies to each member as in the two plain forms.
+   *Dereferenced plain identifiers* (owner, 2026-12-04, "we amend rules when broken";
+   campaign B M147 lane e, `xml-tree-markup-private.h`): a call may also pass, for a
+   member, `*v` where `v` is a plain local or parameter of the caller of pointer type (no
+   other expression, no side effect), as `ParseDeclaration` calls
+   `*p=ParseCDataContent(root,*tag,*p,ignore_depth);` with `char **p` and `char **tag`.
+   The initialiser reads `*v` directly before the call with nothing between, so the member
+   holds the value the argument held; an assignment through `v` that the call statement
+   makes (`*p=...`) happens after the call returns, as before.
 2. Declare `typedef struct _Name { ... } Name;` with one member per group parameter, the
    parameter's type without top-level `const` and its name, directly above the first
    function that will take it, outside every `#if` block (in the commit of the first step;
    later steps that take the same group reuse it, as Recipe N step 8's shared typedef).
+   In a stub-probed chain, "the first function that will take it" counts the chain's later
+   steps: the typedef may stand directly above a function that a later step of the same
+   chain makes take it, when that function comes first in the file (2026-12-04,
+   `CommentCursor` above `IsUnclosedComment` for `SkipComment`, campaign B M147 lane e).
    When every function and call that will name the typedef stands inside one `#if` block
    (a header's `#if defined(MAGICKCORE_OPENCL_SUPPORT)`), the typedef stands inside that
    block, directly above the first function (2026-11-19, `opencl-environment-private.h`'s
@@ -26506,6 +27020,11 @@ parameter the callee can read from another.
    the call (`if (F(...) == MagickFalse) return(...);`), the whole `if` moves into the
    compound statement after the declaration and the blank line (`8475fe80b`); likewise a
    `return(F(...));` moves whole.
+   *Existing block* (owner, 2026-12-04, "we amend rules when broken"; campaign B M147 lane
+   e): when the call statement, or the `if` that tests it, already stands in a compound
+   statement whose statements before it are declarations only (or none), the new
+   declaration joins them as the last declaration instead of opening a new brace pair;
+   nothing runs between the fill and the call either way.
 5. One function per commit. Run `refactor_guard.py --calls` on the file and every includer,
    `tools/ci_warnings.sh`, `tools/cxx_warnings.sh`, `tools/ci_linux_warnings.sh
    --campaign-a`, and the oracle on the function's cases; score the file and its
@@ -26953,7 +27472,12 @@ differing values as parameters (here more than four).
 
 1. The twins `A` and `B` are `static` functions of one file, outside every OpenMP region,
    with no `#pragma` or preprocessor line, of the same return type and parameter list
-   (types and names), neither used through a function pointer.
+   (types and names), neither used through a function pointer. Parameter names may differ
+   when each differing pair is of one type and position and plays one role in both bodies
+   (`geometry-parse.c`'s `ParseGeometryXOffset(p,flags,x)` and
+   `ParseGeometryYOffset(p,flags,y)`): step 2 aligns `B`'s body with that parameter renamed
+   to `A`'s name (the only renaming allowed), `M` takes `A`'s names, and each twin keeps
+   its own names in its signature and its call of `M`.
 2. Align their bodies token by token (whitespace and line breaks ignored; no variable
    renamed). Each differing position holds, in each twin, a value: a literal, an
    enumeration constant, a `const` local of that twin bound once from a member of a
@@ -29682,6 +30206,1259 @@ Code (Claude Opus 5.5) under the mandate of 2026-11-19.
 
 ---
 
+## Recipe SX - Share a Selecting Body with Its Fixed-Arm Twins Through the Selector as a Parameter
+
+**Use when:** CodeScene reports *Code Duplication* among functions of one file where one
+function selects between two arms on a value it reads from its parameters, and other
+functions of the file, with the same parameters and return type, are that function with the
+selection fixed to one arm: `blob-read.c`'s `ReadBlobLong(image)` reads four bytes and then
+assembles them least-significant first `if (image->endian == LSBEndian)`, most-significant
+first otherwise, while `ReadBlobLSBLong(image)` and `ReadBlobMSBLong(image)` are the same
+body with only the first or only the second assembly (likewise `ReadBlobLongLong` with
+`ReadBlobMSBLongLong`, `ReadBlobShort` with `ReadBlobLSBShort`).
+
+**Not covered by:** Recipe MT, MV and TI, which merge two copies into a new function with a
+selector or an order struct (here the selecting function already holds both copies, and its
+selector is read from a parameter, not a constant of each copy); Recipe FG, whose twin takes
+a derived argument at the places the other computes it (here the twins hold one arm, not the
+whole body); Recipe D, which moves a block both copies hold and leaves the selection in the
+selecting function (the arms then clone each other through the helpers, a probe of
+`blob-read.c` 8.54 to 8.28); Recipe CF, whose copies differ in the function called.
+
+**How:**
+
+1. Shape. `F(p1,...,pn)` (exported or `static`) has the body `P if (v == CA) { A } B`, where
+   `P` is a run of declarations and statements with no `#if` line and no OpenMP pragma, `A`
+   and `B` end in `return`, `CA` is an enumeration constant and `v` is an lvalue with no side
+   effect read through the parameters (`image->endian`). Each twin `FA` (or `FB`) of the file
+   has the same parameter list and return type, and its body is `P A` (or `P B`), token for
+   token, but for the order of declarations without initialisers and for integer constants
+   in `return` statements that convert to the same value of the return type (`0U` and `0UL`
+   for `unsigned int`). Check by script.
+2. `v` holds one value through `P`: nothing in `P` writes the object `v` designates (by
+   reading: `P`'s calls receive the object `v` is read through, but none writes that member;
+   `ReadBlobStream` writes only the blob's state).
+3. Write `static inline R G(p1,...,pn,const T selector)` directly above `F`'s banner, `T`
+   being `v`'s type: its body is `F`'s with `v` written `selector` in the test, nothing else
+   changed. Its asserts and error calls now name `G` (rulings of 2026-11-12 and of
+   2026-11-30 late night).
+4. `F`'s body becomes `return(G(p1,...,pn,v));`, preceded by the asserts of `P` that test
+   the pointer `v` is read through (`assert(image != (Image *) NULL);`), so that a null
+   pointer still stops at the same assert before `v` is read. One commit.
+5. Each twin's body then becomes `return(G(p1,...,pn,CA));` (or `CB`, an enumeration
+   constant of `T` other than `CA`; `FB` takes `B` exactly when its constant differs from
+   `CA`). One twin per commit (rule 1), after step 4's commit.
+6. Check by script that `G`'s body with the test folded to each constant gives that twin's
+   old body under step 1's allowances, and by reading that each argument fills its
+   parameter.
+7. `refactor_guard.py` (`WARN` for a `return` constant now written once, its value still
+   present) and `--calls` (the callees of `P` and the arms drop by one copy; `G` gains its
+   definition and one call per step). The object file differs (a call or an inlined body
+   with the test folded): a twin called per pixel or per row carries `Timing: pending`.
+
+**Before:**
+
+```c
+MagickExport unsigned int ReadBlobLong(Image *image)
+{
+  ...
+  p=(const unsigned char *) ReadBlobStream(image,4,buffer,&count);
+  if (count != 4)
+    return(0UL);
+  if (image->endian == LSBEndian)
+    {
+      value=(unsigned int) (*p++);
+      ...
+      return(value);
+    }
+  value=(unsigned int) (*p++) << 24;
+  ...
+  return(value);
+}
+...
+MagickExport unsigned int ReadBlobLSBLong(Image *image)
+{
+  ...
+  p=(const unsigned char *) ReadBlobStream(image,4,buffer,&count);
+  if (count != 4)
+    return(0U);
+  value=(unsigned int) (*p++);
+  ...
+  return(value);
+}
+```
+
+**After:**
+
+```c
+static inline unsigned int ReadBlobLongInOrder(Image *image,
+  const EndianType endian)
+{
+  ...
+  if (endian == LSBEndian)
+  ...
+}
+
+MagickExport unsigned int ReadBlobLong(Image *image)
+{
+  assert(image != (Image *) NULL);
+  return(ReadBlobLongInOrder(image,image->endian));
+}
+...
+MagickExport unsigned int ReadBlobLSBLong(Image *image)
+{
+  return(ReadBlobLongInOrder(image,LSBEndian));
+}
+```
+
+**Careful:**
+
+- `F`: `v` is read once, at the call, where `F` read it after `P`; step 2 makes the two
+  reads equal. `G` then runs `P` and the same test on the same value, so the same arm runs
+  with the same operands. A null pointer stops at the assert kept in `F` (step 4) before
+  `v` is read, as it stopped at `P`'s assert before; the other asserts of `P` now report
+  `G`.
+- A twin: `G` with a constant selector runs `P`, which is the twin's own `P`, then the arm
+  the constant selects, which is the twin's own arm. Declarations without initialisers
+  hold no value before their first write, so their order changes nothing; a `return`
+  constant converts to the return type, so `0UL` and `0U` both return `0`.
+- Speed: `G` is `static inline` and the twins pass constants, so an inlined `G` folds the
+  test; without inlining one call and one test are added per read. The object code
+  differs; time a hot caller (step 7).
+
+**Evidence level:** oracle (the cases that reach `F` and each twin), with step 1 and step 6
+checked by script and `refactor_guard.py --calls`.
+
+**Provenance:** 2026-12-04, from `blob-read.c`'s typed readers `ReadBlobLong`,
+`ReadBlobLSBLong`, `ReadBlobMSBLong`, `ReadBlobLongLong`, `ReadBlobMSBLongLong`,
+`ReadBlobShort` and `ReadBlobLSBShort` (campaign B, M147 lane a): *Code Duplication*
+across nine functions is the file's only finding (8.54). A stub probe of the seven steps:
+8.54 to 10.0 (tools/ch.py, cs-mcp); a probe of Recipe D's byte-assembly helpers instead:
+8.28. `ReadBlobMSBShort` writes its assembly differently from `ReadBlobShort`'s second
+arm (casts and a final `& 0xffff`) and is not a twin. Added by Claude Code (Claude Opus
+5.5) under the mandate of 2026-10-24.
+
+---
+
+## Recipe CW - Extract a Run Returning Success Through a State of the Caller's Addresses
+
+**Use when:** CodeScene reports *Complex Method* or *Large Method* on a function that already
+declares a Recipe CS state struct, and the run that would fix it stands in the caller's own
+body outside every loop, leaves the function on failure through `return(R);` with one
+constant `R`, and writes many locals whose addresses the state holds: `draw-mvg-render-private.h`'s
+`RenderMVGContent`, whose allocation run (acquire the primitive, return when it is `NULL`,
+allocate the graphic contexts and the primitive points, each failure returning
+`MagickFalse`, then `InitializeMVGRenderState(&render_state)`) writes eight such locals.
+
+**Not covered by:** Recipe CS, whose segment has no `return` and whose helper is `void`;
+Recipe W, which writes at most three plain locals of the caller by pointer (its step 3) and
+knows no state struct; Recipes V, I and Y, whose blocks leave through `goto` or write their
+targets through a struct the step declares; Recipe RV, whose returns differ.
+
+**How:**
+
+1. The run is a run of whole statements of the caller's own body outside every loop and
+   every OpenMP region, with no `#` line, no `goto`, and no `break` or `continue` but those
+   of loops or `switch`es nested in it. Every `return` in it (a throw macro's hidden
+   `return(MagickFalse);` included) returns the same constant `R`, the caller's return
+   type, or is `return(F(...));` of a `static` function of the file whose every path
+   returns `R` (a throw helper made by Recipe E step 6, such as `ThrowMVGContextFailure`,
+   checked by reading), and on at least one path the run falls off its end. The caller already declares
+   the Recipe CS state struct as its last declaration.
+2. Variables as Recipe CS step 2: each local whose address the state holds is an alias, bound
+   `T *v = state->v;` (or read as `(*state->v)`) with each use written `(*v)`, nothing else
+   changed (`&v` becomes `v`, `sizeof(*v)` becomes `sizeof(*(*v))`); a parameter the state
+   holds by value is read from the member. Every write lands in the caller's variable at the
+   same point, so a callee given the state reads what it read before.
+3. A local the run writes that the state does not hold, and the caller reads after the run,
+   goes by pointer as Recipe W step 3's widening says (`double *primitive_extent`), written
+   `(*v)` at every use: at most two such pointers. A local the state does not hold that the
+   run only reads, and that nothing in the run writes (directly or through a callee), goes by
+   value after them (Recipe CL step 2's form), at most two. A local the run writes before
+   reading and nothing after it reads is declared in the helper (Recipe E step 4).
+4. Cut the run into a new `static MagickBooleanType` function directly above the caller,
+   taking `const Name *state` and then the pointers of step 3. Each `return(R);` becomes
+   `return(MagickFalse);` (a throw macro's hidden `return(MagickFalse);` stays as it is when
+   `R` is `MagickFalse`, as does a `return(F(...));` of step 1 when `R` is
+   `MagickFalse`), and the function ends with `return(MagickTrue);`. A call of an
+   earlier state helper in the run passes `state` (it passed `&render_state`, the same
+   pointer). Nothing else in the text changes.
+5. Where the run stood, write `if (Helper(&render_state,...) == MagickFalse) return(R);` with
+   the run's own `R`, and check every argument against its parameter by reading.
+6. A run that reads a function-local macro the caller defines (`#define` in its body) moves
+   only after Recipe H hoisted that macro above the new function.
+7. Run `tools/refactor_guard.py --calls` (`+2` for the new function), the CI and C++ warning
+   checks, and the oracle on the caller's cases; an unexecuted line of the run (an
+   allocation failure) moves under ruling (a) of 2026-11-30, its lcov count quoted, and a
+   throw's `GetMagickModule()` now names the helper (owner, 2026-11-12).
+
+**Before:**
+
+```c
+  primitive=AcquireMVGPrimitive(draw_info,depth,exception);
+  if (primitive == (char *) NULL)
+    return(MagickFalse);
+  primitive_extent=(double) strlen(primitive);
+  ...
+  graphic_context=(DrawInfo **) AcquireMagickMemory(sizeof(*graphic_context));
+  if (graphic_context == (DrawInfo **) NULL)
+    return(ThrowMVGContextFailure(primitive,image,exception));
+  ...
+  InitializeMVGRenderState(&render_state);
+```
+
+**After:**
+
+```c
+static MagickBooleanType AcquireMVGRenderState(const MVGRenderState *state,
+  double *primitive_extent)
+{
+  char
+    **primitive = state->primitive;
+  ...
+  (*primitive)=AcquireMVGPrimitive(draw_info,depth,exception);
+  if ((*primitive) == (char *) NULL)
+    return(MagickFalse);
+  (*primitive_extent)=(double) strlen((*primitive));
+  ...
+  InitializeMVGRenderState(state);
+  return(MagickTrue);
+}
+  ...
+  if (AcquireMVGRenderState(&render_state,&primitive_extent) == MagickFalse)
+    return(MagickFalse);
+```
+
+**Careful:**
+
+- Every path of the run reached `return(R);` or fell off its end. After, the first returns
+  `MagickFalse` from the helper at the same point, after the same statements, and the caller
+  returns `R` at once; the second returns `MagickTrue` and the caller goes on with its next
+  statement. Nothing runs between the helper's return and the caller's.
+- Recipe W's limit of three written locals bounds parameters and the reader's load of
+  pointers; here the locals stay the caller's own and only the state's addresses (already
+  passed to callees in the run) travel, so the count does not apply. The pointers of step 3
+  are the only new aliases, and nothing else names those locals while the helper runs.
+- A copy of an aliased local would go stale when a callee given the state writes it (step 2
+  forbids copies of locals the state holds, except Recipe CS step 2's read-only copies of
+  locals nothing in the run writes, directly or through a callee).
+
+**Evidence level:** oracle, with `refactor_guard.py --calls`, `ci_warnings.sh`,
+`cxx_warnings.sh`, and steps 2 and 3 checked by reading; ruling (a) for unexecuted lines.
+
+**Provenance:** 2026-12-03, from `draw-mvg-render-private.h`'s `RenderMVGContent` (campaign
+B, M147 lane b): after the Recipe CS chain the function stands at cc 17 and 115 lines; its
+allocation run returns `MagickFalse` three times (one through `ThrowBinaryException`) and
+writes eight locals the state holds, which CS (no `return`) and W (three written locals)
+refuse. A probe of the run as a helper: 9.36 to 9.47; with the loop moved too, 9.68.
+Added by Claude Code (Claude Opus 5.5) under the mandate of 2026-10-24.
+Lane: b
+
+---
+
+## Recipe CL - Extract a Loop-Body Tail Through a State of the Caller's Addresses, Returning Whether the Loop Goes On
+
+**Use when:** CodeScene reports *Complex Method* or *Large Method* on a function that declares
+a Recipe CS state struct, and the statements that end the body of one of its sequential loops
+leave only by ending the iteration (falling off the body's end, or `continue;` of that loop)
+or by ending the loop (`break;`), the breaks on conditions other than the status alone:
+`draw-mvg-render-private.h`'s `RenderMVGContent`, whose keyword tail `continue`s on an
+undefined primitive or no points, and `break`s on a false status or a stopped progress
+monitor.
+
+**Not covered by:** Recipe CS, whose form B requires every leaving `break;` to be reached
+with the status false and admits no `continue;` that leaves the segment; Recipe CR, whose
+other exit is `return(c);`, not `break;`, and whose written variables go in a CT targets
+struct; Recipe LB, whose block contains no `continue` that leaves it; Recipe LX, which
+writes two tests in the caller (`continue` and `break`) where the tail needs one.
+
+**How:**
+
+1. The tail is the run of whole statements that ends the body of a sequential loop `Lp`
+   outside every OpenMP region, with no `#` line, no `goto` and no `return`; every `break;`
+   in it that leaves it ends `Lp`, every `continue;` that leaves it continues `Lp`; a
+   `break` or `continue` of a loop or `switch` nested in it stays. The caller declares the
+   state struct of Recipe CS step 3 as its last declaration.
+2. Variables as Recipe CS step 2: each local whose address the state holds is an alias,
+   read and written `(*v)` through `T *v = state->v;` or `(*state->v)`; a parameter held by
+   value is read from the member. A local the state does not hold, which the tail only
+   reads and nothing in it writes (directly or through a callee), goes by value, at most
+   two. A temporary written before it is read and dead after the tail (Recipe E step 4) is
+   declared in the helper; a declaration of the caller that only the tail named leaves it.
+3. Cut the tail into a new `static MagickBooleanType` function directly above the caller,
+   taking `const Name *state` and then the values of step 2. Each `continue;` that
+   continued `Lp` becomes `return(MagickTrue);`, each `break;` that ended `Lp` becomes
+   `return(MagickFalse);`, one for one, and the function ends with `return(MagickTrue);`.
+   A call of an earlier state helper passes `state`. Nothing else in the text changes.
+4. Where the tail stood, the last statement of `Lp`'s body, write
+   `if (Helper(&render_state,...) == MagickFalse) break;`, and check every argument by
+   reading.
+5. A tail that names a function-local macro of the caller moves only after Recipe H hoisted
+   it (Recipe CW step 6).
+6. Run `tools/refactor_guard.py --calls` (`+2` for the new function), the CI and C++
+   warning checks, and the oracle on the caller's cases.
+
+**Before:**
+
+```c
+    ApplyMVGAffine(&render_state);
+    if (primitive_type == UndefinedPrimitive)
+      {
+        FinishMVGKeyword(&render_state);
+        continue;
+      }
+    ParseMVGPrimitiveAttributes(&render_state);
+    if (status == 0)
+      break;
+    if (i == 0)
+      continue;
+    ...
+    if (IsMVGRenderStopped(proceed,status) != MagickFalse)
+      break;
+  }
+```
+
+**After:**
+
+```c
+    ApplyMVGAffine(&render_state);
+    if (RenderMVGPrimitive(&render_state,primitive_extent) == MagickFalse)
+      break;
+  }
+```
+
+**Careful:**
+
+- A `continue;` of `Lp` runs nothing else of the body and goes on to `Lp`'s increment and
+  test; at the end of the body, falling off does the same. The helper returns `MagickTrue`
+  on both, and the caller's `if` is the body's last statement, so the iteration then ends
+  as before. A `break;` that ended `Lp` returns `MagickFalse`, and the caller's `break;`
+  ends `Lp` with nothing run in between.
+- Every write of an aliased local lands in the caller's variable at the same point, so a
+  callee given the state, and the loop's own test after the iteration, read what they read
+  before. A by-value input is safe only because nothing in the tail writes it (step 2).
+- A `continue;` inside a nested loop or `switch` of the tail is that construct's own and
+  stays; only the exits that leave the tail are rewritten.
+
+**Evidence level:** oracle, with `refactor_guard.py --calls`, `ci_warnings.sh`,
+`cxx_warnings.sh`, and steps 1 and 2 checked by reading.
+
+**Provenance:** 2026-12-03, from `draw-mvg-render-private.h`'s `RenderMVGContent` (campaign
+B, M147 lane b): after Recipes CS, W, CW and H the function stands at cc 15 and 95 lines; its
+keyword loop's tail mixes two `continue;` and two `break;` (one after a stopped progress
+monitor with the status true), which CS form B, CR, LB and LX refuse. A stub probe of the
+tail as a helper and the loop as a Recipe CW helper: 9.47 to 10.0. Added by Claude Code
+(Claude Opus 5.5) under the mandate of 2026-10-24.
+Lane: b
+
+---
+
+## Recipe XT - Replace a Result-Code Dispatch Switch by a Chain of Tests
+
+**Use when:** CodeScene reports *Complex Method*, *Large Method* or *Overall Code
+Complexity* on a function that dispatches a Recipe EX helper's result through `switch
+(Helper(...)) { case E1: S1 ... default: break; }`, every case one statement that leaves:
+`draw-primitive-convert-private.h`'s `ConvertPathToPolygon`, whose move-to and line-to
+dispatches cost a branch for the `switch`'s `default` on top of one per case, and nine
+lines of labels.
+
+**Not covered by:** Recipe EX, which writes the `switch`; Recipes KR, KS and KC, which
+replace a keyed `switch` by a table; Recipe SD, which splits a `switch` at its default;
+Recipe DL, which drops labels sharing the default's body. None turns a `switch` into
+tests.
+
+**How:**
+
+1. The `switch` lies outside every OpenMP region and holds no `#` line. Its controlling
+   expression is a call of a `static` function of the file whose return type is a `typedef
+   enum` (a Recipe EX helper), or a local of that type. Each `case` has one label, an
+   enumerator of that type, distinct from the others, and holds exactly one statement that
+   leaves: `return(R);`, or `continue;` of the loop around the `switch`. The last label is
+   `default:` holding only `break;`. No other label, no fall-through, no `break` but the
+   default's.
+2. Declare one local `T name_status;` of the enum's type among the declarations at the top
+   of the function (one per enum type, named for the result); its address is taken
+   nowhere.
+3. Replace the `switch` by `name_status=Helper(...);` (the controlling expression, copied
+   unchanged), followed, in the order of the cases, by `if (name_status == E) S` for each
+   case, `S` its statement copied unchanged. The default writes nothing.
+   *Tail form* (2026-12-03): when the `switch` is the last statement of a loop's body, a
+   case whose statement is `continue;` of that loop gets no test: `continue` jumps to the
+   end of the body (C11 6.8.6.2), where control arrives anyway when no test holds. The
+   tests of the other cases keep their order. Step 5's object comparison must still be
+   `IDENTICAL` or `MODULO-IDENTICAL`.
+4. Check by reading that each case became one test of its own enumerator holding its own
+   statement, and that the `switch` was the only use of the call's value.
+5. Run `sh tools/obj_identical.sh <file>` (`HDRS=1` and an including `.c` for a header):
+   `IDENTICAL`, or `tools/obj_modulo.sh` `MODULO-IDENTICAL` with the caller alone
+   differing; otherwise the step is not taken. Then `refactor_guard.py --calls` (no count
+   moves), `ci_warnings.sh`, `cxx_warnings.sh`, and the oracle on the caller's cases.
+
+**Before:**
+
+```c
+        switch (BeginPolygonSubpath(&path_state,polygon_info,path_info,i))
+        {
+          case PolygonSubpathFlushFailed:
+            return(ThrowPolygonPointsFailure(polygon_info,points,exception));
+          case PolygonSubpathPointsFailed:
+            return(ThrowPolygonAllocationFailure(polygon_info,exception));
+          default:
+            break;
+        }
+        continue;
+```
+
+**After:**
+
+```c
+        subpath_status=BeginPolygonSubpath(&path_state,polygon_info,path_info,
+          i);
+        if (subpath_status == PolygonSubpathFlushFailed)
+          return(ThrowPolygonPointsFailure(polygon_info,points,exception));
+        if (subpath_status == PolygonSubpathPointsFailed)
+          return(ThrowPolygonAllocationFailure(polygon_info,exception));
+        continue;
+```
+
+**Careful:**
+
+- The call runs once, as before, and its value is stored before any test reads it. The
+  enumerators are distinct, so at most one test holds, and its statement is the one the
+  matching `case` ran; every such statement leaves, so no later test runs after it. When no
+  test holds, control reaches the statement after the chain, as `default: break;` led
+  to the statement after the `switch`.
+- A `continue;` in a `switch` continues the loop around it, as it does in an `if`; a
+  `break;` would not mean the same and is refused (step 1).
+- A label that is not an enumerator of the type, or two labels on one body, is refused:
+  the test would differ from the label set.
+
+**Evidence level:** guard, with the object comparison of step 5, `refactor_guard.py
+--calls` and the warning checks; the oracle on the caller's cases as well when it reaches
+them.
+
+**Provenance:** 2026-12-03, from `draw-primitive-convert-private.h`'s
+`ConvertPathToPolygon` (campaign B, M147 lane b): after the Recipe EX state chain the
+function stands at cc 15 and 71 lines with two dispatch `switch`es; a probe of both as
+chains of tests, 8.99 to 9.04 (*Large Method* leaves), the object file identical; a stub
+probe with every dispatch of the file in this form scores 9.68. Added by Claude Code
+(Claude Opus 5.5) under the mandate of 2026-10-24.
+Lane: b
+
+---
+
+## Recipe KN - Replace a Chain of Letter-Keyed Switch Functions by a Table of Records
+
+**Use when:** CodeScene reports *Code Duplication* (and often *Overall Code Complexity*) on a
+chain of `static` functions that together parse one map letter: each function is a `switch`
+over the same character, each group `case 'X': case 'x': { v[i]=EnumX; <test> break; }`
+assigning an enumerator and, for some groups, running the same exit test, with a `default:`
+that calls the next function of the chain (returning its failure), and the last function's
+`default:` holding the exit of the unknown letter. The chain is one loop's body cut into
+functions by Recipe SR or SW: `pixel-export-private.h`'s `ExportMapQuantumC` to
+`ExportMapQuantumOPR`, called once per map letter from `ExportMapQuantums`.
+
+**Not covered by:** Recipe KE, whose *Before* is one `switch` in the loop body, and whose step
+3 keeps every `ThrowMagickException` in the function that holds it: here the groups and the
+exits are spread over several functions, which leave the file, so the exits move into the
+loop function. Recipe KT, KR and KS, which replace one `switch` by a lookup and keep the
+function. Recipe CF, MT and MV, which merge the duplicated functions into one function that
+keeps a `switch` per role: the chain's copies differ in their labels, their enumerator and
+the next function they call, and the merged function would still parse letter by letter.
+
+**How:**
+
+1. The chain. The loop calls the chain's head once per element, outside every OpenMP region,
+   and returns failure when it fails. Every function of the chain is `static`, called only by
+   the loop or by the `default:` of the function before it, and is one `switch (map[i])`
+   followed by `return(MagickTrue);`. Every group assigns one enumerator to the same element
+   `v[i]` and then either breaks or runs one identical test followed by one identical exit
+   (the same statements in every group, ending in `return(MagickFalse);`). Every `default:`
+   but the last is `if (Next(...) == MagickFalse) return(MagickFalse); break;`; the last
+   holds the unknown letter's exit, ending in `return(MagickFalse);`. Check by script that the
+   labels of all the chain's groups are distinct.
+2. Write, directly above the first function of the chain, the `typedef struct` of Recipe KE
+   step 2 (the key as `char`, the enumerator, and a `MagickBooleanType` flag that says whether
+   the group runs the test) and its lookup function returning a pointer to the matching
+   element of a `static const` array, or `NULL`. Each group's labels become elements, one per
+   label, in the order of the labels' characters.
+3. Replace the loop's call of the chain's head (and the struct fill it needed) by Recipe KE
+   step 3's body: `info=Lookup(map[i]);`, an `if (info == NULL)` holding the last `default:`'s
+   exit unchanged, the assignment `v[i]=info->quantum;`, then `if ((info->flag ==
+   MagickFalse) || (<test passes>)) continue;` followed by the groups' exit unchanged. The
+   exits' statements are copied as they stand, with the names the loop function uses for the
+   same objects (Recipe E step 3's renaming, checked by reading).
+4. Delete the chain's functions, and any typedef that only they named.
+5. The exit calls move from the chain's functions into the loop function: a
+   `GetMagickModule()` among them now names the loop function, as an error call moved into a
+   helper may name the helper (owner, 2026-11-12) and as a moved throw may report the
+   function that now holds it (owner, 2026-11-30 (a)); every other token of each exit is
+   unchanged.
+6. `refactor_guard.py` prints `WARN`: the exits' literals counted once instead of once per
+   copy, nothing else removed, the `0` of the lookup's loop added. `refactor_guard.py --calls`
+   with `--renamed <each chain function>=<lookup>` prints `WARN` with the lookup's count
+   dropped by twice the number of chain functions less two, and the exit's callees
+   (`ThrowMagickException`, `GetMagickModule`, `RelinquishMagickMemory`) each dropped by the
+   copies of the exit removed. Any other movement stops the step.
+7. Run `tools/ci_warnings.sh`, `cxx_warnings.sh` and `ci_gcc_mimic.sh` on the including `.c`
+   file, and the oracle for the public function: every exit line reached by a case (the
+   oracle lcov), 0 diverged.
+
+**Before:**
+
+```c
+static MagickBooleanType ExportMapQuantumK(const ExportMapRequest *request,
+  QuantumType *quantum_map)
+{
+  ...
+  switch (map[i])
+  {
+    case 'K':
+    case 'k':
+    {
+      quantum_map[i]=BlackQuantum;
+      if (image->colorspace == CMYKColorspace)
+        break;
+      quantum_map=(QuantumType *) RelinquishMagickMemory(quantum_map);
+      (void) ThrowMagickException(exception,GetMagickModule(),ImageError,
+        "ColorSeparatedImageRequired","`%s'",map);
+      return(MagickFalse);
+    }
+    default:
+    {
+      if (ExportMapQuantumM(request,quantum_map) == MagickFalse)
+        return(MagickFalse);
+      break;
+    }
+  }
+  return(MagickTrue);
+}
+...
+    if (ExportMapQuantumC(&request,quantum_map) == MagickFalse)
+      return(MagickFalse);
+```
+
+**After:**
+
+```c
+    map_info=GetExportMapInfo(map[i]);
+    if (map_info == (const ExportMapInfo *) NULL)
+      {
+        quantum_map=(QuantumType *) RelinquishMagickMemory(quantum_map);
+        (void) ThrowMagickException(exception,GetMagickModule(),OptionError,
+          "UnrecognizedPixelMap","`%s'",map);
+        return(MagickFalse);
+      }
+    quantum_map[i]=map_info->quantum;
+    if ((map_info->separation == MagickFalse) ||
+        (image->colorspace == CMYKColorspace))
+      continue;
+    quantum_map=(QuantumType *) RelinquishMagickMemory(quantum_map);
+    (void) ThrowMagickException(exception,GetMagickModule(),ImageError,
+      "ColorSeparatedImageRequired","`%s'",map);
+    return(MagickFalse);
+```
+
+**Careful:**
+
+- The chain tests a letter against each function's labels in turn and stops at the first
+  group that holds it; the labels are distinct (step 1), so at most one group holds a letter,
+  and the table's first match is that group: the same enumerator is assigned, and the test
+  runs for exactly the groups that ran it. A letter no group holds reached the last
+  `default:`, and finds no element: the same exit runs.
+- A chain function that fails returns `MagickFalse` to the one before it, which returns it at
+  once, up to the loop, which returns `MagickFalse`: the exit's `return(MagickFalse);` in the
+  loop function returns the same value from the same call, with nothing run in between.
+- An assignment to the element pointer inside an exit (`quantum_map=(QuantumType *)
+  RelinquishMagickMemory(quantum_map);`) wrote the chain function's own parameter; in the loop
+  it writes the loop function's local copy, which nothing reads after the `return`. The
+  caller's pointer is untouched in both forms.
+- The lookup runs once per map letter, once per call of the public function: no per-pixel
+  code changes, so no timing (owner, 2026-11-18 evening).
+- The reported function name of an exit changes (step 5); its message, severity and tag do
+  not.
+
+**Evidence level:** oracle (the cases that reach the loop function, every exit line reached),
+with step 6's guard fingerprint.
+
+**Provenance:** 2026-12-03, from `pixel-export-private.h`'s `ExportMapQuantumC` to
+`ExportMapQuantumOPR` (campaign B, M147 lane c): after two Recipe OH carves the header's
+findings were *Overall Code Complexity* and *Code Duplication* in six of the chain's
+functions (`ExportMapQuantumY`, `M`, `K` and `C` are copies but for their letters and
+enumerator, `GI` and `AB` likewise). `stream-pixels-private.h`'s `GetStreamMapInfo` (Recipe
+KE) is the same table for the same letters. A probe: 8.54 to 10.0 (tools/ch.py, cs-mcp
+1.5.16). Added by Claude Code (Claude Opus 5.5) under the mandate of 2026-10-24.
+
+---
+
+## Recipe KW - Replace a Chain of Letter-Keyed Switch Functions Whose Groups Run Actions by a Table of Records
+
+**Use when:** CodeScene reports *Code Duplication* (and often *Overall Code Complexity*) on a
+chain of `static` functions that together parse one map letter, as Recipe KN's chain does,
+but whose groups do not share one exit test: each group `case 'X': case 'x': { v[i]=EnumX;
+<action> break; }` assigns an enumerator and then runs none, or one, of a few *actions*,
+each action one statement that differs between groups only in one enumerator it passes or
+assigns (`image->alpha_trait=BlendPixelTrait;`, `(void) SetImageColorspace(image,
+CMYKColorspace,exception);` or `...GRAYColorspace...`). The last function's `default:`
+holds the exit of the unknown letter. `pixel-import-private.h`'s `ImportMapQuantumMY` to
+`ImportMapQuantumGPR`, called once per map letter from `ImportMapQuantums`.
+
+**Not covered by:** Recipe KN, whose groups either break or run one identical test and exit:
+here a group runs a statement of its own, so a flag that selects one shared exit cannot say
+what the group did. Recipe KE, one `switch` in a loop body with the same flag form, throws
+kept in place. Recipe TB and KT, which replace a label run of one `switch` by a table and
+keep the function. Recipe CF, MT and MV, which merge the copies into one function that still
+parses letter by letter.
+
+**How:**
+
+1. The chain, as Recipe KN step 1 checks it (the loop calls the head once per element,
+   outside every OpenMP region; every function `static`, called only by the loop or the
+   `default:` of the one before; one `switch (map[i])` then `return(MagickTrue);`; every
+   `default:` but the last `if (Next(...) == MagickFalse) return(MagickFalse); break;`; the
+   last holds the unknown letter's exit ending in `return(MagickFalse);`), except that a
+   group runs, after its assignment and before its `break;`, at most one action. Each action
+   is one statement, the same in every group that runs it but for one enumerator argument or
+   right-hand side. Check by script that the labels of all the chain's groups are distinct and
+   that no group runs two actions.
+2. Write, directly above the first function of the chain, a `typedef struct` of the key
+   (`char`), the enumerator, and one field per action: a `MagickBooleanType` for an action
+   whose statement is the same in every group that runs it, or a field of the varying
+   enumerator's type for an action whose enumerator varies, with a value no group passes as
+   its "no action" value (`UndefinedColorspace`; check by reading that no group passes it).
+   Then its lookup function, as in Recipe KN step 2: a `static const` array, one element per
+   label in the order of the labels' characters, and a linear search returning a pointer to
+   the matching element or `NULL`.
+3. Replace the loop's call of the chain's head (and the struct fill it needed) by:
+   `info=Lookup(map[i]);`, an `if (info == NULL)` holding the last `default:`'s exit
+   unchanged, the assignment `v[i]=info->quantum;`, then one `if` per action in the order
+   the groups' statements stood: `if (info->flag != MagickFalse) <statement>;` or
+   `if (info->field != <no-action value>) <statement with info->field in place of the
+   enumerator>;`. Every other token of each statement is copied as it stands, with the names
+   the loop function uses for the same objects (Recipe E step 3's renaming, checked by
+   reading).
+4. Delete the chain's functions, and any typedef that only they named.
+5. The exit moves from the last chain function into the loop function: its
+   `GetMagickModule()` now names the loop function (KN step 5); every other token is
+   unchanged.
+6. `refactor_guard.py` prints `WARN` with only the `0` of the lookup's loop added.
+   `refactor_guard.py --calls` with `--renamed <each chain function>=<lookup>` prints `WARN`
+   with the lookup's count dropped by twice the number of chain functions less two, and each
+   action's callee (`SetImageColorspace`) dropped by the number of groups that called it less
+   one. Any other movement stops the step.
+7. Run `tools/ci_warnings.sh`, `cxx_warnings.sh` and `ci_gcc_mimic.sh` (also `-D NDEBUG`) on
+   the including `.c` file, and the oracle for the public function: every group's action
+   line and the exit line reached by a case (the oracle lcov), 0 diverged.
+
+**Before:**
+
+```c
+static MagickBooleanType ImportMapQuantumBI(const ImportMapRequest *request,
+  QuantumType *quantum_map)
+{
+  ...
+  switch (map[i])
+  {
+    case 'B':
+    case 'b':
+    {
+      quantum_map[i]=BlueQuantum;
+      break;
+    }
+    case 'I':
+    case 'i':
+    {
+      quantum_map[i]=IndexQuantum;
+      (void) SetImageColorspace(image,GRAYColorspace,exception);
+      break;
+    }
+    default:
+    {
+      if (ImportMapQuantumAO(request,quantum_map) == MagickFalse)
+        return(MagickFalse);
+      break;
+    }
+  }
+  return(MagickTrue);
+}
+...
+    if (ImportMapQuantumMY(&request,quantum_map) == MagickFalse)
+      return(MagickFalse);
+```
+
+**After:**
+
+```c
+      { 'I', IndexQuantum, MagickFalse, GRAYColorspace },
+      ...
+    map_info=GetImportMapInfo(map[i]);
+    if (map_info == (const ImportMapInfo *) NULL)
+      {
+        quantum_map=(QuantumType *) RelinquishMagickMemory(quantum_map);
+        (void) ThrowMagickException(exception,GetMagickModule(),OptionError,
+          "UnrecognizedPixelMap","`%s'",map);
+        return(MagickFalse);
+      }
+    quantum_map[i]=map_info->quantum;
+    if (map_info->alpha != MagickFalse)
+      image->alpha_trait=BlendPixelTrait;
+    if (map_info->colorspace != UndefinedColorspace)
+      (void) SetImageColorspace(image,map_info->colorspace,exception);
+```
+
+**Careful:**
+
+- The labels are distinct (step 1), so at most one group holds a letter and the table's
+  first match is that group: the same enumerator is assigned first, then the same action
+  with the same enumerator; a group that ran no action has every action field at its
+  no-action value. A letter no group holds reached the last `default:` and finds no element:
+  the same exit runs, before any assignment, as before.
+- No group runs two actions (step 1), so the order of the `if`s cannot reorder two
+  statements of one letter; across letters the loop still runs one letter's statements
+  before the next letter's, as the chain did.
+- The no-action value must be one no group passes: a group that passed it would lose its
+  action. Check it by reading the table against the groups.
+- The failure return and the `RelinquishMagickMemory` assignment to the element pointer
+  follow Recipe KN's *Careful* (the loop returns the same value; the pointer written is the
+  loop function's local copy, read by nothing after the `return`).
+- The lookup runs once per map letter, once per call of the public function: no per-pixel
+  code changes, so no timing (owner, 2026-11-18 evening).
+
+**Evidence level:** oracle (the cases that reach the loop function, every group's action
+line and the exit line reached), with step 6's guard fingerprint.
+
+**Provenance:** 2026-12-03, from `pixel-import-private.h`'s `ImportMapQuantumMY` to
+`ImportMapQuantumGPR` (campaign B, M147 lane c): after two Recipe OH carves the header's
+findings were *Overall Code Complexity* and *Code Duplication* in four of the chain's five
+functions (`ImportMapQuantumMY` and `CK` are copies but for their letters and enumerators,
+`BI` and `AO` likewise). Recipe KN, made for the export twin the same night, refuses it: the
+import groups set the alpha trait or the colorspace instead of testing it. A probe: 8.81 to
+10.0 (tools/ch.py, cs-mcp). Added by Claude Code (Claude Opus 5.5) under the mandate of
+2026-10-24.
+
+---
+
+## Recipe VS - Read a Keyed Writer Switch's Values Through a Status-Returning Selector
+
+**Use when:** CodeScene reports *Code Duplication* (often with *Overall Code Complexity*)
+on a family of `static` writers, each a `switch` on a key parameter whose groups write one
+converted value through a pointer, `*q=W(G(args));`, where the value expression `G` of a
+label is the same text in every writer and only the conversion `W` (and the type of `*q`)
+is the writer's own: `stream-quantum-private.h`'s `StreamCharQuantum`, `StreamLongQuantum`,
+`StreamLongLongQuantum`, `StreamQuantumQuantum`, `StreamShortQuantum`, `StreamDoubleQuantum`
+and `StreamFloatQuantum`, each with the Recipe SD helper `Stream<Type>AlphaIndexQuantum` its
+`default:` calls, writing `ScaleQuantumToChar(GetPixelRed(image,p))`,
+`ScaleQuantumToLong(GetPixelRed(image,p))` and so on per channel label.
+
+**Not covered by:** Recipe SK, whose groups differ in one enumeration constant, not in a
+value expression read from the pixel; Recipes KX and KF, which dispatch to functions of one
+signature through a table (here every group is a getter call inside a conversion, and a
+table of `static inline` getters would turn inlined reads into indirect calls per pixel);
+Recipe CF, whose copies differ in the function called at one role, while here the writers
+differ in the conversion and the type of the object written; Recipes TT and MT, which merge
+two twins through a struct or a constant selector and keep each copy's differing text;
+Recipe NF, which names one formula and leaves the `switch` in every writer.
+
+**How:**
+
+1. The family. Two or more `static` functions of one file (or private header), outside
+   every OpenMP region, none taken by address, each a `switch (k)` on a parameter `k` that
+   no group writes, its `default:` group either the group's own statements or one call of a
+   Recipe SD helper of the same shape that only this writer calls. Every non-default group
+   is `*q=W(G_L);` or `if (C_L) *q=W(G_L);`, then `break;` (or the `switch`'s end), where
+   `W(...)` is the writer's one conversion with the same text around the hole in all its
+   groups (a call `ScaleQuantumToChar(...)`, a formula, or nothing), and `G_L`, `C_L` are
+   the same text for label set `L` in every writer that holds `L`; the final `default:` is
+   `break;` or one statement `*q=c;` with `c` a constant. `G_L` and `C_L` read only the
+   writer's parameters and call only functions that write nothing. Checked by script.
+2. Write, directly above the first writer, a `typedef enum` with three enumerators named for
+   the family, `Undefined...`, `Skipped...` and `Read...` (in that order), and one selector
+   per function of the switch chain, `static <Status> Get<Name>(<the parameters G and C
+   read>,V *value)`, `V` the type `G_L` has in the integer writers (the getters' declared
+   return type). Each selector holds the same labels in the same order; a group becomes
+   `*value=G_L; return(Read...);`; a guarded group becomes `if (C_L) { *value=G_L;
+   return(Read...); }` then `return(Skipped...);`, with `C_L` written as it stood (the
+   comparison is not inverted); the final `default:` becomes `return(Undefined...);`; a
+   `default:` that called the SD helper returns the next selector's result.
+3. A writer whose final `default:` was `break;` becomes `V value; if (Get<Name>(...,&value)
+   == Read...) *q=W(value);`. A writer whose final `default:` was `*q=c;` keeps a `status`
+   local: `status=Get<Name>(...,&value); if (status == Read...) *q=W(value); else if
+   (status == Undefined...) *q=c;`, the default statement copied token for token. Its SD
+   helper is deleted in the same commit (it had no other caller, step 1).
+   *Constant default through the value* (2026-12-03). When `W` is nothing or a cast `(T)`
+   and `c` is the literal `0` or `(V) 0`, the selector's final `default:` may write that
+   constant first, `*value=c; return(Undefined...);` (`*value=0;` in a step 4 selector), and
+   the writer becomes `if (Get<Name>(...,&value) != Skipped...) *q=W(value);`: a zero
+   stored in `value` and converted by `W` is the zero `*q=c` stored (a zero converts
+   exactly between integer, `Quantum`, `float` and `double`). Writers that ignore `value`
+   on `Undefined...` are unaffected; one whose `W` is a call keeps the `status` form.
+4. *Wider family.* Writers whose groups write `W((T) G_L)` for a type `T` wider than `V`,
+   except for one label set `M` whose expression `(T) H` differs from the integer selector's
+   `G_M` (the unclamped intensity beside `ClampToQuantum(...)`), take a second selector
+   `Get<Name><T>(...,T *value)`: `if (k == M) { *value=(T) H; return(Read...); }`, then
+   `status=Get<Name>(...,&v); if (status == Read...) *value=(T) v; return(status);`, with `M`
+   a single enumerator (the test is `==`). The writer then follows step 3 with `W(value)`,
+   the `(T)` cast now in the selector. *Shared formula* (2026-12-03): when every wider
+   writer's `W` is `(T_w) (F)` with `F` the same text around the value in all of them, an
+   expression of type `T` (every operand `T` or converted to it, as
+   `(QuantumScale*value)*quantum_info->scale+quantum_info->minimum` is `double`), the
+   selector may take the struct the writers read `F`'s other operands from (a Recipe B
+   input struct) and store `F` itself in `*value` as one statement, written as it stood;
+   each writer then keeps only `(T_w) value`. Storing `F` in a `T` object and converting
+   it rounds as converting `F` directly did where `F` is evaluated in `T` (*Careful*
+   names the excess-precision exception), and `F` keeps its grouping (and so whatever
+   contraction the compiler applied to it).
+5. One writer per commit; the first commit adds the enum and the selectors (step 4's in the
+   first wider writer's commit). Check by script, per writer, that the label sets of the new
+   selector chain equal the old `switch` chain's, that each group's `W(G_L)` equals the
+   writer's `W(value)` with `value` replaced by the selector's group expression (with `(T)`
+   in step 4), and that the default statement is the same token sequence.
+6. `refactor_guard.py` prints `OK` (no literal changes; `c` stays in the writer), or `WARN`
+   when a literal of a deleted SD helper is now written once. `--calls` shows each getter
+   down by one per converted writer after the first (the selectors hold one copy) and the
+   selectors' and helper's names as the only other moves. Build with `ci_warnings.sh`,
+   `cxx_warnings.sh` and `ci_gcc_mimic.sh` on the including `.c` file.
+7. The oracle on each writer (`--function`). The writers run per channel per pixel: unless
+   `tools/obj_identical.sh` prints IDENTICAL, commit with `Timing: pending` and time the
+   chain under the owner's 2026-11-18 evening rule before the branch is called ready.
+8. Rule 2 keeps a flat step that is a planned step of the chain, named in the message.
+
+**Before:**
+
+```c
+static void StreamCharQuantum(const Image *image,const QuantumType quantum,
+  const Quantum *p,unsigned char *q)
+{
+  switch (quantum)
+  {
+    case RedQuantum:
+    case CyanQuantum:
+    {
+      *q=ScaleQuantumToChar(GetPixelRed(image,p));
+      break;
+    }
+    ...
+    default:
+    {
+      StreamCharAlphaIndexQuantum(image,quantum,p,q);
+      break;
+    }
+  }
+}
+```
+
+**After:**
+
+```c
+static StreamChannelStatus GetStreamChannel(const Image *image,
+  const QuantumType quantum,const Quantum *p,Quantum *value)
+{
+  switch (quantum)
+  {
+    case RedQuantum:
+    case CyanQuantum:
+    {
+      *value=GetPixelRed(image,p);
+      return(ReadStreamChannel);
+    }
+    ...
+    default:
+      return(GetStreamAlphaIndexChannel(image,quantum,p,value));
+  }
+}
+
+static void StreamCharQuantum(const Image *image,const QuantumType quantum,
+  const Quantum *p,unsigned char *q)
+{
+  Quantum
+    value;
+
+  if (GetStreamChannel(image,quantum,p,&value) == ReadStreamChannel)
+    *q=ScaleQuantumToChar(value);
+}
+```
+
+**Careful:**
+
+- `G_L` is evaluated before `W` as it was (the call's argument is evaluated before the
+  call), and `*value` is read only after a `Read...` result, which every path that sets it
+  returns; a `Skipped...` or `Undefined...` path leaves it unread.
+- The guarded group's false outcome wrote nothing; it returns `Skipped...`, on which every
+  writer form of step 3 writes nothing. The final `default:` returns `Undefined...`, on which
+  the writer runs its default statement (`*q=c;`) or nothing (`break;`), as before.
+- `V` must be the exact type of `G_L` (the getters return `Quantum`), so `*value=G_L`
+  converts nothing; in step 4 `(T) v` converts the same `V` value the old `(T) G_L` did.
+  A writer's formula around the value (`(double) ((QuantumScale*value)*...)`) keeps its
+  grouping: only the operand changes from `(double) G_L` to `value`, which holds it.
+- The selector chain keeps the SD split (a selector per helper), so no selector is more
+  complex than the `switch` it came from.
+- A label set whose expression differs between writers in anything but `W` (the clamped
+  and unclamped intensity) is step 4's `M`; a second such set refuses the recipe.
+- Step 4's *Shared formula* with a writer narrower than `T` (`(float) value` from a
+  `double`). Where the evaluation format is the type of `F` (`FLT_EVAL_METHOD` 0: arm64,
+  x86-64, MSVC's SSE2 x86, every build the campaign and ImageMagick's CI make), `F` stored in
+  a `T` object is the value `F` had, so `(T_w) value` rounds once, as `(T_w) (F)` did. Where
+  a compiler keeps excess precision under the standard's rules (`FLT_EVAL_METHOD` 2 with
+  gcc's `-fexcess-precision=standard`: i386 x87 in a strict `-std=c99`/`-std=c11` mode), the
+  old cast rounded the wider evaluation of `F` once to `T_w`, and the new code rounds it to
+  `T` at the store and again to `T_w`; the two can differ in the last place of `T_w`. clang
+  for i386 with x87 math (`-mno-sse`, gnu17 and c11) and gcc's default gnu mode keep no
+  such store, and clang's x87 code for the two forms is the same instruction sequence
+  (review of `2e49907a2`, M147 lane c).
+
+**Evidence level:** oracle (the cases that reach each writer), with step 5's script check
+and step 6's guard fingerprint; per-pixel timing as step 7 says.
+
+**Provenance:** 2026-12-03, from `stream-quantum-private.h`'s seven `Stream<Type>Quantum`
+writers and their `Stream<Type>AlphaIndexQuantum` helpers (campaign B, M147 lane c):
+*Code Duplication* in all 14 functions and *Overall Code Complexity*, 7.55 after Recipe B.
+A probe of the end state: 7.55 to 9.38, *Overall Code Complexity* gone, *Code Duplication*
+left on two pairs of short writers (`StreamLongLongQuantum`/`StreamQuantumQuantum` and
+`StreamDoubleQuantum`/`StreamFloatQuantum`, the writers whose default writes a constant);
+the first step alone 7.55 to 7.78 (tools/ch.py, cs-mcp). Added by Claude Code (Claude Opus
+5.5) under the mandate of 2026-10-24.
+
+---
+
+## Recipe OW - Share Typed Channel-Order Row Writers Through One Loop Taking an Order of Sample Writers
+
+**Use when:** CodeScene reports *Code Duplication* across a family of `static` row
+functions of one file, one per storage type and fixed channel map, each the same column
+loop that writes a fixed sequence of channel values per pixel through a pointer of its own
+element type, the conversion of each value being the type's own and the same at every
+position: `stream-row-private.h`'s 49 `Stream<Type><Map>Pixels` (seven storage types by
+the maps BGR, BGRA, BGRP, I, RGB, RGBA and RGBP), each
+`for (x...) { *q++=W(G_1); ... *q++=W(G_k); p+=(ptrdiff_t) GetPixelChannels(image); }`.
+
+**Not covered by:** Recipe QF and RW, which share the fetch or the row walk around the
+column loops and leave each loop in its own row function (the loops are this duplication);
+Recipe VS, whose writers write one value chosen by a key `switch`, not a fixed sequence per
+pixel; Recipe TT, whose twins differ in a type used only inside `sizeof` and in constants,
+not in the conversion written at every position; Recipes MV, MT and TI, which merge two
+twins through a selector and would leave one merged function per storage type, still
+clones of each other; Recipe CF, whose twins differ only in the function called, at one
+position.
+
+**How:**
+
+1. Copies. `static void` row functions of one file with one signature (the family's row
+   method type), outside every OpenMP region, no preprocessor line inside. Each body binds
+   `image` (and the members its conversion reads) from the row struct, declares `T *q =
+   (T *) pixels;` and the counter, then runs
+   `for (x=0; x < (ssize_t) E; x++) { *q++=W_T(G_1); ...; *q++=W_T(G_k); p+=S; }` where
+   `E` and `S` are the same in every copy, every `G_i` is a side-effect-free getter call on
+   `(image,p)` from a channel sequence the map names, `W_T` is the type's conversion (the
+   same text at every position of every copy of that type), and a padding position writes
+   a constant `Z_T` of the type. Check by script that every copy matches (step 7).
+2. Write one sample writer per type, `static inline void Stream<T>Sample(const RowInfo
+   *row,const MagickRealType value,void *pixels,const size_t n)`, whose body is
+   `((T *) pixels)[n]=W_T(v);` with `v` written `(Quantum) value` where `W_T` took a
+   `Quantum` and `(double) value` where it took `(double) G`; one zero writer per type
+   with padding, `static inline void Stream<T>Zero(void *pixels,const size_t n)`, writing
+   `Z_T` verbatim. A parameter a type's writer does not read is `magick_unused` with
+   `magick_unreferenced` in the body. Typedefs for both method types stand above them.
+3. Write one order struct (the selector of the sequence: which channel comes first, which
+   extra position follows, the type's sample and zero writers) and one loop function
+   `static magick_attribute((__always_inline__)) inline void` taking `(row,p,pixels,const
+   Order *order)`: the copies' loop with each `*q++=W_T(G_i);` written
+   `order->sample(row,G_i,pixels,n++);` (a getter pair that the selector swaps written
+   `order->bgr != MagickFalse ? G_a : G_b`), the extra position under `if`/`else if` on
+   the order's enumerator, and `n`, a `size_t` from 0, counting the samples written. A
+   sub-family whose sequence is one derived value (the intensity map) gets its own loop and
+   order struct the same way; a conversion that only some types apply first (`ClampToQuantum`)
+   becomes a flag of that order struct.
+4. Each copy keeps its name and signature; its body becomes
+   `static const Order order = { ... };` with its own selector values and its type's
+   writers, then the loop function's call. Callers do not change; the copies are still
+   used through the row method pointer.
+5. All copies move in one commit (rule 1, as Recipes QF and RW). Constants the copies
+   repeated now stand once: `refactor_guard.py` WARN for removed copies only, every value
+   still present, no new literal (hence the index `n` instead of a pointer advanced by `1`).
+6. `refactor_guard.py --calls`: each getter, conversion and `GetImageExtent` drops by the
+   copies removed; the loop functions and writers rise by their definitions and uses;
+   nothing else moves.
+7. Script check: rebuild each copy's old body from its new order initialiser and its
+   type's writers (substituting the getter for `value` in the writer's expression) and
+   compare it with the base's text; every copy must match.
+8. Check that every writer is inlined (`objdump -d` of the object: no indirect call inside
+   the row functions, the same out-of-line functions as the base). The object code is not
+   identical, so the step is per-pixel and carries `Timing: pending` until it is timed.
+
+**Before:**
+
+```c
+static void StreamCharBGRAPixels(const StreamRowInfo *row,const Quantum *p,
+  void *pixels)
+{
+  const Image
+    *image = row->image;
+
+  unsigned char
+    *q = (unsigned char *) pixels;
+
+  ssize_t
+    x;
+
+  for (x=0; x < (ssize_t) GetImageExtent(image); x++)
+  {
+    *q++=ScaleQuantumToChar(GetPixelBlue(image,p));
+    *q++=ScaleQuantumToChar(GetPixelGreen(image,p));
+    *q++=ScaleQuantumToChar(GetPixelRed(image,p));
+    *q++=ScaleQuantumToChar(GetPixelAlpha(image,p));
+    p+=(ptrdiff_t) GetPixelChannels(image);
+  }
+}
+```
+
+**After:**
+
+```c
+static magick_attribute((__always_inline__)) inline void
+  StreamOrderPixels(const StreamRowInfo *row,const Quantum *p,void *pixels,
+  const StreamRowOrder *order)
+{
+  ...
+  for (x=0; x < (ssize_t) GetImageExtent(image); x++)
+  {
+    order->sample(row,order->bgr != MagickFalse ? GetPixelBlue(image,p) :
+      GetPixelRed(image,p),pixels,n++);
+    order->sample(row,GetPixelGreen(image,p),pixels,n++);
+    order->sample(row,order->bgr != MagickFalse ? GetPixelRed(image,p) :
+      GetPixelBlue(image,p),pixels,n++);
+    if (order->extra == AlphaStreamExtra)
+      order->sample(row,GetPixelAlpha(image,p),pixels,n++);
+    else if (order->extra == ZeroStreamExtra)
+      order->zero(pixels,n++);
+    p+=(ptrdiff_t) GetPixelChannels(image);
+  }
+}
+
+static inline void StreamCharSample(const StreamRowInfo *magick_unused(row),
+  const MagickRealType value,void *pixels,const size_t n)
+{
+  magick_unreferenced(row);
+  ((unsigned char *) pixels)[n]=ScaleQuantumToChar((Quantum) value);
+}
+
+static void StreamCharBGRAPixels(const StreamRowInfo *row,const Quantum *p,
+  void *pixels)
+{
+  static const StreamRowOrder
+    order = { MagickTrue, AlphaStreamExtra, StreamCharSample, StreamCharZero };
+
+  StreamOrderPixels(row,p,pixels,&order);
+}
+```
+
+**Careful:**
+
+- Addresses: the old `q` started at `pixels` and advanced by one element per write; the
+  new write `k` of the row lands at `((T *) pixels)[n]` with `n == k`, the same element,
+  in the same order. `n` is counted only where a write happens (the extra position).
+- Values: a getter's `Quantum` passed as `MagickRealType` (a `double`) converts exactly
+  (every `float` and every 16-bit integer is a `double`), and `(Quantum) value` gives the
+  getter's value back; `(double) value` is the `(double) G` the copy wrote. The intensity
+  (already a `MagickRealType`) passes unconverted; `ClampToQuantum` applied before the
+  call and converted back by `(Quantum) value` is the `Quantum` the copy passed. A
+  signalling NaN could be quieted by an unfolded `float`/`double` round trip: read the
+  object (step 8) to see the conversions folded, and the oracle covers what is reached.
+- The getters are pure reads of the pixel and the image; their order per pixel is the
+  copy's. The selector reads constant members of a `static const` local.
+- Speed: the loop function is forced inline into each copy and the writers are then direct
+  calls of `static inline` functions through a constant object; step 8's object reading is
+  the evidence that each copy became its own specialised loop again. Without that (MSVC
+  ignores the attribute), the per-sample indirect calls would be a slowdown: the timing
+  stage measures it.
+- C++ (Windows CI): `void *` to `T *` needs the explicit cast the writers write; run
+  `tools/cxx_warnings.sh` on the including file.
+
+**Evidence level:** oracle (every case that reaches any copy; name the copies, or run the
+including file's case family), with step 7's script check, `refactor_guard.py --calls`
+and step 8's object reading; per-pixel timing pending.
+
+**Provenance:** 2026-12-03, from `stream-row-private.h` (campaign B, M147 lane c): *Code
+Duplication* over all 49 row writers, 8.03 with no other finding. Probes: one merged writer
+per type through a selector (six maps per type) stayed 8.03 (the seven merged loops clone
+each other); per-type writers returning the advanced pointer with a local `q` gave 8.81
+(the writers clone each other) and with `pixels+1` added a literal; the indexed form
+above scored 10.0. Without the forced inline, clang -O2 kept `StreamOrderPixels` out of
+line with five indirect calls per pixel. Added by Claude Code (Claude Opus 5.5) under the
+mandate of 2026-10-24.
+Lane: c
+
+---
+
+## Recipe OM - Share Typed Map-Driven Row Writers Through One Loop Taking an Element Size and a Sample Writer
+
+**Use when:** CodeScene reports *Code Duplication* across a family of `static` row
+functions of one file, one per storage type, each the same two nested loops (pixels, then
+the positions of a channel map the row struct carries) that clear the element `*q` with
+the type's zero and then pass `q` to the type's own keyed writer before `q++`:
+`stream-map-private.h`'s seven `Stream<Type>MapPixels`, each
+`for (x...) { for (i...) { *q=Z_T; W_T(a,quantum_map[i],p,q); q++; } p+=S; }`, `W_T`
+the Recipe VS writer of the type (`StreamCharQuantum` to `StreamShortQuantum`).
+
+**Not covered by:** Recipe OW, whose copies write a fixed channel sequence per pixel with
+one conversion at every position (here the sequence is the run-time map and each position
+calls a writer keyed by the map entry, after a zeroing store); Recipe CF, whose copies
+differ only in the function called, while here they also differ in the element type of
+`q`, in the zero written and in the writer's first argument (`image` or the row struct);
+Recipe VS, which merges the keyed writers themselves and leaves the row loops that call
+them; Recipe TT, whose twins differ in a type used only in `sizeof` and constants.
+
+**How:**
+
+1. Copies. `static void` row functions of one file with one signature (the family's row
+   method type), outside every OpenMP region, no preprocessor line inside, not called but
+   through the row method pointer or by name. Each body binds `image`, the map and its
+   length from the row struct (`const` locals), declares `T *q = (T *) pixels;` and the
+   counters, then runs `for (x=0; x < (ssize_t) E; x++) { for (i=0; i < (ssize_t) length;
+   i++) { *q=Z_T; W_T(a,quantum_map[i],p,q); q++; } p+=S; }`, with `E` and `S` the same in
+   every copy, `Z_T` a constant of the type, `a` either `image` or the row struct pointer,
+   and `W_T` a function of the file or an included private header that writes only `*q`.
+   Check by script that every copy matches (step 7).
+2. Write one sample method type, `typedef void (*<Name>SampleMethod)(const RowInfo *,const
+   QuantumType,const Quantum *,void *);`, and one order struct holding `size_t size` and
+   the sample method. Per type, one `static inline void Stream<T>MapSample(const RowInfo
+   *row,const QuantumType quantum,const Quantum *p,void *pixel)` whose body declares
+   `T *q = (T *) pixel;` then writes the copy's `*q=Z_T;` and `W_T(a',quantum,p,q);`
+   verbatim, `a'` being `row->image` where the copy passed `image` and `row` where it
+   passed the row pointer.
+3. Write one loop function `static magick_attribute((__always_inline__)) inline void`
+   taking `(row,p,pixels,const Order *order)`. It first copies the row struct into a
+   `const` local (`const RowInfo map_row = *row;`), binds `image`, the map and its length
+   from that copy as the copies did from `row`, and keeps `size_t n = 0`; the inner loop
+   body becomes the one statement `order->sample(&map_row,quantum_map[i],p,(unsigned char
+   *) pixels+order->size*n++);`.
+4. Each copy keeps its name and signature; its body becomes `static const Order order =
+   { sizeof(T), Stream<T>MapSample };` and the loop function's call. Callers do not change.
+5. All copies move in one commit (rule 1). `refactor_guard.py` WARN for removed copies
+   only (the counters' and loop starts' zeros), every value still present, no new
+   literal.
+6. `refactor_guard.py --calls`: `GetImageExtent` and `GetPixelChannels` drop by the copies
+   less one; each `W_T` keeps its one call; the loop function, the sample writers and the
+   method member rise by their definitions and uses; nothing else moves.
+7. Script check: rebuild each copy's old body from its order initialiser (`sizeof(T)`
+   naming the copy's `T`) and its sample writer (`row->image` read back as `image`) and
+   compare it with the base's text; every copy must match.
+8. Object reading (`otool -tv`/`objdump -d` of the including file, base against
+   candidate): no indirect call inside the row functions, the same out-of-line functions,
+   and per inner iteration the same loads, stores and calls (an indexed store and an index
+   increment for the old store and pointer increment). Only then is the step free of the
+   timing stage; any extra load or call per sample marks it `Timing: pending`.
+
+**Before:**
+
+```c
+static void StreamCharMapPixels(const StreamRowInfo *row,const Quantum *p,
+  void *pixels)
+{
+  const Image
+    *image = row->image;
+
+  const QuantumType
+    *quantum_map = row->quantum_map;
+
+  const size_t
+    length = row->length;
+
+  unsigned char
+    *q = (unsigned char *) pixels;
+
+  ssize_t
+    i,
+    x;
+
+  for (x=0; x < (ssize_t) GetImageExtent(image); x++)
+  {
+    for (i=0; i < (ssize_t) length; i++)
+    {
+      *q=0;
+      StreamCharQuantum(image,quantum_map[i],p,q);
+      q++;
+    }
+    p+=(ptrdiff_t) GetPixelChannels(image);
+  }
+}
+```
+
+**After:**
+
+```c
+static magick_attribute((__always_inline__)) inline void
+  StreamMapPixels(const StreamRowInfo *row,const Quantum *p,void *pixels,
+  const StreamMapOrder *order)
+{
+  const StreamRowInfo
+    map_row = *row;
+
+  const Image
+    *image = map_row.image;
+  ...
+  for (x=0; x < (ssize_t) GetImageExtent(image); x++)
+  {
+    for (i=0; i < (ssize_t) length; i++)
+      order->sample(&map_row,quantum_map[i],p,(unsigned char *) pixels+
+        order->size*n++);
+    p+=(ptrdiff_t) GetPixelChannels(image);
+  }
+}
+
+static inline void StreamCharMapSample(const StreamRowInfo *row,
+  const QuantumType quantum,const Quantum *p,void *pixel)
+{
+  unsigned char
+    *q = (unsigned char *) pixel;
+
+  *q=0;
+  StreamCharQuantum(row->image,quantum,p,q);
+}
+
+static void StreamCharMapPixels(const StreamRowInfo *row,const Quantum *p,
+  void *pixels)
+{
+  static const StreamMapOrder
+    order = { sizeof(unsigned char), StreamCharMapSample };
+
+  StreamMapPixels(row,p,pixels,&order);
+}
+```
+
+**Careful:**
+
+- Addresses: the old `q` started at `pixels` and advanced by one `T` per position; the new
+  position `k` of the row is `(unsigned char *) pixels+sizeof(T)*k`, the same byte, so the
+  writer's `(T *) pixel` is the old `q` (the old `q` was such a pointer, so the alignment
+  is the one it had). `n` counts every inner iteration, as `q++` did.
+- The row copy: the row struct is `const` and nothing writes it while a row is written,
+  so `map_row` holds the values the copies read through `row`; a writer that took the row
+  pointer (`StreamDoubleQuantum`) reads the same members through `&map_row`, and no
+  writer stores or compares the pointer. The copy is what keeps `image` in a register:
+  with `row->image` read through the caller's pointer, clang reloaded it after every
+  out-of-line writer call (one load per sample more, a timing case); with the copy the
+  inner loops have the base's loads, stores and calls.
+- `Z_T` and `W_T`'s call are copied token for token; the zero still precedes the writer,
+  which may leave it in place (a skipped channel).
+- Speed: as Recipe OW, the forced inline makes each copy its own specialised loop again
+  (no indirect call); MSVC ignores the attribute, and the timing stage would measure that.
+- C++ (Windows CI): `void *` to `T *` needs the cast the sample writers write; run
+  `tools/cxx_warnings.sh` on the including file.
+
+**Evidence level:** oracle (every case that reaches any copy; name the copies, or run the
+including file's case family), with step 7's script check, `refactor_guard.py --calls`
+and step 8's object reading.
+
+**Provenance:** 2026-12-04, from `stream-map-private.h` (campaign B, M147 lane c): *Code
+Duplication* over all seven `Stream<Type>MapPixels`, 8.81 with no other finding. Probes:
+a sample writer taking the index `n` as a fifth parameter scored 9.68 (*Excess Number of
+Function Arguments* on the seven writers); the element size in the order struct and the
+address passed scored 10.0. Without the row copy clang -O2 added a reload of
+`row->image` per sample. Added by Claude Code (Claude Opus 5.5) under the mandate of
+2026-10-24.
+Lane: c
+
+---
+
 ## Catalogue changes
 
 | Date | Type | Recipe | Change | Evidence | Decided by |
@@ -30351,3 +32128,56 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-01 | AMEND | MT | Step 3: a differing pair of whole expression statements that call two `void` functions is written `((side == NameA) ? runA : runB);` (step 1's VC form, also in the folding form), and a statement in one copy only may be the first statement after the declarations | `draw-primitive-render-private.h` (campaign B, M146 lane c): `ReplaceAlphaPixels`/`ReplaceColorPixels` and `ResetAlphaPixels`/`ResetColorPixels` differ only in the pixel write (`SetPixelAlpha` against `SetPixelViaPixelInfo`) and in a leading `GetPixelInfo` that one copy holds; probe of the Replace merge 8.03 -> 8.15, of the merged and row-extracted pair 8.54 | mandate (2026-11-19) |
 | 2026-11-30 | AMEND | SR | Step 2, adjacent moved groups: a moved group whose closing `break;` stands inside an `#if` arm, so that a build without the macro falls into the next group, may move when that next group moves too and stays directly after it in the new `switch`; checked in a build without the macro (`ci_gcc_mimic.sh`) | `blob-read.c`'s `ReadBlobString` (cc 11): its `ZipStream` group breaks only under `MAGICKCORE_ZLIB_DELEGATE` and falls into `default:` otherwise; moving StandardStream/FileStream, ZipStream and `default` together, a probe 8.28 to 8.54 (campaign B, M146 lane a) | mandate (2026-10-24) |
 | 2026-11-30 | AMEND | FU | Step 3, conditional groups in the tail: the tail may hold whole `#if` ... `#endif` groups opened and closed inside it, directives left at column 0; the added braces stand outside every group; the object comparison is made in a build that compiles each arm (or `ci_gcc_mimic.sh -D <macro>` for a CI-only arm). Closing at the function's end: when `B` is the function's body ending in a `return`, the compound statement may close after that `return` instead of after `L` | `blob-open.c`'s `OpenBlob`: the tail after the `request` fill holds the pipe (`MAGICKCORE_PIPES_SUPPORT`) and FIFO (`S_ISFIFO`) groups; FU there, then Recipe SM on the tail, a probe 8.94 to 10.0 with the file's DT steps (campaign B, M146 lane a) | mandate (2026-10-24) |
+| 2026-12-04 | AMEND | D | *A helper in a sibling private header*: the existing helper of a copy (also a further copy under Recipe W step 7 and a further site under Recipe P's *Several sites*) may be a `static` or `static inline` function of another private header that the one `.c` file including the copy's header includes before it; both headers included by that file only, the helper's header unchanged, the copy the helper's body by script; `refactor_guard.py --combined` and `--combined --calls` over both headers stand in for the single-file guard, which blocks when the last copy of a callee or literal leaves the header | `cache-write-private.h` (campaign B, M147 lane a): `IsMemoryRegionContiguous` (Recipe P, e1b12574a, abefeef78), `LockPixelCacheOnDisk` (Recipe W step 7, ced320edb, 523848183) and, earlier, `LogPixelCacheNexusRegion` (1b85c507d, bf9cae09d), all of `cache-read-private.h`, which `cache.c` alone includes before `cache-write-private.h`; oracle 0 diverged on every step, `--combined --calls` PASS on 523848183. Written under the owner's 2026-12-04 ruling to amend a recipe a behaviour-preserving step goes beyond instead of reverting it | owner |
+| 2026-12-04 | NEW | SX | Share a Selecting Body with Its Fixed-Arm Twins Through the Selector as a Parameter: a function selecting between two arms on a value read through its parameters moves whole into a `static inline` function taking that value as a `const` selector; the function and each twin that holds one arm become calls passing the value or the arm's enumeration constant | `blob-read.c`'s typed readers (campaign B, M147 lane a): `ReadBlobLong` with `ReadBlobLSBLong`/`ReadBlobMSBLong`, `ReadBlobLongLong` with `ReadBlobMSBLongLong`, `ReadBlobShort` with `ReadBlobLSBShort`; *Code Duplication* across nine functions, a probe 8.54 to 10.0; Recipe D's assembly helpers probed 8.28 | mandate (2026-10-24) |
+| 2026-12-04 | AMEND | S | Argument-count form, method-table roots: a `MagickPrivate` function installing `static` handlers by address may be a root, its handlers (signatures fixed by the table's typedefs) the statics only it reaches; moved functions may differ only by lost cross-file inlining of a kept `MagickPrivate` function (per-row ones `Timing: pending`); on the Mac a normalised per-function `objdump -dr` comparison stands in for `split_branch_check.py`; the kept file's emptied forward-declaration block is dropped | `cache-access.c` (campaign B, M147 lane a): `GetPixelCacheMethods`, eleven handlers and six public accessors to `cache-methods.c` (9.68), cache-access.c to 10.0. Written under the owner's 2026-12-04 ruling to amend a recipe a behaviour-preserving step goes beyond instead of reverting it | owner |
+| 2026-12-04 | AMEND | B | Step 1, header form: a plain `static` function of a private header that one `.c` file includes, forward-declared in that file, with every call in its translation unit, may be bundled; the typedef stands in that `.c` file's *Typedef declarations* above the forward declaration | `cache-nexus-private.h`'s `SetPixelCacheNexusPixels` (9 arguments, six calls in `cache.c` and `cache-clone-private.h`); oracle 0 diverged on its reaching cases | mandate (2026-12-04) |
+| 2026-12-04 | AMEND | OH | Trailing-run form on a mid-file-form header that one `.c` file includes: the run may hold plain `static` functions with their OpenMP pragma pair, moved as text; the `.c` file names the new header directly below the carved one; proof by `HDRS=1` object identity (oracle and OpenMP -O2 builds) and the oracle on the moved functions | `cache-nexus-private.h`'s `SetCacheAlphaChannel`, whose cc kept the header's mean complexity over the bar (probe: header 10.0 with it moved, 9.38 without) | mandate (2026-12-04) |
+| 2026-12-04 | AMEND | W | Step 5, bound-struct form: locals the block reads that the caller binds as `const` from the members of its `const Name *` parameter may be replaced by that parameter, the helper binding the same locals | `cache-nexus-private.h`'s `SetPixelCacheNexusPixels` validation block (six inputs, five of them bound from `NexusRequest`); oracle 0 diverged on its reaching cases | mandate (2026-12-04) |
+| 2026-12-04 | AMEND | E | Step 7, returning-case form: a `switch` case block may hold `return(c);` of a constant when the caller runs only `return(v);` after the `switch`; a pointer local bound once from a parameter's member may be rebound in the helper; a write-first local still used under `#if` branches elsewhere may go by value | `blob-raw-write.c`'s `WriteBlob` `BlobStream` case (overflow and `SetBlobExtent` failure return 0); object code byte-identical; oracle on `WriteBlob`'s reaching cases. Written under the owner's 2026-12-04 ruling to amend a recipe a behaviour-preserving step goes beyond | mandate (2026-12-04) |
+| 2026-12-04 | AMEND | E | Step 7, bound-inputs form: locals the caller binds before the `switch` from a parameter or to a constant, unwritten until the case, may be rebound at the top of the helper; a declaration left only for another case's `#if` branch moves into that branch | `blob-raw-write.c`'s `WriteBlob` file-stream case (`p`, `count`, `c`); WriteBlob object differs only in register allocation and block layout; oracle 0 diverged on its reaching cases | mandate (2026-12-04) |
+| 2026-12-03 | NEW | CW | Extract a Run Returning Success Through a State of the Caller's Addresses: a run of the caller's own body outside every loop, leaving through one constant `return(R);`, moves to a `static MagickBooleanType` helper taking the caller's Recipe CS state (aliases bound by address, written `(*v)`) and at most two pointers for written locals the state does not hold; the run becomes `if (Helper(...) == MagickFalse) return(R);`; Lane: b | `draw-mvg-render-private.h`'s `RenderMVGContent` (the allocation run: three `MagickFalse` exits, eight aliased locals; probe 9.36 to 9.47) | mandate (2026-10-24) |
+| 2026-12-03 | WORDING | CW | Steps 1 and 4: a `return(F(...));` of a `static` throw helper whose every path returns `R` (Recipe E step 6's `ThrowMVGContextFailure`) counts as a return of `R` and stays as it is in the helper; Lane: b | `RenderMVGContent`'s allocation run, whose graphic-context failure returns `ThrowMVGContextFailure(primitive,image,exception)` | mandate (2026-10-24) |
+| 2026-12-03 | NEW | CL | Extract a Loop-Body Tail Through a State of the Caller's Addresses, Returning Whether the Loop Goes On: the statements ending a sequential loop's body, leaving only through `continue;` and `break;` of that loop, move to a `static MagickBooleanType` helper taking the caller's Recipe CS state (aliases bound by address) and at most two read-only values; `continue;` becomes `return(MagickTrue);`, `break;` `return(MagickFalse);`, and the tail becomes `if (Helper(...) == MagickFalse) break;`; Lane: b | `draw-mvg-render-private.h`'s `RenderMVGContent` (the keyword tail: two `continue;`, two `break;`, one with the status true; probe with the loop moved by CW: 9.47 to 10.0) | mandate (2026-10-24) |
+| 2026-12-03 | AMEND | CW | Step 3: a local the state does not hold that the run only reads, and nothing in the run writes, goes by value (at most two), as in Recipe CL step 2; Lane: b | `RenderMVGContent`'s keyword loop, which reads `primitive_extent` (written once before it) only to pass it to `RenderMVGPrimitive` | mandate (2026-10-24) |
+| 2026-12-03 | AMEND | EX | Step 3, *state form*: the block's written variables may travel in a Recipe CS state struct (declared by the step under CS step 3, or grown by it), aliases bound and written `(*v)` as CS step 2, the helper taking `const Name *state` in place of a targets struct; read-only locals the state does not hold go by value as CW step 3; Lane: b | `draw-primitive-convert-private.h`'s `ConvertPathToPolygon`: its "New edge" block writes nine locals (`point`, `points`, `n`, `edge`, `number_edges`, `ghostline`, `bounds`, `number_points`, and reads `direction`) and leaves through two different `return(R);` (a points failure and an allocation failure), which a Recipe I targets struct (six at most) cannot hold; CS refuses its `return`s and CW its loop. A step probe 8.63 to 8.71; a stub probe of the end state (move-to, new-edge and append segments and the head through one state) 10.0 | mandate (2026-10-24) |
+| 2026-12-03 | NEW | XT | Replace a Result-Code Dispatch Switch by a Chain of Tests: a `switch` on a Recipe EX helper's enum result whose cases each hold one leaving statement (`return(R);`, `continue;`) and whose default is `break;` becomes a store into a local of the enum type and one `if (v == E) S` per case, in order; object identity is the proof; Lane: b | `draw-primitive-convert-private.h`'s `ConvertPathToPolygon`: its two dispatches cost the `switch` and its default as branches; both as chains 8.99 to 9.04, object identical | mandate (2026-10-24) |
+| 2026-12-03 | AMEND | XT | Step 3, *tail form*: when the `switch` ends a loop's body, a case holding `continue;` of that loop gets no test (`continue` reaches the end of the body, as falling off does); object identity still required; Lane: b | `ConvertPathToPolygon`'s loop dispatch of `ConvertPathElement`: its `PolygonPathSkipped` case keeps the function at cc 9 (*Complex Method*); without that test the file scores 10.0, the object file identical | mandate (2026-10-24) |
+| 2026-12-04 | AMEND | CS | Step 1, outside-loop form: when the caller declares no state struct yet, the outside-loop step may create it as step 3 describes, every initialiser a parameter's value or a local's address (never a local's value); later Recipe CL and CW steps may use it; Lane: b | `DrawDashPolygon` (`DashPolygonState`, 86eeb0ebf, reapplied as 0be86802c): the chain CS, CL, CW took `draw-primitive-path-private.h` from 8.67 to 9.38, then DT to 10.0, the oracle 0 diverged on its 6 cases; amended in c7dfa9338, whose row this is; owner, 2026-12-04: "we amend rules when broken, we don't revert" | owner |
+| 2026-12-04 | AMEND | CT | *Existing-targets form* (a paragraph after step 8): a case tail whose written variables are all members of a targets struct the caller already fills may move writing one of them; read-only pointer members bound and written `(*v)`, `targets.m` passed on as `targets->m`, the read-only inputs in an FB-style input fill; object identity or an explained difference besides the oracle; Lane: b | `draw-primitive.c`'s `TraceStrokePolygon`: the q-side RoundJoin tail writes only `q` (directly and through `targets.q`) and stores through `stroke_q`, both members of `StrokeTargets`; taken as fe5dea7e7, 8.87 to 8.89, the oracle 0 diverged on 47 cases, object identical; owner, 2026-12-04: "we amend rules when broken, we don't revert" | owner |
+| 2026-12-04 | AMEND | CS | Step 4, *written-first locals*: a member's local that the segment writes wholly before any read on every path, and the caller reads after it, is declared in the helper without the copy in and still copied out (no read of a value nothing uses, possibly unset); Lane: b | `draw-primitive.c`'s `TraceStrokePolygon`: `ComputeRoundJoinArcQ` (15f8b978c) writes `center`, `theta` and `arc_segments` first; the caller's `center` and `arc_segments` are unset before the first round join, so CK step 4's copy in would read them; 8.97 to 9.00, the oracle 0 diverged on 47 cases, object identical with and without the copy in; owner, 2026-12-04: "we amend rules when broken, we don't revert" | owner |
+| 2026-12-04 | AMEND | E | Step 3, *array-struct form*: a block writing only elements of caller arrays whose addresses an existing `const` struct of pointer members already holds moves with that struct as its one written parameter (`const T *boxes`), the arrays bound from it and the text unchanged; step 4's count does not apply to those arrays; Lane: b | `draw-primitive.c`'s `TraceStrokePolygon`: `SetStrokeIntersections` (77742148bc) and `ShiftStrokeBoxes` (b5c28c16d) write only `box_p` and `box_q` elements through `StrokeBoxes`; b5c28c16d 8.85 to 8.87, the oracle 0 diverged on 47 cases, object identical; found in review, M147; owner, 2026-12-04: "we amend rules when broken, we don't revert" | owner |
+| 2026-12-04 | AMEND | OH | Form A on a split or OH product: also takes a *Code Duplication* pair or *Overall Code Complexity* that appear only once later chain steps bring the header to seven functions, when the carve moves one copy's family as the leading run and the whole chain's probe leaves both headers at 10.0; Lane: b | `draw-primitive-fill-private.h` (M147 lane b): N, N, FB took it 9.13 -> 9.54 with `DrawPolygonPoints` and `DrawPolygonFill` twin row loops; P, P, E, E, E on `DrawPolygonPrimitive` reported Code Duplication and Overall Code Complexity (8.81) with the pair in one header; carve eb65e515a (preprocessed unit and object identical), chain ended at 10.0, new header 10.0, oracle 360 cases 0 diverged per step | owner |
+| 2026-12-04 | AMEND | OH | Form A, *shared-core form*: as the first step of an owner-approved Recipe S argument-count split whose root shares a static with a kept root, the original's include lines of its OH headers move, in order, to the end of the new header after its `extern "C"` pair, the original naming the new header last in its include block; proof `HDRS=1 obj_identical.sh` IDENTICAL; Lane: b | `draw.c` (M147 lane b): `DrawPatternPath` (5 public arguments) calls `RenderMVGContent`, which `DrawImage` also calls; with the include lines left in draw.c's include block the carve gave `DrawClipPath` a *Large Method* (9.28), in the header 9.68 flat (b44694b52) | owner |
+| 2026-12-04 | AMEND | S | Argument-count form, *shared renderer*: a root that shares a static with a kept root may split when that static and all it reaches stand in OH headers named from the original's include block (OH shared-core form); the helpers stay plain `static` when both units call every one (no `-Wunused-function`), and `static const` function-pointer tables are one per unit; object comparison: moved functions identical, other differences inlining or outlining only; Lane: b | `draw.c` (M147 lane b): `DrawPatternPath` and `ClonePatternDrawInfo` to `draw-pattern.c`; draw.c 9.68 -> 10.0, draw-pattern.c 9.68; oracle 474 cases 0 diverged (e30b5ca1d) | owner |
+| 2026-12-04 | AMEND | MC | *Returning-exit form*: a macro whose only exit is a cleanup and a throw followed by `return(c);` becomes a function holding the cleanup and throw that returns `MagickFalse`, the `#define` returning `c`; twin halves of the body may share one `static void` helper; an `int`/`size_t` macro parameter becomes `size_t` where every use already converted; step 6 also serves a whole-loop move (U/N) with `DisableMSCWarning` pairs kept; Lane: b | `draw-primitive.c` (M147 lane b): `CheckPathExtent` in `TraceStrokePolygon`'s vertex loop blocked every move of the loop; 46c59bb47 (MC, 9.0 to 8.98), bbc7f2fa8 (loop into `TraceStrokeJoins`, 8.23), then c2c29bd1e, 1665c5209, d9eb1b87a, 51ed09ce0 to 10.0 | owner |
+| 2026-12-04 | AMEND | RC | *Dispatch form*: in a loop body, an `if (c) switch ... else switch ...` run whose groups `break;` or `return(F);`, followed by statements that stay, moves into a dispatcher taking a Recipe N input struct and returning one helper per `switch`, each returning group in a function of its own; the loop returns `F` when the dispatcher returns `MagickFalse`; Lane: b | `draw-primitive.c` (M147 lane b): `TraceStrokeJoins`' two linejoin switches, whose RoundJoin groups hold the extent check written out under Recipe MC step 6; c2c29bd1e, 8.23 to 9.47, oracle 47 cases 0 diverged, obj_modulo MODULO-IDENTICAL | owner |
+| 2026-12-04 | AMEND | OH | *Mid-file form* in any `.c` file: outside the X11 files too, the run may follow a kept `static` function; end the run before a second copy that a probe shows as new *Code Duplication* in the header; proof `pp_identical.sh` and `HDRS=1 obj_identical.sh` IDENTICAL; Lane: b | `draw-primitive.c` (M147 lane b): the stroke-outline helpers after `DrawStrokePolygon` to `draw-primitive-stroke-private.h` (9aabad863, .c 9.0 flat, header 10.0), first step of the chain to 10.0; a run including `SetStrokeStartBoxes` probed 9.38 (Code Duplication with `SetStrokeSegmentBoxes`) | owner |
+| 2026-12-03 | NEW | KN | Replace a Chain of Letter-Keyed Switch Functions by a Table of Records: a chain of `static` functions, each a `switch` over one map letter whose `default:` calls the next (Recipe SR/SW's product), becomes Recipe KE's table and lookup, the loop body testing the record's flag; the exits move from the chain into the loop function (`GetMagickModule()` naming it); `--calls` fingerprint with `--renamed` | `pixel-export-private.h`'s `ExportMapQuantumC` to `ExportMapQuantumOPR` (campaign B, M147 lane c): *Code Duplication* in six of the chain's seven functions and *Overall Code Complexity*; KE refuses a chain and keeps throws in place; probe 8.54 to 10.0 | mandate (2026-10-24) |
+| 2026-12-03 | NEW | KW | Replace a Chain of Letter-Keyed Switch Functions Whose Groups Run Actions by a Table of Records: Recipe KN's chain whose groups run at most one action each (an alpha-trait assignment, a `SetImageColorspace` call whose colorspace varies) instead of one shared test and exit; the table carries one field per action (a flag, or the varying enumerator with a no-action value) and the loop runs one `if` per action; `--calls` fingerprint with `--renamed`, the action callee down by its copies less one | `pixel-import-private.h`'s `ImportMapQuantumMY` to `ImportMapQuantumGPR` (campaign B, M147 lane c): *Code Duplication* in four of the chain's five functions and *Overall Code Complexity*; KN refuses groups that act instead of testing; probe 8.81 to 10.0 | mandate (2026-10-24) |
+| 2026-12-03 | NEW | VS | Read a Keyed Writer Switch's Values Through a Status-Returning Selector: a family of `static` writers, each a `switch` on one key whose groups write `*q=W(G_L);` (or guarded by `C_L`) with the value expression `G_L` common to the family and the conversion `W` the writer's own, becomes one selector chain returning Undefined/Skipped/Read and a value, and writers that convert the value (the default statement copied verbatim under the Undefined status); a second selector for a wider type with one differing label set | `stream-quantum-private.h`'s seven `Stream<Type>Quantum` writers and their SD helpers (campaign B, M147 lane c): *Code Duplication* in 14 functions and *Overall Code Complexity*; SK, KX, CF, NF refuse the shape; probe 7.55 to 9.38 | mandate (2026-10-24) |
+| 2026-12-03 | AMEND | VS | Step 3, *Constant default through the value*: when the writer's conversion is nothing or a cast and its default is `*q=0;` (or `(V) 0`), the selector's default may store that zero in `*value` and the writer test `!= Skipped`; step 4, *Shared formula*: the wider selector may compute the formula all wider writers share (taking their Recipe B input struct) and the writers keep only their cast | `stream-quantum-private.h`'s `StreamQuantumQuantum`, `StreamDoubleQuantum` and `StreamFloatQuantum` (campaign B, M147 lane c): in VS's first form the writers whose default writes a zero pair up in *Code Duplication* (`StreamLongLongQuantum`/`StreamQuantumQuantum`, `StreamDoubleQuantum`/`StreamFloatQuantum`), 9.38; with both forms a probe of the end state reaches 10.0 | mandate (2026-10-24) |
+| 2026-12-03 | NEW | OW | Share Typed Channel-Order Row Writers Through One Loop Taking an Order of Sample Writers: a family of `static` row functions, one per storage type and fixed channel map, each the same column loop writing a fixed channel sequence through a pointer of its own type with the type's conversion, becomes one forced-inline loop function taking a `static const` order struct (sequence selector, extra position, the type's sample and zero writers) and one indexed sample writer and zero writer per type; each copy keeps its name and becomes its order and the call; all copies in one commit; script check rebuilding each old body, `--calls`, object reading for inlining; timing pending | `stream-row-private.h`'s 49 `Stream<Type><Map>Pixels` (campaign B, M147 lane c): 8.03 to 10.0 in one step; per-type merges stayed 8.03, pointer-returning writers 8.81 | mandate (2026-10-24) |
+| 2026-12-04 | WORDING | VS | Step 4's *Shared formula* and a new *Careful* item: storing `F` in a `T` object and converting it to a narrower writer type rounds as `(T_w) (F)` did only where `F` is evaluated in `T` (`FLT_EVAL_METHOD` 0, every build the campaign and ImageMagick's CI make); under gcc's standard excess precision on i386 x87 (strict ISO mode) the stored value rounds twice | Review of `2e49907a2` (`StreamFloatQuantum`, campaign B, M147 lane c): the step 4 text claimed the equality without the condition; clang for i386 with x87 math emits the same instruction sequence for both forms (gnu17 and c11) | mandate (2026-10-24) |
+| 2026-12-04 | AMEND | rule 1 | One commit may apply the same recipe to several functions when each step alone leaves the score flat and the set raises it, if each step alone would be kept under rule 2 (its targeted function leaves a finding category); the message names each function with its score alone and the finding it leaves | `stream-quantum-private.h`'s `StreamDoubleQuantum` and `StreamFloatQuantum` by Recipe B (`9e9ffc211`, campaign B, M147 lane c): each alone 7.32 flat with *Excess Number of Function Arguments* left on the other, the pair 7.55; the step cited the exception for steps that lower the score, which did not cover it; object code IDENTICAL | mandate (2026-10-24) |
+| 2026-12-04 | AMEND | B | Step 8, *Existing input struct*, *Recipe B struct*: the input struct may be one an earlier step of this recipe gave the caller (in any form of step 1, not only the *MagickPrivate form*), its step 3 bindings standing for Recipe N's; a binding of the old parameter's own type counts as a `const` local with or without a top-level `const` when no statement of the caller assigns it, checked by reading | Review of `844f0de69` (`quantum-export-private.h`'s `ExportCMYKFamilyQuantum`, campaign B, M147 lane c): its only caller `ExportIndexFamilyQuantum` binds `image` and `quantum_info` (not top-level `const`, never assigned) from the `QuantumExporter` that Recipe B gave it in `9938da36f`; step 8 named only Recipe N input structs and `const` locals; oracle 0 diverged, object difference only in call setup and register use | mandate (2026-10-24) |
+| 2026-12-04 | NEW | OM | Share Typed Map-Driven Row Writers Through One Loop Taking an Element Size and a Sample Writer: a family of `static` row functions, one per storage type, each the same pixel and map-position loops that clear `*q` with the type's zero and call the type's keyed writer, becomes one forced-inline loop function (over a `const` copy of the row struct) taking a `static const` order of the element size and a per-type `static inline` sample writer holding the zero and the call; each copy keeps its name and becomes its order and the call; all copies in one commit; script check rebuilding each old body, `--calls`, object reading of the inner loops | `stream-map-private.h`'s seven `Stream<Type>MapPixels` (campaign B, M147 lane c): 8.81 to 10.0 in one step; OW refuses a run-time map and keyed writers, CF a family differing in type, zero and argument; the index as a fifth parameter scored 9.68 | mandate (2026-10-24) |
+| 2026-12-04 | AMEND | S | Argument-count form, private-include and first-span variant: an `#include` of a family-only private header (no other includer, no macro or conditional but its guard) standing above a moved function moves with it; when the first-function span (Recipe FO) would flag the first moved function as *Large Method*, the new file's include block may be the needed subsequence of the original's (`studio.h` first, original order, warning-free in every checked configuration); moved functions IDENTICAL-MODULO-LAYOUT in the oracle and OpenMP builds | `pixel.c` (campaign B, M147 lane c): the three public `InterpolatePixel*` functions to `pixel-interpolate.c`; stub probe: full include block 9.21 (*Large Method*), nine needed headers 9.68, `pixel.c` 9.68 to 10.0 | mandate (2026-12-04) |
+| 2026-12-04 | AMEND | OH | Form A on a header this recipe produced that one `.c` file includes: the run may be the header's trailing one (no `#include`, conditional, external definition or file-scope object), moved verbatim into a new header with its own guard and `extern "C"` pair, named by the `.c` file directly below the carved header; proof: preprocessed C and C++ units identical with each side's own headers except the moved asserts' `__FILE_NAME__` strings, `HDRS=1` objects differing only in those cold assertion paths, oracle on the roots; for findings on function-pointer table entries whose typedefs another file's entries share | `stream-read-private.h` (campaign B, M147 lane c, `d81a329a5`): the five stream pixel-cache handlers and the helpers after `GetAuthenticMetacontentFromStream` to `stream-read-handlers-private.h` (9.68, plateau held by the `CacheMethods` signatures), carved header 9.68 to 10.0, `stream-read.c` 10.0 kept | mandate (2026-12-04) |
+| 2026-12-04 | AMEND | D | *Unreached functions* in an installed header: a `static inline` function no file of the tree calls may take form (b) with the header's own `static inline` helper (forward declaration allowed), nothing public added or changed; proof: a harness unit wrapping the function in an external function, compiled with the oracle build's flags against `HEAD`'s header and the working tree's, byte-identical objects, plus `HDRS=1` `obj_identical.sh` on includers; Lane: c | `pixel-accessor.h`'s `SetPixelBackgroundColor`, whose tail is `SetPixelViaPixelInfo`'s body (8.06 to 8.84); no includer instantiates it, so the file-level object comparison alone shows nothing | mandate (2026-12-04) |
+| 2026-12-03 | AMEND | OH | *Mid-file form*, a run after a kept static: the kept item may also be a `static` function that stays because it holds a preprocessor branch the step may not move (an arm a lane rule leaves to another lane, or one no available build compiles), in any `.c` file (owner 2026-11-20: mid-file includes in any file); the run begins after it and ends before the next kept item; Form A's proof and step 1's bar | `token-glob.c` (campaign B, M147 lane d): `FindGlobBraceEnd` holds an `#if` on `MAGICKCORE_WINDOWS_SUPPORT` and `__CYGWIN__`, which the 2026-12-03 Windows lane owns, and stands between the include block and `GlobCharacterClass` and the extracted brace matcher; a probe of the carve gives `token-glob.c` 9.13 (from 8.70, 7.91 after the extraction) and the header 8.59 (bar 8.42, the file before its first carve) | mandate (2026-10-24) |
+| 2026-12-04 | AMEND | S | *Ratio-finding chain form*: the recipe may also be used when the original has no *Lines of Code in a Single File* finding and its findings are file-level ratio findings (*String Heavy Function Arguments*, *Primitive Obsession*), alone or with *Excess Number of Function Arguments* on `MagickExport` functions; families move into new files one per commit, under a stub probe of the whole chain showing the original at 10.0 at its end and every product at or above the original's score before it; flat steps allowed, the argument-count family may be one step before the kept file reaches 10.0; evidence adds an ordered moved-line comparison and a per-function object comparison (only lost cross-file inlining or cold-path outlining may differ) | `string.c` (campaign B, M147 lane d; 9.38, *String Heavy Function Arguments* 59 % and `FormatMagickSize`'s five arguments): BF then six family splits (`d21d00ddb` to `7d8ef2b35`), 9.38 to 10.0, products 10.0 but `string-format.c` and `string-list.c` at 9.68; kept, not reverted, under the owner's 2026-12-04 ruling | owner |
+| 2026-12-04 | AMEND | BF | *Use when*: the recipe may also be taken before *Code Duplication* is reported, as the first step of a stub-probed Recipe S chain whose probe shows that without it a later state of the chain reports banner *Code Duplication* in the kept file and with it does not; the step is flat and names the probe | `string.c` (campaign B, M147 lane d), `8962ce0cf`: 9.38 flat, no duplication finding yet; without it the shrunken kept file showed *Code Duplication* (`DestroyString`/`DestroyStringList`, `IsStringTrue`/`IsStringFalse`, probe 8.81), with it the chain ends at 10.0; object identical; kept, not reverted, under the owner's 2026-12-04 ruling | owner |
+| 2026-12-04 | AMEND | OH | *Mid-file form, carved in its middle*: a header that the mid-file form produced, whose items all stand inside one `#if` block of its own (between its include guard and its `#endif`), may be carved in its middle as a header of the mid-file conditional form is (a run inside the block, from its opener or a kept item to a kept item, named on its first line; ratio findings on the same probe condition); proof `HDRS=1` `pp_identical.sh` and `obj_identical.sh` `IDENTICAL` in the builds that compile the `.c` file, plus the oracle on the root's cases | `log-load-private.h` (campaign B, M147 lane d; 9.38, *Primitive Obsession* and *String Heavy Function Arguments* 57 %): a stub probe moving `IsIncludeElementOpen` to `IsIncludeFileAttribute` and `SetLogString` to `ReadLogAttributeValue` into two headers gives 10.0 for all three; the leading- and trailing-run forms would split the header's `#if !MAGICKCORE_ZERO_CONFIGURATION_SUPPORT` pair | mandate (2026-10-24) |
+| 2026-12-04 | AMEND | OH | *Nested placement of a trailing or middle run*: a carved-again mid-file header's trailing run, or a run ending directly before an `#include` an earlier nested step wrote, may be named by the carved header on the run's own first line when the `.c` file's include would lower the `.c` file's score; the trailing-run form and this placement also take *Primitive Obsession* and *String Heavy Function Arguments* on a stub-probed chain ending at 10.0 for every product; proof `HDRS=1` object and preprocessed unit identical but for a moved `assert`'s `__FILE_NAME__`, plus the oracle | `utility-expand-private.h` (campaign B, M147 lane d; 9.38, both ratio findings): probe r1 (keep `FormatExpandedPath` to `getcwd_utf8`, carve `IsTextMagick` to `FindNonDirectory`, `ParseExpandableArgument` to `ListArgumentFiles`, `HasFileListFiles` to `FinishArgumentVector`) gives 10.0 for all four; a third include in `utility.c` makes `ExpandFilenames` a *Large Method* (8.81 -> 8.47), nested it stays 8.81 | mandate (2026-10-24) |
+| 2026-12-04 | AMEND | LF | *Advancing form*: the skip blocks of a `while` loop may each be `{ <advance>; continue; }` with one and the same advance statement, the run becoming one test of the predicate with that block; two loops of one file sharing the run share the predicate under Recipe P's *Several sites* conditions; `--calls` fingerprint and `obj_identical.sh` when inlined | `type.c`'s `GetExactTypeInfo` and `GetBestFamilyTypeInfo` (campaign B, M147 lane d): both open with `if (p->family == NULL) { p=GetNext...; continue; }` and `if (IsFamilyMismatch(p->family,family) != MagickFalse) { p=GetNext...; continue; }`; with `IsFamilyCandidate` type.c stays 9.68 (flat chain step) and the stub-probed Recipe S argument-count product `type-family.c` goes 9.09 to 9.68 with the later E step, clearing *Overall Code Complexity* | owner |
+| 2026-12-04 | AMEND | E | Step 7, *fallback form*: a run of first-non-null lookups `v=F1(...); if (v != N) return(v); ... v=Fk(...);` followed by the same test may move into a function of `v`'s type returning `Fk(...)` last, the run becoming `v=Helper(...);` with the caller's test kept; `--calls` `+2` | `type.c`'s `GetTypeInfoByFamily` (campaign B, M147 lane d): its exact and same-family lookups as `GetFamilyTypeInfo`; type.c flat at 9.68, a chain step whose stub-probed Recipe S product goes 9.09 to 9.68 (clears *Overall Code Complexity*); object identical | owner |
+| 2026-12-04 | AMEND | LL | Step 5, *table form*: a ladder of descending returns (with step 3's inner function) may become one scan of a function-local `static const` table of `{ limit, value }` pairs in descending order, then the default; taken when the two functions read as *Code Duplication* (now or in a stub-probed chain state); guard `WARN` with the loop's `0`s only, `--calls` the inner function gone | `type.c`'s `GetFontConfigWeight` and `GetFontConfigHeavyWeight` (campaign B, M147 lane d): once the Recipe S argument-count split takes `GetTypeInfoByFamily` out, the kept type.c reports them as *Code Duplication* (probe kA, 9.38); with the table the kept file is 10.0 (probe kept-w.c); type.c flat at 9.68 | owner |
+| 2026-12-04 | AMEND | S | Argument-count form: a `static` function only the family reaches may carry the same *Excess Number of Function Arguments* and moves with it; accessors of shared file-scope variables may be declared in a new declaration-only private header included after the original's own; on a Mac the `-fno-inline` per-function object comparison is done by hand and quoted | `type.c` (campaign B, M147 lane d), `a4beddad7`: `GetTypeInfoByFamily` (MagickExport, 5) and `GetSubstituteTypeInfo` (static, 5) to `type-family.c` with `TypeCacheReference`/`TypeSemaphoreReference` in `type-cache-private.h`; type.c 9.68 to 10.0, product 9.68 | owner |
+| 2026-12-03 | AMEND | SP | Step 7, an existing predicate: when a `static` predicate defined above already returns the leading run (its parameters standing for the split predicate's, by position), step 4 calls it and step 3 writes no twin (Recipe D on the twin, as SR step 3 allows), checked by script; Lane: e | `geometry-parse.c`'s `IsGeometryWidthTerminator`, `IsGeometryRhoTerminator` and `IsGeometrySigmaSeparator` (campaign B, M147 lane e), whose leading run (`c == 215` and the tests of `*q` against `'x'`, `'X'` and `':'`, joined by logical or) is `IsGeometryHeightSeparator`'s body; a probe of the chain (with four Recipe E helpers) 9.09 to 9.68, Overall Code Complexity gone; a new twin predicate would add a function and *Code Duplication* | mandate (2026-10-24) |
+| 2026-12-04 | AMEND | MV | Step 1, parameter names: the twins' parameter lists may differ in the names of parameters of one type and position that play one role in both bodies; step 2 aligns `B`'s body with each such parameter renamed to `A`'s name, `M` takes `A`'s names, each twin keeps its own | `geometry-parse.c`'s `ParseGeometryXOffset(p,flags,x)` and `ParseGeometryYOffset(p,flags,y)` (campaign B, M147 lane e): *Code Duplication* once `GetGeometry` and its helpers stand in a file of their own; the merge takes the split product from 8.54 to 9.68 (stub probe) | mandate (2026-11-19) |
+| 2026-12-04 | AMEND | S | Step 4, existing-file form, whole original: when the family is everything the original defines, the emptied original is deleted in the same commit and every build-list line naming it removed (Makefile.am, Makefile.in, Make.com, format_c_api_docs); the form's other conditions and evidence unchanged, the moved functions compared against `HEAD:original` | `color-equivalent.c`'s `IsEquivalentImage` (campaign B, M147 lane e): its only finding is the public *Excess Number of Function Arguments*; appended to `color.c` (its parent, `QueryColorname` 5 arguments), stub probe color.c 9.68 held, the 9.68 file removed | mandate (2026-11-19) |
+| 2026-12-04 | AMEND | IP | Step 2 (a), third reading: the caller may pass the member expression `name->member` of its own `const Name *name` parameter directly, with no bound local; the callee's binding reads the same member of the same object, and nothing runs between | `color-parse-private.h` (campaign B, M147 lane e, *Primitive Obsession* 39 %): `ParseColorConfigureToken` passes `input->keyword`, `input->extent` and `input->token` to `SkipMarkupElement`; a stub probe of ten IP/BP steps gives 9.68 to 10.0 | mandate (2026-10-24) |
+| 2026-12-04 | AMEND | S | Step 4, existing-file form, sibling destination: when the parent no longer carries the finding, the destination may be another split product of the same parent (directly or through a product of a product) that carries the same finding on a public function of its own and keeps its score (stub probe); the inline-helper refusal does not apply when no destination function runs per pixel, per row or in an OpenMP region and every function of `HEAD:destination` stays instruction-identical; other conditions and evidence of the existing-file and whole-original forms unchanged | `geometry-meta.c`'s `ParseMetaGeometry` (campaign B, M147 lane e): its only finding is the public *Excess Number of Function Arguments*; geometry.c, its parent, is 10.0; appended to `geometry-get.c` (`GetGeometry` 5 arguments; both call `CastDoubleToSizeT` once per call), stub probe geometry-get.c 9.68 held, the 9.68 file removed | mandate (2026-11-19) |
+| 2026-12-04 | AMEND | S | Step 4, existing-file form, several public functions and per-pixel destination: the whole-original form may move every public function of the original together (none can go alone, a `static` being shared); the sibling destination's inline-helper relaxation covers a destination with per-pixel, per-row or OpenMP functions when every function and region of `HEAD:destination` and of the moved text is instruction-identical in the oracle and an OpenMP build, cold outliner stubs aside; other conditions and evidence unchanged | `image-clone.c`'s `CloneImage`, `CloneImageInfo` and `CopyImagePixels` (campaign B, M147 lane e): its only finding is the public *Excess Number of Function Arguments* (`CloneImage`, `CopyImagePixels`); image.c, its parent, is 10.0; appended to `image-fill.c` (`NewMagickImage` 5 arguments; per-row regions calling `GetPixelChannels`), stub probe image-fill.c 9.68 held, the 9.68 file removed | mandate (2026-11-19) |
+| 2026-12-04 | AMEND | BP | Step 1, dereferenced plain identifiers: a member may be filled from `*v` of a plain pointer local or parameter of the caller; step 2, a stub-probed chain's typedef may stand above a later step's function that comes first in the file; step 4, existing block: the declaration may join the declarations of a compound statement the call (or its testing `if`) already stands in | `xml-tree-markup-private.h` (campaign B, M147 lane e, *Primitive Obsession* 42 % -> 29 %): `ParseCDataContent(root,*tag,*p,ignore_depth)`, `CommentCursor` above `IsUnclosedComment`, `SkipComment` and `ParseInternalDoctypeDeclarations` in existing blocks; objects identical, oracle 0 diverged | mandate (2026-11-19) |

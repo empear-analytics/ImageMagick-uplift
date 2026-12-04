@@ -507,15 +507,25 @@ static void ClonePixelCacheRow(const PixelCacheCloneRow *row,const ssize_t y,
     return;
   if (y >= (ssize_t) clone_info->rows)
     return;
-  pixels=SetPixelCacheNexusPixels(cache_info,ReadMode,0,y,
-    cache_info->columns,1,MagickFalse,cache_nexus[id],exception);
+  {
+    const NexusRequest
+      request = { cache_info, ReadMode, 0, y, cache_info->columns, 1 };
+
+    pixels=SetPixelCacheNexusPixels(&request,MagickFalse,cache_nexus[id],
+      exception);
+  }
   if (pixels == (Quantum *) NULL)
     return;
   (*status)=ReadPixelCachePixels(cache_info,cache_nexus[id],exception);
   if ((*status) == MagickFalse)
     return;
-  pixels=SetPixelCacheNexusPixels(clone_info,WriteMode,0,y,
-    clone_info->columns,1,MagickFalse,clone_nexus[id],exception);
+  {
+    const NexusRequest
+      request = { clone_info, WriteMode, 0, y, clone_info->columns, 1 };
+
+    pixels=SetPixelCacheNexusPixels(&request,MagickFalse,clone_nexus[id],
+      exception);
+  }
   if (pixels == (Quantum *) NULL)
     return;
   (void) memset(clone_nexus[id]->pixels,0,(size_t) clone_nexus[id]->length);
@@ -584,15 +594,25 @@ static void ClonePixelCacheMetacontentRow(const PixelCacheMetacontentRow *row,
     return;
   if (y >= (ssize_t) clone_info->rows)
     return;
-  pixels=SetPixelCacheNexusPixels(cache_info,ReadMode,0,y,
-    cache_info->columns,1,MagickFalse,cache_nexus[id],exception);
+  {
+    const NexusRequest
+      request = { cache_info, ReadMode, 0, y, cache_info->columns, 1 };
+
+    pixels=SetPixelCacheNexusPixels(&request,MagickFalse,cache_nexus[id],
+      exception);
+  }
   if (pixels == (Quantum *) NULL)
     return;
   (*status)=ReadPixelCacheMetacontent(cache_info,cache_nexus[id],exception);
   if ((*status) == MagickFalse)
     return;
-  pixels=SetPixelCacheNexusPixels(clone_info,WriteMode,0,y,
-    clone_info->columns,1,MagickFalse,clone_nexus[id],exception);
+  {
+    const NexusRequest
+      request = { clone_info, WriteMode, 0, y, clone_info->columns, 1 };
+
+    pixels=SetPixelCacheNexusPixels(&request,MagickFalse,clone_nexus[id],
+      exception);
+  }
   if (pixels == (Quantum *) NULL)
     return;
   if ((clone_nexus[id]->metacontent != (void *) NULL) &&

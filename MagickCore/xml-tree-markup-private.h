@@ -73,10 +73,24 @@ static MagickBooleanType ParseDoctypeDeclaration(
   return(MagickTrue);
 }
 
-static MagickBooleanType ParseInternalDoctypeDeclarations(
-  const InternalDoctypeInfo *doctype,char *xml,char *n,
-  char ***predefined_entities)
+typedef struct _DoctypeText
 {
+  char
+    *xml,
+    *n,
+    ***predefined_entities;
+} DoctypeText;
+
+static MagickBooleanType ParseInternalDoctypeDeclarations(
+  const InternalDoctypeInfo *doctype,const DoctypeText *text)
+{
+  char
+    *xml = text->xml,
+    *n = text->n;
+
+  char
+    ***const predefined_entities = text->predefined_entities;
+
   const size_t
     length = doctype->length;
 
@@ -117,8 +131,10 @@ static MagickBooleanType ParseInternalDoctype(XMLTreeRoot *root,char *xml,
     const InternalDoctypeInfo
       doctype = { root, length, exception };
 
-    if (ParseInternalDoctypeDeclarations(&doctype,xml,n,
-          &predefined_entities) == MagickFalse)
+    const DoctypeText
+      text = { xml, n, &predefined_entities };
+
+    if (ParseInternalDoctypeDeclarations(&doctype,&text) == MagickFalse)
       {
         predefined_entities=(char **) RelinquishMagickMemory(
           predefined_entities);
@@ -129,8 +145,21 @@ static MagickBooleanType ParseInternalDoctype(XMLTreeRoot *root,char *xml,
   return(MagickTrue);
 }
 
-static void ParseOpenTag(XMLTreeRoot *root,char *tag,char **attributes)
+typedef struct _OpenTag
 {
+  char
+    *tag,
+    **attributes;
+} OpenTag;
+
+static void ParseOpenTag(XMLTreeRoot *root,const OpenTag *open_tag)
+{
+  char
+    *const tag = open_tag->tag;
+
+  char
+    **const attributes = open_tag->attributes;
+
   XMLTreeInfo
     *xml_info;
 
@@ -167,8 +196,23 @@ static inline MagickBooleanType IsSkipTag(const char *tag)
   return(MagickFalse);
 }
 
-static inline MagickBooleanType IsXMLNameStart(const char *p,const int c)
+typedef struct _XMLNameStart
 {
+  const char
+    *p;
+
+  int
+    c;
+} XMLNameStart;
+
+static inline MagickBooleanType IsXMLNameStart(const XMLNameStart *start)
+{
+  const char
+    *const p = start->p;
+
+  const int
+    c = start->c;
+
   return(((isalpha((int) ((unsigned char) *p)) != 0) || (*p == '_') ||
     (*p == ':') || (c < '\0')) ? MagickTrue : MagickFalse);
 }
@@ -264,11 +308,22 @@ static void DecodeAttributeValue(XMLTreeRoot *root,char **attribute,
     ' ');
 }
 
-static size_t OpenOrIgnoreXMLTag(XMLTreeRoot *root,char *tag,
-  char **attributes,size_t ignore_depth)
+static size_t OpenOrIgnoreXMLTag(XMLTreeRoot *root,const OpenTag *opening,
+  size_t ignore_depth)
 {
+  char
+    *const tag = opening->tag;
+
+  char
+    **const attributes = opening->attributes;
+
   if ((ignore_depth == 0) && (IsSkipTag(tag) == MagickFalse))
-    ParseOpenTag(root,tag,attributes);
+    {
+      const OpenTag
+        open_tag = { tag, attributes };
+
+      ParseOpenTag(root,&open_tag);
+    }
   else
     {
       ignore_depth++;
@@ -517,8 +572,23 @@ typedef struct _EndTagTargets
     *ignore_depth;
 } EndTagTargets;
 
-static void EndCloseTag(char **p,size_t *ignore_depth,const int c)
+typedef struct _CloseTagCursor
 {
+  char
+    **p;
+
+  int
+    c;
+} CloseTagCursor;
+
+static void EndCloseTag(const CloseTagCursor *cursor,size_t *ignore_depth)
+{
+  char
+    **const p = cursor->p;
+
+  const int
+    c = cursor->c;
+
   if (*ignore_depth > 0)
     (*ignore_depth)--;
   **p=(char) c;
@@ -554,12 +624,22 @@ static MagickBooleanType ParseEndTag(XMLTreeRoot *root,const int terminal,
       return(MagickFalse);
     }
   **p='\0';
-  if ((*ignore_depth == 0) &&
-      (ParseCloseTag(root,tag,exception) != (XMLTreeInfo *) NULL))
-    {
-      return(MagickFalse);
-    }
-  EndCloseTag(p,ignore_depth,c);
+  {
+    const CloseTag
+      close_tag = { root, tag };
+
+    if ((*ignore_depth == 0) &&
+        (ParseCloseTag(&close_tag,exception) != (XMLTreeInfo *) NULL))
+      {
+        return(MagickFalse);
+      }
+  }
+  {
+    const CloseTagCursor
+      cursor = { p, c };
+
+    EndCloseTag(&cursor,ignore_depth);
+  }
   return(MagickTrue);
 }
 
@@ -622,26 +702,52 @@ static MagickBooleanType ParseDoctype(XMLTreeRoot *root,const int terminal,
   return(MagickTrue);
 }
 
-static inline MagickBooleanType IsUnclosedComment(char **p,
-  const int terminal)
+typedef struct _CommentCursor
 {
+  char
+    **p;
+
+  int
+    terminal;
+} CommentCursor;
+
+static inline MagickBooleanType IsUnclosedComment(
+  const CommentCursor *comment)
+{
+  char
+    **const p = comment->p;
+
+  const int
+    terminal = comment->terminal;
+
   return(((*p == (char *) NULL) || ((*(*p+=2) != '>') && (**p != '\0')) ||
     ((**p == '\0') && (terminal != '>'))) ? MagickTrue : MagickFalse);
 }
 
-static MagickBooleanType SkipComment(char **p,const int terminal,
+static MagickBooleanType SkipComment(const CommentCursor *cursor,
   ExceptionInfo *exception)
 {
+  char
+    **const p = cursor->p;
+
+  const int
+    terminal = cursor->terminal;
+
   /*
     Comment.
   */
   *p=strstr(*p+3,"--");
-  if (IsUnclosedComment(p,terminal) != MagickFalse)
-    {
-      (void) ThrowMagickException(exception,GetMagickModule(),
-        OptionWarning,"ParseError","unclosed <!--");
-      return(MagickFalse);
-    }
+  {
+    const CommentCursor
+      comment = { p, terminal };
+
+    if (IsUnclosedComment(&comment) != MagickFalse)
+      {
+        (void) ThrowMagickException(exception,GetMagickModule(),
+          OptionWarning,"ParseError","unclosed <!--");
+        return(MagickFalse);
+      }
+  }
   return(MagickTrue);
 }
 
@@ -720,8 +826,18 @@ static MagickBooleanType EndSelfClosingTag(const StartTagInfo *start_tag,
     (void) DestroyXMLTreeAttributes(attributes);
   else
     {
-      ParseOpenTag(root,tag,attributes);
-      (void) ParseCloseTag(root,tag,exception);
+      {
+        const OpenTag
+          open_tag = { tag, attributes };
+
+        ParseOpenTag(root,&open_tag);
+      }
+      {
+        const CloseTag
+          close_tag = { root, tag };
+
+        (void) ParseCloseTag(&close_tag,exception);
+      }
     }
   return(MagickTrue);
 }
@@ -764,8 +880,12 @@ static MagickBooleanType EndStartTag(const StartTagInfo *start_tag,
       if (IsTagClosed(*p,terminal) != MagickFalse)
         {
           **p='\0';
-          *ignore_depth=OpenOrIgnoreXMLTag(root,tag,attributes,
-            *ignore_depth);
+          {
+            const OpenTag
+              opening = { tag, attributes };
+
+            *ignore_depth=OpenOrIgnoreXMLTag(root,&opening,*ignore_depth);
+          }
           **p=(char) c;
         }
       else
@@ -774,9 +894,22 @@ static MagickBooleanType EndStartTag(const StartTagInfo *start_tag,
   return(MagickTrue);
 }
 
-static MagickBooleanType ParseTagCharacterContent(XMLTreeRoot *root,
-  char *tag,const size_t ignore_depth,char **p)
+typedef struct _TagContent
 {
+  char
+    *tag,
+    **p;
+} TagContent;
+
+static MagickBooleanType ParseTagCharacterContent(XMLTreeRoot *root,
+  const TagContent *content,const size_t ignore_depth)
+{
+  char
+    *const tag = content->tag;
+
+  char
+    **const p = content->p;
+
   if ((**p != '\0') && (**p != '<'))
     {
       /*
@@ -795,9 +928,22 @@ static MagickBooleanType ParseTagCharacterContent(XMLTreeRoot *root,
   return(MagickTrue);
 }
 
-static char *ParseCDataContent(XMLTreeRoot *root,char *tag,char *p,
+typedef struct _CDataText
+{
+  char
+    *tag,
+    *p;
+} CDataText;
+
+static char *ParseCDataContent(XMLTreeRoot *root,const CDataText *text,
   const size_t ignore_depth)
 {
+  char
+    *const tag = text->tag;
+
+  char
+    *p = text->p;
+
   p+=(ptrdiff_t) 2;
   if (ignore_depth == 0)
     ParseCharacterContent(root,tag+8,(size_t) (p-tag-10),'c');
@@ -938,7 +1084,10 @@ static MagickBooleanType ParseDeclaration(const DeclarationInfo *declaration,
       *p=strstr(*p,"]]>");
       if (*p != (char *) NULL)
         {
-          *p=ParseCDataContent(root,*tag,*p,ignore_depth);
+          const CDataText
+            text = { *tag, *p };
+
+          *p=ParseCDataContent(root,&text,ignore_depth);
         }
       else
         {
@@ -1009,7 +1158,10 @@ static MagickBooleanType ParseCommentOrDeclaration(XMLTreeRoot *root,
 
   if (strncmp(*p,"!--",3) == 0)
     {
-      if (SkipComment(p,terminal,exception) == MagickFalse)
+      const CommentCursor
+        cursor = { p, terminal };
+
+      if (SkipComment(&cursor,exception) == MagickFalse)
         {
           return(MagickFalse);
         }
@@ -1195,7 +1347,12 @@ static MagickBooleanType ConvertXMLTreeToUTF8(const char *xml,
     *const length = targets->length;
 
   *length=strlen(xml);
-  *utf8=ConvertUTF16ToUTF8(xml,length);
+  {
+    const UTF16Text
+      text = { xml, length };
+
+    *utf8=ConvertUTF16ToUTF8(&text);
+  }
   if (*utf8 == (char *) NULL)
     {
       (void) ThrowMagickException(exception,GetMagickModule(),OptionWarning,
@@ -1222,8 +1379,13 @@ static MagickBooleanType ParseXMLTreeContent(XMLTreeRoot *root,
     return(MagickFalse);
   *(*p)++='\0';
   tag=(*p);
-  if (ParseTagCharacterContent(root,tag,ignore_depth,p) == MagickFalse)
-    return(MagickFalse);
+  {
+    const TagContent
+      content = { tag, p };
+
+    if (ParseTagCharacterContent(root,&content,ignore_depth) == MagickFalse)
+      return(MagickFalse);
+  }
   return(MagickTrue);
 }
 
@@ -1255,27 +1417,32 @@ static MagickBooleanType ParseXMLTreeTags(XMLTreeRoot *root,char *p,
     attributes=(char **) sentinel;
     tag=p;
     c=(*p);
-    if (IsXMLNameStart(p,c) != MagickFalse)
-      {
-        const XMLStartTagTargets
-          start_targets = { &attribute, &attributes, &p, &l, &ignore_depth };
+    {
+      const XMLNameStart
+        start = { p, c };
 
-        const XMLStartTagInput
-          start_input = { root, tag, terminal, exception };
+      if (IsXMLNameStart(&start) != MagickFalse)
+        {
+          const XMLStartTagTargets
+            start_targets = { &attribute, &attributes, &p, &l, &ignore_depth };
 
-        status=ParseXMLStartTag(&start_input,&start_targets);
-      }
-    else
-      {
-        MarkupTargets
-          markup;
+          const XMLStartTagInput
+            start_input = { root, tag, terminal, exception };
 
-        markup.p=(&p);
-        markup.tag=(&tag);
-        markup.l=(&l);
-        markup.ignore_depth=(&ignore_depth);
-        status=ParseMarkup(root,terminal,exception,&markup);
-      }
+          status=ParseXMLStartTag(&start_input,&start_targets);
+        }
+      else
+        {
+          MarkupTargets
+            markup;
+
+          markup.p=(&p);
+          markup.tag=(&tag);
+          markup.l=(&l);
+          markup.ignore_depth=(&ignore_depth);
+          status=ParseMarkup(root,terminal,exception,&markup);
+        }
+    }
     if (status == MagickFalse)
       return(MagickFalse);
     if (ParseXMLTreeContent(root,ignore_depth,&p) == MagickFalse)

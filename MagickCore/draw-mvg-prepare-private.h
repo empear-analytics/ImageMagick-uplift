@@ -20,6 +20,31 @@
 #ifndef MAGICKCORE_DRAW_MVG_PREPARE_PRIVATE_H
 #define MAGICKCORE_DRAW_MVG_PREPARE_PRIVATE_H
 
+static MagickStatusType RenderClippingPath(Image *clip_mask,
+  const DrawInfo *draw_info,const char *clip_path,ExceptionInfo *exception)
+{
+  DrawInfo
+    *clone_info;
+
+  MagickStatusType
+    status;
+
+  clone_info=CloneDrawInfo((ImageInfo *) NULL,draw_info);
+  (void) CloneString(&clone_info->primitive,clip_path);
+  status=QueryColorCompliance("#ffffff",AllCompliance,&clone_info->fill,
+    exception);
+  if (clone_info->clip_mask != (char *) NULL)
+    clone_info->clip_mask=DestroyString(clone_info->clip_mask);
+  status=QueryColorCompliance("#00000000",AllCompliance,&clone_info->stroke,
+    exception);
+  clone_info->stroke_width=0.0;
+  clone_info->alpha=OpaqueAlpha;
+  clone_info->clip_path=MagickTrue;
+  status=RenderMVGContent(clip_mask,clone_info,0,exception);
+  clone_info=DestroyDrawInfo(clone_info);
+  return(status);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -59,9 +84,6 @@ static Image *DrawClippingMask(Image *image,const DrawInfo *draw_info,
     *const id = path->id,
     *const clip_path = path->clip_path;
 
-  DrawInfo
-    *clone_info;
-
   Image
     *clip_mask,
     *separate_mask;
@@ -90,19 +112,7 @@ static Image *DrawClippingMask(Image *image,const DrawInfo *draw_info,
   if (draw_info->debug != MagickFalse)
     (void) LogMagickEvent(DrawEvent,GetMagickModule(),"\nbegin clip-path %s",
       id);
-  clone_info=CloneDrawInfo((ImageInfo *) NULL,draw_info);
-  (void) CloneString(&clone_info->primitive,clip_path);
-  status=QueryColorCompliance("#ffffff",AllCompliance,&clone_info->fill,
-    exception);
-  if (clone_info->clip_mask != (char *) NULL)
-    clone_info->clip_mask=DestroyString(clone_info->clip_mask);
-  status=QueryColorCompliance("#00000000",AllCompliance,&clone_info->stroke,
-    exception);
-  clone_info->stroke_width=0.0;
-  clone_info->alpha=OpaqueAlpha;
-  clone_info->clip_path=MagickTrue;
-  status=RenderMVGContent(clip_mask,clone_info,0,exception);
-  clone_info=DestroyDrawInfo(clone_info);
+  status=RenderClippingPath(clip_mask,draw_info,clip_path,exception);
   separate_mask=SeparateImage(clip_mask,AlphaChannel,exception);
   if (separate_mask == (Image *) NULL)
     status=MagickFalse;
@@ -225,6 +235,27 @@ static inline MagickBooleanType IsMVGInfoMissing(const MVGInfo *mvg_info)
     (mvg_info->extent == (size_t *) NULL)) ? MagickTrue : MagickFalse);
 }
 
+static MagickBooleanType CommitPrimitiveExtent(MVGInfo *mvg_info,
+  PrimitiveInfo *primitive_info,const size_t extent)
+{
+  ssize_t
+    i;
+
+  primitive_info[extent].primitive=UndefinedPrimitive;
+  primitive_info[extent].text=(char *) NULL;
+  /*
+    Commit updated buffer.
+  */
+  for (i=(ssize_t) *mvg_info->extent; i < (ssize_t) extent; i++)
+  {
+    primitive_info[i].primitive=UndefinedPrimitive;
+    primitive_info[i].text=(char *) NULL;
+  }
+  *mvg_info->primitive_info=primitive_info;
+  *mvg_info->extent=extent;
+  return(MagickTrue);
+}
+
 static inline MagickBooleanType CheckPrimitiveExtent(MVGInfo *mvg_info,
   const double pad)
 {
@@ -236,9 +267,6 @@ static inline MagickBooleanType CheckPrimitiveExtent(MVGInfo *mvg_info,
 
   size_t
     extent;
-
-  ssize_t
-    i;
 
   if (IsMVGInfoMissing(mvg_info) != MagickFalse)
     return(MagickFalse);
@@ -268,19 +296,7 @@ static inline MagickBooleanType CheckPrimitiveExtent(MVGInfo *mvg_info,
         ResourceLimitError,"MemoryAllocationFailed","`%s'","");
       return(MagickFalse);
     }
-  primitive_info[extent].primitive=UndefinedPrimitive;
-  primitive_info[extent].text=(char *) NULL;
-  /*
-    Commit updated buffer.
-  */
-  for (i=(ssize_t) *mvg_info->extent; i < (ssize_t) extent; i++)
-  {
-    primitive_info[i].primitive=UndefinedPrimitive;
-    primitive_info[i].text=(char *) NULL;
-  }
-  *mvg_info->primitive_info=primitive_info;
-  *mvg_info->extent=extent;
-  return(MagickTrue);
+  return(CommitPrimitiveExtent(mvg_info,primitive_info,extent));
 }
 
 static int MVGMacroCompare(const void *target,const void *source)
@@ -360,9 +376,27 @@ static void AddMVGMacro(const MVGMacroExtract *extract)
     }
 }
 
-static void MatchMVGMacroPop(const char *token,const char *p,
-  const char **end,ssize_t *n)
+typedef struct _MVGMacroPopMatch
 {
+  const char
+    *token,
+    *p,
+    **end;
+
+  ssize_t
+    *n;
+} MVGMacroPopMatch;
+
+static void MatchMVGMacroPop(const MVGMacroPopMatch *match)
+{
+  const char
+    *const token = match->token,
+    *const p = match->p,
+    **const end = match->end;
+
+  ssize_t
+    *const n = match->n;
+
   if (LocaleCompare(token,"pop") == 0)
     {
       (*end)=p-strlen(token)-1;
@@ -429,7 +463,12 @@ static void ScanMVGMacro(const MVGMacroState *state)
 
     if (GetMVGMacroToken(&p,extent,token) == MagickFalse)
       break;
-    MatchMVGMacroPop(token,p,&end,&n);
+    {
+      const MVGMacroPopMatch
+        match = { token, p, &end, &n };
+
+      MatchMVGMacroPop(&match);
+    }
     if ((LocaleCompare(token,"push") == 0) &&
         (n++ >= MagickMaxRecursionDepth))
       {
@@ -756,6 +795,27 @@ static MagickBooleanType GetMVGPoint(const char **q,const size_t extent,
   return(MagickTrue);
 }
 
+static void ResetMVGPrimitivePoints(PrimitiveInfo *primitive_info,
+  const PrimitiveType primitive_type)
+{
+  primitive_info[0].primitive=primitive_type;
+  primitive_info[0].point.x=0.0;
+  primitive_info[0].point.y=0.0;
+  primitive_info[0].coordinates=0;
+  primitive_info[0].method=FloodfillMethod;
+  primitive_info[0].closed_subpath=MagickFalse;
+}
+
+static void StoreMVGPrimitivePoint(PrimitiveInfo *primitive_info,
+  const ssize_t i,const PrimitiveType primitive_type,const PointInfo point)
+{
+  primitive_info[i].primitive=primitive_type;
+  primitive_info[i].point=point;
+  primitive_info[i].coordinates=0;
+  primitive_info[i].method=FloodfillMethod;
+  primitive_info[i].closed_subpath=MagickFalse;
+}
+
 static void ParseMVGPrimitivePoints(const MVGRenderState *state)
 {
   char
@@ -795,12 +855,7 @@ static void ParseMVGPrimitivePoints(const MVGRenderState *state)
   i=0;
   mvg_info.offset=i;
   j=0;
-  primitive_info[0].primitive=primitive_type;
-  primitive_info[0].point.x=0.0;
-  primitive_info[0].point.y=0.0;
-  primitive_info[0].coordinates=0;
-  primitive_info[0].method=FloodfillMethod;
-  primitive_info[0].closed_subpath=MagickFalse;
+  ResetMVGPrimitivePoints(primitive_info,primitive_type);
   for (x=0; *q != '\0'; x++)
   {
     /*
@@ -813,11 +868,7 @@ static void ParseMVGPrimitivePoints(const MVGRenderState *state)
     (void) GetNextToken(q,(const char **) NULL,extent,token);
     if (*token == ',')
       (void) GetNextToken(q,&q,extent,token);
-    primitive_info[i].primitive=primitive_type;
-    primitive_info[i].point=point;
-    primitive_info[i].coordinates=0;
-    primitive_info[i].method=FloodfillMethod;
-    primitive_info[i].closed_subpath=MagickFalse;
+    StoreMVGPrimitivePoint(primitive_info,i,primitive_type,point);
     i++;
     mvg_info.offset=i;
     if (i < (ssize_t) (*number_points))
@@ -837,9 +888,29 @@ static void ParseMVGPrimitivePoints(const MVGRenderState *state)
   (*state->x)=x;
 }
 
-static double EstimatePathCoordinates(const char **q,const size_t extent,
-  char *token)
+typedef struct _MVGPathEstimate
 {
+  const char
+    **q;
+
+  size_t
+    extent;
+
+  char
+    *token;
+} MVGPathEstimate;
+
+static double EstimatePathCoordinates(const MVGPathEstimate *estimate)
+{
+  const char
+    **const q = estimate->q;
+
+  const size_t
+    extent = estimate->extent;
+
+  char
+    *const token = estimate->token;
+
   char
     *s,
     *t;
@@ -877,6 +948,20 @@ static void AddPathCurveCoordinates(char *token,double *coordinates)
       (*coordinates)+=(20.0*BezierQuantum)+360.0;
 }
 
+static SegmentInfo ExtendPrimitiveBounds(SegmentInfo bounds,
+  const PointInfo point)
+{
+  if (point.x < bounds.x1)
+    bounds.x1=point.x;
+  if (point.y < bounds.y1)
+    bounds.y1=point.y;
+  if (point.x > bounds.x2)
+    bounds.x2=point.x;
+  if (point.y > bounds.y2)
+    bounds.y2=point.y;
+  return(bounds);
+}
+
 static SegmentInfo GetPrimitiveBounds(const PrimitiveInfo *primitive_info,
   const ssize_t j)
 {
@@ -896,16 +981,36 @@ static SegmentInfo GetPrimitiveBounds(const PrimitiveInfo *primitive_info,
   for (k=1; k < (ssize_t) primitive_info[j].coordinates; k++)
   {
     point=primitive_info[j+k].point;
-    if (point.x < bounds.x1)
-      bounds.x1=point.x;
-    if (point.y < bounds.y1)
-      bounds.y1=point.y;
-    if (point.x > bounds.x2)
-      bounds.x2=point.x;
-    if (point.y > bounds.y2)
-      bounds.y2=point.y;
+    bounds=ExtendPrimitiveBounds(bounds,point);
   }
   return(bounds);
+}
+
+static void ResetMVGPrimitiveHead(PrimitiveInfo *primitive_info,
+  const ssize_t j,const PrimitiveType primitive_type,const ssize_t x)
+{
+  primitive_info[j].text=DestroyString(primitive_info[j].text);
+  primitive_info[j].primitive=primitive_type;
+  primitive_info[j].coordinates=(size_t) x;
+  primitive_info[j].method=FloodfillMethod;
+  primitive_info[j].closed_subpath=MagickFalse;
+}
+
+static double EstimateRoundRectangleCoordinates(const SegmentInfo bounds,
+  double coordinates)
+{
+  double
+    alpha,
+    beta,
+    radius;
+
+  alpha=bounds.x2-bounds.x1;
+  beta=bounds.y2-bounds.y1;
+  radius=hypot(alpha,beta);
+  coordinates*=5.0;
+  coordinates+=2.0*((size_t) ceil((double) MagickPI*radius))+6.0*
+    BezierQuantum+360.0;
+  return(coordinates);
 }
 
 static void EstimateMVGPrimitiveExtent(const MVGRenderState *state)
@@ -936,11 +1041,7 @@ static void EstimateMVGPrimitiveExtent(const MVGRenderState *state)
     j = (*state->j),
     x = (*state->x);
 
-  primitive_info[j].text=DestroyString(primitive_info[j].text);
-  primitive_info[j].primitive=primitive_type;
-  primitive_info[j].coordinates=(size_t) x;
-  primitive_info[j].method=FloodfillMethod;
-  primitive_info[j].closed_subpath=MagickFalse;
+  ResetMVGPrimitiveHead(primitive_info,j,primitive_type,x);
   /*
     Circumscribe primitive within a circle.
   */
@@ -958,17 +1059,7 @@ static void EstimateMVGPrimitiveExtent(const MVGRenderState *state)
     }
     case RoundRectanglePrimitive:
     {
-      double
-        alpha,
-        beta,
-        radius;
-
-      alpha=bounds.x2-bounds.x1;
-      beta=bounds.y2-bounds.y1;
-      radius=hypot(alpha,beta);
-      coordinates*=5.0;
-      coordinates+=2.0*((size_t) ceil((double) MagickPI*radius))+6.0*
-        BezierQuantum+360.0;
+      coordinates=EstimateRoundRectangleCoordinates(bounds,coordinates);
       break;
     }
     case BezierPrimitive:
@@ -978,7 +1069,12 @@ static void EstimateMVGPrimitiveExtent(const MVGRenderState *state)
     }
     case PathPrimitive:
     {
-      coordinates=EstimatePathCoordinates(&q,extent,token);
+      {
+        const MVGPathEstimate
+          estimate = { &q, extent, token };
+
+        coordinates=EstimatePathCoordinates(&estimate);
+      }
       AddPathCurveCoordinates(token,&coordinates);
       break;
     }
@@ -1103,6 +1199,22 @@ typedef struct _MVGTextInput
     *exception;
 } MVGTextInput;
 
+static void UpdateMVGTextPoint(MVGInfo *mvg_info,
+  PrimitiveInfo *primitive_info,double *cursor)
+{
+  if ((fabs((*mvg_info).point.x-primitive_info->point.x) < MagickEpsilon) &&
+      (fabs((*mvg_info).point.y-primitive_info->point.y) < MagickEpsilon))
+    {
+      (*mvg_info).point=primitive_info->point;
+      primitive_info->point.x+=(*cursor);
+    }
+  else
+    {
+      (*mvg_info).point=primitive_info->point;
+      (*cursor)=0.0;
+    }
+}
+
 static void AdvanceMVGTextCursor(const MVGTextInput *text,MVGInfo *mvg_info,
   double *cursor,MagickStatusType *status)
 {
@@ -1131,17 +1243,7 @@ static void AdvanceMVGTextCursor(const MVGTextInput *text,MVGInfo *mvg_info,
     metrics;
 
   clone_info=CloneDrawInfo((ImageInfo *) NULL,graphic_context[n]);
-  if ((fabs((*mvg_info).point.x-primitive_info->point.x) < MagickEpsilon) &&
-      (fabs((*mvg_info).point.y-primitive_info->point.y) < MagickEpsilon))
-    {
-      (*mvg_info).point=primitive_info->point;
-      primitive_info->point.x+=(*cursor);
-    }
-  else
-    {
-      (*mvg_info).point=primitive_info->point;
-      (*cursor)=0.0;
-    }
+  UpdateMVGTextPoint(mvg_info,primitive_info,cursor);
   clone_info->render=MagickFalse;
   clone_info->text=AcquireString(token);
   (*status)&=(MagickStatusType) GetTypeMetrics(image,clone_info,

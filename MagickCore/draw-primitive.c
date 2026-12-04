@@ -97,6 +97,7 @@
 #include "MagickCore/draw-primitive-convert-private.h"
 #include "MagickCore/draw-primitive-path-private.h"
 #include "MagickCore/draw-primitive-alpha-private.h"
+#include "MagickCore/draw-primitive-point-private.h"
 #include "MagickCore/draw-primitive-fill-private.h"
 #include "MagickCore/draw-primitive-log-private.h"
 #include "MagickCore/draw-primitive-render-private.h"
@@ -375,445 +376,7 @@ static MagickBooleanType DrawStrokePolygon(Image *image,
   return(status != 0 ? MagickTrue : MagickFalse);
 }
 
-static ssize_t FindLinecapStartVertex(const PrimitiveInfo *primitive_info,
-  const size_t number_vertices,double *dx,double *dy)
-{
-  ssize_t
-    i;
-
-  for (i=1; i < (ssize_t) number_vertices; i++)
-  {
-    (*dx)=primitive_info[0].point.x-primitive_info[i].point.x;
-    (*dy)=primitive_info[0].point.y-primitive_info[i].point.y;
-    if ((fabs((double) (*dx)) >= MagickEpsilon) ||
-        (fabs((double) (*dy)) >= MagickEpsilon))
-      break;
-  }
-  return(i);
-}
-
-static MagickBooleanType TraceSquareLinecap(PrimitiveInfo *primitive_info,
-  const size_t number_vertices,const double offset)
-{
-  double
-    distance;
-
-  double
-    dx,
-    dy;
-
-  ssize_t
-    i;
-
-  ssize_t
-    j;
-
-  dx=0.0;
-  dy=0.0;
-  i=FindLinecapStartVertex(primitive_info,number_vertices,&dx,&dy);
-  if (i == (ssize_t) number_vertices)
-    i=(ssize_t) number_vertices-1L;
-  distance=hypot((double) dx,(double) dy);
-  primitive_info[0].point.x=(double) (primitive_info[i].point.x+
-    dx*(distance+offset)/distance);
-  primitive_info[0].point.y=(double) (primitive_info[i].point.y+
-    dy*(distance+offset)/distance);
-  for (j=(ssize_t) number_vertices-2; j >= 0;  j--)
-  {
-    dx=primitive_info[number_vertices-1].point.x-primitive_info[j].point.x;
-    dy=primitive_info[number_vertices-1].point.y-primitive_info[j].point.y;
-    if ((fabs((double) dx) >= MagickEpsilon) ||
-        (fabs((double) dy) >= MagickEpsilon))
-      break;
-  }
-  distance=hypot((double) dx,(double) dy);
-  primitive_info[number_vertices-1].point.x=(double) (primitive_info[j].point.x+
-    dx*(distance+offset)/distance);
-  primitive_info[number_vertices-1].point.y=(double) (primitive_info[j].point.y+
-    dy*(distance+offset)/distance);
-  return(MagickTrue);
-}
-
-static inline MagickBooleanType IsRoundStrokeJoin(const DrawInfo *draw_info,
-  const MagickBooleanType closed_path)
-{
-  return(((draw_info->linejoin == RoundJoin) ||
-    ((draw_info->linejoin == MiterJoin) &&
-    (closed_path != MagickFalse))) ? MagickTrue : MagickFalse);
-}
-
-static void GetEpsilonSlope(const double dx,const double dy,double *slope)
-{
-  if (dx >= 0.0)
-    *slope=dy < 0.0 ? -1.0/MagickEpsilon : 1.0/MagickEpsilon;
-  else
-    *slope=dy < 0.0 ? 1.0/MagickEpsilon : -1.0/MagickEpsilon;
-}
-
-static void GetStrokeSlope(const double dx,const double dy,double *slope,
-  double *inverse_slope)
-{
-  *slope=0.0;
-  *inverse_slope=0.0;
-  if (fabs(dx) < MagickEpsilon)
-    GetEpsilonSlope(dx,dy,slope);
-  else
-    if (fabs(dy) < MagickEpsilon)
-      GetEpsilonSlope(dy,dx,inverse_slope);
-    else
-      {
-        *slope=dy/dx;
-        *inverse_slope=(-1.0*MagickSafeReciprocal(*slope));
-      }
-}
-
-typedef struct _StrokeBoxes
-{
-  PointInfo
-    *box_p,
-    *box_q;
-} StrokeBoxes;
-
-typedef enum
-{
-  PMiterPointSide,
-  QMiterPointSide
-} MiterPointSide;
-
-typedef struct _MiterPoint
-{
-  const StrokeBoxes
-    *boxes;
-
-  MiterPointSide
-    side;
-} MiterPoint;
-
-static inline ssize_t TraceMiterPoint(const MiterPoint *miter,
-  PointInfo *stroke,ssize_t offset,const double miterlimit)
-{
-  const StrokeBoxes
-    *const boxes = miter->boxes;
-
-  const MiterPointSide
-    side = miter->side;
-
-  PointInfo
-    *const box_p = boxes->box_p,
-    *const box_q = boxes->box_q,
-    *const box = side == PMiterPointSide ? box_p : box_q;
-
-  double
-    dot_product;
-
-  dot_product=(box_q[4].x-box_p[4].x)*(box_q[4].x-box_p[4].x)+
-    (box_q[4].y-box_p[4].y)*(box_q[4].y-box_p[4].y);
-  if (dot_product <= miterlimit)
-    stroke[offset++]=box[4];
-  else
-    {
-      stroke[offset++]=box[1];
-      stroke[offset++]=box[2];
-    }
-  return(offset);
-}
-
-static ssize_t TraceMiterPointP(const StrokeBoxes *boxes,PointInfo *stroke_p,
-  ssize_t p,const double miterlimit)
-{
-  const MiterPoint
-    miter = { boxes, PMiterPointSide };
-
-  return(TraceMiterPoint(&miter,stroke_p,p,miterlimit));
-}
-
-static ssize_t TraceMiterPointQ(const StrokeBoxes *boxes,PointInfo *stroke_q,
-  ssize_t q,const double miterlimit)
-{
-  const MiterPoint
-    miter = { boxes, QMiterPointSide };
-
-  return(TraceMiterPoint(&miter,stroke_q,q,miterlimit));
-}
-
-typedef struct _StrokeTargets
-{
-  PointInfo
-    **stroke_p,
-    **stroke_q;
-
-  ssize_t
-    *p,
-    *q;
-} StrokeTargets;
-
-static void TraceMiterPoints(const StrokeBoxes *boxes,const double miterlimit,
-  const StrokeTargets *targets)
-{
-  PointInfo
-    *const box_p = boxes->box_p,
-    *const box_q = boxes->box_q,
-    **const stroke_p = targets->stroke_p,
-    **const stroke_q = targets->stroke_q;
-
-  double
-    dot_product;
-
-  ssize_t
-    *const p = targets->p,
-    *const q = targets->q;
-
-          dot_product=(box_q[4].x-box_p[4].x)*(box_q[4].x-box_p[4].x)+
-            (box_q[4].y-box_p[4].y)*(box_q[4].y-box_p[4].y);
-          if (dot_product <= miterlimit)
-            {
-              (*stroke_q)[(*q)++]=box_q[4];
-              (*stroke_p)[(*p)++]=box_p[4];
-            }
-          else
-            {
-              (*stroke_q)[(*q)++]=box_q[1];
-              (*stroke_q)[(*q)++]=box_q[2];
-              (*stroke_p)[(*p)++]=box_p[1];
-              (*stroke_p)[(*p)++]=box_p[2];
-            }
-}
-
-typedef struct _StrokeSegment
-{
-  double
-    p,
-    q;
-} StrokeSegment;
-
-static void WrapThetaQ(StrokeSegment *theta)
-{
-  if ((*theta).q < (*theta).p)
-    (*theta).q+=2.0*MagickPI;
-}
-
-static void WrapThetaP(StrokeSegment *theta)
-{
-  if ((*theta).p < (*theta).q)
-    (*theta).p+=2.0*MagickPI;
-}
-
-typedef struct _StrokeArc
-{
-  PointInfo
-    center;
-
-  StrokeSegment
-    theta;
-
-  double
-    mid;
-
-  size_t
-    arc_segments;
-} StrokeArc;
-
-static void TraceArcPoints(const StrokeArc *arc,PointInfo **const stroke,
-  ssize_t *const offset)
-{
-  const PointInfo
-    center = arc->center;
-
-  const StrokeSegment
-    theta = arc->theta;
-
-  const double
-    mid = arc->mid;
-
-  const size_t
-    arc_segments = arc->arc_segments;
-
-  double
-    delta_theta;
-
-  ssize_t
-    j;
-
-  for (j=1; j < (ssize_t) arc_segments; j++)
-  {
-    delta_theta=(double) (j*(theta.q-theta.p)/arc_segments);
-    (*stroke)[*offset].x=(double) (center.x+mid*cos(fmod((double)
-      (theta.p+delta_theta),DegreesToRadians(360.0))));
-    (*stroke)[*offset].y=(double) (center.y+mid*sin(fmod((double)
-      (theta.p+delta_theta),DegreesToRadians(360.0))));
-    (*offset)++;
-  }
-}
-
-typedef struct _StrokeSubpathInput
-{
-  const DrawInfo
-    *draw_info;
-
-  PrimitiveInfo
-    *polygon_primitive;
-
-  size_t
-    number_vertices;
-
-  MagickBooleanType
-    closed_path;
-} StrokeSubpathInput;
-
-static MagickBooleanType TraceZeroLengthSubpath(
-  const StrokeSubpathInput *subpath,ssize_t *n,PrimitiveInfo **result)
-{
-  const DrawInfo
-    *draw_info = subpath->draw_info;
-
-  PrimitiveInfo
-    *polygon_primitive = subpath->polygon_primitive,
-    *stroke_polygon;
-
-  const size_t
-    number_vertices = subpath->number_vertices;
-
-  const MagickBooleanType
-    closed_path = subpath->closed_path;
-
-  if ((*n) == (ssize_t) number_vertices)
-    {
-      if ((draw_info->linecap != RoundCap) || (closed_path != MagickFalse))
-        {
-          /*
-            Zero length subpath.
-          */
-          stroke_polygon=(PrimitiveInfo *) AcquireCriticalMemory(
-            sizeof(*stroke_polygon));
-          stroke_polygon[0]=polygon_primitive[0];
-          stroke_polygon[0].coordinates=0;
-          polygon_primitive=(PrimitiveInfo *) RelinquishMagickMemory(
-            polygon_primitive);
-          (*result)=stroke_polygon;
-          return(MagickTrue);
-        }
-      (*n)=(ssize_t) number_vertices-1L;
-    }
-  return(MagickFalse);
-}
-
-static void SetStrokeIntersections(const StrokeBoxes *boxes,
-  const StrokeSegment slope)
-{
-  PointInfo
-    *const box_p = boxes->box_p,
-    *const box_q = boxes->box_q;
-
-  if (fabs((double) (slope.p-slope.q)) < MagickEpsilon)
-    {
-      box_p[4]=box_p[1];
-      box_q[4]=box_q[1];
-    }
-  else
-    {
-      box_p[4].x=(double) ((slope.p*box_p[0].x-box_p[0].y-slope.q*box_p[3].x+
-        box_p[3].y)/(slope.p-slope.q));
-      box_p[4].y=(double) (slope.p*(box_p[4].x-box_p[0].x)+box_p[0].y);
-      box_q[4].x=(double) ((slope.p*box_q[0].x-box_q[0].y-slope.q*box_q[3].x+
-        box_q[3].y)/(slope.p-slope.q));
-      box_q[4].y=(double) (slope.p*(box_q[4].x-box_q[0].x)+box_q[0].y);
-    }
-}
-
-typedef struct _StrokeSegmentInput
-{
-  PrimitiveInfo
-    *polygon_primitive;
-
-  ssize_t
-    n,
-    i;
-
-  PointInfo
-    offset;
-
-  StrokeSegment
-    dx,
-    dy;
-} StrokeSegmentInput;
-
-static void SetStrokeSegmentBoxes(const StrokeBoxes *boxes,
-  const StrokeSegmentInput *segment)
-{
-  PointInfo
-    *const box_p = boxes->box_p,
-    *const box_q = boxes->box_q;
-
-  PrimitiveInfo
-    *const polygon_primitive = segment->polygon_primitive;
-
-  const ssize_t
-    n = segment->n,
-    i = segment->i;
-
-  const PointInfo
-    offset = segment->offset;
-
-  const StrokeSegment
-    dx = segment->dx,
-    dy = segment->dy;
-
-  double
-    dot_product;
-
-  dot_product=dy.q*offset.x-dx.q*offset.y;
-  if (dot_product > 0.0)
-    {
-      box_p[2].x=polygon_primitive[n].point.x-offset.x;
-      box_p[2].y=polygon_primitive[n].point.y-offset.y;
-      box_p[3].x=polygon_primitive[i].point.x-offset.x;
-      box_p[3].y=polygon_primitive[i].point.y-offset.y;
-      box_q[2].x=polygon_primitive[n].point.x+offset.x;
-      box_q[2].y=polygon_primitive[n].point.y+offset.y;
-      box_q[3].x=polygon_primitive[i].point.x+offset.x;
-      box_q[3].y=polygon_primitive[i].point.y+offset.y;
-    }
-  else
-    {
-      box_p[2].x=polygon_primitive[n].point.x+offset.x;
-      box_p[2].y=polygon_primitive[n].point.y+offset.y;
-      box_p[3].x=polygon_primitive[i].point.x+offset.x;
-      box_p[3].y=polygon_primitive[i].point.y+offset.y;
-      box_q[2].x=polygon_primitive[n].point.x-offset.x;
-      box_q[2].y=polygon_primitive[n].point.y-offset.y;
-      box_q[3].x=polygon_primitive[i].point.x-offset.x;
-      box_q[3].y=polygon_primitive[i].point.y-offset.y;
-    }
-}
-
-typedef struct _StrokeFirstInput
-{
-  PrimitiveInfo
-    *polygon_primitive;
-
-  size_t
-    number_vertices;
-} StrokeFirstInput;
-
-static void FindStrokeFirstSegment(const StrokeFirstInput *first,
-  StrokeSegment *dx,StrokeSegment *dy,ssize_t *n)
-{
-  PrimitiveInfo
-    *const polygon_primitive = first->polygon_primitive;
-
-  const size_t
-    number_vertices = first->number_vertices;
-
-  (*dx).p=0.0;
-  (*dy).p=0.0;
-  for ((*n)=1; (*n) < (ssize_t) number_vertices; (*n)++)
-  {
-    (*dx).p=polygon_primitive[(*n)].point.x-polygon_primitive[0].point.x;
-    (*dy).p=polygon_primitive[(*n)].point.y-polygon_primitive[0].point.y;
-    if ((fabs((*dx).p) >= MagickEpsilon) || (fabs((*dy).p) >= MagickEpsilon))
-      break;
-  }
-}
+#include "MagickCore/draw-primitive-stroke-private.h"
 
 typedef struct _StrokeStartInput
 {
@@ -944,49 +507,7 @@ static void AssembleStrokePolygon(const StrokePolygonInput *assembly,
 }
 
 #define MaxStrokePad  (6*BezierQuantum+360)
-#define CheckPathExtent(pad_p,pad_q) \
-{   \
-  if ((pad_p) > MaxBezierCoordinates) \
-    stroke_p=(PointInfo *) RelinquishMagickMemory(stroke_p); \
-  else \
-    if ((p+(ptrdiff_t) (pad_p)) >= (ssize_t) extent_p) \
-      { \
-        if (~extent_p < (pad_p)) \
-          stroke_p=(PointInfo *) RelinquishMagickMemory(stroke_p); \
-        else \
-          { \
-            extent_p+=(pad_p); \
-            stroke_p=(PointInfo *) ResizeQuantumMemory(stroke_p,extent_p+ \
-              MaxStrokePad,sizeof(*stroke_p)); \
-          } \
-      } \
-  if ((pad_q) > MaxBezierCoordinates) \
-    stroke_q=(PointInfo *) RelinquishMagickMemory(stroke_q); \
-  else \
-    if ((q+(ptrdiff_t) (pad_q)) >= (ssize_t) extent_q) \
-      { \
-        if (~extent_q < (pad_q)) \
-          stroke_q=(PointInfo *) RelinquishMagickMemory(stroke_q); \
-        else \
-          { \
-            extent_q+=(pad_q); \
-            stroke_q=(PointInfo *) ResizeQuantumMemory(stroke_q,extent_q+ \
-              MaxStrokePad,sizeof(*stroke_q)); \
-          } \
-      } \
-  if ((stroke_p == (PointInfo *) NULL) || (stroke_q == (PointInfo *) NULL)) \
-    { \
-      if (stroke_p != (PointInfo *) NULL) \
-        stroke_p=(PointInfo *) RelinquishMagickMemory(stroke_p); \
-      if (stroke_q != (PointInfo *) NULL) \
-        stroke_q=(PointInfo *) RelinquishMagickMemory(stroke_q); \
-      polygon_primitive=(PrimitiveInfo *) \
-        RelinquishMagickMemory(polygon_primitive); \
-      (void) ThrowMagickException(exception,GetMagickModule(), \
-        ResourceLimitError,"MemoryAllocationFailed","`%s'",""); \
-      return((PrimitiveInfo *) NULL); \
-    } \
-}
+
 
 
 static void TraceStrokeJoinQ(const DrawInfo *draw_info,const StrokeBoxes *boxes,
@@ -1041,233 +562,48 @@ static PrimitiveInfo *ThrowStrokePathAllocationFailure(
   return((PrimitiveInfo *) NULL);
 }
 
-static PrimitiveInfo *TraceStrokePolygon(const DrawInfo *draw_info,
-  const PrimitiveInfo *primitive_info,ExceptionInfo *exception)
+typedef struct _StrokedPolygonInput
 {
-  double
-    dot_product,
-    mid,
-    miterlimit;
+  PrimitiveInfo
+    *polygon_primitive;
+
+  PointInfo
+    *stroke_p,
+    *stroke_q;
+
+  ssize_t
+    p,
+    q;
 
   MagickBooleanType
     closed_path;
 
-  PointInfo
-    box_p[5],
-    box_q[5],
-    center,
-    offset,
-    *stroke_p,
-    *stroke_q;
+  ExceptionInfo
+    *exception;
+} StrokedPolygonInput;
 
-  const StrokeBoxes
-    boxes = { box_p, box_q };
+static PrimitiveInfo *TraceStrokedPolygon(const StrokedPolygonInput *stroked)
+{
+  PrimitiveInfo
+    *polygon_primitive = stroked->polygon_primitive;
+
+  PointInfo
+    *stroke_p = stroked->stroke_p,
+    *stroke_q = stroked->stroke_q;
+
+  const ssize_t
+    p = stroked->p,
+    q = stroked->q;
+
+  const MagickBooleanType
+    closed_path = stroked->closed_path;
+
+  ExceptionInfo
+    *const exception = stroked->exception;
 
   PrimitiveInfo
-    *polygon_primitive,
-    *returned,
     *stroke_polygon;
 
-  ssize_t
-    i;
-
-  size_t
-    arc_segments,
-    extent_p,
-    extent_q,
-    number_vertices;
-
-  ssize_t
-    n,
-    p,
-    q;
-
-  StrokeSegment
-    dx = {0.0, 0.0},
-    dy = {0.0, 0.0},
-    inverse_slope = {0.0, 0.0},
-    slope = {0.0, 0.0},
-    theta = {0.0, 0.0};
-
-  const StrokeTargets
-    targets = { &stroke_p, &stroke_q, &p, &q };
-
-  StrokeArc
-    arc;
-
-  /*
-    Allocate paths.
-  */
-  number_vertices=primitive_info->coordinates;
-  polygon_primitive=(PrimitiveInfo *) AcquireQuantumMemory((size_t)
-    number_vertices+2UL,sizeof(*polygon_primitive));
-  if (polygon_primitive == (PrimitiveInfo *) NULL)
-    return(ThrowStrokePathAllocationFailure(exception));
-  (void) memcpy(polygon_primitive,primitive_info,(size_t) number_vertices*
-    sizeof(*polygon_primitive));
-  offset.x=primitive_info[number_vertices-1].point.x-primitive_info[0].point.x;
-  offset.y=primitive_info[number_vertices-1].point.y-primitive_info[0].point.y;
-  closed_path=(fabs(offset.x) < MagickEpsilon) &&
-    (fabs(offset.y) < MagickEpsilon) ? MagickTrue : MagickFalse;
-  if (IsRoundStrokeJoin(draw_info,closed_path) != MagickFalse)
-    {
-      polygon_primitive[number_vertices]=primitive_info[1];
-      number_vertices++;
-    }
-  polygon_primitive[number_vertices].primitive=UndefinedPrimitive;
-  /*
-    Compute the slope for the first line segment, p.
-  */
-  closed_path=primitive_info[0].closed_subpath;
-  {
-    const StrokeFirstInput
-      first = { polygon_primitive, number_vertices };
-
-    FindStrokeFirstSegment(&first,&dx,&dy,&n);
-  }
-  {
-    const StrokeSubpathInput
-      subpath = { draw_info, polygon_primitive, number_vertices, closed_path };
-
-    if (TraceZeroLengthSubpath(&subpath,&n,&returned) != MagickFalse)
-      return(returned);
-  }
-  extent_p=2*number_vertices;
-  extent_q=2*number_vertices;
-  stroke_p=(PointInfo *) AcquireQuantumMemory((size_t) extent_p+MaxStrokePad,
-    sizeof(*stroke_p));
-  stroke_q=(PointInfo *) AcquireQuantumMemory((size_t) extent_q+MaxStrokePad,
-    sizeof(*stroke_q));
-  if ((stroke_p == (PointInfo *) NULL) || (stroke_q == (PointInfo *) NULL))
-    return(ThrowStrokeAllocationFailure(stroke_p,stroke_q,polygon_primitive,
-      exception));
-  GetStrokeSlope(dx.p,dy.p,&slope.p,&inverse_slope.p);
-  mid=ExpandAffine(&draw_info->affine)*draw_info->stroke_width/2.0;
-  miterlimit=(double) (draw_info->miterlimit*draw_info->miterlimit*mid*mid);
-  if ((draw_info->linecap == SquareCap) && (closed_path == MagickFalse))
-    (void) TraceSquareLinecap(polygon_primitive,number_vertices,mid);
-  offset.x=sqrt((double) (mid*mid/(inverse_slope.p*inverse_slope.p+1.0)));
-  offset.y=(double) (offset.x*inverse_slope.p);
-  {
-    const StrokeStartInput
-      start = { polygon_primitive, n, offset, dx, dy, inverse_slope };
-
-    SetStrokeStartBoxes(&boxes,&start);
-  }
-  /*
-    Create strokes for the line join attribute: bevel, miter, round.
-  */
-  p=0;
-  q=0;
-  stroke_q[p++]=box_q[0];
-  stroke_p[q++]=box_p[0];
-  for (i=(ssize_t) n+1; i < (ssize_t) number_vertices; i++)
-  {
-    /*
-      Compute the slope for this line segment, q.
-    */
-    dx.q=polygon_primitive[i].point.x-polygon_primitive[n].point.x;
-    dy.q=polygon_primitive[i].point.y-polygon_primitive[n].point.y;
-    dot_product=dx.q*dx.q+dy.q*dy.q;
-    if (dot_product < 0.25)
-      continue;
-    GetStrokeSlope(dx.q,dy.q,&slope.q,&inverse_slope.q);
-    offset.x=sqrt((double) (mid*mid/(inverse_slope.q*inverse_slope.q+1.0)));
-    offset.y=(double) (offset.x*inverse_slope.q);
-    {
-      const StrokeSegmentInput
-        segment = { polygon_primitive, n, i, offset, dx, dy };
-
-      SetStrokeSegmentBoxes(&boxes,&segment);
-    }
-    SetStrokeIntersections(&boxes,slope);
-    DisableMSCWarning(4127)
-    CheckPathExtent(MaxStrokePad,MaxStrokePad);
-    RestoreMSCWarning
-    dot_product=dx.q*dy.p-dx.p*dy.q;
-    if (dot_product <= 0.0)
-      switch (draw_info->linejoin)
-      {
-        default:
-        {
-          TraceStrokeJoinQ(draw_info,&boxes,&targets,miterlimit);
-          break;
-        }
-        case RoundJoin:
-        {
-          p=TraceMiterPointP(&boxes,stroke_p,p,miterlimit);
-          center=polygon_primitive[n].point;
-          theta.p=atan2(box_q[1].y-center.y,box_q[1].x-center.x);
-          theta.q=atan2(box_q[2].y-center.y,box_q[2].x-center.x);
-          WrapThetaQ(&theta);
-          arc_segments=(size_t) CastDoubleToSsizeT(ceil((double) ((theta.q-
-            theta.p)/(2.0*sqrt(MagickSafeReciprocal(mid))))));
-          DisableMSCWarning(4127)
-          CheckPathExtent(MaxStrokePad,arc_segments+MaxStrokePad);
-          RestoreMSCWarning
-          stroke_q[q].x=box_q[1].x;
-          stroke_q[q].y=box_q[1].y;
-          q++;
-          arc.center=center;
-          arc.theta=theta;
-          arc.mid=mid;
-          arc.arc_segments=arc_segments;
-          TraceArcPoints(&arc,targets.stroke_q,targets.q);
-          stroke_q[q++]=box_q[2];
-          break;
-        }
-      }
-    else
-      switch (draw_info->linejoin)
-      {
-        case BevelJoin:
-        {
-          stroke_p[p++]=box_p[1];
-          stroke_p[p++]=box_p[2];
-          q=TraceMiterPointQ(&boxes,stroke_q,q,miterlimit);
-          break;
-        }
-        case MiterJoin:
-        {
-          TraceMiterPoints(&boxes,miterlimit,&targets);
-          break;
-        }
-        case RoundJoin:
-        {
-          q=TraceMiterPointQ(&boxes,stroke_q,q,miterlimit);
-          center=polygon_primitive[n].point;
-          theta.p=atan2(box_p[1].y-center.y,box_p[1].x-center.x);
-          theta.q=atan2(box_p[2].y-center.y,box_p[2].x-center.x);
-          WrapThetaP(&theta);
-          arc_segments=(size_t) CastDoubleToSsizeT(ceil((double) ((theta.p-
-            theta.q)/(2.0*sqrt((double) (MagickSafeReciprocal(mid)))))));
-          DisableMSCWarning(4127)
-          CheckPathExtent(arc_segments+MaxStrokePad,MaxStrokePad);
-          RestoreMSCWarning
-          stroke_p[p++]=box_p[1];
-          arc.center=center;
-          arc.theta=theta;
-          arc.mid=mid;
-          arc.arc_segments=arc_segments;
-          TraceArcPoints(&arc,targets.stroke_p,targets.p);
-          stroke_p[p++]=box_p[2];
-          break;
-        }
-        default:
-          break;
-      }
-    slope.p=slope.q;
-    inverse_slope.p=inverse_slope.q;
-    box_p[0]=box_p[2];
-    box_p[1]=box_p[3];
-    box_q[0]=box_q[2];
-    box_q[1]=box_q[3];
-    dx.p=dx.q;
-    dy.p=dy.q;
-    n=i;
-  }
-  stroke_p[p++]=box_p[1];
-  stroke_q[q++]=box_q[1];
   /*
     Trace stroked polygon.
   */
@@ -1293,4 +629,762 @@ static PrimitiveInfo *TraceStrokePolygon(const DrawInfo *draw_info,
   stroke_q=(PointInfo *) RelinquishMagickMemory(stroke_q);
   polygon_primitive=(PrimitiveInfo *) RelinquishMagickMemory(polygon_primitive);
   return(stroke_polygon);
+}
+
+static size_t CopyStrokePath(const DrawInfo *draw_info,
+  const PrimitiveInfo *primitive_info,PrimitiveInfo *polygon_primitive,
+  size_t number_vertices)
+{
+  MagickBooleanType
+    closed_path;
+
+  PointInfo
+    offset;
+
+  (void) memcpy(polygon_primitive,primitive_info,(size_t) number_vertices*
+    sizeof(*polygon_primitive));
+  offset.x=primitive_info[number_vertices-1].point.x-primitive_info[0].point.x;
+  offset.y=primitive_info[number_vertices-1].point.y-primitive_info[0].point.y;
+  closed_path=(fabs(offset.x) < MagickEpsilon) &&
+    (fabs(offset.y) < MagickEpsilon) ? MagickTrue : MagickFalse;
+  if (IsRoundStrokeJoin(draw_info,closed_path) != MagickFalse)
+    {
+      polygon_primitive[number_vertices]=primitive_info[1];
+      number_vertices++;
+    }
+  polygon_primitive[number_vertices].primitive=UndefinedPrimitive;
+  return(number_vertices);
+}
+
+static void ShiftStrokeBoxes(const StrokeBoxes *boxes)
+{
+  PointInfo
+    *const box_p = boxes->box_p,
+    *const box_q = boxes->box_q;
+
+  box_p[0]=box_p[2];
+  box_p[1]=box_p[3];
+  box_q[0]=box_q[2];
+  box_q[1]=box_q[3];
+}
+
+typedef struct _StrokeArcInput
+{
+  PointInfo
+    center;
+
+  StrokeSegment
+    theta;
+
+  double
+    mid;
+
+  size_t
+    arc_segments;
+} StrokeArcInput;
+
+static void TraceRoundJoinArcQ(const StrokeBoxes *boxes,
+  const StrokeArcInput *round,const StrokeTargets *targets)
+{
+  PointInfo
+    *const box_q = boxes->box_q,
+    **const stroke_q = targets->stroke_q;
+
+  ssize_t
+    *const q = targets->q;
+
+  const PointInfo
+    center = round->center;
+
+  const StrokeSegment
+    theta = round->theta;
+
+  const double
+    mid = round->mid;
+
+  const size_t
+    arc_segments = round->arc_segments;
+
+  StrokeArc
+    arc;
+
+  (*stroke_q)[(*q)].x=box_q[1].x;
+  (*stroke_q)[(*q)].y=box_q[1].y;
+  (*q)++;
+  arc.center=center;
+  arc.theta=theta;
+  arc.mid=mid;
+  arc.arc_segments=arc_segments;
+  TraceArcPoints(&arc,targets->stroke_q,targets->q);
+  (*stroke_q)[(*q)++]=box_q[2];
+}
+
+static void AcquireStrokePaths(size_t extent_p,size_t extent_q,
+  PointInfo **stroke_p,PointInfo **stroke_q)
+{
+  *stroke_p=(PointInfo *) AcquireQuantumMemory((size_t) extent_p+MaxStrokePad,
+    sizeof(*(*stroke_p)));
+  *stroke_q=(PointInfo *) AcquireQuantumMemory((size_t) extent_q+MaxStrokePad,
+    sizeof(*(*stroke_q)));
+}
+
+typedef struct _StrokeVertexState
+{
+  StrokeSegment
+    *dx,
+    *dy,
+    *inverse_slope,
+    *slope;
+
+  double
+    *mid;
+
+  const StrokeBoxes
+    *boxes;
+
+  PrimitiveInfo
+    **polygon_primitive;
+
+  ssize_t
+    *i,
+    *n;
+
+  PointInfo
+    *center;
+
+  StrokeSegment
+    *theta;
+
+  size_t
+    *arc_segments;
+} StrokeVertexState;
+
+static void ComputeStrokeSegment(const StrokeVertexState *state)
+{
+  const StrokeSegment
+    dx = (*state->dx),
+    dy = (*state->dy);
+
+  StrokeSegment
+    inverse_slope = (*state->inverse_slope),
+    slope = (*state->slope);
+
+  const double
+    mid = (*state->mid);
+
+  const StrokeBoxes
+    boxes = (*state->boxes);
+
+  PrimitiveInfo
+    *const polygon_primitive = (*state->polygon_primitive);
+
+  const ssize_t
+    i = (*state->i),
+    n = (*state->n);
+
+  PointInfo
+    offset;
+
+  GetStrokeSlope(dx.q,dy.q,&slope.q,&inverse_slope.q);
+  offset.x=sqrt((double) (mid*mid/(inverse_slope.q*inverse_slope.q+1.0)));
+  offset.y=(double) (offset.x*inverse_slope.q);
+  {
+    const StrokeSegmentInput
+      segment = { polygon_primitive, n, i, offset, dx, dy };
+
+    SetStrokeSegmentBoxes(&boxes,&segment);
+  }
+  SetStrokeIntersections(&boxes,slope);
+  (*state->inverse_slope)=inverse_slope;
+  (*state->slope)=slope;
+}
+
+static void ShiftStrokeSegment(const StrokeVertexState *state)
+{
+  StrokeSegment
+    dx = (*state->dx),
+    dy = (*state->dy),
+    inverse_slope = (*state->inverse_slope),
+    slope = (*state->slope);
+
+  const StrokeBoxes
+    boxes = (*state->boxes);
+
+  const ssize_t
+    i = (*state->i);
+
+  ssize_t
+    n = (*state->n);
+
+  slope.p=slope.q;
+  inverse_slope.p=inverse_slope.q;
+  ShiftStrokeBoxes(&boxes);
+  dx.p=dx.q;
+  dy.p=dy.q;
+  n=i;
+  (*state->dx)=dx;
+  (*state->dy)=dy;
+  (*state->inverse_slope)=inverse_slope;
+  (*state->slope)=slope;
+  (*state->n)=n;
+}
+
+static void ComputeRoundJoinArcQ(const StrokeVertexState *state)
+{
+  const double
+    mid = (*state->mid);
+
+  PointInfo
+    *const box_q = state->boxes->box_q;
+
+  PrimitiveInfo
+    *const polygon_primitive = (*state->polygon_primitive);
+
+  const ssize_t
+    n = (*state->n);
+
+  PointInfo
+    center;
+
+  StrokeSegment
+    theta;
+
+  size_t
+    arc_segments;
+
+  center=polygon_primitive[n].point;
+  theta.p=atan2(box_q[1].y-center.y,box_q[1].x-center.x);
+  theta.q=atan2(box_q[2].y-center.y,box_q[2].x-center.x);
+  WrapThetaQ(&theta);
+  arc_segments=(size_t) CastDoubleToSsizeT(ceil((double) ((theta.q-
+    theta.p)/(2.0*sqrt(MagickSafeReciprocal(mid))))));
+  (*state->center)=center;
+  (*state->theta)=theta;
+  (*state->arc_segments)=arc_segments;
+}
+
+typedef struct _StrokePathExtent
+{
+  PointInfo
+    **stroke_p,
+    **stroke_q;
+
+  ssize_t
+    *p,
+    *q;
+
+  size_t
+    *extent_p,
+    *extent_q;
+
+  PrimitiveInfo
+    **polygon_primitive;
+
+  ExceptionInfo
+    *exception;
+} StrokePathExtent;
+
+static void ExtendStrokePath(PointInfo **stroke,size_t *extent,
+  const ssize_t n,const size_t pad)
+{
+  if ((pad) > MaxBezierCoordinates)
+    (*stroke)=(PointInfo *) RelinquishMagickMemory((*stroke));
+  else
+    if ((n+(ptrdiff_t) (pad)) >= (ssize_t) (*extent))
+      {
+        if (~(*extent) < (pad))
+          (*stroke)=(PointInfo *) RelinquishMagickMemory((*stroke));
+        else
+          {
+            (*extent)+=(pad);
+            (*stroke)=(PointInfo *) ResizeQuantumMemory((*stroke),(*extent)+
+              MaxStrokePad,sizeof(*(*stroke)));
+          }
+      }
+}
+
+static MagickBooleanType ExtendStrokePaths(const StrokePathExtent *paths,
+  const size_t pad_p,const size_t pad_q)
+{
+  ExtendStrokePath(paths->stroke_p,paths->extent_p,(*paths->p),pad_p);
+  ExtendStrokePath(paths->stroke_q,paths->extent_q,(*paths->q),pad_q);
+  if (((*paths->stroke_p) == (PointInfo *) NULL) ||
+      ((*paths->stroke_q) == (PointInfo *) NULL))
+    {
+      if ((*paths->stroke_p) != (PointInfo *) NULL)
+        (*paths->stroke_p)=(PointInfo *) RelinquishMagickMemory(
+          (*paths->stroke_p));
+      if ((*paths->stroke_q) != (PointInfo *) NULL)
+        (*paths->stroke_q)=(PointInfo *) RelinquishMagickMemory(
+          (*paths->stroke_q));
+      (*paths->polygon_primitive)=(PrimitiveInfo *)
+        RelinquishMagickMemory((*paths->polygon_primitive));
+      (void) ThrowMagickException(paths->exception,GetMagickModule(),
+        ResourceLimitError,"MemoryAllocationFailed","`%s'","");
+      return(MagickFalse);
+    }
+  return(MagickTrue);
+}
+
+typedef struct _StrokeJoinStep
+{
+  const DrawInfo
+    *draw_info;
+
+  const StrokeVertexState
+    *state;
+
+  const StrokeTargets
+    *targets;
+
+  const StrokePathExtent
+    *paths;
+
+  double
+    miterlimit;
+} StrokeJoinStep;
+
+static MagickBooleanType TraceRoundJoinQ(const StrokeJoinStep *step)
+{
+  const StrokeVertexState
+    *const state = step->state;
+
+  const StrokeBoxes
+    *const boxes = state->boxes;
+
+  const StrokeTargets
+    *const targets = step->targets;
+
+  PointInfo
+    **const stroke_p = targets->stroke_p;
+
+  ssize_t
+    *const p = targets->p;
+
+  const double
+    miterlimit = step->miterlimit;
+
+  (*p)=TraceMiterPointP(boxes,(*stroke_p),(*p),miterlimit);
+  ComputeRoundJoinArcQ(state);
+  DisableMSCWarning(4127)
+  if (ExtendStrokePaths(step->paths,MaxStrokePad,(*state->arc_segments)+
+        MaxStrokePad) == MagickFalse)
+    return(MagickFalse);
+  RestoreMSCWarning
+  {
+    const StrokeArcInput
+      round = { (*state->center), (*state->theta), (*state->mid),
+        (*state->arc_segments) };
+
+    TraceRoundJoinArcQ(boxes,&round,targets);
+  }
+  return(MagickTrue);
+}
+
+static MagickBooleanType TraceRoundJoinP(const StrokeJoinStep *step)
+{
+  const StrokeVertexState
+    *const state = step->state;
+
+  const StrokeTargets
+    *const targets = step->targets;
+
+  PointInfo
+    *const box_p = state->boxes->box_p,
+    **const stroke_p = targets->stroke_p,
+    **const stroke_q = targets->stroke_q;
+
+  ssize_t
+    *const p = targets->p,
+    *const q = targets->q;
+
+  const double
+    mid = (*state->mid),
+    miterlimit = step->miterlimit;
+
+  PointInfo
+    center;
+
+  StrokeSegment
+    theta;
+
+  size_t
+    arc_segments;
+
+  StrokeArc
+    arc;
+
+  (*q)=TraceMiterPointQ(state->boxes,(*stroke_q),(*q),miterlimit);
+  center=(*state->polygon_primitive)[(*state->n)].point;
+  theta.p=atan2(box_p[1].y-center.y,box_p[1].x-center.x);
+  theta.q=atan2(box_p[2].y-center.y,box_p[2].x-center.x);
+  WrapThetaP(&theta);
+  arc_segments=(size_t) CastDoubleToSsizeT(ceil((double) ((theta.p-
+    theta.q)/(2.0*sqrt((double) (MagickSafeReciprocal(mid)))))));
+  DisableMSCWarning(4127)
+  if (ExtendStrokePaths(step->paths,arc_segments+MaxStrokePad,
+        MaxStrokePad) == MagickFalse)
+    return(MagickFalse);
+  RestoreMSCWarning
+  (*stroke_p)[(*p)++]=box_p[1];
+  arc.center=center;
+  arc.theta=theta;
+  arc.mid=mid;
+  arc.arc_segments=arc_segments;
+  TraceArcPoints(&arc,targets->stroke_p,targets->p);
+  (*stroke_p)[(*p)++]=box_p[2];
+  return(MagickTrue);
+}
+
+static MagickBooleanType TraceStrokeTurnQ(const StrokeJoinStep *step)
+{
+  switch (step->draw_info->linejoin)
+  {
+    default:
+    {
+      TraceStrokeJoinQ(step->draw_info,step->state->boxes,step->targets,
+        step->miterlimit);
+      break;
+    }
+    case RoundJoin:
+      return(TraceRoundJoinQ(step));
+  }
+  return(MagickTrue);
+}
+
+static MagickBooleanType TraceStrokeTurnP(const StrokeJoinStep *step)
+{
+  const StrokeBoxes
+    *const boxes = step->state->boxes;
+
+  const StrokeTargets
+    *const targets = step->targets;
+
+  PointInfo
+    *const box_p = boxes->box_p,
+    **const stroke_p = targets->stroke_p,
+    **const stroke_q = targets->stroke_q;
+
+  ssize_t
+    *const p = targets->p,
+    *const q = targets->q;
+
+  const double
+    miterlimit = step->miterlimit;
+
+  switch (step->draw_info->linejoin)
+  {
+    case BevelJoin:
+    {
+      (*stroke_p)[(*p)++]=box_p[1];
+      (*stroke_p)[(*p)++]=box_p[2];
+      (*q)=TraceMiterPointQ(boxes,(*stroke_q),(*q),miterlimit);
+      break;
+    }
+    case MiterJoin:
+    {
+      TraceMiterPoints(boxes,miterlimit,targets);
+      break;
+    }
+    case RoundJoin:
+      return(TraceRoundJoinP(step));
+    default:
+      break;
+  }
+  return(MagickTrue);
+}
+
+static MagickBooleanType TraceStrokeJoin(const StrokeJoinStep *step)
+{
+  const StrokeSegment
+    dx = (*step->state->dx),
+    dy = (*step->state->dy);
+
+  double
+    dot_product;
+
+  dot_product=dx.q*dy.p-dx.p*dy.q;
+  if (dot_product <= 0.0)
+    return(TraceStrokeTurnQ(step));
+  return(TraceStrokeTurnP(step));
+}
+
+typedef struct _StrokeJoinInput
+{
+  const DrawInfo
+    *draw_info;
+
+  const StrokeBoxes
+    *boxes;
+
+  const StrokeTargets
+    *targets;
+
+  const StrokePathExtent
+    *paths;
+
+  PrimitiveInfo
+    *polygon_primitive;
+
+  size_t
+    number_vertices;
+
+  ssize_t
+    n;
+
+  StrokeSegment
+    dx,
+    dy,
+    inverse_slope,
+    slope;
+
+  double
+    mid,
+    miterlimit;
+} StrokeJoinInput;
+
+static MagickBooleanType TraceStrokeJoins(const StrokeJoinInput *joins)
+{
+  const DrawInfo
+    *const draw_info = joins->draw_info;
+
+  const StrokeBoxes
+    *const boxes = joins->boxes;
+
+  const StrokeTargets
+    *const targets = joins->targets;
+
+  const StrokePathExtent
+    *const paths = joins->paths;
+
+  PrimitiveInfo
+    *polygon_primitive = joins->polygon_primitive;
+
+  const size_t
+    number_vertices = joins->number_vertices;
+
+  double
+    dot_product,
+    mid = joins->mid;
+
+  const double
+    miterlimit = joins->miterlimit;
+
+  PointInfo
+    center;
+
+  ssize_t
+    i,
+    n = joins->n;
+
+  size_t
+    arc_segments;
+
+  StrokeSegment
+    dx = joins->dx,
+    dy = joins->dy,
+    inverse_slope = joins->inverse_slope,
+    slope = joins->slope,
+    theta = {0.0, 0.0};
+
+  const StrokeVertexState
+    vertex_state = { &dx, &dy, &inverse_slope, &slope, &mid, boxes,
+      &polygon_primitive, &i, &n, &center, &theta, &arc_segments };
+
+  const StrokeJoinStep
+    step = { draw_info, &vertex_state, targets, paths, miterlimit };
+
+  /*
+    Create strokes for the line join attribute: bevel, miter, round.
+  */
+  (*targets->p)=0;
+  (*targets->q)=0;
+  (*targets->stroke_q)[(*targets->p)++]=boxes->box_q[0];
+  (*targets->stroke_p)[(*targets->q)++]=boxes->box_p[0];
+  for (i=(ssize_t) n+1; i < (ssize_t) number_vertices; i++)
+  {
+    /*
+      Compute the slope for this line segment, q.
+    */
+    dx.q=polygon_primitive[i].point.x-polygon_primitive[n].point.x;
+    dy.q=polygon_primitive[i].point.y-polygon_primitive[n].point.y;
+    dot_product=dx.q*dx.q+dy.q*dy.q;
+    if (dot_product < 0.25)
+      continue;
+    ComputeStrokeSegment(&vertex_state);
+    DisableMSCWarning(4127)
+    if (ExtendStrokePaths(paths,MaxStrokePad,MaxStrokePad) == MagickFalse)
+      return(MagickFalse);
+    RestoreMSCWarning
+    if (TraceStrokeJoin(&step) == MagickFalse)
+      return(MagickFalse);
+    ShiftStrokeSegment(&vertex_state);
+  }
+  (*targets->stroke_p)[(*targets->p)++]=boxes->box_p[1];
+  (*targets->stroke_q)[(*targets->q)++]=boxes->box_q[1];
+  return(MagickTrue);
+}
+
+typedef struct _StrokeOutlineInput
+{
+  const DrawInfo
+    *draw_info;
+
+  PrimitiveInfo
+    *polygon_primitive;
+
+  size_t
+    number_vertices;
+
+  MagickBooleanType
+    closed_path;
+
+  ssize_t
+    n;
+
+  StrokeSegment
+    dx,
+    dy;
+
+  ExceptionInfo
+    *exception;
+} StrokeOutlineInput;
+
+static PrimitiveInfo *TraceStrokeOutline(const StrokeOutlineInput *outline)
+{
+  const DrawInfo
+    *const draw_info = outline->draw_info;
+
+  PrimitiveInfo
+    *polygon_primitive = outline->polygon_primitive;
+
+  const size_t
+    number_vertices = outline->number_vertices;
+
+  double
+    mid,
+    miterlimit;
+
+  PointInfo
+    box_p[5],
+    box_q[5],
+    offset,
+    *stroke_p,
+    *stroke_q;
+
+  const StrokeBoxes
+    boxes = { box_p, box_q };
+
+  size_t
+    extent_p,
+    extent_q;
+
+  ssize_t
+    p,
+    q;
+
+  StrokeSegment
+    inverse_slope = {0.0, 0.0},
+    slope = {0.0, 0.0};
+
+  const StrokeTargets
+    targets = { &stroke_p, &stroke_q, &p, &q };
+
+  const StrokePathExtent
+    paths = { &stroke_p, &stroke_q, &p, &q, &extent_p, &extent_q,
+      &polygon_primitive, outline->exception };
+
+  extent_p=2*number_vertices;
+  extent_q=2*number_vertices;
+  AcquireStrokePaths(extent_p,extent_q,&stroke_p,&stroke_q);
+  if ((stroke_p == (PointInfo *) NULL) || (stroke_q == (PointInfo *) NULL))
+    return(ThrowStrokeAllocationFailure(stroke_p,stroke_q,polygon_primitive,
+      outline->exception));
+  GetStrokeSlope(outline->dx.p,outline->dy.p,&slope.p,&inverse_slope.p);
+  mid=ExpandAffine(&draw_info->affine)*draw_info->stroke_width/2.0;
+  miterlimit=(double) (draw_info->miterlimit*draw_info->miterlimit*mid*mid);
+  if ((draw_info->linecap == SquareCap) &&
+      (outline->closed_path == MagickFalse))
+    (void) TraceSquareLinecap(polygon_primitive,number_vertices,mid);
+  offset.x=sqrt((double) (mid*mid/(inverse_slope.p*inverse_slope.p+1.0)));
+  offset.y=(double) (offset.x*inverse_slope.p);
+  {
+    const StrokeStartInput
+      start = { polygon_primitive, outline->n, offset, outline->dx,
+        outline->dy, inverse_slope };
+
+    SetStrokeStartBoxes(&boxes,&start);
+  }
+  {
+    const StrokeJoinInput
+      joins = { draw_info, &boxes, &targets, &paths, polygon_primitive,
+        number_vertices, outline->n, outline->dx, outline->dy, inverse_slope,
+        slope, mid, miterlimit };
+
+    if (TraceStrokeJoins(&joins) == MagickFalse)
+      return((PrimitiveInfo *) NULL);
+  }
+  {
+    const StrokedPolygonInput
+      stroked = { polygon_primitive, stroke_p, stroke_q, p, q,
+        outline->closed_path, outline->exception };
+
+    return(TraceStrokedPolygon(&stroked));
+  }
+}
+
+static PrimitiveInfo *TraceStrokePolygon(const DrawInfo *draw_info,
+  const PrimitiveInfo *primitive_info,ExceptionInfo *exception)
+{
+  MagickBooleanType
+    closed_path;
+
+  PrimitiveInfo
+    *polygon_primitive,
+    *returned;
+
+  size_t
+    number_vertices;
+
+  ssize_t
+    n;
+
+  StrokeSegment
+    dx = {0.0, 0.0},
+    dy = {0.0, 0.0};
+
+  /*
+    Allocate paths.
+  */
+  number_vertices=primitive_info->coordinates;
+  polygon_primitive=(PrimitiveInfo *) AcquireQuantumMemory((size_t)
+    number_vertices+2UL,sizeof(*polygon_primitive));
+  if (polygon_primitive == (PrimitiveInfo *) NULL)
+    return(ThrowStrokePathAllocationFailure(exception));
+  number_vertices=CopyStrokePath(draw_info,primitive_info,polygon_primitive,
+    number_vertices);
+  /*
+    Compute the slope for the first line segment, p.
+  */
+  closed_path=primitive_info[0].closed_subpath;
+  {
+    const StrokeFirstInput
+      first = { polygon_primitive, number_vertices };
+
+    FindStrokeFirstSegment(&first,&dx,&dy,&n);
+  }
+  {
+    const StrokeSubpathInput
+      subpath = { draw_info, polygon_primitive, number_vertices, closed_path };
+
+    if (TraceZeroLengthSubpath(&subpath,&n,&returned) != MagickFalse)
+      return(returned);
+  }
+  {
+    const StrokeOutlineInput
+      outline = { draw_info, polygon_primitive, number_vertices, closed_path,
+        n, dx, dy, exception };
+
+    return(TraceStrokeOutline(&outline));
+  }
 }

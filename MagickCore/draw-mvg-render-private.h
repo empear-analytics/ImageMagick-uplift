@@ -202,11 +202,312 @@ static MagickBooleanType ThrowMVGContextFailure(char *primitive,
     image->filename);
 }
 
+static void ParseMVGPrimitiveAttributes(const MVGRenderState *state)
+{
+  const char
+    **p = state->p,
+    **q = state->q;
+
+  const DrawInfo
+    *draw_info = state->draw_info;
+
+  MagickStatusType
+    *status = state->status;
+
+  PrimitiveInfo
+    **primitive_info = state->primitive_info;
+
+  ssize_t
+    *i = state->i;
+
+  do
+  {
+    PrepareMVGPrimitive(state);
+    if ((*status) == 0)
+      break;
+    (*primitive_info)[(*i)].primitive=UndefinedPrimitive;
+    if (IsMVGDebugSpan(draw_info,(*p),(*q)) != MagickFalse)
+      (void) LogMagickEvent(DrawEvent,GetMagickModule(),"  %.*s",(int)
+        ((*q)-(*p)),(*p));
+    CheckMVGPrimitiveExtent(state);
+  } while (0);
+}
+
+static void InitializeMVGRenderState(const MVGRenderState *state)
+{
+  char
+    *primitive = (*state->primitive),
+    **token = state->token;
+
+  double
+    *cursor = state->cursor;
+
+  ExceptionInfo
+    *exception = state->exception;
+
+  MagickStatusType
+    *status = state->status;
+
+  MVGInfo
+    *mvg_info = state->mvg_info;
+
+  PrimitiveInfo
+    **primitive_info = state->primitive_info;
+
+  size_t
+    *extent = state->extent,
+    *number_points = state->number_points;
+
+  SplayTreeInfo
+    **macros = state->macros;
+
+  ssize_t
+    *defsDepth = state->defsDepth,
+    *symbolDepth = state->symbolDepth;
+
+  (void) memset((*primitive_info),0,(size_t) ((*number_points)+1)*
+    sizeof(*(*primitive_info)));
+  (void) memset(mvg_info,0,sizeof((*mvg_info)));
+  (*mvg_info).primitive_info=(&(*primitive_info));
+  (*mvg_info).extent=(&(*number_points));
+  (*mvg_info).exception=exception;
+  InitializeMVGGraphicContext(state);
+  (*token)=AcquireString(primitive);
+  (*extent)=strlen((*token))+MagickPathExtent;
+  (*defsDepth)=0;
+  (*symbolDepth)=0;
+  (*cursor)=0.0;
+  (*macros)=GetMVGMacros(primitive,exception);
+  (*status)=MagickTrue;
+}
+
+static void ResetMVGPrimitiveState(const MVGRenderState *state)
+{
+  AffineMatrix
+    *affine = state->affine,
+    *current = state->current;
+
+  char
+    *keyword = state->keyword,
+    **token = state->token;
+
+  const char
+    **p = state->p,
+    **q = state->q;
+
+  DrawInfo
+    **graphic_context = (*state->graphic_context);
+
+  PrimitiveType
+    *primitive_type = state->primitive_type;
+
+  ssize_t
+    n = (*state->n);
+
+  (*p)=(*q)-strlen(keyword)-1;
+  (*primitive_type)=UndefinedPrimitive;
+  (*current)=graphic_context[n]->affine;
+  GetAffineMatrix(&(*affine));
+  *(*token)='\0';
+}
+
+static void FinishMVGKeyword(const MVGRenderState *state)
+{
+  const char
+    **p = state->p,
+    **q = state->q;
+
+  const DrawInfo
+    *draw_info = state->draw_info;
+
+  FinishMVGGradient(state);
+  if (IsMVGDebugSpan(draw_info,(*p),(*q)) != MagickFalse)
+    (void) LogMagickEvent(DrawEvent,GetMagickModule(),"  %.*s",(int)
+      ((*q)-(*p)-1),(*p));
+}
+
+static void EndMVGRender(const MVGRenderState *state)
+{
+  const DrawInfo
+    *draw_info = state->draw_info;
+
+  if (draw_info->debug != MagickFalse)
+    (void) LogMagickEvent(DrawEvent,GetMagickModule(),"end draw-image");
+  /*
+    Relinquish resources.
+  */
+  ReleaseMVGRenderResources(state);
+}
+
+static MagickBooleanType BeginMVGRender(Image *image,
+  const DrawInfo *draw_info,const size_t depth,ExceptionInfo *exception)
+{
+  if (IsEventLogging() != MagickFalse)
+    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",image->filename);
+  if (IsMVGRenderable(image,draw_info,depth,exception) == MagickFalse)
+    return(MagickFalse);
+  if (draw_info->debug != MagickFalse)
+    (void) LogMagickEvent(DrawEvent,GetMagickModule(),"begin draw-image");
+  if (PrepareMVGImage(image,exception) == MagickFalse)
+    return(MagickFalse);
+  return(MagickTrue);
+}
+
+static MagickBooleanType AcquireMVGRenderState(const MVGRenderState *state,
+  double *primitive_extent)
+{
+  char
+    **primitive = state->primitive;
+
+  const DrawInfo
+    *draw_info = state->draw_info;
+
+  DrawInfo
+    ***graphic_context = state->graphic_context;
+
+  ExceptionInfo
+    *exception = state->exception;
+
+  Image
+    *image = state->image;
+
+  PrimitiveInfo
+    **primitive_info = state->primitive_info;
+
+  size_t
+    depth = state->depth,
+    *number_points = state->number_points,
+    *number_stops = state->number_stops;
+
+  ssize_t
+    *n = state->n;
+
+  StopInfo
+    **stops = state->stops;
+
+  (*primitive)=AcquireMVGPrimitive(draw_info,depth,exception);
+  if ((*primitive) == (char *) NULL)
+    return(MagickFalse);
+  (*primitive_extent)=(double) strlen((*primitive));
+  (void) SetImageArtifact(image,"mvg:vector-graphics",(*primitive));
+  (*n)=0;
+  (*number_stops)=0;
+  (*stops)=(StopInfo *) NULL;
+  /*
+    Allocate primitive info memory.
+  */
+  (*graphic_context)=(DrawInfo **) AcquireMagickMemory(
+    sizeof(*(*graphic_context)));
+  if ((*graphic_context) == (DrawInfo **) NULL)
+    return(ThrowMVGContextFailure((*primitive),image,exception));
+  (*number_points)=(size_t) PrimitiveExtentPad;
+  (*primitive_info)=(PrimitiveInfo *) AcquireQuantumMemory((size_t)
+    ((*number_points)+1),sizeof(*(*primitive_info)));
+  if ((*primitive_info) == (PrimitiveInfo *) NULL)
+    {
+      (*primitive)=DestroyString((*primitive));
+      (*graphic_context)=DestroyMVGGraphicContexts((*graphic_context),(*n));
+      ThrowBinaryException(ResourceLimitError,"MemoryAllocationFailed",
+        image->filename);
+    }
+  InitializeMVGRenderState(state);
+  return(MagickTrue);
+}
+
+#define RenderImageTag  "Render/Image"
+
+static MagickBooleanType RenderMVGPrimitive(const MVGRenderState *state,
+  const double primitive_extent)
+{
+  char
+    **primitive = state->primitive;
+
+  const char
+    **q = state->q;
+
+  Image
+    *image = state->image;
+
+  MagickBooleanType
+    proceed;
+
+  MagickStatusType
+    *status = state->status;
+
+  PrimitiveType
+    *primitive_type = state->primitive_type;
+
+  ssize_t
+    *i = state->i;
+
+  if ((*primitive_type) == UndefinedPrimitive)
+    {
+      FinishMVGKeyword(state);
+      return(MagickTrue);
+    }
+  /*
+    Parse the primitive attributes.
+  */
+  ParseMVGPrimitiveAttributes(state);
+  if ((*status) == 0)
+    return(MagickFalse);
+  if ((*i) == 0)
+    return(MagickTrue);
+  /*
+    Transform points.
+  */
+  TransformMVGPrimitive(state);
+  DrawMVGPrimitive(state);
+  proceed=SetImageProgress(image,RenderImageTag,(*q)-(*primitive),
+    (MagickSizeType) primitive_extent);
+  if (IsMVGRenderStopped(proceed,(*status)) != MagickFalse)
+    return(MagickFalse);
+  return(MagickTrue);
+}
+
+static MagickBooleanType RenderMVGPrimitives(const MVGRenderState *state,
+  const double primitive_extent)
+{
+  char
+    *keyword = state->keyword,
+    **primitive = state->primitive;
+
+  const char
+    **q = state->q;
+
+  MagickStatusType
+    *status = state->status;
+
+  for ((*q)=(*primitive); *(*q) != '\0'; )
+  {
+    /*
+      Interpret graphic primitive.
+    */
+    if (GetMVGMacroToken(q,MagickPathExtent,keyword) == MagickFalse)
+      break;
+    if (*keyword == '#')
+      {
+        /*
+          Comment.
+        */
+        (*q)=SkipMVGComment((*q));
+        continue;
+      }
+    ResetMVGPrimitiveState(state);
+    if (ParseMVGKeyword(state) == MagickFalse)
+      return(MagickFalse);
+    if ((*status) == MagickFalse)
+      break;
+    ApplyMVGAffine(state);
+    if (RenderMVGPrimitive(state,primitive_extent) == MagickFalse)
+      break;
+  }
+  return(MagickTrue);
+}
+
 static MagickBooleanType RenderMVGContent(Image *image,
   const DrawInfo *draw_info,const size_t depth,ExceptionInfo *exception)
 {
-#define RenderImageTag  "Render/Image"
-
   AffineMatrix
     affine,
     current;
@@ -227,9 +528,6 @@ static MagickBooleanType RenderMVGContent(Image *image,
 
   DrawInfo
     **graphic_context;
-
-  MagickBooleanType
-    proceed;
 
   MagickStatusType
     status;
@@ -274,115 +572,13 @@ static MagickBooleanType RenderMVGContent(Image *image,
   assert(image->signature == MagickCoreSignature);
   assert(draw_info != (DrawInfo *) NULL);
   assert(draw_info->signature == MagickCoreSignature);
-  if (IsEventLogging() != MagickFalse)
-    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",image->filename);
-  if (IsMVGRenderable(image,draw_info,depth,exception) == MagickFalse)
+  if (BeginMVGRender(image,draw_info,depth,exception) == MagickFalse)
     return(MagickFalse);
-  if (draw_info->debug != MagickFalse)
-    (void) LogMagickEvent(DrawEvent,GetMagickModule(),"begin draw-image");
-  if (PrepareMVGImage(image,exception) == MagickFalse)
+  if (AcquireMVGRenderState(&render_state,&primitive_extent) == MagickFalse)
     return(MagickFalse);
-  primitive=AcquireMVGPrimitive(draw_info,depth,exception);
-  if (primitive == (char *) NULL)
+  if (RenderMVGPrimitives(&render_state,primitive_extent) == MagickFalse)
     return(MagickFalse);
-  primitive_extent=(double) strlen(primitive);
-  (void) SetImageArtifact(image,"mvg:vector-graphics",primitive);
-  n=0;
-  number_stops=0;
-  stops=(StopInfo *) NULL;
-  /*
-    Allocate primitive info memory.
-  */
-  graphic_context=(DrawInfo **) AcquireMagickMemory(sizeof(*graphic_context));
-  if (graphic_context == (DrawInfo **) NULL)
-    return(ThrowMVGContextFailure(primitive,image,exception));
-  number_points=(size_t) PrimitiveExtentPad;
-  primitive_info=(PrimitiveInfo *) AcquireQuantumMemory((size_t)
-    (number_points+1),sizeof(*primitive_info));
-  if (primitive_info == (PrimitiveInfo *) NULL)
-    {
-      primitive=DestroyString(primitive);
-      graphic_context=DestroyMVGGraphicContexts(graphic_context,n);
-      ThrowBinaryException(ResourceLimitError,"MemoryAllocationFailed",
-        image->filename);
-    }
-  (void) memset(primitive_info,0,(size_t) (number_points+1)*
-    sizeof(*primitive_info));
-  (void) memset(&mvg_info,0,sizeof(mvg_info));
-  mvg_info.primitive_info=(&primitive_info);
-  mvg_info.extent=(&number_points);
-  mvg_info.exception=exception;
-  InitializeMVGGraphicContext(&render_state);
-  token=AcquireString(primitive);
-  extent=strlen(token)+MagickPathExtent;
-  defsDepth=0;
-  symbolDepth=0;
-  cursor=0.0;
-  macros=GetMVGMacros(primitive,exception);
-  status=MagickTrue;
-  for (q=primitive; *q != '\0'; )
-  {
-    /*
-      Interpret graphic primitive.
-    */
-    if (GetMVGMacroToken(&q,MagickPathExtent,keyword) == MagickFalse)
-      break;
-    if (*keyword == '#')
-      {
-        /*
-          Comment.
-        */
-        q=SkipMVGComment(q);
-        continue;
-      }
-    p=q-strlen(keyword)-1;
-    primitive_type=UndefinedPrimitive;
-    current=graphic_context[n]->affine;
-    GetAffineMatrix(&affine);
-    *token='\0';
-    if (ParseMVGKeyword(&render_state) == MagickFalse)
-      return(MagickFalse);
-    if (status == MagickFalse)
-      break;
-    ApplyMVGAffine(&render_state);
-    if (primitive_type == UndefinedPrimitive)
-      {
-        FinishMVGGradient(&render_state);
-        if (IsMVGDebugSpan(draw_info,p,q) != MagickFalse)
-          (void) LogMagickEvent(DrawEvent,GetMagickModule(),"  %.*s",(int)
-            (q-p-1),p);
-        continue;
-      }
-    /*
-      Parse the primitive attributes.
-    */
-    PrepareMVGPrimitive(&render_state);
-    if (status == 0)
-      break;
-    primitive_info[i].primitive=UndefinedPrimitive;
-    if (IsMVGDebugSpan(draw_info,p,q) != MagickFalse)
-      (void) LogMagickEvent(DrawEvent,GetMagickModule(),"  %.*s",(int) (q-p),p);
-    CheckMVGPrimitiveExtent(&render_state);
-    if (status == 0)
-      break;
-    if (i == 0)
-      continue;
-    /*
-      Transform points.
-    */
-    TransformMVGPrimitive(&render_state);
-    DrawMVGPrimitive(&render_state);
-    proceed=SetImageProgress(image,RenderImageTag,q-primitive,(MagickSizeType)
-      primitive_extent);
-    if (IsMVGRenderStopped(proceed,status) != MagickFalse)
-      break;
-  }
-  if (draw_info->debug != MagickFalse)
-    (void) LogMagickEvent(DrawEvent,GetMagickModule(),"end draw-image");
-  /*
-    Relinquish resources.
-  */
-  ReleaseMVGRenderResources(&render_state);
+  EndMVGRender(&render_state);
   return(FinishMVGRender(status,keyword,exception));
 }
 
