@@ -125,6 +125,12 @@
 %    o exception: return any errors or warnings in this structure.
 %
 */
+static inline MagickBooleanType IsImageFileWriteIncomplete(const int file,
+  const size_t i,const size_t length)
+{
+  return(((file == -1) || (i < length)) ? MagickTrue : MagickFalse);
+}
+
 MagickExport MagickBooleanType BlobToFile(char *filename,const void *blob,
   const size_t length,ExceptionInfo *exception)
 {
@@ -158,7 +164,7 @@ MagickExport MagickBooleanType BlobToFile(char *filename,const void *blob,
       break;
   }
   file=close_utf8(file);
-  if ((file == -1) || (i < length))
+  if (IsImageFileWriteIncomplete(file,i,length) != MagickFalse)
     {
       ThrowFileException(exception,BlobError,"UnableToWriteBlob",filename);
       return(MagickFalse);
@@ -504,12 +510,6 @@ static size_t WriteFileBytes(int file,const unsigned char *p,
       break;
   }
   return(i);
-}
-
-static inline MagickBooleanType IsImageFileWriteIncomplete(const int file,
-  const size_t i,const size_t length)
-{
-  return(((file == -1) || (i < length)) ? MagickTrue : MagickFalse);
 }
 
 static MagickBooleanType CloseImageFileOnError(int file,const char *filename,
