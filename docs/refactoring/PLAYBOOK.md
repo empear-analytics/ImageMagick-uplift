@@ -10492,6 +10492,16 @@ does work would receive the moved labels' values first); Recipe RV, whose block 
    `switch` by nothing but `R_T`; they go by value, like everything the groups and
    `R_T` read, as Recipe N steps 2 to 4 give the parameters (at most four, or an input
    struct). Writes through pointers the groups already use stay as they are.
+   *Bound-inputs form* (amendment, 2026-12-04, owner: "we amend rules when broken, we
+   don't revert"; `blob-raw-write.c`'s `WriteBlob`, as Recipe E step 7's bound-inputs
+   form): locals the moved groups read that the caller binds once before the `switch`,
+   each from its parameters (`blob_info=image->blob;`, `p=(const unsigned char *) data;`,
+   `q=(unsigned char *) data;`), with no statement between the binding and the `switch`
+   writing the local or what its binding reads, may be bound by the same statements, in
+   the caller's order, at the top of the new function, which takes the parameters they
+   read instead of the locals; their declarations are copied with the caller's text. The
+   `switch (e)` keeps its text when `e` reads such a local. Each holds on entry to the
+   moved groups the value it held in the caller, so each group reads what it read.
 4. Cut the moved groups, labels and bodies, in their order, into a new `static`
    function of the caller's return type directly above the caller, whose body is
    `switch (e) { <the groups> }` with the same text of `e`, followed by a copy of
@@ -31823,6 +31833,23 @@ the label the upper part fell into, which no recipe writes.
    (if any) stands alone, ends in `return(...)`, and is not fallen into. The `switch` is
    the last statement its enclosing statement runs (the body of an `if` whose other path
    goes on to the rest of the function is fine), so nothing after it runs on its paths.
+   *Breaking form* (amendment, 2026-12-04, owner: "we amend rules when broken, we don't
+   revert"; `blob-raw-write.c`'s `WriteBlobFile` and `WriteBlobZipStream`): the chain's
+   groups may instead leave the `switch` through `break;` (inside a selection, `if (c ==
+   EOF) break;`, or as a last group's `case 0: break;`) and the `default:` group may end
+   in `break;`, when the `switch` writes exactly one variable `v` that a statement after
+   it reads (`count`, then tested and returned), and every other variable it writes is
+   either read by nothing after it (the advanced pointer `p`) or a scratch local that each
+   group writes before it reads it and nothing after the `switch` reads (`c`). Then the
+   head and the tail each end with `return(v);` after their `switch` (a group's `break;`
+   leaves to it, as it left to the statements after the original `switch`), the scratch
+   local is declared in each helper with its declaration's text and is not a parameter
+   (Recipe E step 4), `v` and the advanced pointer go by value, and step 5 writes
+   `v=Head(args);` in place of the `switch`, the statements after it unchanged. A path that
+   broke out of the original `switch` with `v` holding some value now returns that value
+   from the helper it is in, through `Head`'s `return(v);` or `return(Tail(...));`, into
+   `v`: the statements after the call see the value they saw. A scratch local the function
+   no longer names leaves it.
 2. Choose the cut: a chain group `G` whose next group `H` carries exactly one label,
    `case K:`. The *head* is the chain groups from the first to `G`; the *tail* is `H` and
    the groups after it, with the `default:` group.
@@ -31848,6 +31875,18 @@ the label the upper part fell into, which no recipe writes.
    from that assignment into the `switch` writing `v` (on the `default:` path no group
    ran), the group reads `v` in place of `s`: converting `v` back to `s`'s pointer type
    gives the same pointer (C11 6.3.2.3p7). The commit names the replaced argument.
+   *Sibling conversion* (amendment, 2026-12-04, as the breaking form): when the `default:`
+   group reads a local `w` of the function that the chain groups do not read, bound
+   before the `switch` by a pointer conversion of the same parameter `s` that a helper
+   parameter `v` was bound from (`p=(const unsigned char *) data;` and `q=(unsigned char
+   *) data;`), with nothing between the bindings and the `switch` writing either, the
+   group reads `(W) v` in place of `w`, `W` being `w`'s declared type written as in `w`'s
+   binding cast (`(unsigned char *) p` for `q`), so that the helpers keep at most four
+   parameters. On the `default:` path no group ran, so `v` still holds the converted `s`,
+   and converting it to `W` gives the pointer `w` held (C11 6.3.2.3p2 and p7: a
+   conversion that adds or removes a qualifier keeps the address). `w`'s binding and
+   declaration leave the function when nothing else reads `w`. The commit names the
+   replaced argument.
 7. A function no case reaches. The step applies at the guard level: `casemap.py` prints 0;
    `refactor_guard.py` reports the literals `OK` but for the label value `K` counted
    once more (a `WARN` listing that one addition and nothing else), and `--calls` moves
@@ -32698,3 +32737,5 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | AMEND | S | Argument-count form, *Both arms and widened statics*: a public root defined in both arms of a wrapping conditional moves with each arm's share into the same conditional in the new file; a shared static holding a branch the Mac does not compile may stay and become `MagickPrivate` (definition line only), declared in a new declaration-only private header that also takes a conditional typedef block both parts name; evidence by combined guards, ordered comparison, per-arm `-fno-inline` object comparison (lost `assert` elision in the widened statics only), `ci_gcc_mimic` over every macro combination, green CI | `module.c` (campaign B, M148 lane e): `InvokeDynamicImageFilter` (5 arguments, `MAGICKCORE_MODULES_SUPPORT` and `#else` arms) to `module-filter.c` 9.68, `TagToFilterModuleName` and `FindImageFilterModule` `MagickPrivate` in `module-filter-private.h`; module.c 9.25 to 9.54 | owner |
 | 2026-12-04 | AMEND | S | Argument-count form, *Widened cache loader and one file per root*: a shared static that names the original's shared variables and a kept static loader may become `MagickPrivate` (definition line only, owner-named) and be declared in the accessors' private header; the new file's include block is the original's leading include run, a later Recipe OH private-header include the family does not name left out; when the roots together would put one new file below the original's score, each root goes to its own new file, one per commit, a stub-probed chain that may leave the original flat and may re-create a product folded back earlier | `color.c` (campaign B, M148 lane e): `QueryColorname` to `color-name.c` 9.68 with `ColorCacheReference`, `ColorSemaphoreReference` and `IsColorCacheInstantiated` `MagickPrivate` in `color-cache-private.h`; `IsEquivalentImage` to `color-equivalent.c` 9.68; color.c 9.68 to 10.0 (both roots in one file: 9.09) | owner |
 | 2026-12-04 | AMEND | AT | Step 6, *Return-tail run*: the tail after the `if` may be a run of statements ending in `return(R);`, copied whole after the moved arm; more than four parameters when the caller takes more than four (at most one more than the caller); a struct local set only partly before the `if` goes by value; a caller local only the arm uses is declared in the helper so a statement macro naming it still binds | `profile.c`'s `ApplyColorProfiles` (campaign B, M148 lane e): its `else` arm (cc 15, 113 lines) with the close/delete/return tail to `TransformImageColors`, 9.08 -> 9.17; the chain's next step (Recipe E step 7 in the helper) clears Complex and Large Method | owner |
+| 2026-12-04 | AMEND | TL | Step 1, *Breaking form*: a chain whose groups leave the `switch` through `break;` (the `default:` group too), writing one variable `v` read after the `switch`, an advanced pointer nothing after it reads and a per-group scratch local; head and tail end with `return(v);`, the scratch local is declared in each helper, and the `switch` becomes `v=Head(args);`. Step 6, *Sibling conversion*: a `default:` group reading a local bound by another pointer conversion of the parameter a helper parameter was bound from reads that parameter cast to the local's type, keeping the helpers at four parameters | `blob-raw-write.c`'s `WriteBlobFile` (cc 13, putc chain 4 to 1 with `if (c == EOF) break;`, then the `ferror` test) and the zlib case of `WriteBlob` (gzputc chain, then the `gzerror` test; `q` read only by the `WriteBlobGzip` default). The per-byte chains stay straight-line (the getc loop of `blob-raw-read.c` was reverted for 2-3 %). Probe of the lane's end state: 10.0 | mandate (2026-12-04) |
+| 2026-12-04 | AMEND | ST | Step 3, *Bound-inputs form*: locals the moved groups read that the caller binds once from its parameters before the `switch` (`blob_info=image->blob;`, the `p`/`q` conversions of `data`) are bound by the same statements at the top of the new function, which takes the parameters instead (Recipe E step 7's bound-inputs form) | `blob-raw-write.c`'s `WriteBlob`: the Fifo, Blob and Custom groups and the added `default:` read `blob_info`, `p`, `q`, `image`, `data`, `length` and `count` (seven parameters); bound, four. Probe: `WriteBlob` cc 10 to 8 | mandate (2026-12-04) |
