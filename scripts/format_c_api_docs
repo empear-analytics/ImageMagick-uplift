@@ -55,7 +55,6 @@ if ( ! GetOptions(
 	 'cache-view.c',
 	 'color.c',
 	 'color-tuple.c',
-	 'color-equivalent.c',
 	 'colorspace.c',
 	 'colorspace-transform.c',
 	 'colorspace-transform-image.c',

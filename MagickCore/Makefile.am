@@ -185,7 +185,6 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/coder.h \
   MagickCore/color.c \
   MagickCore/color-tuple.c \
-  MagickCore/color-equivalent.c \
   MagickCore/color.h \
   MagickCore/color-private.h \
   MagickCore/color-parse-private.h \

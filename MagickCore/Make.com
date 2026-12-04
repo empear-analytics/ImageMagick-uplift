@@ -73,7 +73,6 @@ $call Make coder.c
 $call Make coder-list.c
 $call Make color.c
 $call Make color-tuple.c
-$call Make color-equivalent.c
 $call Make colormap.c
 $call Make colorspace.c
 $call Make colorspace-transform.c
