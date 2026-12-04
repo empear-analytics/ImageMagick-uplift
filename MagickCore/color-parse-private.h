@@ -856,9 +856,24 @@ static void SetQueriedColorspace(PixelInfo *color,const ssize_t type,
     }
 }
 
-static MagickStatusType ParseQueriedColorGeometry(const char *name,
-  const ssize_t i,GeometryInfo *geometry_info)
+typedef struct _ColorNameOffset
 {
+  const char
+    *name;
+
+  ssize_t
+    i;
+} ColorNameOffset;
+
+static MagickStatusType ParseQueriedColorGeometry(
+  const ColorNameOffset *offset,GeometryInfo *geometry_info)
+{
+  const char
+    *const name = offset->name;
+
+  const ssize_t
+    i = offset->i;
+
   MagickStatusType
     flags;
 
@@ -940,7 +955,12 @@ static MagickBooleanType QueryColorFunction(const ColorFunctionText *text,
       return(MagickFalse);
     }
   SetQueriedColorspace(color,type,icc_color);
-  flags=ParseQueriedColorGeometry(name,i,&geometry_info);
+  {
+    const ColorNameOffset
+      offset = { name, i };
+
+    flags=ParseQueriedColorGeometry(&offset,&geometry_info);
+  }
   if (flags == 0)
     return(QueryColorFromCSSName(name,i,color,exception));
   SetColorFromGeometry(color,geometry_info,flags,scale);
