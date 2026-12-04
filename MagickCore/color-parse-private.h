@@ -869,9 +869,20 @@ static MagickStatusType ParseQueriedColorGeometry(const char *name,
   return(flags);
 }
 
-static MagickBooleanType QueryColorFunction(const char *name,
-  const char *q,PixelInfo *color,ExceptionInfo *exception)
+typedef struct _ColorFunctionText
 {
+  const char
+    *name,
+    *q;
+} ColorFunctionText;
+
+static MagickBooleanType QueryColorFunction(const ColorFunctionText *text,
+  PixelInfo *color,ExceptionInfo *exception)
+{
+  const char
+    *const name = text->name,
+    *const q = text->q;
+
   double
     scale;
 

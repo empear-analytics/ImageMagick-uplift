@@ -1648,7 +1648,12 @@ MagickExport MagickBooleanType QueryColorCompliance(const char *name,
     return(QueryHexColor(name,color,exception));
   q=strchr(name,'(');
   if (q != (char *) NULL)
-    return(QueryColorFunction(name,q,color,exception));
+    {
+      const ColorFunctionText
+        text = { name, q };
+
+      return(QueryColorFunction(&text,color,exception));
+    }
   /*
     Parse named color.
   */
