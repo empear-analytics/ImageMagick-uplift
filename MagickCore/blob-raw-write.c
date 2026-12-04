@@ -442,8 +442,6 @@ MagickExport ssize_t WriteBlob(Image *image,const size_t length,
   q=(unsigned char *) data;
   switch (blob_info->type)
   {
-    case UndefinedStream:
-      break;
     case StandardStream:
     case FileStream:
     case PipeStream:
@@ -480,6 +478,8 @@ MagickExport ssize_t WriteBlob(Image *image,const size_t length,
       count=WriteBlobCustom(blob_info,length,data,count);
       break;
     }
+    default:
+      break;
   }
   return(count);
 }
