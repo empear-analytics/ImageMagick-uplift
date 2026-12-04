@@ -73,8 +73,8 @@ static void AddProcessingInstructionTarget(XMLTreeRoot *root,const ssize_t i,
     }
 }
 
-static void AppendProcessingInstruction(XMLTreeRoot *root,const ssize_t i,
-  const char *xml)
+static ssize_t CountProcessingInstructionParts(const XMLTreeRoot *root,
+  const ssize_t i)
 {
   ssize_t
     j;
@@ -82,6 +82,16 @@ static void AppendProcessingInstruction(XMLTreeRoot *root,const ssize_t i,
   j=1;
   while (root->processing_instructions[i][j] != (char *) NULL)
     j++;
+  return(j);
+}
+
+static void AppendProcessingInstruction(XMLTreeRoot *root,const ssize_t i,
+  const char *xml)
+{
+  ssize_t
+    j;
+
+  j=CountProcessingInstructionParts(root,i);
   root->processing_instructions[i]=(char **) ResizeQuantumMemory(
     root->processing_instructions[i],(size_t) (j+3),
     sizeof(**root->processing_instructions));
