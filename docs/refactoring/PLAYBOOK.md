@@ -30340,6 +30340,177 @@ Lane: c
 
 ---
 
+## Recipe OM - Share Typed Map-Driven Row Writers Through One Loop Taking an Element Size and a Sample Writer
+
+**Use when:** CodeScene reports *Code Duplication* across a family of `static` row
+functions of one file, one per storage type, each the same two nested loops (pixels, then
+the positions of a channel map the row struct carries) that clear the element `*q` with
+the type's zero and then pass `q` to the type's own keyed writer before `q++`:
+`stream-map-private.h`'s seven `Stream<Type>MapPixels`, each
+`for (x...) { for (i...) { *q=Z_T; W_T(a,quantum_map[i],p,q); q++; } p+=S; }`, `W_T`
+the Recipe VS writer of the type (`StreamCharQuantum` to `StreamShortQuantum`).
+
+**Not covered by:** Recipe OW, whose copies write a fixed channel sequence per pixel with
+one conversion at every position (here the sequence is the run-time map and each position
+calls a writer keyed by the map entry, after a zeroing store); Recipe CF, whose copies
+differ only in the function called, while here they also differ in the element type of
+`q`, in the zero written and in the writer's first argument (`image` or the row struct);
+Recipe VS, which merges the keyed writers themselves and leaves the row loops that call
+them; Recipe TT, whose twins differ in a type used only in `sizeof` and constants.
+
+**How:**
+
+1. Copies. `static void` row functions of one file with one signature (the family's row
+   method type), outside every OpenMP region, no preprocessor line inside, not called but
+   through the row method pointer or by name. Each body binds `image`, the map and its
+   length from the row struct (`const` locals), declares `T *q = (T *) pixels;` and the
+   counters, then runs `for (x=0; x < (ssize_t) E; x++) { for (i=0; i < (ssize_t) length;
+   i++) { *q=Z_T; W_T(a,quantum_map[i],p,q); q++; } p+=S; }`, with `E` and `S` the same in
+   every copy, `Z_T` a constant of the type, `a` either `image` or the row struct pointer,
+   and `W_T` a function of the file or an included private header that writes only `*q`.
+   Check by script that every copy matches (step 7).
+2. Write one sample method type, `typedef void (*<Name>SampleMethod)(const RowInfo *,const
+   QuantumType,const Quantum *,void *);`, and one order struct holding `size_t size` and
+   the sample method. Per type, one `static inline void Stream<T>MapSample(const RowInfo
+   *row,const QuantumType quantum,const Quantum *p,void *pixel)` whose body declares
+   `T *q = (T *) pixel;` then writes the copy's `*q=Z_T;` and `W_T(a',quantum,p,q);`
+   verbatim, `a'` being `row->image` where the copy passed `image` and `row` where it
+   passed the row pointer.
+3. Write one loop function `static magick_attribute((__always_inline__)) inline void`
+   taking `(row,p,pixels,const Order *order)`. It first copies the row struct into a
+   `const` local (`const RowInfo map_row = *row;`), binds `image`, the map and its length
+   from that copy as the copies did from `row`, and keeps `size_t n = 0`; the inner loop
+   body becomes the one statement `order->sample(&map_row,quantum_map[i],p,(unsigned char
+   *) pixels+order->size*n++);`.
+4. Each copy keeps its name and signature; its body becomes `static const Order order =
+   { sizeof(T), Stream<T>MapSample };` and the loop function's call. Callers do not change.
+5. All copies move in one commit (rule 1). `refactor_guard.py` WARN for removed copies
+   only (the counters' and loop starts' zeros), every value still present, no new
+   literal.
+6. `refactor_guard.py --calls`: `GetImageExtent` and `GetPixelChannels` drop by the copies
+   less one; each `W_T` keeps its one call; the loop function, the sample writers and the
+   method member rise by their definitions and uses; nothing else moves.
+7. Script check: rebuild each copy's old body from its order initialiser (`sizeof(T)`
+   naming the copy's `T`) and its sample writer (`row->image` read back as `image`) and
+   compare it with the base's text; every copy must match.
+8. Object reading (`otool -tv`/`objdump -d` of the including file, base against
+   candidate): no indirect call inside the row functions, the same out-of-line functions,
+   and per inner iteration the same loads, stores and calls (an indexed store and an index
+   increment for the old store and pointer increment). Only then is the step free of the
+   timing stage; any extra load or call per sample marks it `Timing: pending`.
+
+**Before:**
+
+```c
+static void StreamCharMapPixels(const StreamRowInfo *row,const Quantum *p,
+  void *pixels)
+{
+  const Image
+    *image = row->image;
+
+  const QuantumType
+    *quantum_map = row->quantum_map;
+
+  const size_t
+    length = row->length;
+
+  unsigned char
+    *q = (unsigned char *) pixels;
+
+  ssize_t
+    i,
+    x;
+
+  for (x=0; x < (ssize_t) GetImageExtent(image); x++)
+  {
+    for (i=0; i < (ssize_t) length; i++)
+    {
+      *q=0;
+      StreamCharQuantum(image,quantum_map[i],p,q);
+      q++;
+    }
+    p+=(ptrdiff_t) GetPixelChannels(image);
+  }
+}
+```
+
+**After:**
+
+```c
+static magick_attribute((__always_inline__)) inline void
+  StreamMapPixels(const StreamRowInfo *row,const Quantum *p,void *pixels,
+  const StreamMapOrder *order)
+{
+  const StreamRowInfo
+    map_row = *row;
+
+  const Image
+    *image = map_row.image;
+  ...
+  for (x=0; x < (ssize_t) GetImageExtent(image); x++)
+  {
+    for (i=0; i < (ssize_t) length; i++)
+      order->sample(&map_row,quantum_map[i],p,(unsigned char *) pixels+
+        order->size*n++);
+    p+=(ptrdiff_t) GetPixelChannels(image);
+  }
+}
+
+static inline void StreamCharMapSample(const StreamRowInfo *row,
+  const QuantumType quantum,const Quantum *p,void *pixel)
+{
+  unsigned char
+    *q = (unsigned char *) pixel;
+
+  *q=0;
+  StreamCharQuantum(row->image,quantum,p,q);
+}
+
+static void StreamCharMapPixels(const StreamRowInfo *row,const Quantum *p,
+  void *pixels)
+{
+  static const StreamMapOrder
+    order = { sizeof(unsigned char), StreamCharMapSample };
+
+  StreamMapPixels(row,p,pixels,&order);
+}
+```
+
+**Careful:**
+
+- Addresses: the old `q` started at `pixels` and advanced by one `T` per position; the new
+  position `k` of the row is `(unsigned char *) pixels+sizeof(T)*k`, the same byte, so the
+  writer's `(T *) pixel` is the old `q` (the old `q` was such a pointer, so the alignment
+  is the one it had). `n` counts every inner iteration, as `q++` did.
+- The row copy: the row struct is `const` and nothing writes it while a row is written,
+  so `map_row` holds the values the copies read through `row`; a writer that took the row
+  pointer (`StreamDoubleQuantum`) reads the same members through `&map_row`, and no
+  writer stores or compares the pointer. The copy is what keeps `image` in a register:
+  with `row->image` read through the caller's pointer, clang reloaded it after every
+  out-of-line writer call (one load per sample more, a timing case); with the copy the
+  inner loops have the base's loads, stores and calls.
+- `Z_T` and `W_T`'s call are copied token for token; the zero still precedes the writer,
+  which may leave it in place (a skipped channel).
+- Speed: as Recipe OW, the forced inline makes each copy its own specialised loop again
+  (no indirect call); MSVC ignores the attribute, and the timing stage would measure that.
+- C++ (Windows CI): `void *` to `T *` needs the cast the sample writers write; run
+  `tools/cxx_warnings.sh` on the including file.
+
+**Evidence level:** oracle (every case that reaches any copy; name the copies, or run the
+including file's case family), with step 7's script check, `refactor_guard.py --calls`
+and step 8's object reading.
+
+**Provenance:** 2026-12-04, from `stream-map-private.h` (campaign B, M147 lane c): *Code
+Duplication* over all seven `Stream<Type>MapPixels`, 8.81 with no other finding. Probes:
+a sample writer taking the index `n` as a fifth parameter scored 9.68 (*Excess Number of
+Function Arguments* on the seven writers); the element size in the order struct and the
+address passed scored 10.0. Without the row copy clang -O2 added a reload of
+`row->image` per sample. Added by Claude Code (Claude Opus 5.5) under the mandate of
+2026-10-24.
+Lane: c
+
+---
+
 ## Catalogue changes
 
 | Date | Type | Recipe | Change | Evidence | Decided by |
@@ -31017,3 +31188,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | WORDING | VS | Step 4's *Shared formula* and a new *Careful* item: storing `F` in a `T` object and converting it to a narrower writer type rounds as `(T_w) (F)` did only where `F` is evaluated in `T` (`FLT_EVAL_METHOD` 0, every build the campaign and ImageMagick's CI make); under gcc's standard excess precision on i386 x87 (strict ISO mode) the stored value rounds twice | Review of `2e49907a2` (`StreamFloatQuantum`, campaign B, M147 lane c): the step 4 text claimed the equality without the condition; clang for i386 with x87 math emits the same instruction sequence for both forms (gnu17 and c11) | mandate (2026-10-24) |
 | 2026-12-04 | AMEND | rule 1 | One commit may apply the same recipe to several functions when each step alone leaves the score flat and the set raises it, if each step alone would be kept under rule 2 (its targeted function leaves a finding category); the message names each function with its score alone and the finding it leaves | `stream-quantum-private.h`'s `StreamDoubleQuantum` and `StreamFloatQuantum` by Recipe B (`9e9ffc211`, campaign B, M147 lane c): each alone 7.32 flat with *Excess Number of Function Arguments* left on the other, the pair 7.55; the step cited the exception for steps that lower the score, which did not cover it; object code IDENTICAL | mandate (2026-10-24) |
 | 2026-12-04 | AMEND | B | Step 8, *Existing input struct*, *Recipe B struct*: the input struct may be one an earlier step of this recipe gave the caller (in any form of step 1, not only the *MagickPrivate form*), its step 3 bindings standing for Recipe N's; a binding of the old parameter's own type counts as a `const` local with or without a top-level `const` when no statement of the caller assigns it, checked by reading | Review of `844f0de69` (`quantum-export-private.h`'s `ExportCMYKFamilyQuantum`, campaign B, M147 lane c): its only caller `ExportIndexFamilyQuantum` binds `image` and `quantum_info` (not top-level `const`, never assigned) from the `QuantumExporter` that Recipe B gave it in `9938da36f`; step 8 named only Recipe N input structs and `const` locals; oracle 0 diverged, object difference only in call setup and register use | mandate (2026-10-24) |
+| 2026-12-04 | NEW | OM | Share Typed Map-Driven Row Writers Through One Loop Taking an Element Size and a Sample Writer: a family of `static` row functions, one per storage type, each the same pixel and map-position loops that clear `*q` with the type's zero and call the type's keyed writer, becomes one forced-inline loop function (over a `const` copy of the row struct) taking a `static const` order of the element size and a per-type `static inline` sample writer holding the zero and the call; each copy keeps its name and becomes its order and the call; all copies in one commit; script check rebuilding each old body, `--calls`, object reading of the inner loops | `stream-map-private.h`'s seven `Stream<Type>MapPixels` (campaign B, M147 lane c): 8.81 to 10.0 in one step; OW refuses a run-time map and keyed writers, CF a family differing in type, zero and argument; the index as a fifth parameter scored 9.68 | mandate (2026-10-24) |
