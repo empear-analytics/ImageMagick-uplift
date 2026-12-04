@@ -1311,6 +1311,28 @@ static void SetBackgroundVirtualPixels(Image *image,ExceptionInfo *exception)
 %    o exception: return any errors or warnings in this structure.
 %
 */
+static void SyncVirtualPixelMethodChannels(Image *image,
+  const VirtualPixelMethod virtual_pixel_method,ExceptionInfo *exception)
+{
+  if ((image->columns != 0) && (image->rows != 0))
+    switch (virtual_pixel_method)
+    {
+      case BackgroundVirtualPixelMethod:
+      {
+        SetBackgroundVirtualPixels(image,exception);
+        break;
+      }
+      case TransparentVirtualPixelMethod:
+      {
+        if ((image->alpha_trait & BlendPixelTrait) == 0)
+          (void) SetCacheAlphaChannel(image,OpaqueAlpha,exception);
+        break;
+      }
+      default:
+        break;
+    }
+}
+
 MagickPrivate VirtualPixelMethod SetPixelCacheVirtualMethod(Image *image,
   const VirtualPixelMethod virtual_pixel_method,ExceptionInfo *exception)
 {
@@ -1329,23 +1351,7 @@ MagickPrivate VirtualPixelMethod SetPixelCacheVirtualMethod(Image *image,
   assert(cache_info->signature == MagickCoreSignature);
   method=cache_info->virtual_pixel_method;
   cache_info->virtual_pixel_method=virtual_pixel_method;
-  if ((image->columns != 0) && (image->rows != 0))
-    switch (virtual_pixel_method)
-    {
-      case BackgroundVirtualPixelMethod:
-      {
-        SetBackgroundVirtualPixels(image,exception);
-        break;
-      }
-      case TransparentVirtualPixelMethod:
-      {
-        if ((image->alpha_trait & BlendPixelTrait) == 0)
-          (void) SetCacheAlphaChannel(image,OpaqueAlpha,exception);
-        break;
-      }
-      default:
-        break;
-    }
+  SyncVirtualPixelMethodChannels(image,virtual_pixel_method,exception);
   return(method);
 }
 
