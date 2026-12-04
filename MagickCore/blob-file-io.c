@@ -166,6 +166,13 @@ MagickExport MagickBooleanType BlobToFile(char *filename,const void *blob,
   return(MagickTrue);
 }
 
+static int CloseBlobFile(const char *filename,int file)
+{
+  if (LocaleCompare(filename,"-") != 0)
+    file=close_utf8(file);
+  return(file);
+}
+
 static size_t GetFileBufferQuantum(int file)
 {
   size_t
@@ -430,8 +437,7 @@ MagickExport void *FileToBlob(const char *filename,const size_t extent,
       */
       offset=(MagickOffsetType) lseek(file,0,SEEK_SET);
       ReadStreamToBlob(file,extent,&targets);
-      if (LocaleCompare(filename,"-") != 0)
-        file=close_utf8(file);
+      file=CloseBlobFile(filename,file);
       if (blob == (unsigned char *) NULL)
         {
           (void) ThrowMagickException(exception,GetMagickModule(),
