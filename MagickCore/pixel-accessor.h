@@ -563,12 +563,11 @@ static inline MagickBooleanType IsPixelEquivalent(
   color=(MagickRealType) p[image->channel_map[BluePixelChannel].offset];
   if (AbsolutePixelValue(color-q->blue) >= MagickEpsilon)
     return(MagickFalse);
-  if (image->colorspace == CMYKColorspace)
-    {
-      color=(MagickRealType) p[image->channel_map[BlackPixelChannel].offset];
-      if (AbsolutePixelValue(color-q->black) >= MagickEpsilon)
-        return(MagickFalse);
-    }
+  if ((image->colorspace == CMYKColorspace) &&
+      (AbsolutePixelValue((MagickRealType)
+        p[image->channel_map[BlackPixelChannel].offset]-q->black) >=
+        MagickEpsilon))
+    return(MagickFalse);
   return(MagickTrue);
 }
 
