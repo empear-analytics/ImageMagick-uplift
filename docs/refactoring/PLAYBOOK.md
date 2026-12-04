@@ -693,6 +693,21 @@ blocks of nested logic). Each bump is a missing function.
    one other value. The callee receives the same address and writes the same bytes of
    the caller's array; an array is never assigned or reseated as a whole, so nothing
    else of it changes, as for the pixel rows a block writes through `q`.
+   *Span-struct form* (2026-12-04, `cache-read-private.h`'s `ReadPixelCachePixels`,
+   owner: "we amend rules when broken, we don't revert"): one struct local `s` of the
+   caller whose members the block assigns and the caller reads after the block (the
+   cache-type arms set `span.length` and `span.rows`, which the test after the `switch`
+   reads) does not count either, on Recipe W step 3's widening terms (Recipe O step 2:
+   a plain local whose address the caller passes elsewhere only to calls that keep no
+   copy of it, checked by reading each callee). It goes as `T *s`, each `s.m` of the
+   block written `s->m` (which is `(*s).m`), an `&s` passed on written `s`, and the call
+   passes `&s`; nothing else in the text changes, and the function still returns its
+   one value (the loop counter `y` the caller tests after the `switch`). At most four
+   parameters. Nothing is copied: every member write lands in the caller's struct at the
+   point the block made it, and every member read sees the caller's member, as step 3's
+   pointer form for a partly set struct already argues; a row loop that reads `s->m`
+   per row is a hot path, so the step diffs the object (`tools/obj_modulo.sh`) and is
+   marked for timing when the reads are no longer hoisted out of the loop.
    Such an array that the block also measures as `sizeof(v)` (`display-image.c`'s
    `char command[MagickPathExtent]`, handed to `XLookupString` with `(int)
    sizeof(command)` as its length) goes the same way, and the call passes `sizeof(v)`,
@@ -32698,3 +32713,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | AMEND | S | Argument-count form, *Both arms and widened statics*: a public root defined in both arms of a wrapping conditional moves with each arm's share into the same conditional in the new file; a shared static holding a branch the Mac does not compile may stay and become `MagickPrivate` (definition line only), declared in a new declaration-only private header that also takes a conditional typedef block both parts name; evidence by combined guards, ordered comparison, per-arm `-fno-inline` object comparison (lost `assert` elision in the widened statics only), `ci_gcc_mimic` over every macro combination, green CI | `module.c` (campaign B, M148 lane e): `InvokeDynamicImageFilter` (5 arguments, `MAGICKCORE_MODULES_SUPPORT` and `#else` arms) to `module-filter.c` 9.68, `TagToFilterModuleName` and `FindImageFilterModule` `MagickPrivate` in `module-filter-private.h`; module.c 9.25 to 9.54 | owner |
 | 2026-12-04 | AMEND | S | Argument-count form, *Widened cache loader and one file per root*: a shared static that names the original's shared variables and a kept static loader may become `MagickPrivate` (definition line only, owner-named) and be declared in the accessors' private header; the new file's include block is the original's leading include run, a later Recipe OH private-header include the family does not name left out; when the roots together would put one new file below the original's score, each root goes to its own new file, one per commit, a stub-probed chain that may leave the original flat and may re-create a product folded back earlier | `color.c` (campaign B, M148 lane e): `QueryColorname` to `color-name.c` 9.68 with `ColorCacheReference`, `ColorSemaphoreReference` and `IsColorCacheInstantiated` `MagickPrivate` in `color-cache-private.h`; `IsEquivalentImage` to `color-equivalent.c` 9.68; color.c 9.68 to 10.0 (both roots in one file: 9.09) | owner |
 | 2026-12-04 | AMEND | AT | Step 6, *Return-tail run*: the tail after the `if` may be a run of statements ending in `return(R);`, copied whole after the moved arm; more than four parameters when the caller takes more than four (at most one more than the caller); a struct local set only partly before the `if` goes by value; a caller local only the arm uses is declared in the helper so a statement macro naming it still binds | `profile.c`'s `ApplyColorProfiles` (campaign B, M148 lane e): its `else` arm (cc 15, 113 lines) with the close/delete/return tail to `TransformImageColors`, 9.08 -> 9.17; the chain's next step (Recipe E step 7 in the helper) clears Complex and Large Method | owner |
+| 2026-12-04 | AMEND | E | Step 4, *span-struct form*: besides its one returned value, the block may assign members of one struct local the caller reads after it, passed as `T *s` on W step 3's widening terms, `s.m` written `s->m`; at most four parameters; hot row loops diffed and marked for timing when member reads are no longer hoisted | `cache-read-private.h`'s `ReadPixelCachePixels`: each cache-type arm sets `span.length`/`span.rows` and returns the row counter `y` the post-switch test reads; probe of the memory arm 9.27 to 9.32, chain end 10.0 | mandate (2026-12-04) |
