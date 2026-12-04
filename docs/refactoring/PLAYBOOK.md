@@ -19599,7 +19599,15 @@ variables or one that leaves the loop.
    statements of the caller's own body outside every loop (before its loop or after
    it), with no `break`, `continue`, `goto` or `return` in it but those of loops or
    `switch`es nested inside it, when the caller already declares the state struct of
-   step 3 as its last declaration. The rest of the recipe holds as written: the copies
+   step 3 as its last declaration. *Amendment (2026-12-04, owner: "we amend rules when
+   broken, we don't revert"):* when the caller declares no state struct yet, the
+   outside-loop step may create it, as step 3 describes (the `typedef` above the first
+   helper, the caller's `const Name state = { ... };` as its last declaration, in member
+   order). Every member's initialiser must then be a parameter's value or a local's
+   address, never a local's value, so declaring the struct reads no indeterminate value
+   and changes nothing the caller computes; later Recipe CL and CW steps may use the
+   struct as if an in-loop CS step had created it (first used: `DrawDashPolygon`,
+   `DashPolygonState`, M147). The rest of the recipe holds as written: the copies
    in read the values the locals hold at that point, a segment outside the loop runs
    once, and the copy out writes the values back before the caller's next statement.
 2. Variables as Recipe CK step 2: locals, parameters, arrays; temporaries (written
