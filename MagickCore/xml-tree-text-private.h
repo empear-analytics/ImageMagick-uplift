@@ -356,8 +356,23 @@ static void DecodeEntityReference(const EntityReference *reference)
       }
 }
 
-static MagickBooleanType SkipEntityText(char **xml,int state)
+typedef struct _EntityTextScan
 {
+  char
+    **xml;
+
+  int
+    state;
+} EntityTextScan;
+
+static MagickBooleanType SkipEntityText(const EntityTextScan *scan)
+{
+  char
+    **const xml = scan->xml;
+
+  const int
+    state = scan->state;
+
   while (IsEntityTextChar(*xml,state) != MagickFalse)
     (*xml)++;
   if (**xml == '\0')
@@ -403,8 +418,13 @@ static char *ParseEntities(char *xml,char **entities,int state)
   NormalizeLineEndings(xml);
   for (xml=p; ; )
   {
-    if (SkipEntityText(&xml,state) == MagickFalse)
-      break;
+    {
+      const EntityTextScan
+        scan = { &xml, state };
+
+      if (SkipEntityText(&scan) == MagickFalse)
+        break;
+    }
     /*
       States include:
         '&' for general entity decoding
