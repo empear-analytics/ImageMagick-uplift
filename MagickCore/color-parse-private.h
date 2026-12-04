@@ -296,9 +296,18 @@ static inline MagickBooleanType IsElementEnd(const char *keyword)
     (LocaleCompare(keyword,"</policy>") == 0)) ? MagickTrue : MagickFalse);
 }
 
-static MagickBooleanType SkipMarkupElement(const char *keyword,
-  const char **q,const size_t extent,char *token)
+static MagickBooleanType SkipMarkupElement(const ColorConfigureInput *input,
+  const char **q)
 {
+  const char
+    *const keyword = input->keyword;
+
+  const size_t
+    extent = input->extent;
+
+  char
+    *const token = input->token;
+
   if (LocaleNCompare(keyword,"<!DOCTYPE",9) == 0)
     {
       /*
@@ -322,8 +331,7 @@ static void ParseColorConfigureToken(const ColorConfigureInput *input,
   const char **q,MagickStatusType *status,ColorInfo **color_info)
 {
   (void) CopyMagickString(input->keyword,input->token,MagickPathExtent);
-  if (SkipMarkupElement(input->keyword,q,input->extent,input->token) !=
-      MagickFalse)
+  if (SkipMarkupElement(input,q) != MagickFalse)
     return;
   if (LocaleCompare(input->keyword,"<include") == 0)
     {
