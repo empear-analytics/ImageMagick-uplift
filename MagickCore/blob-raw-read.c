@@ -230,6 +230,27 @@ static ssize_t ReadBlobBZip(BlobInfo *magick_restrict blob_info,
 }
 #endif
 
+static ssize_t ReadBlobMemory(BlobInfo *magick_restrict blob_info,
+  const size_t length,unsigned char *q,ssize_t count)
+{
+  const unsigned char
+    *p;
+
+  if (blob_info->offset >= (MagickOffsetType) blob_info->length)
+    {
+      blob_info->eof=MagickTrue;
+      return(count);
+    }
+  p=blob_info->data+blob_info->offset;
+  count=(ssize_t) MagickMin((MagickOffsetType) length,(MagickOffsetType)
+    blob_info->length-blob_info->offset);
+  blob_info->offset+=count;
+  if (count != (ssize_t) length)
+    blob_info->eof=MagickTrue;
+  (void) memcpy(q,p,(size_t) count);
+  return(count);
+}
+
 static ssize_t ReadBlobCustom(BlobInfo *magick_restrict blob_info,
   const size_t length,unsigned char *q,ssize_t count)
 {
@@ -360,21 +381,7 @@ MagickExport ssize_t ReadBlob(Image *image,const size_t length,void *data)
       break;
     case BlobStream:
     {
-      const unsigned char
-        *p;
-
-      if (blob_info->offset >= (MagickOffsetType) blob_info->length)
-        {
-          blob_info->eof=MagickTrue;
-          break;
-        }
-      p=blob_info->data+blob_info->offset;
-      count=(ssize_t) MagickMin((MagickOffsetType) length,(MagickOffsetType)
-        blob_info->length-blob_info->offset);
-      blob_info->offset+=count;
-      if (count != (ssize_t) length)
-        blob_info->eof=MagickTrue;
-      (void) memcpy(q,p,(size_t) count);
+      count=ReadBlobMemory(blob_info,length,q,count);
       break;
     }
     case CustomStream:
