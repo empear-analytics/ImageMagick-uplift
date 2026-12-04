@@ -204,9 +204,20 @@ typedef struct _PolygonFill
     *exception;
 } PolygonFill;
 
-static MagickBooleanType DrawPolygonFill(const PolygonFill *polygon_fill,
-  CacheView *image_view,PolygonInfo **magick_restrict polygon_info,
-  MagickBooleanType status)
+typedef struct _PolygonFillRow
+{
+  PolygonInfo
+    **magick_restrict polygon_info;
+
+  int
+    id;
+
+  ssize_t
+    y;
+} PolygonFillRow;
+
+static void DrawPolygonFillRow(const PolygonFill *polygon_fill,
+  const PolygonFillRow *row,Quantum *magick_restrict q)
 {
   Image
     *const image = polygon_fill->image;
@@ -222,6 +233,64 @@ static MagickBooleanType DrawPolygonFill(const PolygonFill *polygon_fill,
 
   const MagickBooleanType
     fill = polygon_fill->fill;
+
+  ExceptionInfo
+    *const exception = polygon_fill->exception;
+
+  PolygonInfo
+    **magick_restrict const polygon_info = row->polygon_info;
+
+  const int
+    id = row->id;
+
+  const ssize_t
+    y = row->y;
+
+  ssize_t
+    x;
+
+  for (x=poly_extent.x1; x <= poly_extent.x2; x++)
+  {
+    double
+      fill_alpha,
+      stroke_alpha;
+
+    PixelInfo
+      fill_color,
+      stroke_color;
+
+    /*
+      Fill and/or stroke.
+    */
+    const FillAlphaSample sample = { mid, fill, x, y };
+    fill_alpha=GetFillAlpha(polygon_info[id],&sample,draw_info->fill_rule,
+      &stroke_alpha);
+    if (draw_info->stroke_antialias == MagickFalse)
+      {
+        fill_alpha=fill_alpha >= AntialiasThreshold ? 1.0 : 0.0;
+        stroke_alpha=stroke_alpha >= AntialiasThreshold ? 1.0 : 0.0;
+      }
+    GetFillColor(draw_info,x-poly_extent.x1,y-poly_extent.y1,&fill_color,
+      exception);
+    CompositePixelOver(image,&fill_color,fill_alpha*fill_color.alpha,q,
+      (double) GetPixelAlpha(image,q),q);
+    GetStrokeColor(draw_info,x-poly_extent.x1,y-poly_extent.y1,&stroke_color,
+      exception);
+    CompositePixelOver(image,&stroke_color,stroke_alpha*stroke_color.alpha,q,
+      (double) GetPixelAlpha(image,q),q);
+    q+=(ptrdiff_t) GetPixelChannels(image);
+  }
+}
+
+static MagickBooleanType DrawPolygonFill(const PolygonFill *polygon_fill,
+  CacheView *image_view,PolygonInfo **magick_restrict polygon_info,
+  MagickBooleanType status)
+{
+  const DrawInfo
+    *const draw_info = polygon_fill->draw_info;
+
+  const ExtentInfo
+    poly_extent = polygon_fill->poly_extent;
 
   const size_t
     number_threads = polygon_fill->number_threads;
@@ -245,11 +314,11 @@ static MagickBooleanType DrawPolygonFill(const PolygonFill *polygon_fill,
     const int
       id = GetOpenMPThreadId();
 
+    PolygonFillRow
+      row;
+
     Quantum
       *magick_restrict q;
-
-    ssize_t
-      x;
 
     if (status == MagickFalse)
       continue;
@@ -260,37 +329,10 @@ static MagickBooleanType DrawPolygonFill(const PolygonFill *polygon_fill,
         status=MagickFalse;
         continue;
       }
-    for (x=poly_extent.x1; x <= poly_extent.x2; x++)
-    {
-      double
-        fill_alpha,
-        stroke_alpha;
-
-      PixelInfo
-        fill_color,
-        stroke_color;
-
-      /*
-        Fill and/or stroke.
-      */
-      const FillAlphaSample sample = { mid, fill, x, y };
-      fill_alpha=GetFillAlpha(polygon_info[id],&sample,draw_info->fill_rule,
-        &stroke_alpha);
-      if (draw_info->stroke_antialias == MagickFalse)
-        {
-          fill_alpha=fill_alpha >= AntialiasThreshold ? 1.0 : 0.0;
-          stroke_alpha=stroke_alpha >= AntialiasThreshold ? 1.0 : 0.0;
-        }
-      GetFillColor(draw_info,x-poly_extent.x1,y-poly_extent.y1,&fill_color,
-        exception);
-      CompositePixelOver(image,&fill_color,fill_alpha*fill_color.alpha,q,
-        (double) GetPixelAlpha(image,q),q);
-      GetStrokeColor(draw_info,x-poly_extent.x1,y-poly_extent.y1,&stroke_color,
-        exception);
-      CompositePixelOver(image,&stroke_color,stroke_alpha*stroke_color.alpha,q,
-        (double) GetPixelAlpha(image,q),q);
-      q+=(ptrdiff_t) GetPixelChannels(image);
-    }
+    row.polygon_info=polygon_info;
+    row.id=id;
+    row.y=y;
+    DrawPolygonFillRow(polygon_fill,&row,q);
     if (SyncCacheViewAuthenticPixels(image_view,exception) == MagickFalse)
       status=MagickFalse;
   }
