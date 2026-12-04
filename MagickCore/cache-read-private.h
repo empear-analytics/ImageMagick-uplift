@@ -32,6 +32,31 @@ typedef struct _CacheReadSpan
     rows;
 } CacheReadSpan;
 
+static MagickBooleanType SetCacheReadSpan(
+  const CacheInfo *magick_restrict cache_info,
+  const NexusInfo *magick_restrict nexus_info,CacheReadSpan *span)
+{
+  size_t
+    number_channels;
+
+  if (IsValidPixelOffset(nexus_info->region.y,cache_info->columns) == MagickFalse)
+    return(MagickFalse);
+  span->offset=nexus_info->region.y*(MagickOffsetType) cache_info->columns;
+  if ((span->offset/(ssize_t) cache_info->columns) != nexus_info->region.y)
+    return(MagickFalse);
+  span->offset+=nexus_info->region.x;
+  number_channels=cache_info->number_channels;
+  span->length=(MagickSizeType) number_channels*nexus_info->region.width*
+    sizeof(Quantum);
+  if ((span->length/number_channels/sizeof(Quantum)) != nexus_info->region.width)
+    return(MagickFalse);
+  span->rows=nexus_info->region.height;
+  span->extent=span->length*span->rows;
+  if ((span->extent == 0) || ((span->extent/span->length) != span->rows))
+    return(MagickFalse);
+  return(MagickTrue);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 +   R e a d P i x e l C a c h e P i x e l s                                   %
@@ -67,28 +92,12 @@ static MagickBooleanType ReadPixelCachePixels(
   Quantum
     *magick_restrict q;
 
-  size_t
-    number_channels;
-
   ssize_t
     y;
 
   if (nexus_info->authentic_pixel_cache != MagickFalse)
     return(MagickTrue);
-  if (IsValidPixelOffset(nexus_info->region.y,cache_info->columns) == MagickFalse)
-    return(MagickFalse);
-  span.offset=nexus_info->region.y*(MagickOffsetType) cache_info->columns;
-  if ((span.offset/(ssize_t) cache_info->columns) != nexus_info->region.y)
-    return(MagickFalse);
-  span.offset+=nexus_info->region.x;
-  number_channels=cache_info->number_channels;
-  span.length=(MagickSizeType) number_channels*nexus_info->region.width*
-    sizeof(Quantum);
-  if ((span.length/number_channels/sizeof(Quantum)) != nexus_info->region.width)
-    return(MagickFalse);
-  span.rows=nexus_info->region.height;
-  span.extent=span.length*span.rows;
-  if ((span.extent == 0) || ((span.extent/span.length) != span.rows))
+  if (SetCacheReadSpan(cache_info,nexus_info,&span) == MagickFalse)
     return(MagickFalse);
   y=0;
   q=nexus_info->pixels;
