@@ -20,10 +20,32 @@
 #ifndef MAGICKCORE_PIXEL_INTERPOLATE_CHANNEL_PRIVATE_H
 #define MAGICKCORE_PIXEL_INTERPOLATE_CHANNEL_PRIVATE_H
 
-static void LoadAlphaWeightedPixels(const Image *magick_restrict image,
-  const PixelChannel channel,const Quantum *magick_restrict p,
-  const ssize_t count,double *alpha,double *pixels)
+typedef struct _InterpolationSamples
 {
+  const Quantum
+    *magick_restrict p;
+
+  ssize_t
+    count;
+
+  double
+    *alpha,
+    *pixels;
+} InterpolationSamples;
+
+static void LoadAlphaWeightedPixels(const Image *magick_restrict image,
+  const PixelChannel channel,const InterpolationSamples *samples)
+{
+  const Quantum
+    *magick_restrict p = samples->p;
+
+  const ssize_t
+    count = samples->count;
+
+  double
+    *alpha = samples->alpha,
+    *pixels = samples->pixels;
+
   ssize_t
     i;
 
@@ -39,9 +61,18 @@ static void LoadAlphaWeightedPixels(const Image *magick_restrict image,
 static magick_attribute((__always_inline__)) inline void
   LoadInterpolatePixels(const Image *magick_restrict image,
   const PixelChannel channel,const PixelTrait traits,
-  const Quantum *magick_restrict p,const ssize_t count,double *alpha,
-  double *pixels)
+  const InterpolationSamples *samples)
 {
+  const Quantum
+    *magick_restrict p = samples->p;
+
+  const ssize_t
+    count = samples->count;
+
+  double
+    *alpha = samples->alpha,
+    *pixels = samples->pixels;
+
   ssize_t
     i;
 
@@ -53,7 +84,7 @@ static magick_attribute((__always_inline__)) inline void
         GetPixelChannelOffset(image,channel)];
     }
   else
-    LoadAlphaWeightedPixels(image,channel,p,count,alpha,pixels);
+    LoadAlphaWeightedPixels(image,channel,samples);
 }
 
 static inline void CatromWeights(const double x,double (*weights)[4])
@@ -189,8 +220,12 @@ static MagickBooleanType InterpolateMeshPixelChannel(
       status=MagickFalse;
       return(status);
     }
-  LoadInterpolatePixels(grid->image,grid->channel,grid->traits,p,4,alpha,
-    pixels);
+  {
+    const InterpolationSamples
+      samples = { p, 4, alpha, pixels };
+
+    LoadInterpolatePixels(grid->image,grid->channel,grid->traits,&samples);
+  }
   delta.x=grid->x-grid->x_offset;
   delta.y=grid->y-grid->y_offset;
   luminance.x=GetPixelLuma(grid->image,p)-(double)
@@ -270,8 +305,12 @@ static MagickBooleanType InterpolateBlendPixelChannel(
       status=MagickFalse;
       return(status);
     }
-  LoadInterpolatePixels(grid->image,grid->channel,grid->traits,p,4,alpha,
-    pixels);
+  {
+    const InterpolationSamples
+      samples = { p, 4, alpha, pixels };
+
+    LoadInterpolatePixels(grid->image,grid->channel,grid->traits,&samples);
+  }
   delta.x=grid->x-grid->x_offset;
   delta.y=grid->y-grid->y_offset;
   *pixel=BlendInterpolateSamples(alpha,pixels,&delta,(MagickBooleanType)
@@ -300,8 +339,12 @@ static MagickBooleanType InterpolateCubicPixelChannel(
       status=MagickFalse;
       return(status);
     }
-  LoadInterpolatePixels(grid->image,grid->channel,grid->traits,p,16,alpha,
-    pixels);
+  {
+    const InterpolationSamples
+      samples = { p, 16, alpha, pixels };
+
+    LoadInterpolatePixels(grid->image,grid->channel,grid->traits,&samples);
+  }
   weights((double) (grid->x-grid->x_offset),&cx);
   weights((double) (grid->y-grid->y_offset),&cy);
   gamma=(grid->channel == AlphaPixelChannel ? (double) 1.0 :
@@ -340,8 +383,12 @@ static MagickBooleanType InterpolateBilinearPixelChannel(
       status=MagickFalse;
       return(status);
     }
-  LoadInterpolatePixels(grid->image,grid->channel,grid->traits,p,4,alpha,
-    pixels);
+  {
+    const InterpolationSamples
+      samples = { p, 4, alpha, pixels };
+
+    LoadInterpolatePixels(grid->image,grid->channel,grid->traits,&samples);
+  }
   delta.x=grid->x-grid->x_offset;
   delta.y=grid->y-grid->y_offset;
   epsilon.x=1.0-delta.x;
@@ -416,8 +463,12 @@ static MagickBooleanType InterpolateAveragePixelChannel(
       return(status);
     }
   count*=count;  /* Number of pixels to average */
-  LoadInterpolatePixels(grid->image,grid->channel,grid->traits,p,count,alpha,
-    pixels);
+  {
+    const InterpolationSamples
+      samples = { p, count, alpha, pixels };
+
+    LoadInterpolatePixels(grid->image,grid->channel,grid->traits,&samples);
+  }
   for (i=0; i < (ssize_t) count; i++)
   {
     gamma=MagickSafeReciprocal(alpha[i])/count;
