@@ -671,9 +671,15 @@ typedef struct _CommentCursor
     terminal;
 } CommentCursor;
 
-static inline MagickBooleanType IsUnclosedComment(char **p,
-  const int terminal)
+static inline MagickBooleanType IsUnclosedComment(
+  const CommentCursor *comment)
 {
+  char
+    **const p = comment->p;
+
+  const int
+    terminal = comment->terminal;
+
   return(((*p == (char *) NULL) || ((*(*p+=2) != '>') && (**p != '\0')) ||
     ((**p == '\0') && (terminal != '>'))) ? MagickTrue : MagickFalse);
 }
@@ -691,12 +697,17 @@ static MagickBooleanType SkipComment(const CommentCursor *cursor,
     Comment.
   */
   *p=strstr(*p+3,"--");
-  if (IsUnclosedComment(p,terminal) != MagickFalse)
-    {
-      (void) ThrowMagickException(exception,GetMagickModule(),
-        OptionWarning,"ParseError","unclosed <!--");
-      return(MagickFalse);
-    }
+  {
+    const CommentCursor
+      comment = { p, terminal };
+
+    if (IsUnclosedComment(&comment) != MagickFalse)
+      {
+        (void) ThrowMagickException(exception,GetMagickModule(),
+          OptionWarning,"ParseError","unclosed <!--");
+        return(MagickFalse);
+      }
+  }
   return(MagickTrue);
 }
 
