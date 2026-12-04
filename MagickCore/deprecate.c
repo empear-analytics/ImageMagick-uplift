@@ -175,6 +175,30 @@ static MagickBooleanType IsCropGeometryOutsideImage(const Image *image,
       (geometry->y >= (ssize_t) image->rows)) ? MagickTrue : MagickFalse);
 }
 
+static RectangleInfo ClipCropGeometryToImage(const Image *image,
+  const RectangleInfo *geometry)
+{
+  RectangleInfo
+    page;
+
+  page=(*geometry);
+  if ((page.x+(ssize_t) page.width) > (ssize_t) image->columns)
+    page.width=image->columns-page.x;
+  if ((page.y+(ssize_t) page.height) > (ssize_t) image->rows)
+    page.height=image->rows-page.y;
+  if (page.x < 0)
+    {
+      page.width+=page.x;
+      page.x=0;
+    }
+  if (page.y < 0)
+    {
+      page.height+=page.y;
+      page.y=0;
+    }
+  return(page);
+}
+
 MagickExport void *CropImageToHBITMAP(Image *image,
   const RectangleInfo *geometry,ExceptionInfo *exception)
 {
@@ -219,21 +243,7 @@ MagickExport void *CropImageToHBITMAP(Image *image,
   assert(exception->signature == MagickCoreSignature);
   if (IsCropGeometryOutsideImage(image,geometry) != MagickFalse)
     ThrowImageException(OptionError,"GeometryDoesNotContainImage");
-  page=(*geometry);
-  if ((page.x+(ssize_t) page.width) > (ssize_t) image->columns)
-    page.width=image->columns-page.x;
-  if ((page.y+(ssize_t) page.height) > (ssize_t) image->rows)
-    page.height=image->rows-page.y;
-  if (page.x < 0)
-    {
-      page.width+=page.x;
-      page.x=0;
-    }
-  if (page.y < 0)
-    {
-      page.height+=page.y;
-      page.y=0;
-    }
+  page=ClipCropGeometryToImage(image,geometry);
 
   if ((page.width == 0) || (page.height == 0))
     ThrowImageException(OptionError,"GeometryDimensionsAreZero");
