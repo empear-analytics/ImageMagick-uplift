@@ -30040,7 +30040,8 @@ Recipe NF, which names one formula and leaves the `switch` in every writer.
    selector may take the struct the writers read `F`'s other operands from (a Recipe B
    input struct) and store `F` itself in `*value` as one statement, written as it stood;
    each writer then keeps only `(T_w) value`. Storing `F` in a `T` object and converting
-   it rounds as converting `F` directly did, and `F` keeps its grouping (and so whatever
+   it rounds as converting `F` directly did where `F` is evaluated in `T` (*Careful*
+   names the excess-precision exception), and `F` keeps its grouping (and so whatever
    contraction the compiler applied to it).
 5. One writer per commit; the first commit adds the enum and the selectors (step 4's in the
    first wider writer's commit). Check by script, per writer, that the label sets of the new
@@ -30128,6 +30129,17 @@ static void StreamCharQuantum(const Image *image,const QuantumType quantum,
   complex than the `switch` it came from.
 - A label set whose expression differs between writers in anything but `W` (the clamped
   and unclamped intensity) is step 4's `M`; a second such set refuses the recipe.
+- Step 4's *Shared formula* with a writer narrower than `T` (`(float) value` from a
+  `double`). Where the evaluation format is the type of `F` (`FLT_EVAL_METHOD` 0: arm64,
+  x86-64, MSVC's SSE2 x86, every build the campaign and ImageMagick's CI make), `F` stored in
+  a `T` object is the value `F` had, so `(T_w) value` rounds once, as `(T_w) (F)` did. Where
+  a compiler keeps excess precision under the standard's rules (`FLT_EVAL_METHOD` 2 with
+  gcc's `-fexcess-precision=standard`: i386 x87 in a strict `-std=c99`/`-std=c11` mode), the
+  old cast rounded the wider evaluation of `F` once to `T_w`, and the new code rounds it to
+  `T` at the store and again to `T_w`; the two can differ in the last place of `T_w`. clang
+  for i386 with x87 math (`-mno-sse`, gnu17 and c11) and gcc's default gnu mode keep no
+  such store, and clang's x87 code for the two forms is the same instruction sequence
+  (review of `2e49907a2`, M147 lane c).
 
 **Evidence level:** oracle (the cases that reach each writer), with step 5's script check
 and step 6's guard fingerprint; per-pixel timing as step 7 says.
@@ -30985,3 +30997,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-03 | NEW | VS | Read a Keyed Writer Switch's Values Through a Status-Returning Selector: a family of `static` writers, each a `switch` on one key whose groups write `*q=W(G_L);` (or guarded by `C_L`) with the value expression `G_L` common to the family and the conversion `W` the writer's own, becomes one selector chain returning Undefined/Skipped/Read and a value, and writers that convert the value (the default statement copied verbatim under the Undefined status); a second selector for a wider type with one differing label set | `stream-quantum-private.h`'s seven `Stream<Type>Quantum` writers and their SD helpers (campaign B, M147 lane c): *Code Duplication* in 14 functions and *Overall Code Complexity*; SK, KX, CF, NF refuse the shape; probe 7.55 to 9.38 | mandate (2026-10-24) |
 | 2026-12-03 | AMEND | VS | Step 3, *Constant default through the value*: when the writer's conversion is nothing or a cast and its default is `*q=0;` (or `(V) 0`), the selector's default may store that zero in `*value` and the writer test `!= Skipped`; step 4, *Shared formula*: the wider selector may compute the formula all wider writers share (taking their Recipe B input struct) and the writers keep only their cast | `stream-quantum-private.h`'s `StreamQuantumQuantum`, `StreamDoubleQuantum` and `StreamFloatQuantum` (campaign B, M147 lane c): in VS's first form the writers whose default writes a zero pair up in *Code Duplication* (`StreamLongLongQuantum`/`StreamQuantumQuantum`, `StreamDoubleQuantum`/`StreamFloatQuantum`), 9.38; with both forms a probe of the end state reaches 10.0 | mandate (2026-10-24) |
 | 2026-12-03 | NEW | OW | Share Typed Channel-Order Row Writers Through One Loop Taking an Order of Sample Writers: a family of `static` row functions, one per storage type and fixed channel map, each the same column loop writing a fixed channel sequence through a pointer of its own type with the type's conversion, becomes one forced-inline loop function taking a `static const` order struct (sequence selector, extra position, the type's sample and zero writers) and one indexed sample writer and zero writer per type; each copy keeps its name and becomes its order and the call; all copies in one commit; script check rebuilding each old body, `--calls`, object reading for inlining; timing pending | `stream-row-private.h`'s 49 `Stream<Type><Map>Pixels` (campaign B, M147 lane c): 8.03 to 10.0 in one step; per-type merges stayed 8.03, pointer-returning writers 8.81 | mandate (2026-10-24) |
+| 2026-12-04 | WORDING | VS | Step 4's *Shared formula* and a new *Careful* item: storing `F` in a `T` object and converting it to a narrower writer type rounds as `(T_w) (F)` did only where `F` is evaluated in `T` (`FLT_EVAL_METHOD` 0, every build the campaign and ImageMagick's CI make); under gcc's standard excess precision on i386 x87 (strict ISO mode) the stored value rounds twice | Review of `2e49907a2` (`StreamFloatQuantum`, campaign B, M147 lane c): the step 4 text claimed the equality without the condition; clang for i386 with x87 math emits the same instruction sequence for both forms (gnu17 and c11) | mandate (2026-10-24) |
