@@ -289,9 +289,23 @@ static ssize_t FindEntityIndex(char **entities,const char *xml)
   return(i);
 }
 
-static void DecodeEntityReference(char **entities,char *q,char **p,
-  char **xml)
+typedef struct _EntityReference
 {
+  char
+    **entities,
+    *q,
+    **p,
+    **xml;
+} EntityReference;
+
+static void DecodeEntityReference(const EntityReference *reference)
+{
+  char
+    **const entities = reference->entities,
+    *const q = reference->q,
+    **const p = reference->p,
+    **const xml = reference->xml;
+
   char
     *entity;
 
@@ -381,7 +395,12 @@ static char *ParseEntities(char *xml,char **entities,int state)
       DecodeCharacterReference(&xml);
     else
       if (IsEntityReference(xml,state) != MagickFalse)
-        DecodeEntityReference(entities,q,&p,&xml);
+        {
+          const EntityReference
+            reference = { entities, q, &p, &xml };
+
+          DecodeEntityReference(&reference);
+        }
       else
         xml=SkipEntityTextChar(xml,state);
   }
