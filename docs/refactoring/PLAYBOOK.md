@@ -3517,6 +3517,22 @@ which pass the block's *written* variables by pointer and leave its inputs as pa
    3's input, as the shared-struct form below admits (2026-11-14), within the same limit
    of four parameters: the parameter holds the variable's value at the call, which nothing
    in the block changes.
+   *Selection-arm form* (2026-12-04, campaign B, M149 lane c). The later block may also be
+   the whole compound statement of an `if` or `else` arm that does not run to the
+   function's end, when it writes one caller variable that the caller reads after it:
+   Recipe E steps 3 and 4 then hold, the new function returning that variable and taking
+   it by value after `name` when some path through the block leaves it unwritten
+   (`blob=WriteImageBlobFile(&temporary,unique,blob);` under an `if`). The earlier
+   sibling's fill, a `const Name name = { ... };` initialiser in a block inside the arm
+   (Recipe FB's form), moves unchanged to the top of the arm, followed by the call; the
+   arm becomes that declaration and `v=F(&name,v);`. A variable the later block only
+   reads that is not a member (here `image_info`, through `image_info->filename`) may
+   instead become a new last member of the typedef, of its exact type, filled in that
+   initialiser from the variable of its name and read as `name->m` (step 4's member form):
+   the typedef's every initialiser in the file gains the same value. The condition on the
+   statements before the inner call stands: a call that writes through a member's pointer
+   (`fdopen`'s result stored in `blob_info->file`) writes the object it points to, not
+   the member's variable.
    The same holds in a parallel loop body when the earlier sibling is a nested loop's
    whole body moved under Recipe PS step 7, its struct declared `const` with its
    initialiser among the body's declarations (PS step 6), and the later block is the
@@ -32723,3 +32739,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | AMEND | AT | Step 6, *Return-tail run*: the tail after the `if` may be a run of statements ending in `return(R);`, copied whole after the moved arm; more than four parameters when the caller takes more than four (at most one more than the caller); a struct local set only partly before the `if` goes by value; a caller local only the arm uses is declared in the helper so a statement macro naming it still binds | `profile.c`'s `ApplyColorProfiles` (campaign B, M148 lane e): its `else` arm (cc 15, 113 lines) with the close/delete/return tail to `TransformImageColors`, 9.08 -> 9.17; the chain's next step (Recipe E step 7 in the helper) clears Complex and Large Method | owner |
 | 2026-12-04 | AMEND | SX | Step 1, *Unused-declaration allowance*: a twin may lack a declaration without initialiser of `P` whose object no statement of `P` or of the twin's arm names; step 6 compares against `P` less those declarations | `blob-write.c`'s `WriteBlobLSBLong` (and `WriteBlobLSBSignedLong`) beside `WriteBlobLong`'s (`WriteBlobSignedLong`'s) `buffer[4]`, used only by the MSB-first arm (campaign B, M149 lane c); the file's typed-writer chain, stub-probed 8.81 to 10.0 | owner |
 | 2026-12-04 | AMEND | IC | Step 5, *Several reads of a struct nothing can write*: the member form may replace bindings read several times, with calls between, when `p` points to a struct every caller defines `const` and `F` passes no address derived from `p` to a callee (C11 6.7.3p6: nothing can modify it); proof `obj_identical.sh` IDENTICAL | `blob-to-blob.c`'s `WriteImageBlobFile` (campaign B, M149 lane c): its four bindings, against `WriteImagesBlobFile`'s, are the *Code Duplication* that the chain toward a shared temporary-file helper exposes; stub probe of the chain (IC, N twice, TY, CF, E) 8.98 to 10.0 | owner |
+| 2026-12-04 | AMEND | N | Step 8, function-body form, *Selection-arm form*: the later block may be a whole `if`/`else` arm that writes one caller variable read after it (returned, passed by value when some path leaves it unwritten); the earlier sibling's FB initialiser moves to the top of the arm; a variable the block only reads may become a new last member filled in every initialiser of the type | `blob-to-blob.c`'s `ImageToBlob` and `ImagesToBlob` (campaign B, M149 lane c): their temporary-file arms hold the `WriteImage(s)BlobFile` call with its fill inside an inner `if`; the chain stub-probed 8.98 to 10.0 | owner |
