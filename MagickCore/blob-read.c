@@ -411,24 +411,8 @@ MagickExport MagickSizeType ReadBlobLongLong(Image *image)
   return(ReadBlobLongLongInOrder(image,image->endian));
 }
 
-/*
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-+  R e a d B l o b S h o r t                                                  %
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%
-%  ReadBlobShort() reads a short value as a 16-bit quantity in the byte-order
-%  specified by the endian member of the image structure.
-%
-%  The format of the ReadBlobShort method is:
-%
-%      unsigned short ReadBlobShort(Image *image)
-%
-%  A description of each parameter follows.
-%
-%    o image: the image.
-%
-*/
-MagickExport unsigned short ReadBlobShort(Image *image)
+static inline unsigned short ReadBlobShortInOrder(Image *image,
+  const EndianType endian)
 {
   const unsigned char
     *p;
@@ -448,7 +432,7 @@ MagickExport unsigned short ReadBlobShort(Image *image)
   p=(const unsigned char *) ReadBlobStream(image,2,buffer,&count);
   if (count != 2)
     return((unsigned short) 0U);
-  if (image->endian == LSBEndian)
+  if (endian == LSBEndian)
     {
       value=(unsigned short) (*p++);
       value|=(unsigned short) (*p++) << 8;
@@ -457,6 +441,29 @@ MagickExport unsigned short ReadBlobShort(Image *image)
   value=(unsigned short) ((unsigned short) (*p++) << 8);
   value|=(unsigned short) (*p++);
   return(value);
+}
+
+/*
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
++  R e a d B l o b S h o r t                                                  %
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+%  ReadBlobShort() reads a short value as a 16-bit quantity in the byte-order
+%  specified by the endian member of the image structure.
+%
+%  The format of the ReadBlobShort method is:
+%
+%      unsigned short ReadBlobShort(Image *image)
+%
+%  A description of each parameter follows.
+%
+%    o image: the image.
+%
+*/
+MagickExport unsigned short ReadBlobShort(Image *image)
+{
+  assert(image != (Image *) NULL);
+  return(ReadBlobShortInOrder(image,image->endian));
 }
 
 /*
