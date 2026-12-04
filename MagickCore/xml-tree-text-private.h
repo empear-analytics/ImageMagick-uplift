@@ -227,6 +227,15 @@ static char *ConvertUTF16ToUTF8(const UTF16Text *text)
   return(utf8);
 }
 
+typedef struct _EntityTextScan
+{
+  char
+    **xml;
+
+  int
+    state;
+} EntityTextScan;
+
 static inline MagickBooleanType IsEntityTextChar(const char *xml,
   const int state)
 {
@@ -449,15 +458,6 @@ static void DecodeEntityReference(const EntityReference *reference)
         (void) memcpy(*xml,entities[i],length);
       }
 }
-
-typedef struct _EntityTextScan
-{
-  char
-    **xml;
-
-  int
-    state;
-} EntityTextScan;
 
 static MagickBooleanType SkipEntityText(const EntityTextScan *scan)
 {
