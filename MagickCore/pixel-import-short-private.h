@@ -24,8 +24,9 @@
 extern "C" {
 #endif
 
-static const void *ImportShortBGRPixels(const ImportRowInfo *row,
-  Quantum *magick_restrict q,const void *pixels)
+static magick_attribute((__always_inline__)) inline const void
+  *ImportShortOrderPixels(const ImportRowInfo *row,Quantum *magick_restrict q,
+  const void *pixels,const ImportRowOrder *order)
 {
   Image
     *image = row->image;
@@ -41,64 +42,49 @@ static const void *ImportShortBGRPixels(const ImportRowInfo *row,
 
   for (x=0; x < (ssize_t) roi->width; x++)
   {
-    SetPixelBlue(image,ScaleShortToQuantum(*p++),q);
+    if (order->bgr != MagickFalse)
+      SetPixelBlue(image,ScaleShortToQuantum(*p++),q);
+    else
+      SetPixelRed(image,ScaleShortToQuantum(*p++),q);
     SetPixelGreen(image,ScaleShortToQuantum(*p++),q);
-    SetPixelRed(image,ScaleShortToQuantum(*p++),q);
+    if (order->bgr != MagickFalse)
+      SetPixelRed(image,ScaleShortToQuantum(*p++),q);
+    else
+      SetPixelBlue(image,ScaleShortToQuantum(*p++),q);
+    if (order->extra == AlphaImportExtra)
+      SetPixelAlpha(image,ScaleShortToQuantum(*p++),q);
+    else if (order->extra == SkipImportExtra)
+      p++;
     q+=(ptrdiff_t) GetPixelChannels(image);
   }
   return(p);
+}
+
+static const void *ImportShortBGRPixels(const ImportRowInfo *row,
+  Quantum *magick_restrict q,const void *pixels)
+{
+  static const ImportRowOrder
+    order = { MagickTrue, NoImportExtra };
+
+  return(ImportShortOrderPixels(row,q,pixels,&order));
 }
 
 static const void *ImportShortBGRAPixels(const ImportRowInfo *row,
   Quantum *magick_restrict q,const void *pixels)
 {
-  Image
-    *image = row->image;
+  static const ImportRowOrder
+    order = { MagickTrue, AlphaImportExtra };
 
-  const RectangleInfo
-    *roi = row->roi;
-
-  const unsigned short
-    *magick_restrict p = (const unsigned short *) pixels;
-
-  ssize_t
-    x;
-
-  for (x=0; x < (ssize_t) roi->width; x++)
-  {
-    SetPixelBlue(image,ScaleShortToQuantum(*p++),q);
-    SetPixelGreen(image,ScaleShortToQuantum(*p++),q);
-    SetPixelRed(image,ScaleShortToQuantum(*p++),q);
-    SetPixelAlpha(image,ScaleShortToQuantum(*p++),q);
-    q+=(ptrdiff_t) GetPixelChannels(image);
-  }
-  return(p);
+  return(ImportShortOrderPixels(row,q,pixels,&order));
 }
 
 static const void *ImportShortBGRPPixels(const ImportRowInfo *row,
   Quantum *magick_restrict q,const void *pixels)
 {
-  Image
-    *image = row->image;
+  static const ImportRowOrder
+    order = { MagickTrue, SkipImportExtra };
 
-  const RectangleInfo
-    *roi = row->roi;
-
-  const unsigned short
-    *magick_restrict p = (const unsigned short *) pixels;
-
-  ssize_t
-    x;
-
-  for (x=0; x < (ssize_t) roi->width; x++)
-  {
-    SetPixelBlue(image,ScaleShortToQuantum(*p++),q);
-    SetPixelGreen(image,ScaleShortToQuantum(*p++),q);
-    SetPixelRed(image,ScaleShortToQuantum(*p++),q);
-    p++;
-    q+=(ptrdiff_t) GetPixelChannels(image);
-  }
-  return(p);
+  return(ImportShortOrderPixels(row,q,pixels,&order));
 }
 
 static const void *ImportShortIPixels(const ImportRowInfo *row,
@@ -127,78 +113,28 @@ static const void *ImportShortIPixels(const ImportRowInfo *row,
 static const void *ImportShortRGBPixels(const ImportRowInfo *row,
   Quantum *magick_restrict q,const void *pixels)
 {
-  Image
-    *image = row->image;
+  static const ImportRowOrder
+    order = { MagickFalse, NoImportExtra };
 
-  const RectangleInfo
-    *roi = row->roi;
-
-  const unsigned short
-    *magick_restrict p = (const unsigned short *) pixels;
-
-  ssize_t
-    x;
-
-  for (x=0; x < (ssize_t) roi->width; x++)
-  {
-    SetPixelRed(image,ScaleShortToQuantum(*p++),q);
-    SetPixelGreen(image,ScaleShortToQuantum(*p++),q);
-    SetPixelBlue(image,ScaleShortToQuantum(*p++),q);
-    q+=(ptrdiff_t) GetPixelChannels(image);
-  }
-  return(p);
+  return(ImportShortOrderPixels(row,q,pixels,&order));
 }
 
 static const void *ImportShortRGBAPixels(const ImportRowInfo *row,
   Quantum *magick_restrict q,const void *pixels)
 {
-  Image
-    *image = row->image;
+  static const ImportRowOrder
+    order = { MagickFalse, AlphaImportExtra };
 
-  const RectangleInfo
-    *roi = row->roi;
-
-  const unsigned short
-    *magick_restrict p = (const unsigned short *) pixels;
-
-  ssize_t
-    x;
-
-  for (x=0; x < (ssize_t) roi->width; x++)
-  {
-    SetPixelRed(image,ScaleShortToQuantum(*p++),q);
-    SetPixelGreen(image,ScaleShortToQuantum(*p++),q);
-    SetPixelBlue(image,ScaleShortToQuantum(*p++),q);
-    SetPixelAlpha(image,ScaleShortToQuantum(*p++),q);
-    q+=(ptrdiff_t) GetPixelChannels(image);
-  }
-  return(p);
+  return(ImportShortOrderPixels(row,q,pixels,&order));
 }
 
 static const void *ImportShortRGBPPixels(const ImportRowInfo *row,
   Quantum *magick_restrict q,const void *pixels)
 {
-  Image
-    *image = row->image;
+  static const ImportRowOrder
+    order = { MagickFalse, SkipImportExtra };
 
-  const RectangleInfo
-    *roi = row->roi;
-
-  const unsigned short
-    *magick_restrict p = (const unsigned short *) pixels;
-
-  ssize_t
-    x;
-
-  for (x=0; x < (ssize_t) roi->width; x++)
-  {
-    SetPixelRed(image,ScaleShortToQuantum(*p++),q);
-    SetPixelGreen(image,ScaleShortToQuantum(*p++),q);
-    SetPixelBlue(image,ScaleShortToQuantum(*p++),q);
-    p++;
-    q+=(ptrdiff_t) GetPixelChannels(image);
-  }
-  return(p);
+  return(ImportShortOrderPixels(row,q,pixels,&order));
 }
 
 static void ImportShortAlphaIndexQuantum(const Image *image,
