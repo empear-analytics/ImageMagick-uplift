@@ -131,55 +131,6 @@ static ssize_t ReadDistributedCacheMetacontent(
   return(y);
 }
 
-static ssize_t ReadCacheSpanMetacontent(CacheInfo *magick_restrict cache_info,
-  const NexusInfo *magick_restrict nexus_info,CacheMetacontentReadSpan *span)
-{
-  ssize_t
-    y;
-
-  unsigned char
-    *magick_restrict q;
-
-  y=0;
-  q=(unsigned char *) nexus_info->metacontent;
-  switch (cache_info->type)
-  {
-    case MemoryCache:
-    case MapCache:
-    {
-      /*
-        Read meta-content from memory.
-      */
-      y=ReadMemoryCacheMetacontent(cache_info,nexus_info,span,q);
-      break;
-    }
-    case DiskCache:
-    {
-      /*
-        Read meta content from disk.
-      */
-      y=ReadDiskCacheMetacontent(cache_info,nexus_info,span,q);
-      if (IsFileDescriptorLimitExceeded() != MagickFalse)
-        (void) ClosePixelCacheOnDisk(cache_info);
-      UnlockSemaphoreInfo(cache_info->file_semaphore);
-      break;
-    }
-    case DistributedCache:
-    {
-      /*
-        Read metacontent from distributed cache.
-      */
-      LockSemaphoreInfo(cache_info->file_semaphore);
-      y=ReadDistributedCacheMetacontent(cache_info,nexus_info,span,q);
-      UnlockSemaphoreInfo(cache_info->file_semaphore);
-      break;
-    }
-    default:
-      break;
-  }
-  return(y);
-}
-
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 +   R e a d P i x e l C a c h e M e t a c o n t e n t                         %
@@ -213,6 +164,9 @@ static MagickBooleanType ReadPixelCacheMetacontent(
   ssize_t
     y;
 
+  unsigned char
+    *magick_restrict q;
+
   if (cache_info->metacontent_extent == 0)
     return(MagickFalse);
   if (nexus_info->authentic_pixel_cache != MagickFalse)
@@ -228,7 +182,43 @@ static MagickBooleanType ReadPixelCacheMetacontent(
   if ((cache_info->type == DiskCache) &&
       (LockPixelCacheOnDisk(cache_info,exception) == MagickFalse))
     return(MagickFalse);
-  y=ReadCacheSpanMetacontent(cache_info,nexus_info,&span);
+  y=0;
+  q=(unsigned char *) nexus_info->metacontent;
+  switch (cache_info->type)
+  {
+    case MemoryCache:
+    case MapCache:
+    {
+      /*
+        Read meta-content from memory.
+      */
+      y=ReadMemoryCacheMetacontent(cache_info,nexus_info,&span,q);
+      break;
+    }
+    case DiskCache:
+    {
+      /*
+        Read meta content from disk.
+      */
+      y=ReadDiskCacheMetacontent(cache_info,nexus_info,&span,q);
+      if (IsFileDescriptorLimitExceeded() != MagickFalse)
+        (void) ClosePixelCacheOnDisk(cache_info);
+      UnlockSemaphoreInfo(cache_info->file_semaphore);
+      break;
+    }
+    case DistributedCache:
+    {
+      /*
+        Read metacontent from distributed cache.
+      */
+      LockSemaphoreInfo(cache_info->file_semaphore);
+      y=ReadDistributedCacheMetacontent(cache_info,nexus_info,&span,q);
+      UnlockSemaphoreInfo(cache_info->file_semaphore);
+      break;
+    }
+    default:
+      break;
+  }
   if (y < (ssize_t) span.rows)
     {
       ThrowFileException(exception,CacheError,"UnableToReadPixelCache",
