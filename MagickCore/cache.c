@@ -1085,6 +1085,7 @@ MagickPrivate Quantum *QueueAuthenticPixelCacheNexus(Image *image,
 }
 
 
+#include "MagickCore/cache-read-region-private.h"
 #include "MagickCore/cache-read-private.h"
 
 

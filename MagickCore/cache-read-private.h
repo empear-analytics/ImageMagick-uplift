@@ -14,7 +14,8 @@
   limitations under the License.
 
   MagickCore private methods of cache.c: the pixel and metacontent readers,
-  ReadPixelCacheRegion to ReadPixelCachePixels; included by that file only.
+  ReadPixelCacheMetacontent and ReadPixelCachePixels; included by that file
+  only.
 */
 #ifndef MAGICKCORE_CACHE_READ_PRIVATE_H
 #define MAGICKCORE_CACHE_READ_PRIVATE_H
@@ -41,62 +42,6 @@
 %    o exception: return any errors or warnings in this structure.
 %
 */
-
-static inline MagickOffsetType ReadPixelCacheRegion(
-  const CacheInfo *magick_restrict cache_info,const MagickOffsetType offset,
-  const MagickSizeType length,unsigned char *magick_restrict buffer)
-{
-  MagickOffsetType
-    i;
-
-  ssize_t
-    count = 0;
-
-  if (lseek(cache_info->file,offset,SEEK_SET) < 0)
-    return((MagickOffsetType) -1);
-  for (i=0; i < (MagickOffsetType) length; i+=count)
-  {
-    count=MagickRead(cache_info->file,buffer+i,(size_t) MagickMin(length-
-      (MagickSizeType) i,(size_t) MagickMaxBufferExtent));
-    if (count <= 0)
-      break;
-  }
-  return(i);
-}
-
-static MagickBooleanType LockPixelCacheOnDisk(CacheInfo *cache_info,
-  ExceptionInfo *exception)
-{
-  LockSemaphoreInfo(cache_info->file_semaphore);
-  if (OpenPixelCacheOnDisk(cache_info,IOMode) == MagickFalse)
-    {
-      ThrowFileException(exception,FileOpenError,"UnableToOpenFile",
-        cache_info->cache_filename);
-      UnlockSemaphoreInfo(cache_info->file_semaphore);
-      return(MagickFalse);
-    }
-  return(MagickTrue);
-}
-
-static inline MagickBooleanType IsMemoryRegionContiguous(
-  const CacheInfo *magick_restrict cache_info,
-  const NexusInfo *magick_restrict nexus_info,const MagickSizeType extent)
-{
-  return(((cache_info->columns == nexus_info->region.width) &&
-    (extent == (MagickSizeType) ((size_t) extent))) ? MagickTrue : MagickFalse);
-}
-
-static void LogPixelCacheNexusRegion(
-  const CacheInfo *magick_restrict cache_info,
-  const NexusInfo *magick_restrict nexus_info)
-{
-  if ((cache_info->debug != MagickFalse) &&
-      (CacheTick(nexus_info->region.y,cache_info->rows) != MagickFalse))
-    (void) LogMagickEvent(CacheEvent,GetMagickModule(),
-      "%s[%.17gx%.17g%+.20g%+.20g]",cache_info->filename,(double)
-      nexus_info->region.width,(double) nexus_info->region.height,(double)
-      nexus_info->region.x,(double) nexus_info->region.y);
-}
 
 static MagickBooleanType ReadPixelCacheMetacontent(
   CacheInfo *magick_restrict cache_info,NexusInfo *magick_restrict nexus_info,
