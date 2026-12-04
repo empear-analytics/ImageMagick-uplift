@@ -189,9 +189,6 @@ static MagickBooleanType ReadPixelCachePixels(
     return(MagickTrue);
   if (SetCacheReadSpan(cache_info,nexus_info,&span) == MagickFalse)
     return(MagickFalse);
-  if ((cache_info->type == DiskCache) &&
-      (LockPixelCacheOnDisk(cache_info,exception) == MagickFalse))
-    return(MagickFalse);
   y=0;
   q=nexus_info->pixels;
   switch (cache_info->type)
@@ -210,6 +207,8 @@ static MagickBooleanType ReadPixelCachePixels(
       /*
         Read pixels from disk.
       */
+      if (LockPixelCacheOnDisk(cache_info,exception) == MagickFalse)
+        return(MagickFalse);
       y=ReadDiskCachePixels(cache_info,nexus_info,&span,q);
       if (IsFileDescriptorLimitExceeded() != MagickFalse)
         (void) ClosePixelCacheOnDisk(cache_info);
