@@ -594,6 +594,21 @@ static inline MagickBooleanType HasNexusMaskChannels(const Image *image)
     ((image->channels & CompositeMaskChannel) != 0) ? MagickTrue : MagickFalse);
 }
 
+static void SetBackgroundVirtualPixel(const Image *image,
+  Quantum *virtual_pixel)
+{
+  SetPixelRed(image,ClampToQuantum(image->background_color.red),
+    virtual_pixel);
+  SetPixelGreen(image,ClampToQuantum(image->background_color.green),
+    virtual_pixel);
+  SetPixelBlue(image,ClampToQuantum(image->background_color.blue),
+    virtual_pixel);
+  SetPixelBlack(image,ClampToQuantum(image->background_color.black),
+    virtual_pixel);
+  SetPixelAlpha(image,ClampToQuantum(image->background_color.alpha),
+    virtual_pixel);
+}
+
 static void SetVirtualPixelColorTail(const Image *image,
   const CacheInfo *magick_restrict cache_info,
   const VirtualPixelMethod virtual_pixel_method,Quantum *virtual_pixel)
@@ -613,16 +628,7 @@ static void SetVirtualPixelColorTail(const Image *image,
     }
     default:
     {
-      SetPixelRed(image,ClampToQuantum(image->background_color.red),
-        virtual_pixel);
-      SetPixelGreen(image,ClampToQuantum(image->background_color.green),
-        virtual_pixel);
-      SetPixelBlue(image,ClampToQuantum(image->background_color.blue),
-        virtual_pixel);
-      SetPixelBlack(image,ClampToQuantum(image->background_color.black),
-        virtual_pixel);
-      SetPixelAlpha(image,ClampToQuantum(image->background_color.alpha),
-        virtual_pixel);
+      SetBackgroundVirtualPixel(image,virtual_pixel);
       break;
     }
   }
