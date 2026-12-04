@@ -679,9 +679,12 @@ static inline MagickBooleanType IsUnpushableExifDirectory(
 }
 
 static inline MagickBooleanType IsExifSubdirectoryTag(
-  const unsigned char *directory,const unsigned char *ifd0,
-  const unsigned short tag_value)
+  const ExifWalkInfo *walk,const unsigned short tag_value)
 {
+  const unsigned char
+    *const directory = walk->directory,
+    *const ifd0 = walk->ifd0;
+
   return(((directory == ifd0) && (tag_value == TAG_EXIF_OFFSET)) ?
     MagickTrue : MagickFalse);
 }
@@ -700,8 +703,7 @@ static MagickBooleanType PushExifDirectory(const ExifWalkInfo *walk,
     length = walk->length;
 
   unsigned char
-    *const directory = walk->directory,
-    *const ifd0 = walk->ifd0;
+    *const directory = walk->directory;
 
   const unsigned short
     tag_value = exif_tag->tag_value;
@@ -739,7 +741,7 @@ static MagickBooleanType PushExifDirectory(const ExifWalkInfo *walk,
   offset=(ssize_t) ReadProfileLong(endian,p);
   if (IsUnpushableExifDirectory(offset,length,level) != MagickFalse)
     return(MagickFalse);
-  if (IsExifSubdirectoryTag(directory,ifd0,tag_value) != MagickFalse)
+  if (IsExifSubdirectoryTag(walk,tag_value) != MagickFalse)
     (*exif_directory)=exif+offset;
   PushCurrentExifDirectory(directory_stack,level,directory,entry);
   PushExifStackEntry(directory_stack,level,exif,offset);
