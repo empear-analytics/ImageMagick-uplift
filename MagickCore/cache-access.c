@@ -90,6 +90,7 @@
 #if defined(MAGICKCORE_ZLIB_DELEGATE)
 #  include "zlib.h"
 #endif
+#include "MagickCore/cache-access-private.h"
 
 /*
   Forward declarations.
@@ -425,18 +426,6 @@ static Quantum *GetAuthenticPixelsFromCache(const Image *image)
 %    o image: the image.
 %
 */
-static inline CacheInfo *GetImageCacheInfo(const Image *image)
-{
-  CacheInfo
-    *magick_restrict cache_info;
-
-  assert(image->signature == MagickCoreSignature);
-  assert(image->cache != (Cache) NULL);
-  cache_info=(CacheInfo *) image->cache;
-  assert(cache_info->signature == MagickCoreSignature);
-  return(cache_info);
-}
-
 MagickExport Quantum *GetAuthenticPixelQueue(const Image *image)
 {
   CacheInfo
