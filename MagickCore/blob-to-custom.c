@@ -288,6 +288,17 @@ MagickExport void ImageToCustomStream(const ImageInfo *image_info,Image *image,
 %    o exception: return any errors or warnings in this structure.
 %
 */
+static MagickBooleanType WriteImagesCustomStreamFile(ImageInfo *clone_info,
+  Image *images,const char *unique,ExceptionInfo *exception)
+{
+  char
+    filename[MagickPathExtent];
+
+  (void) FormatLocaleString(filename,MagickPathExtent,"%s:%s",
+    images->magick,unique);
+  return(WriteImages(clone_info,images,filename,exception));
+}
+
 MagickExport void ImagesToCustomStream(const ImageInfo *image_info,
   Image *images,ExceptionInfo *exception)
 {
@@ -340,7 +351,6 @@ MagickExport void ImagesToCustomStream(const ImageInfo *image_info,
   else
     {
       char
-        filename[MagickPathExtent],
         unique[MagickPathExtent];
 
       int
@@ -374,9 +384,8 @@ MagickExport void ImagesToCustomStream(const ImageInfo *image_info,
       clone_info->file=fdopen(file,"wb+");
       if (clone_info->file != (FILE *) NULL)
         {
-          (void) FormatLocaleString(filename,MagickPathExtent,"%s:%s",
-            images->magick,unique);
-          status=WriteImages(clone_info,images,filename,exception);
+          status=WriteImagesCustomStreamFile(clone_info,images,unique,
+            exception);
           if (status != MagickFalse)
             WriteFileToCustomStream(image_info,clone_info,blob);
           (void) fclose(clone_info->file);
