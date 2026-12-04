@@ -59,9 +59,9 @@ static inline ssize_t EdgeY(const ssize_t y,const size_t rows)
 static inline MagickBooleanType IsOffsetSumOverflow(const MagickOffsetType x,
   const MagickOffsetType y)
 {
-  return((((y > 0) && (x > ((MagickOffsetType) MAGICK_SSIZE_MAX-y))) ||
-    ((y < 0) && (x < ((MagickOffsetType) MAGICK_SSIZE_MIN-y)))) ? MagickTrue :
-    MagickFalse);
+  return((MagickBooleanType) (((y > 0) &&
+    (x > ((MagickOffsetType) MAGICK_SSIZE_MAX-y))) ||
+    ((y < 0) && (x < ((MagickOffsetType) MAGICK_SSIZE_MIN-y)))));
 }
 
 static inline MagickBooleanType IsOffsetOverflow(const MagickOffsetType x,
@@ -133,20 +133,20 @@ static inline MagickBooleanType IsRegionInsideCache(const CacheInfo *cache_info,
     columns = region->columns,
     rows = region->rows;
 
-  return(((x >= 0) &&
+  return((MagickBooleanType) ((x >= 0) &&
     ((x+(ssize_t) columns-1) < (ssize_t) cache_info->columns) &&
     (y >= 0) &&
-    ((y+(ssize_t) rows-1) < (ssize_t) cache_info->rows)) ? MagickTrue :
-    MagickFalse);
+    ((y+(ssize_t) rows-1) < (ssize_t) cache_info->rows)));
 }
 
 static inline MagickBooleanType IsOffsetOutsideCache(
   const CacheInfo *cache_info,const ssize_t x_offset,const ssize_t y_offset,
   const MagickSizeType length)
 {
-  return((((x_offset < 0) || (x_offset >= (ssize_t) cache_info->columns)) ||
+  return((MagickBooleanType) (((x_offset < 0) ||
+    (x_offset >= (ssize_t) cache_info->columns)) ||
     ((y_offset < 0) || (y_offset >= (ssize_t) cache_info->rows)) ||
-    (length == 0)) ? MagickTrue : MagickFalse);
+    (length == 0)));
 }
 
 typedef struct _VirtualPixelRows
