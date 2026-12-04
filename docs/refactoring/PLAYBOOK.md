@@ -1800,6 +1800,28 @@ is worth it.
    `compare-image.c` (9.68), and `compare.c` keeps `IsImagesEqual` at 10.0. The W21
    round held the same split (`w21b-compare-split-held`) because *Use when* was not met;
    this form answers that hold.
+   Private-include and first-span variant of the argument-count form (2026-12-04, M147
+   lane c, under the owner's ruling of that day, "we amend rules when broken"): an
+   `#include` of a private header that stands directly above a moved function (above its
+   banner) moves with the family where it stands, when no other file includes the header,
+   the header defines no macro but its include guard and holds no conditional but that
+   guard, and the kept part compiles without it (it names nothing the header declares).
+   And when CodeScene's span of a file's first function, which starts at the include
+   block (Recipe FO), would report *Large Method* on the first moved function, the new
+   file's include block may be the subsequence of the original's that the family needs:
+   `studio.h` first and every kept line in the original's order, so that the new file
+   compiles in the oracle build with `-Wall -Wextra -Werror=implicit-function-declaration`
+   free of diagnostics, and `ci_warnings.sh`, `cxx_warnings.sh` and `ci_gcc_mimic.sh` stay
+   clean. The moved text and the private headers then hold no preprocessor line but those
+   includes and guards, so a header left out can change nothing but declarations, and
+   `split_branch_check.py` still prints IDENTICAL-MODULO-LAYOUT for every moved function
+   in the oracle and OpenMP builds. The stub probe measures the new file with that block.
+   The case is `pixel.c` (9.68: `InterpolatePixelChannel`, `InterpolatePixelChannels`
+   (8 arguments each) and `InterpolatePixelInfo` (7), nothing else), each below its own
+   `pixel-interpolate-*-private.h` include: with the original's 34-line block the new
+   `pixel-interpolate.c` scores 9.21 (*Large Method* on `InterpolatePixelChannel`, 89
+   lines of which 35 are includes), with the nine headers it needs 9.68, and `pixel.c`
+   10.0.
 
 **Careful:**
 
@@ -31189,3 +31211,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | AMEND | rule 1 | One commit may apply the same recipe to several functions when each step alone leaves the score flat and the set raises it, if each step alone would be kept under rule 2 (its targeted function leaves a finding category); the message names each function with its score alone and the finding it leaves | `stream-quantum-private.h`'s `StreamDoubleQuantum` and `StreamFloatQuantum` by Recipe B (`9e9ffc211`, campaign B, M147 lane c): each alone 7.32 flat with *Excess Number of Function Arguments* left on the other, the pair 7.55; the step cited the exception for steps that lower the score, which did not cover it; object code IDENTICAL | mandate (2026-10-24) |
 | 2026-12-04 | AMEND | B | Step 8, *Existing input struct*, *Recipe B struct*: the input struct may be one an earlier step of this recipe gave the caller (in any form of step 1, not only the *MagickPrivate form*), its step 3 bindings standing for Recipe N's; a binding of the old parameter's own type counts as a `const` local with or without a top-level `const` when no statement of the caller assigns it, checked by reading | Review of `844f0de69` (`quantum-export-private.h`'s `ExportCMYKFamilyQuantum`, campaign B, M147 lane c): its only caller `ExportIndexFamilyQuantum` binds `image` and `quantum_info` (not top-level `const`, never assigned) from the `QuantumExporter` that Recipe B gave it in `9938da36f`; step 8 named only Recipe N input structs and `const` locals; oracle 0 diverged, object difference only in call setup and register use | mandate (2026-10-24) |
 | 2026-12-04 | NEW | OM | Share Typed Map-Driven Row Writers Through One Loop Taking an Element Size and a Sample Writer: a family of `static` row functions, one per storage type, each the same pixel and map-position loops that clear `*q` with the type's zero and call the type's keyed writer, becomes one forced-inline loop function (over a `const` copy of the row struct) taking a `static const` order of the element size and a per-type `static inline` sample writer holding the zero and the call; each copy keeps its name and becomes its order and the call; all copies in one commit; script check rebuilding each old body, `--calls`, object reading of the inner loops | `stream-map-private.h`'s seven `Stream<Type>MapPixels` (campaign B, M147 lane c): 8.81 to 10.0 in one step; OW refuses a run-time map and keyed writers, CF a family differing in type, zero and argument; the index as a fifth parameter scored 9.68 | mandate (2026-10-24) |
+| 2026-12-04 | AMEND | S | Argument-count form, private-include and first-span variant: an `#include` of a family-only private header (no other includer, no macro or conditional but its guard) standing above a moved function moves with it; when the first-function span (Recipe FO) would flag the first moved function as *Large Method*, the new file's include block may be the needed subsequence of the original's (`studio.h` first, original order, warning-free in every checked configuration); moved functions IDENTICAL-MODULO-LAYOUT in the oracle and OpenMP builds | `pixel.c` (campaign B, M147 lane c): the three public `InterpolatePixel*` functions to `pixel-interpolate.c`; stub probe: full include block 9.21 (*Large Method*), nine needed headers 9.68, `pixel.c` 9.68 to 10.0 | mandate (2026-12-04) |
