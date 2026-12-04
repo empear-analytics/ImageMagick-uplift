@@ -731,8 +731,10 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/threshold-level-private.h \
   MagickCore/threshold-private.h \
   MagickCore/type.c \
+  MagickCore/type-family.c \
   MagickCore/type-list.c \
   MagickCore/type-attribute-private.h \
+  MagickCore/type-cache-private.h \
   MagickCore/type.h \
   MagickCore/utility.c \
   MagickCore/utility-unique.c \
@@ -1305,6 +1307,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/transform-region-private.h \
   MagickCore/type-private.h \
   MagickCore/type-attribute-private.h \
+  MagickCore/type-cache-private.h \
   MagickCore/utility-private.h \
   MagickCore/utility-file-private.h \
   MagickCore/utility-path-private.h \
