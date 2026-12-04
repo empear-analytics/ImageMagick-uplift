@@ -926,13 +926,120 @@ static void InitializeTargetLCMSInfo(LCMSInfo *target_info)
   (*target_info).channels=3;
 }
 
+static MagickBooleanType TransformImageColors(Image *image,const char *name,
+  StringInfo *profile,const StringInfo *icc_profile,MagickBooleanType status,
+  cmsContext cms_context,LCMSInfo source_info,ExceptionInfo *exception)
+{
+  cmsColorSpaceSignature
+    signature;
+
+  cmsHTRANSFORM
+    *magick_restrict transform;
+
+  cmsUInt32Number
+    flags;
+
+  LCMSInfo
+    target_info;
+
+  MagickBooleanType
+    highres;
+
+  ProfileTransformInputs
+    transform_in;
+
+  target_info.profile=(cmsHPROFILE) NULL;
+  if (icc_profile != (StringInfo *) NULL)
+    {
+      target_info.profile=source_info.profile;
+      source_info.profile=cmsOpenProfileFromMemTHR(cms_context,
+        GetStringInfoDatum(icc_profile),(cmsUInt32Number)
+        GetStringInfoLength(icc_profile));
+      if (source_info.profile == (cmsHPROFILE) NULL)
+        ThrowProfileException(ResourceLimitError,
+          "ColorspaceColorProfileMismatch",name);
+    }
+  highres=MagickTrue;
+#if !defined(MAGICKCORE_HDRI_SUPPORT) || (MAGICKCORE_QUANTUM_DEPTH > 16)
+  highres=GetTransformResolution(image,highres);
+#endif
+  InitializeSourceLCMSInfo(&source_info);
+  {
+    const LCMSInfoScales
+      source_scales = { 100.0, 100.0, 255.0, (-0.5) };
+
+    if (SetLCMSInfoFromSignature(&source_info,cmsGetColorSpace(
+        source_info.profile),highres,&source_scales) == MagickFalse)
+      ThrowProfileException(ImageError,
+        "ColorspaceColorProfileMismatch",name);
+  }
+  signature=GetTargetSignature(&source_info,&target_info);
+  InitializeTargetLCMSInfo(&target_info);
+  {
+    const LCMSInfoScales
+      target_scales = { 0.01, 0.01, 1/255.0, 0.5 };
+
+    if (SetLCMSInfoFromSignature(&target_info,signature,highres,
+        &target_scales) == MagickFalse)
+      ThrowProfileException(ImageError,
+        "ColorspaceColorProfileMismatch",name);
+  }
+  SetLCMSInfoIntent(image,&target_info);
+  flags=GetTransformFlags(image);
+  transform=AcquireTransformTLS(&source_info,&target_info,flags,
+    cms_context);
+  if (transform == (cmsHTRANSFORM *) NULL)
+    ThrowProfileException(ImageError,"UnableToCreateColorTransform",
+      name);
+  /*
+    Transform image as dictated by the source & target image profiles.
+  */
+  source_info.pixels=AcquirePixelTLS(image->columns,
+    source_info.channels,highres);
+  target_info.pixels=AcquirePixelTLS(image->columns,
+    target_info.channels,highres);
+  if ((source_info.pixels == (void **) NULL) ||
+      (target_info.pixels == (void **) NULL))
+    {
+      transform=DestroyProfileTransform(&source_info,&target_info,
+        transform);
+      ThrowProfileException(ResourceLimitError,
+        "MemoryAllocationFailed",image->filename);
+    }
+  if (SetImageStorageClass(image,DirectClass,exception) == MagickFalse)
+    {
+      transform=DestroyProfileTransform(&source_info,&target_info,
+        transform);
+      CloseLCMSProfiles(&source_info,&target_info);
+      return(MagickFalse);
+    }
+  SetCMYKTargetColorspace(image,&target_info,exception);
+  transform_in.highres=highres;
+  transform_in.source_info=source_info;
+  transform_in.target_info=target_info;
+  transform_in.transform=transform;
+  if (TransformProfileImage(image,&transform_in,exception) ==
+      MagickFalse)
+    status=MagickFalse;
+  (void) SetImageColorspace(image,target_info.colorspace,exception);
+  SetImageTypeFromSignature(image,signature);
+  transform=DestroyProfileTransform(&source_info,&target_info,
+    transform);
+  status=StoreTransformedProfile(image,profile,status,&source_info,
+    exception);
+  if (target_info.profile != (cmsHPROFILE) NULL)
+    (void) cmsCloseProfile(target_info.profile);
+  (void) cmsCloseProfile(source_info.profile);
+  cmsDeleteContext(cms_context);
+  return(status);
+}
+
 static MagickBooleanType ApplyColorProfiles(Image *image,const char *name,
   StringInfo *profile,const StringInfo *icc_profile,MagickBooleanType status,
   cmsContext cms_context,ExceptionInfo *exception)
 {
   LCMSInfo
-    source_info,
-    target_info;
+    source_info;
 
   source_info.profile=cmsOpenProfileFromMemTHR(cms_context,
     GetStringInfoDatum(profile),(cmsUInt32Number)
@@ -948,104 +1055,8 @@ static MagickBooleanType ApplyColorProfiles(Image *image,const char *name,
       (icc_profile == (StringInfo *) NULL))
     status=SetImageProfilePrivate(image,profile,exception);
   else
-    {
-      cmsColorSpaceSignature
-        signature;
-
-      cmsHTRANSFORM
-        *magick_restrict transform;
-
-      cmsUInt32Number
-        flags;
-
-      MagickBooleanType
-        highres;
-
-      ProfileTransformInputs
-        transform_in;
-
-      target_info.profile=(cmsHPROFILE) NULL;
-      if (icc_profile != (StringInfo *) NULL)
-        {
-          target_info.profile=source_info.profile;
-          source_info.profile=cmsOpenProfileFromMemTHR(cms_context,
-            GetStringInfoDatum(icc_profile),(cmsUInt32Number)
-            GetStringInfoLength(icc_profile));
-          if (source_info.profile == (cmsHPROFILE) NULL)
-            ThrowProfileException(ResourceLimitError,
-              "ColorspaceColorProfileMismatch",name);
-        }
-      highres=MagickTrue;
-#if !defined(MAGICKCORE_HDRI_SUPPORT) || (MAGICKCORE_QUANTUM_DEPTH > 16)
-      highres=GetTransformResolution(image,highres);
-#endif
-      InitializeSourceLCMSInfo(&source_info);
-      {
-        const LCMSInfoScales
-          source_scales = { 100.0, 100.0, 255.0, (-0.5) };
-
-        if (SetLCMSInfoFromSignature(&source_info,cmsGetColorSpace(
-            source_info.profile),highres,&source_scales) == MagickFalse)
-          ThrowProfileException(ImageError,
-            "ColorspaceColorProfileMismatch",name);
-      }
-      signature=GetTargetSignature(&source_info,&target_info);
-      InitializeTargetLCMSInfo(&target_info);
-      {
-        const LCMSInfoScales
-          target_scales = { 0.01, 0.01, 1/255.0, 0.5 };
-
-        if (SetLCMSInfoFromSignature(&target_info,signature,highres,
-            &target_scales) == MagickFalse)
-          ThrowProfileException(ImageError,
-            "ColorspaceColorProfileMismatch",name);
-      }
-      SetLCMSInfoIntent(image,&target_info);
-      flags=GetTransformFlags(image);
-      transform=AcquireTransformTLS(&source_info,&target_info,flags,
-        cms_context);
-      if (transform == (cmsHTRANSFORM *) NULL)
-        ThrowProfileException(ImageError,"UnableToCreateColorTransform",
-          name);
-      /*
-        Transform image as dictated by the source & target image profiles.
-      */
-      source_info.pixels=AcquirePixelTLS(image->columns,
-        source_info.channels,highres);
-      target_info.pixels=AcquirePixelTLS(image->columns,
-        target_info.channels,highres);
-      if ((source_info.pixels == (void **) NULL) ||
-          (target_info.pixels == (void **) NULL))
-        {
-          transform=DestroyProfileTransform(&source_info,&target_info,
-            transform);
-          ThrowProfileException(ResourceLimitError,
-            "MemoryAllocationFailed",image->filename);
-        }
-      if (SetImageStorageClass(image,DirectClass,exception) == MagickFalse)
-        {
-          transform=DestroyProfileTransform(&source_info,&target_info,
-            transform);
-          CloseLCMSProfiles(&source_info,&target_info);
-          return(MagickFalse);
-        }
-      SetCMYKTargetColorspace(image,&target_info,exception);
-      transform_in.highres=highres;
-      transform_in.source_info=source_info;
-      transform_in.target_info=target_info;
-      transform_in.transform=transform;
-      if (TransformProfileImage(image,&transform_in,exception) ==
-          MagickFalse)
-        status=MagickFalse;
-      (void) SetImageColorspace(image,target_info.colorspace,exception);
-      SetImageTypeFromSignature(image,signature);
-      transform=DestroyProfileTransform(&source_info,&target_info,
-        transform);
-      status=StoreTransformedProfile(image,profile,status,&source_info,
-        exception);
-      if (target_info.profile != (cmsHPROFILE) NULL)
-        (void) cmsCloseProfile(target_info.profile);
-    }
+    return(TransformImageColors(image,name,profile,icc_profile,status,
+      cms_context,source_info,exception));
   (void) cmsCloseProfile(source_info.profile);
   cmsDeleteContext(cms_context);
   return(status);
