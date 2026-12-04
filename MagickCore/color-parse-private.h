@@ -75,9 +75,12 @@ typedef struct _ColorConfigureInput
     *token;
 } ColorConfigureInput;
 
-static inline MagickBooleanType IsIncludeElementOpen(const char *token,
-  const char *q)
+static inline MagickBooleanType IsIncludeElementOpen(
+  const ColorConfigureInput *input,const char *q)
 {
+  const char
+    *const token = input->token;
+
   return((((*token != '/') && (*(token+1) != '>')) && (*q != '\0')) ?
     MagickTrue : MagickFalse);
 }
@@ -228,7 +231,7 @@ static MagickStatusType LoadIncludeElement(const ColorConfigureInput *input,
   char
     keyword[MagickPathExtent];
 
-  while (IsIncludeElementOpen(token,*q) != MagickFalse)
+  while (IsIncludeElementOpen(input,*q) != MagickFalse)
   {
     (void) CopyMagickString(keyword,token,MagickPathExtent);
     (void) GetNextToken(*q,q,extent,token);
