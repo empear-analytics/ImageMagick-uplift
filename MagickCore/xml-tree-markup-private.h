@@ -73,10 +73,24 @@ static MagickBooleanType ParseDoctypeDeclaration(
   return(MagickTrue);
 }
 
-static MagickBooleanType ParseInternalDoctypeDeclarations(
-  const InternalDoctypeInfo *doctype,char *xml,char *n,
-  char ***predefined_entities)
+typedef struct _DoctypeText
 {
+  char
+    *xml,
+    *n,
+    ***predefined_entities;
+} DoctypeText;
+
+static MagickBooleanType ParseInternalDoctypeDeclarations(
+  const InternalDoctypeInfo *doctype,const DoctypeText *text)
+{
+  char
+    *xml = text->xml,
+    *n = text->n;
+
+  char
+    ***const predefined_entities = text->predefined_entities;
+
   const size_t
     length = doctype->length;
 
@@ -117,8 +131,10 @@ static MagickBooleanType ParseInternalDoctype(XMLTreeRoot *root,char *xml,
     const InternalDoctypeInfo
       doctype = { root, length, exception };
 
-    if (ParseInternalDoctypeDeclarations(&doctype,xml,n,
-          &predefined_entities) == MagickFalse)
+    const DoctypeText
+      text = { xml, n, &predefined_entities };
+
+    if (ParseInternalDoctypeDeclarations(&doctype,&text) == MagickFalse)
       {
         predefined_entities=(char **) RelinquishMagickMemory(
           predefined_entities);
