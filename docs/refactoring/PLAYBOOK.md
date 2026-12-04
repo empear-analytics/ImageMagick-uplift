@@ -589,6 +589,17 @@ blocks of nested logic). Each bump is a missing function.
    When that value is an array of the caller's that the block updates element by
    element (an accumulator, `mean[i]+=...`), pass the array as a pointer parameter
    whose uses do not change, as Recipe K does; the OpenMP rule below still applies.
+   *Array-struct form* (amendment, 2026-12-04, owner: "we amend rules when broken, we
+   don't revert"): when the caller already holds the addresses of two or more of its
+   arrays in one `const` struct of pointer members (`TraceStrokePolygon`'s `const
+   StrokeBoxes boxes = { box_p, box_q };`, read by other helpers), a block that writes
+   only elements of those arrays (no other caller variable) may move with that struct
+   as its one written parameter, `const T *boxes`, the helper binding each array it
+   names as `PointInfo *const box_p = boxes->box_p;` and the block's text unchanged;
+   the call passes `&boxes`. Step 4's count does not apply to those arrays: the struct
+   holds their addresses, which nothing reseats, so each statement writes the element
+   it wrote before, in the same order (first used: `SetStrokeIntersections`, 77742148bc,
+   and `ShiftStrokeBoxes`, b5c28c16d, M147 lane b, object identical).
    When that value is a member the block assigns in a struct local of the caller
    whose other members are not all set (`MontageImageList`'s `bounds.height`, a
    `RectangleInfo` whose `x` and `y` nothing sets), pass the struct as a pointer and
@@ -30710,3 +30721,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | AMEND | CS | Step 1, outside-loop form: when the caller declares no state struct yet, the outside-loop step may create it as step 3 describes, every initialiser a parameter's value or a local's address (never a local's value); later Recipe CL and CW steps may use it; Lane: b | `DrawDashPolygon` (`DashPolygonState`, 86eeb0ebf, reapplied as 0be86802c): the chain CS, CL, CW took `draw-primitive-path-private.h` from 8.67 to 9.38, then DT to 10.0, the oracle 0 diverged on its 6 cases; amended in c7dfa9338, whose row this is; owner, 2026-12-04: "we amend rules when broken, we don't revert" | owner |
 | 2026-12-04 | AMEND | CT | *Existing-targets form* (a paragraph after step 8): a case tail whose written variables are all members of a targets struct the caller already fills may move writing one of them; read-only pointer members bound and written `(*v)`, `targets.m` passed on as `targets->m`, the read-only inputs in an FB-style input fill; object identity or an explained difference besides the oracle; Lane: b | `draw-primitive.c`'s `TraceStrokePolygon`: the q-side RoundJoin tail writes only `q` (directly and through `targets.q`) and stores through `stroke_q`, both members of `StrokeTargets`; taken as fe5dea7e7, 8.87 to 8.89, the oracle 0 diverged on 47 cases, object identical; owner, 2026-12-04: "we amend rules when broken, we don't revert" | owner |
 | 2026-12-04 | AMEND | CS | Step 4, *written-first locals*: a member's local that the segment writes wholly before any read on every path, and the caller reads after it, is declared in the helper without the copy in and still copied out (no read of a value nothing uses, possibly unset); Lane: b | `draw-primitive.c`'s `TraceStrokePolygon`: `ComputeRoundJoinArcQ` (15f8b978c) writes `center`, `theta` and `arc_segments` first; the caller's `center` and `arc_segments` are unset before the first round join, so CK step 4's copy in would read them; 8.97 to 9.00, the oracle 0 diverged on 47 cases, object identical with and without the copy in; owner, 2026-12-04: "we amend rules when broken, we don't revert" | owner |
+| 2026-12-04 | AMEND | E | Step 3, *array-struct form*: a block writing only elements of caller arrays whose addresses an existing `const` struct of pointer members already holds moves with that struct as its one written parameter (`const T *boxes`), the arrays bound from it and the text unchanged; step 4's count does not apply to those arrays; Lane: b | `draw-primitive.c`'s `TraceStrokePolygon`: `SetStrokeIntersections` (77742148bc) and `ShiftStrokeBoxes` (b5c28c16d) write only `box_p` and `box_q` elements through `StrokeBoxes`; b5c28c16d 8.85 to 8.87, the oracle 0 diverged on 47 cases, object identical; found in review, M147; owner, 2026-12-04: "we amend rules when broken, we don't revert" | owner |
