@@ -740,9 +740,24 @@ static MagickBooleanType QueryColorFromCSSName(const char *name,
   return(status);
 }
 
-static void SetDeviceColorspace(const char *name,char *colorspace,
-  double *scale,MagickBooleanType *icc_color)
+typedef struct _ColorspaceName
 {
+  const char
+    *name;
+
+  char
+    *colorspace;
+} ColorspaceName;
+
+static void SetDeviceColorspace(const ColorspaceName *names,double *scale,
+  MagickBooleanType *icc_color)
+{
+  const char
+    *const name = names->name;
+
+  char
+    *const colorspace = names->colorspace;
+
   (void) CopyMagickString(colorspace,colorspace+7,MagickPathExtent);
   if (strchr(name,'%') == (char *) NULL)
     *scale=(double) QuantumRange;
@@ -879,7 +894,12 @@ static MagickBooleanType QueryColorFunction(const char *name,
   scale=(double) ScaleCharToQuantum(1);
   icc_color=MagickFalse;
   if (LocaleNCompare(colorspace,"device-",7) == 0)
-    SetDeviceColorspace(name,colorspace,&scale,&icc_color);
+    {
+      const ColorspaceName
+        names = { name, colorspace };
+
+      SetDeviceColorspace(&names,&scale,&icc_color);
+    }
   if ((LocaleCompare(colorspace,"color") == 0) ||
       (LocaleCompare(colorspace,"icc-color") == 0))
     {
