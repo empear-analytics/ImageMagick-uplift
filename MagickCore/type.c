@@ -460,6 +460,21 @@ static const TypeInfo *GetBestFamilyTypeInfo(const char *family,
   return(type_info);
 }
 
+static const TypeInfo *GetFamilyTypeInfo(const char *family,
+  const StyleType style,const StretchType stretch,const size_t font_weight)
+{
+  const TypeInfo
+    *type_info;
+
+  type_info=GetExactTypeInfo(family,style,stretch,font_weight);
+  if (type_info != (const TypeInfo *) NULL)
+    return(type_info);
+  /*
+    Check for types in the same family.
+  */
+  return(GetBestFamilyTypeInfo(family,style,stretch,font_weight));
+}
+
 static inline size_t GetDefaultFontWeight(const size_t weight)
 {
   size_t
@@ -527,13 +542,7 @@ MagickExport const TypeInfo *GetTypeInfoByFamily(const char *family,
   if (type_cache == (SplayTreeInfo *) NULL)
     return((TypeInfo *) NULL);
   font_weight=GetDefaultFontWeight(weight);
-  type_info=GetExactTypeInfo(family,style,stretch,font_weight);
-  if (type_info != (const TypeInfo *) NULL)
-    return(type_info);
-  /*
-    Check for types in the same family.
-  */
-  type_info=GetBestFamilyTypeInfo(family,style,stretch,font_weight);
+  type_info=GetFamilyTypeInfo(family,style,stretch,font_weight);
   if (type_info != (const TypeInfo *) NULL)
     return(type_info);
   /*
