@@ -128,6 +128,43 @@ static inline MagickBooleanType IsDirectCacheRegion(
     MagickFalse);
 }
 
+static inline MagickBooleanType IsValidNexusRegion(
+  const NexusRequest *request,ExceptionInfo *exception)
+{
+  const CacheInfo
+    *magick_restrict cache_info = request->cache_info;
+
+  const ssize_t
+    x = request->x,
+    y = request->y;
+
+  const size_t
+    width = request->width,
+    height = request->height;
+
+  if ((width == 0) || (height == 0))
+    {
+      (void) ThrowMagickException(exception,GetMagickModule(),CacheError,
+        "NoPixelsDefinedInCache","`%s'",cache_info->filename);
+      return(MagickFalse);
+    }
+  if (((MagickSizeType) width > cache_info->width_limit) ||
+      ((MagickSizeType) height > cache_info->height_limit))
+    {
+      (void) ThrowMagickException(exception,GetMagickModule(),ImageError,
+        "WidthOrHeightExceedsLimit","`%s'",cache_info->filename);
+      return(MagickFalse);
+    }
+  if ((IsValidPixelOffset(x,width) == MagickFalse) ||
+      (IsValidPixelOffset(y,height) == MagickFalse))
+    {
+      (void) ThrowMagickException(exception,GetMagickModule(),CorruptImageError,
+        "InvalidPixel","`%s'",cache_info->filename);
+      return(MagickFalse);
+    }
+  return(MagickTrue);
+}
+
 static Quantum *SetPixelCacheNexusPixels(const NexusRequest *request,
   const MagickBooleanType buffered,NexusInfo *magick_restrict nexus_info,
   ExceptionInfo *exception)
@@ -159,26 +196,8 @@ static Quantum *SetPixelCacheNexusPixels(const NexusRequest *request,
     return((Quantum *) NULL);
   assert(nexus_info->signature == MagickCoreSignature);
   (void) memset(&nexus_info->region,0,sizeof(nexus_info->region));
-  if ((width == 0) || (height == 0))
-    {
-      (void) ThrowMagickException(exception,GetMagickModule(),CacheError,
-        "NoPixelsDefinedInCache","`%s'",cache_info->filename);
-      return((Quantum *) NULL);
-    }
-  if (((MagickSizeType) width > cache_info->width_limit) ||
-      ((MagickSizeType) height > cache_info->height_limit))
-    {
-      (void) ThrowMagickException(exception,GetMagickModule(),ImageError,
-        "WidthOrHeightExceedsLimit","`%s'",cache_info->filename);
-      return((Quantum *) NULL);
-    }
-  if ((IsValidPixelOffset(x,width) == MagickFalse) ||
-      (IsValidPixelOffset(y,height) == MagickFalse))
-    {
-      (void) ThrowMagickException(exception,GetMagickModule(),CorruptImageError,
-        "InvalidPixel","`%s'",cache_info->filename);
-      return((Quantum *) NULL);
-    }
+  if (IsValidNexusRegion(request,exception) == MagickFalse)
+    return((Quantum *) NULL);
   if (IsUnbufferedMemoryCache(cache_info,buffered) != MagickFalse)
     {
       if (IsDirectCacheRegion(request) != MagickFalse)
