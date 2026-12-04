@@ -7579,10 +7579,16 @@ static void ImportChannelFamilyQuantum(const Image *image,
   }
 }
 
-static void ImportCMYKFamilyQuantum(const Image *image,
-  QuantumInfo *quantum_info,const QuantumType quantum_type,
-  QuantumPixelSpan span,ExceptionInfo *exception)
+static void ImportCMYKFamilyQuantum(const QuantumImporter *importer,
+  const QuantumType quantum_type,QuantumPixelSpan span,
+  ExceptionInfo *exception)
 {
+  const Image
+    *image = importer->image;
+
+  QuantumInfo
+    *const quantum_info = importer->quantum_info;
+
   switch (quantum_type)
   {
     case BlackQuantum:
@@ -7647,7 +7653,7 @@ static void ImportIndexFamilyQuantum(const QuantumImporter *importer,
     }
     default:
     {
-      ImportCMYKFamilyQuantum(image,quantum_info,quantum_type,span,exception);
+      ImportCMYKFamilyQuantum(importer,quantum_type,span,exception);
       break;
     }
   }
