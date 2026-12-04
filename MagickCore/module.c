@@ -309,6 +309,29 @@ static int ModuleInfoCompare(const void *x,const void *y)
 }
 #endif
 
+static ssize_t CollectModuleInfoList(const ModuleInfo **modules,
+  const char *pattern)
+{
+  const ModuleInfo
+    *p;
+
+  ssize_t
+    i;
+
+  LockSemaphoreInfo(module_semaphore);
+  ResetSplayTreeIterator(module_list);
+  p=(const ModuleInfo *) GetNextValueInSplayTree(module_list);
+  for (i=0; p != (const ModuleInfo *) NULL; )
+  {
+    if ((p->stealth == MagickFalse) &&
+        (GlobExpression(p->tag,pattern,MagickFalse) != MagickFalse))
+      modules[i++]=p;
+    p=(const ModuleInfo *) GetNextValueInSplayTree(module_list);
+  }
+  UnlockSemaphoreInfo(module_semaphore);
+  return(i);
+}
+
 MagickExport const ModuleInfo **GetModuleInfoList(const char *pattern,
   size_t *number_modules,ExceptionInfo *exception)
 {
@@ -339,17 +362,7 @@ MagickExport const ModuleInfo **GetModuleInfoList(const char *pattern,
   /*
     Generate module list.
   */
-  LockSemaphoreInfo(module_semaphore);
-  ResetSplayTreeIterator(module_list);
-  p=(const ModuleInfo *) GetNextValueInSplayTree(module_list);
-  for (i=0; p != (const ModuleInfo *) NULL; )
-  {
-    if ((p->stealth == MagickFalse) &&
-        (GlobExpression(p->tag,pattern,MagickFalse) != MagickFalse))
-      modules[i++]=p;
-    p=(const ModuleInfo *) GetNextValueInSplayTree(module_list);
-  }
-  UnlockSemaphoreInfo(module_semaphore);
+  i=CollectModuleInfoList(modules,pattern);
   qsort((void *) modules,(size_t) i,sizeof(*modules),ModuleInfoCompare);
   modules[i]=(ModuleInfo *) NULL;
   *number_modules=(size_t) i;
@@ -1139,6 +1152,28 @@ MagickExport MagickBooleanType InvokeDynamicImageFilter(const char *tag,
 %    o exception: return any errors or warnings in this structure.
 %
 */
+static void PrintModuleNames(FILE *file,char **modules,
+  const size_t number_modules)
+{
+  ssize_t
+    i;
+
+  for (i=0; i < (ssize_t) number_modules; i++)
+  {
+    (void) FormatLocaleFile(file,"%s",modules[i]);
+    (void) FormatLocaleFile(file,"\n");
+  }
+}
+
+static void DestroyModuleNames(char **modules,const size_t number_modules)
+{
+  ssize_t
+    i;
+
+  for (i=0; i < (ssize_t) number_modules; i++)
+    modules[i]=DestroyString(modules[i]);
+}
+
 MagickExport MagickBooleanType ListModuleInfo(FILE *file,
   ExceptionInfo *exception)
 {
@@ -1171,17 +1206,12 @@ MagickExport MagickBooleanType ListModuleInfo(FILE *file,
   (void) FormatLocaleFile(file,
     "-------------------------------------------------"
     "------------------------------\n");
-  for (i=0; i < (ssize_t) number_modules; i++)
-  {
-    (void) FormatLocaleFile(file,"%s",modules[i]);
-    (void) FormatLocaleFile(file,"\n");
-  }
+  PrintModuleNames(file,modules,number_modules);
   (void) fflush(file);
   /*
     Relinquish resources.
   */
-  for (i=0; i < (ssize_t) number_modules; i++)
-    modules[i]=DestroyString(modules[i]);
+  DestroyModuleNames(modules,number_modules);
   modules=(char **) RelinquishMagickMemory(modules);
   /*
     List image filters.

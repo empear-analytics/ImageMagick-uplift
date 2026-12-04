@@ -55,400 +55,8 @@
 #include "MagickCore/string_.h"
 #include "MagickCore/string-private.h"
 #include "MagickCore/token.h"
+#include "MagickCore/geometry-parse-private.h"
 
-/*
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%   G e t G e o m e t r y                                                     %
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%
-%  GetGeometry() parses a geometry specification and returns the width,
-%  height, x, and y values.  It also returns flags that indicates which
-%  of the four values (width, height, x, y) were located in the string, and
-%  whether the x or y values are negative.  In addition, there are flags to
-%  report any meta characters (%, !, <, or >).
-%
-%  The value must form a proper geometry style specification of WxH+X+Y
-%  of integers only, and values can not be separated by comma, colon, or
-%  slash characters.  See ParseGeometry() below.
-%
-%  Offsets may be prefixed by multiple signs to make offset string
-%  substitutions easier to handle from shell scripts.
-%  For example: "-10-10", "-+10-+10", or "+-10+-10" will generate negative
-%  offsets, while "+10+10", "++10++10", or "--10--10" will generate positive
-%  offsets.
-%
-%  The format of the GetGeometry method is:
-%
-%      MagickStatusType GetGeometry(const char *geometry,ssize_t *x,ssize_t *y,
-%        size_t *width,size_t *height)
-%
-%  A description of each parameter follows:
-%
-%    o geometry:  The geometry.
-%
-%    o x,y:  The x and y offset as determined by the geometry specification.
-%
-%    o width,height:  The width and height as determined by the geometry
-%      specification.
-%
-*/
-static inline MagickBooleanType IsGeometryWidthTerminator(const int c,
-  const char *q)
-{
-  return(((c == 215) || (*q == 'x') || (*q == 'X') || (*q == ':') ||
-    (*q == '\0')) ? MagickTrue : MagickFalse);
-}
-
-static inline MagickBooleanType IsGeometryHeightSeparator(const int c,
-  const char *p)
-{
-  return(((c == 215) || (*p == 'x') || (*p == 'X') || (*p == ':')) ?
-    MagickTrue : MagickFalse);
-}
-
-static inline MagickBooleanType IsGeometryHeightOnly(
-  const MagickStatusType flags,const size_t *width,const size_t *height)
-{
-  return((((flags & SeparatorValue) != 0) && ((flags & WidthValue) == 0) &&
-    (height != (size_t *) NULL) && (width != (size_t *) NULL)) ? MagickTrue :
-    MagickFalse);
-}
-
-static MagickStatusType SetPercentGeometrySize(MagickStatusType flags,
-  size_t *width,size_t *height)
-{
-  if (((flags & SeparatorValue) == 0) && ((flags & HeightValue) == 0))
-    {
-      if ((height != (size_t *) NULL) && (width != (size_t *) NULL))
-        *height=(*width);
-      flags|=HeightValue;
-    }
-  if (IsGeometryHeightOnly(flags,width,height) != MagickFalse)
-    *width=(*height);
-  return(flags);
-}
-
-static void SkipGeometrySigns(char **p,MagickStatusType *flags,
-  const MagickStatusType negative)
-{
-  while ((**p == '+') || (**p == '-'))
-  {
-    if (**p == '-')
-      *flags^=negative;  /* negate sign */
-    (*p)++;
-  }
-}
-
-static void ParseGeometryXOffset(char **p,MagickStatusType *flags,ssize_t *x)
-{
-  char
-    *q;
-
-  /*
-    Parse x value.
-  */
-  SkipGeometrySigns(p,flags,XNegative);
-  q=(*p);
-  if (x != (ssize_t *) NULL)
-    *x=CastDoubleToSsizeT(StringToDouble(*p,p));
-  if (*p != q)
-    {
-      *flags|=XValue;
-      if (((*flags & XNegative) != 0) && (x != (ssize_t *) NULL))
-        *x=CastDoubleToSsizeT(-1.0**x);
-    }
-}
-
-static MagickStatusType ParseGeometryWidth(char **p,MagickStatusType flags,
-  size_t *width)
-{
-  char
-    *q;
-
-  double
-    value;
-
-  int
-    c;
-
-  q=(*p);
-  value=StringToDouble(*p,&q);
-  (void) value;
-  if (LocaleNCompare(*p,"0x",2) == 0)
-    value=(double) strtol(*p,&q,10);
-  if ((**p == '+') || (**p == '-'))
-    return(flags);
-  c=(int) ((unsigned char) *q);
-  if (IsGeometryWidthTerminator(c,q) == MagickFalse)
-    return(flags);
-  /*
-    Parse width.
-  */
-  q=(*p);
-  if (width != (size_t *) NULL)
-    {
-      if (LocaleNCompare(*p,"0x",2) == 0)
-        *width=(size_t) strtol(*p,p,10);
-      else
-        *width=CastDoubleToSizeT(StringToDouble(*p,p)+0.5);
-    }
-  if (*p != q)
-    flags|=WidthValue;
-  return(flags);
-}
-
-static MagickStatusType ParseGeometryHeight(char **p,MagickStatusType flags,
-  size_t *height)
-{
-  char
-    *q;
-
-  int
-    c;
-
-  if ((**p == '+') || (**p == '-'))
-    return(flags);
-  c=(int) ((unsigned char) **p);
-  if (IsGeometryHeightSeparator(c,*p) == MagickFalse)
-    return(flags);
-  (*p)++;
-  if ((**p == '+') || (**p == '-'))
-    return(flags);
-  /*
-    Parse height.
-  */
-  q=(*p);
-  if (height != (size_t *) NULL)
-    *height=CastDoubleToSizeT(StringToDouble(*p,p)+0.5);
-  if (*p != q)
-    flags|=HeightValue;
-  return(flags);
-}
-
-static void ParseGeometryYOffset(char **p,MagickStatusType *flags,ssize_t *y)
-{
-  char
-    *q;
-
-  /*
-    Parse y value.
-  */
-  SkipGeometrySigns(p,flags,YNegative);
-  q=(*p);
-  if (y != (ssize_t *) NULL)
-    *y=CastDoubleToSsizeT(StringToDouble(*p,p));
-  if (*p != q)
-    {
-      *flags|=YValue;
-      if (((*flags & YNegative) != 0) && (y != (ssize_t *) NULL))
-        *y=CastDoubleToSsizeT(-1.0**y);
-    }
-}
-
-typedef struct _GeometryMetaFlag
-{
-  int
-    key;
-
-  MagickStatusType
-    flag;
-} GeometryMetaFlag;
-
-static const GeometryMetaFlag
-  GeometryMetaFlags[] =
-  {
-    { '%', PercentValue },
-    { '!', AspectValue },
-    { '<', LessValue },
-    { '>', GreaterValue },
-    { '#', MaximumValue },
-    { '^', MinimumValue },
-    { '@', AreaValue }
-  };
-
-static inline MagickStatusType GetGeometryMetaFlag(const int c)
-{
-  size_t
-    i;
-
-  for (i=0; i < (sizeof(GeometryMetaFlags)/sizeof(*GeometryMetaFlags)); i++)
-    if (GeometryMetaFlags[i].key == c)
-      return(GeometryMetaFlags[i].flag);
-  return(NoValue);
-}
-
-static const int
-  GeometryAdvanceCharacters[] =
-  {
-    '-',
-    ',',
-    '+',
-    '0',
-    '1',
-    '2',
-    '3',
-    '4',
-    '5',
-    '6',
-    '7',
-    '8',
-    '9',
-    215,
-    'e',
-    'E'
-  };
-
-static inline MagickBooleanType IsGeometryAdvanceCharacter(const int c)
-{
-  size_t
-    i;
-
-  for (i=0; i < (sizeof(GeometryAdvanceCharacters)/
-       sizeof(*GeometryAdvanceCharacters)); i++)
-    if (GeometryAdvanceCharacters[i] == c)
-      return(MagickTrue);
-  return(MagickFalse);
-}
-
-static void ParseGeometryXYOffsets(char **p,MagickStatusType *flags,
-  ssize_t *x,ssize_t *y)
-{
-  if ((**p == '+') || (**p == '-'))
-    ParseGeometryXOffset(p,flags,x);
-  if ((**p == '+') || (**p == '-'))
-    ParseGeometryYOffset(p,flags,y);
-}
-
-static MagickBooleanType SkipGeometrySeparator(const int c,char **p,
-  MagickStatusType *flags)
-{
-  switch (c)
-  {
-    case '(':
-    case ')':
-    {
-      (void) CopyMagickString(*p,*p+1,MagickPathExtent);
-      break;
-    }
-    case 'x':
-    case 'X':
-    {
-      (*flags)|=SeparatorValue;
-      (*p)++;
-      break;
-    }
-    case '.':
-    {
-      (*p)++;
-      (*flags)|=DecimalValue;
-      break;
-    }
-    case ':':
-    {
-      (*p)++;
-      (*flags)|=AspectRatioValue;
-      break;
-    }
-    default:
-      return(MagickFalse);
-  }
-  return(MagickTrue);
-}
-
-static MagickBooleanType StripGeometry(char *pedantic_geometry,
-  MagickStatusType *flags)
-{
-  char
-    *p;
-
-  int
-    c;
-
-  MagickStatusType
-    flag;
-
-  for (p=pedantic_geometry; *p != '\0'; )
-  {
-    if (isspace((int) ((unsigned char) *p)) != 0)
-      {
-        (void) CopyMagickString(p,p+1,MagickPathExtent);
-        continue;
-      }
-    c=(int) *p;
-    if (IsGeometryAdvanceCharacter(c) != MagickFalse)
-      {
-        p++;
-        continue;
-      }
-    flag=GetGeometryMetaFlag(c);
-    if (flag != NoValue)
-      {
-        (*flags)|=flag;
-        (void) CopyMagickString(p,p+1,MagickPathExtent);
-      }
-    else if (SkipGeometrySeparator(c,&p,flags) == MagickFalse)
-      return(MagickFalse);
-  }
-  return(MagickTrue);
-}
-
-static MagickStatusType FinishGeometryFlags(MagickStatusType flags,
-  size_t *width,size_t *height)
-{
-  if ((flags & PercentValue) != 0)
-    flags=SetPercentGeometrySize(flags,width,height);
-#if 0
-  /* Debugging Geometry */
-  (void) fprintf(stderr,"GetGeometry...\n");
-  (void) fprintf(stderr,"Input: %s\n",geometry);
-  (void) fprintf(stderr,"Flags: %c %c %s %s\n",
-    (flags & WidthValue) ? 'W' : ' ',(flags & HeightValue) ? 'H' : ' ',
-    (flags & XValue) ? ((flags & XNegative) ? "-X" : "+X") : "  ",
-    (flags & YValue) ? ((flags & YNegative) ? "-Y" : "+Y") : "  ");
-  (void) fprintf(stderr,"Geometry: %ldx%ld%+ld%+ld\n",(long) *width,(long)
-    *height,(long) *x,(long) *y);
-#endif
-  return(flags);
-}
-
-MagickExport MagickStatusType GetGeometry(const char *geometry,ssize_t *x,
-  ssize_t *y,size_t *width,size_t *height)
-{
-  char
-    *p,
-    pedantic_geometry[MagickPathExtent];
-
-  MagickStatusType
-    flags;
-
-  /*
-    Remove whitespace and meta characters from geometry specification.
-  */
-  flags=NoValue;
-  if ((geometry == (char *) NULL) || (*geometry == '\0'))
-    return(flags);
-  if (strlen(geometry) >= (MagickPathExtent-1))
-    return(flags);
-  (void) CopyMagickString(pedantic_geometry,geometry,MagickPathExtent);
-  if (StripGeometry(pedantic_geometry,&flags) == MagickFalse)
-    return(flags);
-  /*
-    Parse width, height, x, and y.
-  */
-  p=pedantic_geometry;
-  if (*p == '\0')
-    return(flags);
-  flags=ParseGeometryWidth(&p,flags,width);
-  flags=ParseGeometryHeight(&p,flags,height);
-  ParseGeometryXYOffsets(&p,&flags,x,y);
-  return(FinishGeometryFlags(flags,width,height));
-}
 
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -489,45 +97,49 @@ MagickExport MagickStatusType GetGeometry(const char *geometry,ssize_t *x,
 %    o geometry_info:  returns the parsed width/height/x/y in this structure.
 %
 */
+static inline MagickBooleanType IsGeometrySignCharacter(const char *p)
+{
+  return((MagickBooleanType) ((*p == '+') || (*p == '-')));
+}
+
 static inline MagickBooleanType IsGeometryOffsetPrefix(const char *p)
 {
-  return(((*p == '+') || (*p == '-') || (*p == ',') || (*p == '/') ||
-    (*p == ':')) ? MagickTrue : MagickFalse);
+  return((MagickBooleanType) ((IsGeometrySignCharacter(p) != MagickFalse) ||
+    (*p == ',') || (*p == '/') || (*p == ':')));
 }
 
 static inline MagickBooleanType IsGeometryOffsetSeparator(const char *p)
 {
-  return(((*p == ',') || (*p == '/') || (*p == ':')) ? MagickTrue :
-    MagickFalse);
+  return((MagickBooleanType) ((*p == ',') || (*p == '/') || (*p == ':')));
 }
 
 static inline MagickBooleanType IsGeometryRhoTerminator(const int c,
   const char *q)
 {
-  return(((c == 215) || (*q == 'x') || (*q == 'X') || (*q == ':') ||
-    (*q == ',') || (*q == '/') || (*q =='\0')) ? MagickTrue : MagickFalse);
+  return((MagickBooleanType) ((IsGeometryHeightSeparator(c,q) != MagickFalse) ||
+    (*q == ',') || (*q == '/') || (*q =='\0')));
 }
 
 static inline MagickBooleanType IsGeometrySigmaSeparator(const int c,
   const char *p)
 {
-  return(((c == 215) || (*p == 'x') || (*p == 'X') || (*p == ':') ||
-    (*p == ',') || (*p == '/')) ? MagickTrue : MagickFalse);
+  return((MagickBooleanType) ((IsGeometryHeightSeparator(c,p) != MagickFalse) ||
+    (*p == ',') || (*p == '/')));
 }
 
 static inline MagickBooleanType IsGeometrySigmaParsable(const int c,
   const char *p,const char *q)
 {
-  return((((c != 215) && (*q != 'x') && (*q != 'X') && (*q != ':')) ||
-    ((*p != '+') && (*p != '-'))) ? MagickTrue : MagickFalse);
+  return((MagickBooleanType) (((c != 215) && (*q != 'x') && (*q != 'X') &&
+    (*q != ':')) || ((*p != '+') && (*p != '-'))));
 }
 
 static inline MagickBooleanType IsNegativeHeightGeometry(
   const MagickStatusType flags)
 {
-  return((((flags & RhoValue) != 0) && ((flags & SigmaValue) == 0) &&
-    ((flags & XiValue) != 0) && ((flags & XiNegative) != 0)) ? MagickTrue :
-    MagickFalse);
+  return((MagickBooleanType) (((flags & RhoValue) != 0) &&
+    ((flags & SigmaValue) == 0) && ((flags & XiValue) != 0) &&
+    ((flags & XiNegative) != 0)));
 }
 
 static void NormalizeSamplingFactor(const MagickStatusType flags,
@@ -543,6 +155,16 @@ static void NormalizeSamplingFactor(const MagickStatusType flags,
     geometry_info->sigma=2.0;
 }
 
+static MagickStatusType ShiftNegativeHeightToSigma(MagickStatusType flags,
+  GeometryInfo *geometry_info)
+{
+  geometry_info->sigma=geometry_info->xi;
+  geometry_info->xi=0.0;
+  flags|=SigmaValue;
+  flags&=(unsigned int) (~XiValue);
+  return(flags);
+}
+
 static MagickStatusType ShiftNegativeHeight(MagickStatusType flags,
   GeometryInfo *geometry_info)
 {
@@ -551,10 +173,7 @@ static MagickStatusType ShiftNegativeHeight(MagickStatusType flags,
       /*
         Support negative height values (e.g. 30x-20).
       */
-      geometry_info->sigma=geometry_info->xi;
-      geometry_info->xi=0.0;
-      flags|=SigmaValue;
-      flags&=(unsigned int) (~XiValue);
+      flags=ShiftNegativeHeightToSigma(flags,geometry_info);
     }
   else
     if ((flags & ChiValue) == 0)
@@ -693,14 +312,30 @@ static MagickStatusType ParseGeometryRho(char **p,MagickStatusType flags,
   return(flags);
 }
 
-static MagickStatusType ParseGeometrySigma(char **p,MagickStatusType flags,
-  GeometryInfo *geometry_info)
+static MagickStatusType ParseGeometrySigmaValue(char **p,
+  MagickStatusType flags,GeometryInfo *geometry_info)
 {
   char
     *q;
 
   double
     value;
+
+  q=(*p);
+  value=StringToDouble(*p,p);
+  if (*p != q)
+    {
+      flags|=SigmaValue;
+      geometry_info->sigma=value;
+    }
+  return(flags);
+}
+
+static MagickStatusType ParseGeometrySigma(char **p,MagickStatusType flags,
+  GeometryInfo *geometry_info)
+{
+  char
+    *q;
 
   int
     c;
@@ -716,15 +351,7 @@ static MagickStatusType ParseGeometrySigma(char **p,MagickStatusType flags,
       SkipGeometryWhitespace(p);
       c=(int) ((unsigned char) *q);
       if (IsGeometrySigmaParsable(c,*p,q) != MagickFalse)
-        {
-          q=(*p);
-          value=StringToDouble(*p,p);
-          if (*p != q)
-            {
-              flags|=SigmaValue;
-              geometry_info->sigma=value;
-            }
-        }
+        flags=ParseGeometrySigmaValue(p,flags,geometry_info);
     }
   return(flags);
 }
@@ -748,7 +375,7 @@ static MagickStatusType ParseGeometryFields(char *p,
 static inline MagickBooleanType IsGeometryEmptyGroup(const int c,
   const char *p)
 {
-  return(((c == '(') && (*(p+1) == ')')) ? MagickTrue : MagickFalse);
+  return((MagickBooleanType) ((c == '(') && (*(p+1) == ')')));
 }
 
 static MagickBooleanType SkipGeometryCharacter(const int c,char **p,
@@ -812,6 +439,17 @@ static MagickStatusType FinishGeometryInfo(char *p,
   return(flags);
 }
 
+static MagickStatusType SetGeometryCoordinate(MagickStatusType flags,
+  const GeometryInfo *coordinate,GeometryInfo *geometry_info)
+{
+  geometry_info->rho=(*coordinate).rho;
+  geometry_info->sigma=(*coordinate).sigma;
+  geometry_info->xi=(*coordinate).xi;
+  geometry_info->psi=(*coordinate).psi;
+  flags|=RhoValue | SigmaValue | XiValue | PsiValue;
+  return(flags);
+}
+
 MagickExport MagickStatusType ParseGeometry(const char *geometry,
   GeometryInfo *geometry_info)
 {
@@ -845,12 +483,7 @@ MagickExport MagickStatusType ParseGeometry(const char *geometry,
       /*
         Special case: coordinate (e.g. 0,0 255,255).
       */
-      geometry_info->rho=coordinate.rho;
-      geometry_info->sigma=coordinate.sigma;
-      geometry_info->xi=coordinate.xi;
-      geometry_info->psi=coordinate.psi;
-      flags|=RhoValue | SigmaValue | XiValue | PsiValue;
-      return(flags);
+      return(SetGeometryCoordinate(flags,&coordinate,geometry_info));
     }
   (void) CopyMagickString(pedantic_geometry,geometry,MagickPathExtent);
   if (TryStripGeometryInfo(pedantic_geometry,&flags,&flags) != MagickFalse)

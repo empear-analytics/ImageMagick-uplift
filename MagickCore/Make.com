@@ -74,7 +74,6 @@ $call Make coder.c
 $call Make coder-list.c
 $call Make color.c
 $call Make color-tuple.c
-$call Make color-equivalent.c
 $call Make colormap.c
 $call Make colorspace.c
 $call Make colorspace-transform.c
@@ -147,8 +146,8 @@ $call Make fx.c
 $call Make fx-execute.c
 $call Make gem.c
 $call Make geometry.c
-$call Make geometry-meta.c
 $call Make geometry-parse.c
+$call Make geometry-get.c
 $call Make hashmap.c
 $call Make histogram.c
 $call Make histogram-stretch.c
@@ -156,7 +155,6 @@ $call Make identify.c
 $call Make image.c
 $call Make image-mask.c
 $call Make image-fill.c
-$call Make image-clone.c
 $call Make image-settings.c
 $call Make image-append.c
 $call Make image-filename.c

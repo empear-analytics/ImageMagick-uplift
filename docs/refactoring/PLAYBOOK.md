@@ -1863,6 +1863,57 @@ is worth it.
    `GetSimilarityForMetric` a second caller there and changed its inlining into
    `SimilarityImage`'s per-offset `GetSimilarityMetric` in the OpenMP build, which the
    refusal above excludes.
+   Whole-original form (mandate, 2026-11-19; campaign B M147 lane e): when the family is
+   everything the original defines (its one public function and the `static` functions
+   only it calls, with the types and macros only they use), the step leaves the original
+   with no code; it is then deleted in the same commit and its lines removed from
+   `MagickCore/Makefile.am`, `Makefile.in`, `MagickCore/Make.com` and
+   `scripts/format_c_api_docs` (the reverse of step 4's registration, every line that names
+   it). The form's other conditions hold unchanged (the parent, the include block, the
+   inline-helper refusal, the stub probe showing the destination at its score), and the
+   object comparison is `HEAD:original` against the destination for the moved functions
+   and `HEAD:destination` against the destination for its own. The case is
+   `color-equivalent.c` (9.68, *Excess Number of Function Arguments* on `IsEquivalentImage`
+   alone): with its three statics it goes back to the end of `color.c`, upstream's home of
+   the function, where `QueryColorname` carries the same finding; color.c holds 9.68 and
+   the 9.68 file is gone.
+   Sibling destination (mandate, 2026-11-19; owner, 2026-12-04, "we amend rules when
+   broken"; campaign B M147 lane e): when the parent no longer carries the finding (it has
+   reached 10.0, so it would drop), the destination may instead be another split product
+   of the same parent, directly or through a product of a product, that carries the same
+   finding on a public function of its own and keeps its score (stub probe). Every other
+   condition of the existing-file and whole-original forms holds, with one relaxation of
+   the inline-helper refusal: a destination that already calls a `static inline` helper
+   the moved code calls is not refused when no function of the destination runs per pixel,
+   per row or in an OpenMP region and the object comparison shows every function of
+   `HEAD:destination` instruction-identical in the new object (addresses and relocation
+   placeholders aside), so the second caller changed no inlining there. The moved
+   functions are compared against `HEAD:original` as in the whole-original form. The case
+   is `geometry-meta.c` (9.68, *Excess Number of Function Arguments* on `ParseMetaGeometry`
+   alone), split off `geometry.c` (now 10.0): with its four statics it goes to the end of
+   `geometry-get.c` (split off `geometry-parse.c`, itself split off `geometry.c`), where
+   `GetGeometry`, which `ParseMetaGeometry` calls, carries the same finding; both call
+   `CastDoubleToSizeT` once per call, every function of both objects stays
+   instruction-identical, geometry-get.c holds 9.68 and the 9.68 file is gone.
+   Several public functions, per-pixel destination (mandate, 2026-11-19; owner,
+   2026-12-04, "we amend rules when broken"; campaign B M147 lane e): the whole-original
+   form may move more than one public function when the original's every public function
+   goes, so that none is left behind on a `static` it shares with a moved one; each public
+   function keeps its signature and its `%` banner, and the text moves verbatim in the
+   original's order. The sibling destination's inline-helper relaxation also covers a
+   destination whose own functions run per pixel, per row or in an OpenMP region when every
+   function of `HEAD:destination` and every moved function (each `.omp_outlined` region
+   included) is instruction-identical to its `HEAD` counterpart in both the oracle build and
+   an OpenMP build of the three objects (`HEAD:destination`, `HEAD:original`, the new
+   destination); only the machine outliner's cold stubs (an `assert` failure's
+   `__assert_rtn` call) may be shared differently, which is code generation and takes no
+   timing. The case is `image-clone.c` (9.68, *Excess Number of Function Arguments* on
+   `CloneImage` and `CopyImagePixels`; `CloneImageInfo` shares `CloneStringIfSet` with
+   `CloneImage`, so no public function could go alone and leave a 10.0 file), split off
+   `image.c` (now 10.0): all of it goes to the end of `image-fill.c` (split off `image.c`,
+   `NewMagickImage` 5 arguments, per-row OpenMP regions calling `GetPixelChannels`, as
+   `CopyImagePixels`' row does); every function and region of both objects stays
+   instruction-identical, image-fill.c holds 9.68 and the 9.68 file is gone.
    Argument-count form (mandate, 2026-11-19; campaign A round 38): the recipe may also be
    used when the original has no *Lines of Code in a Single File* finding and its only
    findings are *Excess Number of Function Arguments* on `MagickExport` functions, which no
@@ -16635,6 +16686,14 @@ keeps every operand.
    `A1 && ... && Ak`, the new predicate returns it in step 3's form (`&&` for `||`, the
    ternary or the cast as the original has it), and step 4 writes `(<Name>(...) !=
    MagickFalse) && A(k+1) && ... && An`. Nothing else changes.
+7. An existing predicate (2026-12-03). When a `static` predicate of the file, defined
+   above the one being split, already has the body step 3 would write (its `return`
+   is `(MagickBooleanType) (B1 || ... || Bk)` and each `Bi` is `Ai` with that
+   predicate's parameters written for the split one's, by position, same types), step 3
+   writes nothing and step 4 calls that predicate, its arguments the split predicate's
+   parameters in that order. Check by script that each `Bi`, with the parameter names
+   substituted, is the text of `Ai`, and that only the run changed. This is Recipe D
+   applied to the twin step 3 would make, as SR step 3 allows for a call group.
 
 **Before:**
 
@@ -26786,6 +26845,14 @@ block and creates its input struct.
    context->image` with `context = call->context`), the callee binding the same chain,
    when nothing writes that member (or the pointer member it is read through) between
    the caller's binding and the call, checked by reading.
+   A third reading of form (a) (2026-12-04, `color-parse-private.h`): the caller passes
+   the member expression itself, `name->member`, of its own `const Name *name` parameter,
+   with no local between (`SkipMarkupElement(input->keyword,q,input->extent,input->token)`
+   in `ParseColorConfigureToken`); the argument is then the very read the callee's binding
+   makes, and nothing may write the member between the call's evaluation of its arguments
+   and the callee's binding (nothing runs there). A write through the member's pointer
+   (`CopyMagickString(input->keyword,...)`) changes the pointee, not the member, and does
+   not refuse the step.
 3. Replace the group by one parameter `const Name *name` at the group's first position
    (the other parameters keep their order). At the top of the body declare, for each
    group parameter, a local of its old name and the parameter's type, initialised from
@@ -26921,10 +26988,22 @@ parameter the callee can read from another.
    `SetArcOuterRadius(coeff,number_arguments,arguments)`, the coefficient array beside the
    argument array and its count. Each member keeps its parameter's exact type, and every
    rule above applies to each member as in the two plain forms.
+   *Dereferenced plain identifiers* (owner, 2026-12-04, "we amend rules when broken";
+   campaign B M147 lane e, `xml-tree-markup-private.h`): a call may also pass, for a
+   member, `*v` where `v` is a plain local or parameter of the caller of pointer type (no
+   other expression, no side effect), as `ParseDeclaration` calls
+   `*p=ParseCDataContent(root,*tag,*p,ignore_depth);` with `char **p` and `char **tag`.
+   The initialiser reads `*v` directly before the call with nothing between, so the member
+   holds the value the argument held; an assignment through `v` that the call statement
+   makes (`*p=...`) happens after the call returns, as before.
 2. Declare `typedef struct _Name { ... } Name;` with one member per group parameter, the
    parameter's type without top-level `const` and its name, directly above the first
    function that will take it, outside every `#if` block (in the commit of the first step;
    later steps that take the same group reuse it, as Recipe N step 8's shared typedef).
+   In a stub-probed chain, "the first function that will take it" counts the chain's later
+   steps: the typedef may stand directly above a function that a later step of the same
+   chain makes take it, when that function comes first in the file (2026-12-04,
+   `CommentCursor` above `IsUnclosedComment` for `SkipComment`, campaign B M147 lane e).
    When every function and call that will name the typedef stands inside one `#if` block
    (a header's `#if defined(MAGICKCORE_OPENCL_SUPPORT)`), the typedef stands inside that
    block, directly above the first function (2026-11-19, `opencl-environment-private.h`'s
@@ -26941,6 +27020,11 @@ parameter the callee can read from another.
    the call (`if (F(...) == MagickFalse) return(...);`), the whole `if` moves into the
    compound statement after the declaration and the blank line (`8475fe80b`); likewise a
    `return(F(...));` moves whole.
+   *Existing block* (owner, 2026-12-04, "we amend rules when broken"; campaign B M147 lane
+   e): when the call statement, or the `if` that tests it, already stands in a compound
+   statement whose statements before it are declarations only (or none), the new
+   declaration joins them as the last declaration instead of opening a new brace pair;
+   nothing runs between the fill and the call either way.
 5. One function per commit. Run `refactor_guard.py --calls` on the file and every includer,
    `tools/ci_warnings.sh`, `tools/cxx_warnings.sh`, `tools/ci_linux_warnings.sh
    --campaign-a`, and the oracle on the function's cases; score the file and its
@@ -27388,7 +27472,12 @@ differing values as parameters (here more than four).
 
 1. The twins `A` and `B` are `static` functions of one file, outside every OpenMP region,
    with no `#pragma` or preprocessor line, of the same return type and parameter list
-   (types and names), neither used through a function pointer.
+   (types and names), neither used through a function pointer. Parameter names may differ
+   when each differing pair is of one type and position and plays one role in both bodies
+   (`geometry-parse.c`'s `ParseGeometryXOffset(p,flags,x)` and
+   `ParseGeometryYOffset(p,flags,y)`): step 2 aligns `B`'s body with that parameter renamed
+   to `A`'s name (the only renaming allowed), `M` takes `A`'s names, and each twin keeps
+   its own names in its signature and its call of `M`.
 2. Align their bodies token by token (whitespace and line breaks ignored; no variable
    renamed). Each differing position holds, in each twin, a value: a literal, an
    enumeration constant, a `const` local of that twin bound once from a member of a
@@ -32085,3 +32174,10 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | AMEND | E | Step 7, *fallback form*: a run of first-non-null lookups `v=F1(...); if (v != N) return(v); ... v=Fk(...);` followed by the same test may move into a function of `v`'s type returning `Fk(...)` last, the run becoming `v=Helper(...);` with the caller's test kept; `--calls` `+2` | `type.c`'s `GetTypeInfoByFamily` (campaign B, M147 lane d): its exact and same-family lookups as `GetFamilyTypeInfo`; type.c flat at 9.68, a chain step whose stub-probed Recipe S product goes 9.09 to 9.68 (clears *Overall Code Complexity*); object identical | owner |
 | 2026-12-04 | AMEND | LL | Step 5, *table form*: a ladder of descending returns (with step 3's inner function) may become one scan of a function-local `static const` table of `{ limit, value }` pairs in descending order, then the default; taken when the two functions read as *Code Duplication* (now or in a stub-probed chain state); guard `WARN` with the loop's `0`s only, `--calls` the inner function gone | `type.c`'s `GetFontConfigWeight` and `GetFontConfigHeavyWeight` (campaign B, M147 lane d): once the Recipe S argument-count split takes `GetTypeInfoByFamily` out, the kept type.c reports them as *Code Duplication* (probe kA, 9.38); with the table the kept file is 10.0 (probe kept-w.c); type.c flat at 9.68 | owner |
 | 2026-12-04 | AMEND | S | Argument-count form: a `static` function only the family reaches may carry the same *Excess Number of Function Arguments* and moves with it; accessors of shared file-scope variables may be declared in a new declaration-only private header included after the original's own; on a Mac the `-fno-inline` per-function object comparison is done by hand and quoted | `type.c` (campaign B, M147 lane d), `a4beddad7`: `GetTypeInfoByFamily` (MagickExport, 5) and `GetSubstituteTypeInfo` (static, 5) to `type-family.c` with `TypeCacheReference`/`TypeSemaphoreReference` in `type-cache-private.h`; type.c 9.68 to 10.0, product 9.68 | owner |
+| 2026-12-03 | AMEND | SP | Step 7, an existing predicate: when a `static` predicate defined above already returns the leading run (its parameters standing for the split predicate's, by position), step 4 calls it and step 3 writes no twin (Recipe D on the twin, as SR step 3 allows), checked by script; Lane: e | `geometry-parse.c`'s `IsGeometryWidthTerminator`, `IsGeometryRhoTerminator` and `IsGeometrySigmaSeparator` (campaign B, M147 lane e), whose leading run (`c == 215` and the tests of `*q` against `'x'`, `'X'` and `':'`, joined by logical or) is `IsGeometryHeightSeparator`'s body; a probe of the chain (with four Recipe E helpers) 9.09 to 9.68, Overall Code Complexity gone; a new twin predicate would add a function and *Code Duplication* | mandate (2026-10-24) |
+| 2026-12-04 | AMEND | MV | Step 1, parameter names: the twins' parameter lists may differ in the names of parameters of one type and position that play one role in both bodies; step 2 aligns `B`'s body with each such parameter renamed to `A`'s name, `M` takes `A`'s names, each twin keeps its own | `geometry-parse.c`'s `ParseGeometryXOffset(p,flags,x)` and `ParseGeometryYOffset(p,flags,y)` (campaign B, M147 lane e): *Code Duplication* once `GetGeometry` and its helpers stand in a file of their own; the merge takes the split product from 8.54 to 9.68 (stub probe) | mandate (2026-11-19) |
+| 2026-12-04 | AMEND | S | Step 4, existing-file form, whole original: when the family is everything the original defines, the emptied original is deleted in the same commit and every build-list line naming it removed (Makefile.am, Makefile.in, Make.com, format_c_api_docs); the form's other conditions and evidence unchanged, the moved functions compared against `HEAD:original` | `color-equivalent.c`'s `IsEquivalentImage` (campaign B, M147 lane e): its only finding is the public *Excess Number of Function Arguments*; appended to `color.c` (its parent, `QueryColorname` 5 arguments), stub probe color.c 9.68 held, the 9.68 file removed | mandate (2026-11-19) |
+| 2026-12-04 | AMEND | IP | Step 2 (a), third reading: the caller may pass the member expression `name->member` of its own `const Name *name` parameter directly, with no bound local; the callee's binding reads the same member of the same object, and nothing runs between | `color-parse-private.h` (campaign B, M147 lane e, *Primitive Obsession* 39 %): `ParseColorConfigureToken` passes `input->keyword`, `input->extent` and `input->token` to `SkipMarkupElement`; a stub probe of ten IP/BP steps gives 9.68 to 10.0 | mandate (2026-10-24) |
+| 2026-12-04 | AMEND | S | Step 4, existing-file form, sibling destination: when the parent no longer carries the finding, the destination may be another split product of the same parent (directly or through a product of a product) that carries the same finding on a public function of its own and keeps its score (stub probe); the inline-helper refusal does not apply when no destination function runs per pixel, per row or in an OpenMP region and every function of `HEAD:destination` stays instruction-identical; other conditions and evidence of the existing-file and whole-original forms unchanged | `geometry-meta.c`'s `ParseMetaGeometry` (campaign B, M147 lane e): its only finding is the public *Excess Number of Function Arguments*; geometry.c, its parent, is 10.0; appended to `geometry-get.c` (`GetGeometry` 5 arguments; both call `CastDoubleToSizeT` once per call), stub probe geometry-get.c 9.68 held, the 9.68 file removed | mandate (2026-11-19) |
+| 2026-12-04 | AMEND | S | Step 4, existing-file form, several public functions and per-pixel destination: the whole-original form may move every public function of the original together (none can go alone, a `static` being shared); the sibling destination's inline-helper relaxation covers a destination with per-pixel, per-row or OpenMP functions when every function and region of `HEAD:destination` and of the moved text is instruction-identical in the oracle and an OpenMP build, cold outliner stubs aside; other conditions and evidence unchanged | `image-clone.c`'s `CloneImage`, `CloneImageInfo` and `CopyImagePixels` (campaign B, M147 lane e): its only finding is the public *Excess Number of Function Arguments* (`CloneImage`, `CopyImagePixels`); image.c, its parent, is 10.0; appended to `image-fill.c` (`NewMagickImage` 5 arguments; per-row regions calling `GetPixelChannels`), stub probe image-fill.c 9.68 held, the 9.68 file removed | mandate (2026-11-19) |
+| 2026-12-04 | AMEND | BP | Step 1, dereferenced plain identifiers: a member may be filled from `*v` of a plain pointer local or parameter of the caller; step 2, a stub-probed chain's typedef may stand above a later step's function that comes first in the file; step 4, existing block: the declaration may join the declarations of a compound statement the call (or its testing `if`) already stands in | `xml-tree-markup-private.h` (campaign B, M147 lane e, *Primitive Obsession* 42 % -> 29 %): `ParseCDataContent(root,*tag,*p,ignore_depth)`, `CommentCursor` above `IsUnclosedComment`, `SkipComment` and `ParseInternalDoctypeDeclarations` in existing blocks; objects identical, oracle 0 diverged | mandate (2026-11-19) |

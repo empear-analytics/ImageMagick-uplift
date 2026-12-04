@@ -38,7 +38,12 @@ static MagickBooleanType ValidateEntities(const EntityCheckInfo *check,
     return(MagickFalse);
   for ( ; ; xml++)
   {
-    xml=SkipToDelimiter(xml,delimiter);
+    {
+      const DelimiterScan
+        scan = { xml, delimiter };
+
+      xml=SkipToDelimiter(&scan);
+    }
     if (*xml == '\0')
       return(MagickTrue);
     if (strncmp(xml+1,tag,strlen(tag)) == 0)
@@ -50,16 +55,21 @@ static MagickBooleanType ValidateEntities(const EntityCheckInfo *check,
   }
 }
 
+static void GrowProcessingInstructions(XMLTreeRoot *root,const ssize_t i)
+{
+  root->processing_instructions=(char ***) ResizeQuantumMemory(
+    root->processing_instructions,(size_t) (i+2),
+    sizeof(*root->processing_instructions));
+  if (root->processing_instructions == (char ***) NULL)
+    ThrowFatalException(ResourceLimitFatalError,"MemoryAllocationFailed");
+}
+
 static void AddProcessingInstructionTarget(XMLTreeRoot *root,const ssize_t i,
   const char *target)
 {
   if (root->processing_instructions[i] == (char **) NULL)
     {
-      root->processing_instructions=(char ***) ResizeQuantumMemory(
-        root->processing_instructions,(size_t) (i+2),
-        sizeof(*root->processing_instructions));
-      if (root->processing_instructions == (char ***) NULL)
-        ThrowFatalException(ResourceLimitFatalError,"MemoryAllocationFailed");
+      GrowProcessingInstructions(root,i);
       root->processing_instructions[i]=(char **) AcquireQuantumMemory(3,
         sizeof(**root->processing_instructions));
       if (root->processing_instructions[i] == (char **) NULL)
@@ -73,8 +83,8 @@ static void AddProcessingInstructionTarget(XMLTreeRoot *root,const ssize_t i,
     }
 }
 
-static void AppendProcessingInstruction(XMLTreeRoot *root,const ssize_t i,
-  const char *xml)
+static ssize_t CountProcessingInstructionParts(const XMLTreeRoot *root,
+  const ssize_t i)
 {
   ssize_t
     j;
@@ -82,6 +92,16 @@ static void AppendProcessingInstruction(XMLTreeRoot *root,const ssize_t i,
   j=1;
   while (root->processing_instructions[i][j] != (char *) NULL)
     j++;
+  return(j);
+}
+
+static void AppendProcessingInstruction(XMLTreeRoot *root,const ssize_t i,
+  const char *xml)
+{
+  ssize_t
+    j;
+
+  j=CountProcessingInstructionParts(root,i);
   root->processing_instructions[i]=(char **) ResizeQuantumMemory(
     root->processing_instructions[i],(size_t) (j+3),
     sizeof(**root->processing_instructions));
@@ -161,6 +181,20 @@ static inline MagickBooleanType IsOtherAttributeList(XMLTreeRoot *root,
     (strcmp(n,root->attributes[i][0]) != 0)) ? MagickTrue : MagickFalse);
 }
 
+static void GrowAttributeTags(XMLTreeRoot *root,const ssize_t i)
+{
+  if (i == 0)
+    root->attributes=(char ***) AcquireQuantumMemory(2,
+      sizeof(*root->attributes));
+  else
+    root->attributes=(char ***) ResizeQuantumMemory(
+      root->attributes,(size_t) (i+2),
+      sizeof(*root->attributes));
+  if (root->attributes == (char ***) NULL)
+    ThrowFatalException(ResourceLimitFatalError,
+      "MemoryAllocationFailed");
+}
+
 static void AddDefaultAttributeTag(XMLTreeRoot *root,const ssize_t i,
   const char *t)
 {
@@ -169,16 +203,7 @@ static void AddDefaultAttributeTag(XMLTreeRoot *root,const ssize_t i,
       /*
         New attribute tag.
       */
-      if (i == 0)
-        root->attributes=(char ***) AcquireQuantumMemory(2,
-          sizeof(*root->attributes));
-      else
-        root->attributes=(char ***) ResizeQuantumMemory(
-          root->attributes,(size_t) (i+2),
-          sizeof(*root->attributes));
-      if (root->attributes == (char ***) NULL)
-        ThrowFatalException(ResourceLimitFatalError,
-          "MemoryAllocationFailed");
+      GrowAttributeTags(root,i);
       root->attributes[i]=(char **) AcquireQuantumMemory(2,
         sizeof(**root->attributes));
       if (root->attributes[i] == (char **) NULL)
@@ -188,6 +213,15 @@ static void AddDefaultAttributeTag(XMLTreeRoot *root,const ssize_t i,
       root->attributes[i][1]=(char *) NULL;
       root->attributes[i+1]=(char **) NULL;
     }
+}
+
+static ssize_t CountDefaultAttributes(const XMLTreeRoot *root,const ssize_t i)
+{
+  ssize_t
+    j;
+
+  for (j=1; root->attributes[i][j] != (char *) NULL; j+=3) ;
+  return(j);
 }
 
 typedef struct _DefaultAttributeInfo
@@ -218,7 +252,7 @@ static void AppendDefaultAttribute(XMLTreeRoot *root,
     j;
 
   AddDefaultAttributeTag(root,i,t);
-  for (j=1; root->attributes[i][j] != (char *) NULL; j+=3) ;
+  j=CountDefaultAttributes(root,i);
   root->attributes[i]=(char **) ResizeQuantumMemory(
     root->attributes[i],(size_t) (j+4),sizeof(**root->attributes));
   if (root->attributes[i] == (char **) NULL)
@@ -480,8 +514,23 @@ static MagickBooleanType ParseEntityDeclarationHead(
   return(MagickTrue);
 }
 
-static void TerminateEntityValue(char **xml,char *v,const char q)
+typedef struct _EntityValueEnd
 {
+  char
+    **xml,
+    *v,
+    q;
+} EntityValueEnd;
+
+static void TerminateEntityValue(const EntityValueEnd *end)
+{
+  char
+    **const xml = end->xml,
+    *const v = end->v;
+
+  const char
+    q = end->q;
+
   (*xml)++;
   **xml='\0';
   *xml=strchr(v,q);
@@ -511,8 +560,29 @@ static MagickBooleanType IsNonCircularEntity(char *n,char *v,char **entities)
     MagickFalse);
 }
 
-static void DestroyParsedEntity(char **entities,const ssize_t i,char *v)
+typedef struct _ParsedEntity
 {
+  char
+    **entities;
+
+  ssize_t
+    i;
+
+  char
+    *v;
+} ParsedEntity;
+
+static void DestroyParsedEntity(const ParsedEntity *entity)
+{
+  char
+    **const entities = entity->entities;
+
+  const ssize_t
+    i = entity->i;
+
+  char
+    *const v = entity->v;
+
   if (entities[i+1] != v)
     entities[i+1]=DestroyString(entities[i+1]);
 }
@@ -576,14 +646,24 @@ static MagickBooleanType AddEntityDeclaration(const EntityValueInput *input,
     (*predefined_entities)=entities;
   else
     root->entities=entities;
-  TerminateEntityValue(xml,v,q);
+  {
+    const EntityValueEnd
+      end = { xml, v, q };
+
+    TerminateEntityValue(&end);
+  }
   entities[i+1]=ParseEntities(v,(*predefined_entities),'%');
   entities[i+2]=(char *) NULL;
   if (IsNonCircularEntity(n,entities[i+1],entities) != MagickFalse)
     entities[i]=n;
   else
     {
-      DestroyParsedEntity(entities,i,v);
+      {
+        const ParsedEntity
+          entity = { entities, i, v };
+
+        DestroyParsedEntity(&entity);
+      }
       (void) ThrowMagickException(exception,GetMagickModule(),
         OptionWarning,"ParseError","circular entity declaration %s",n);
       return(MagickFalse);

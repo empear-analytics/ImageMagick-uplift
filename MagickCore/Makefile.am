@@ -188,7 +188,6 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/coder.h \
   MagickCore/color.c \
   MagickCore/color-tuple.c \
-  MagickCore/color-equivalent.c \
   MagickCore/color.h \
   MagickCore/color-private.h \
   MagickCore/color-parse-private.h \
@@ -440,12 +439,14 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/gem.h \
   MagickCore/gem-private.h \
   MagickCore/geometry.c \
-  MagickCore/geometry-meta.c \
   MagickCore/geometry-parse.c \
+  MagickCore/geometry-get.c \
   MagickCore/geometry.h \
   MagickCore/geometry-private.h \
   MagickCore/geometry-meta-private.h \
   MagickCore/geometry-parse-debug-private.h \
+  MagickCore/geometry-parse-private.h \
+  MagickCore/geometry-parse-get-debug-private.h \
   MagickCore/property-set-8bim-private.h \
   MagickCore/property-set-exif-fx-private.h \
   MagickCore/property-set-iptc-private.h \
@@ -461,12 +462,13 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/image.c \
   MagickCore/image-mask.c \
   MagickCore/image-fill.c \
-  MagickCore/image-clone.c \
   MagickCore/image-settings.c \
   MagickCore/image-append.c \
   MagickCore/image-filename.c \
   MagickCore/image.h \
   MagickCore/image-private.h \
+  MagickCore/image-cast-size-private.h \
+  MagickCore/image-cast-narrow-private.h \
   MagickCore/image-filename-private.h \
   MagickCore/image-view.c \
   MagickCore/image-view.h \
@@ -607,6 +609,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/profile.h \
   MagickCore/profile-private.h \
   MagickCore/profile-lcms-private.h \
+  MagickCore/profile-8bim-private.h \
   MagickCore/profile-sync-private.h \
   MagickCore/quantize.c \
   MagickCore/quantize-remap.c \
@@ -1201,6 +1204,8 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/geometry-private.h \
   MagickCore/geometry-meta-private.h \
   MagickCore/geometry-parse-debug-private.h \
+  MagickCore/geometry-parse-private.h \
+  MagickCore/geometry-parse-get-debug-private.h \
   MagickCore/property-set-8bim-private.h \
   MagickCore/property-set-exif-fx-private.h \
   MagickCore/property-set-iptc-private.h \
@@ -1218,6 +1223,8 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/identify-channel-private.h \
   MagickCore/identify-print-private.h \
   MagickCore/image-private.h \
+  MagickCore/image-cast-size-private.h \
+  MagickCore/image-cast-narrow-private.h \
   MagickCore/image-filename-private.h \
   MagickCore/layer-frames-bounds-private.h \
   MagickCore/layer-frames-private.h \
@@ -1277,6 +1284,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/policy-private.h \
   MagickCore/profile-private.h \
   MagickCore/profile-lcms-private.h \
+  MagickCore/profile-8bim-private.h \
   MagickCore/profile-sync-private.h \
   MagickCore/quantize-private.h \
   MagickCore/quantize-assign-private.h \

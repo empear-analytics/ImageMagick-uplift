@@ -52,9 +52,35 @@
 %    o depth: depth of <include /> statements.
 %
 */
-static inline MagickBooleanType IsIncludeElementOpen(const char *token,
-  const char *q)
+typedef struct _ColorConfigureInput
 {
+  const ColorLoadTarget
+    *target;
+
+  LinkedListInfo
+    *cache;
+
+  ExceptionInfo
+    *exception;
+
+  const char
+    *filename;
+
+  size_t
+    depth,
+    extent;
+
+  char
+    *keyword,
+    *token;
+} ColorConfigureInput;
+
+static inline MagickBooleanType IsIncludeElementOpen(
+  const ColorConfigureInput *input,const char *q)
+{
+  const char
+    *const token = input->token;
+
   return((((*token != '/') && (*(token+1) != '>')) && (*q != '\0')) ?
     MagickTrue : MagickFalse);
 }
@@ -74,9 +100,12 @@ static void SetColorInfoCompliance(ColorInfo *color_info,const char *token)
   color_info->compliance=(ComplianceType) compliance;
 }
 
-static void GetIncludePath(const char *filename,const char *token,
-  char *path)
+static void GetIncludePath(const ColorConfigureInput *input,char *path)
 {
+  const char
+    *const filename = input->filename,
+    *const token = input->token;
+
   GetPathComponent(filename,HeadPath,path);
   if (*path != '\0')
     (void) ConcatenateMagickString(path,DirectorySeparator,
@@ -87,9 +116,16 @@ static void GetIncludePath(const char *filename,const char *token,
     (void) ConcatenateMagickString(path,token,MagickPathExtent);
 }
 
-static void SetColorInfoAttribute(ColorInfo *color_info,const char *keyword,
-  const char *token,ExceptionInfo *exception)
+static void SetColorInfoAttribute(ColorInfo *color_info,
+  const ColorConfigureInput *input)
 {
+  const char
+    *const keyword = input->keyword,
+    *const token = input->token;
+
+  ExceptionInfo
+    *const exception = input->exception;
+
   if (LocaleCompare((char *) keyword,"color") == 0)
     (void) QueryColorCompliance(token,AllCompliance,&color_info->color,
       exception);
@@ -114,29 +150,6 @@ static ColorInfo *AcquireColorInfo(const char *filename)
   return(color_info);
 }
 
-typedef struct _ColorConfigureInput
-{
-  const ColorLoadTarget
-    *target;
-
-  LinkedListInfo
-    *cache;
-
-  ExceptionInfo
-    *exception;
-
-  const char
-    *filename;
-
-  size_t
-    depth,
-    extent;
-
-  char
-    *keyword,
-    *token;
-} ColorConfigureInput;
-
 static MagickStatusType LoadIncludedColorFile(const ColorConfigureInput *input,
   MagickStatusType status)
 {
@@ -144,7 +157,6 @@ static MagickStatusType LoadIncludedColorFile(const ColorConfigureInput *input,
     *const target = input->target;
 
   const char
-    *const filename = input->filename,
     *const token = input->token;
 
   const size_t
@@ -167,7 +179,7 @@ static MagickStatusType LoadIncludedColorFile(const ColorConfigureInput *input,
         path[MagickPathExtent],
         *file_xml;
 
-      GetIncludePath(filename,token,path);
+      GetIncludePath(input,path);
       file_xml=FileToXML(path,~0UL);
       if (file_xml != (char *) NULL)
         {
@@ -226,7 +238,7 @@ static MagickStatusType LoadIncludeElement(const ColorConfigureInput *input,
   char
     keyword[MagickPathExtent];
 
-  while (IsIncludeElementOpen(token,*q) != MagickFalse)
+  while (IsIncludeElementOpen(input,*q) != MagickFalse)
   {
     (void) CopyMagickString(keyword,token,MagickPathExtent);
     (void) GetNextToken(*q,q,extent,token);
@@ -252,9 +264,15 @@ static MagickStatusType AppendColorInfoToCache(LinkedListInfo *cache,
   return(status);
 }
 
-static const char *SkipCommentElement(const char *q,const size_t extent,
-  char *token)
+static const char *SkipCommentElement(const char *q,
+  const ColorConfigureInput *input)
 {
+  const size_t
+    extent = input->extent;
+
+  char
+    *const token = input->token;
+
   while ((LocaleNCompare(q,"->",2) != 0) && (*q != '\0'))
     (void) GetNextToken(q,&q,extent,token);
   return(q);
@@ -263,24 +281,18 @@ static const char *SkipCommentElement(const char *q,const size_t extent,
 static const char *ReadColorInfoAttribute(ColorInfo *color_info,
   const ColorConfigureInput *input,const char *q)
 {
-  const char
-    *const keyword = input->keyword;
-
   const size_t
     extent = input->extent;
 
   char
     *const token = input->token;
 
-  ExceptionInfo
-    *const exception = input->exception;
-
   (void) GetNextToken(q,(const char **) NULL,extent,token);
   if (*token != '=')
     return(q);
   (void) GetNextToken(q,&q,extent,token);
   (void) GetNextToken(q,&q,extent,token);
-  SetColorInfoAttribute(color_info,keyword,token,exception);
+  SetColorInfoAttribute(color_info,input);
   return(q);
 }
 
@@ -290,9 +302,12 @@ static inline MagickBooleanType IsElementEnd(const char *keyword)
     (LocaleCompare(keyword,"</policy>") == 0)) ? MagickTrue : MagickFalse);
 }
 
-static MagickBooleanType SkipMarkupElement(const char *keyword,
-  const char **q,const size_t extent,char *token)
+static MagickBooleanType SkipMarkupElement(const ColorConfigureInput *input,
+  const char **q)
 {
+  const char
+    *const keyword = input->keyword;
+
   if (LocaleNCompare(keyword,"<!DOCTYPE",9) == 0)
     {
       /*
@@ -306,7 +321,7 @@ static MagickBooleanType SkipMarkupElement(const char *keyword,
       /*
         Comment element.
       */
-      (*q)=SkipCommentElement((*q),extent,token);
+      (*q)=SkipCommentElement((*q),input);
       return(MagickTrue);
     }
   return(MagickFalse);
@@ -316,8 +331,7 @@ static void ParseColorConfigureToken(const ColorConfigureInput *input,
   const char **q,MagickStatusType *status,ColorInfo **color_info)
 {
   (void) CopyMagickString(input->keyword,input->token,MagickPathExtent);
-  if (SkipMarkupElement(input->keyword,q,input->extent,input->token) !=
-      MagickFalse)
+  if (SkipMarkupElement(input,q) != MagickFalse)
     return;
   if (LocaleCompare(input->keyword,"<include") == 0)
     {
@@ -726,9 +740,24 @@ static MagickBooleanType QueryColorFromCSSName(const char *name,
   return(status);
 }
 
-static void SetDeviceColorspace(const char *name,char *colorspace,
-  double *scale,MagickBooleanType *icc_color)
+typedef struct _ColorspaceName
 {
+  const char
+    *name;
+
+  char
+    *colorspace;
+} ColorspaceName;
+
+static void SetDeviceColorspace(const ColorspaceName *names,double *scale,
+  MagickBooleanType *icc_color)
+{
+  const char
+    *const name = names->name;
+
+  char
+    *const colorspace = names->colorspace;
+
   (void) CopyMagickString(colorspace,colorspace+7,MagickPathExtent);
   if (strchr(name,'%') == (char *) NULL)
     *scale=(double) QuantumRange;
@@ -744,9 +773,15 @@ typedef struct _ColorspaceScaleTargets
     *icc_color;
 } ColorspaceScaleTargets;
 
-static void SetICCColorspace(const char *name,char *colorspace,ssize_t *i,
+static void SetICCColorspace(const ColorspaceName *names,ssize_t *i,
   const ColorspaceScaleTargets *targets)
 {
+  const char
+    *const name = names->name;
+
+  char
+    *const colorspace = names->colorspace;
+
   double
     *const scale = targets->scale;
 
@@ -821,9 +856,24 @@ static void SetQueriedColorspace(PixelInfo *color,const ssize_t type,
     }
 }
 
-static MagickStatusType ParseQueriedColorGeometry(const char *name,
-  const ssize_t i,GeometryInfo *geometry_info)
+typedef struct _ColorNameOffset
 {
+  const char
+    *name;
+
+  ssize_t
+    i;
+} ColorNameOffset;
+
+static MagickStatusType ParseQueriedColorGeometry(
+  const ColorNameOffset *offset,GeometryInfo *geometry_info)
+{
+  const char
+    *const name = offset->name;
+
+  const ssize_t
+    i = offset->i;
+
   MagickStatusType
     flags;
 
@@ -834,9 +884,20 @@ static MagickStatusType ParseQueriedColorGeometry(const char *name,
   return(flags);
 }
 
-static MagickBooleanType QueryColorFunction(const char *name,
-  const char *q,PixelInfo *color,ExceptionInfo *exception)
+typedef struct _ColorFunctionText
 {
+  const char
+    *name,
+    *q;
+} ColorFunctionText;
+
+static MagickBooleanType QueryColorFunction(const ColorFunctionText *text,
+  PixelInfo *color,ExceptionInfo *exception)
+{
+  const char
+    *const name = text->name,
+    *const q = text->q;
+
   double
     scale;
 
@@ -865,14 +926,24 @@ static MagickBooleanType QueryColorFunction(const char *name,
   scale=(double) ScaleCharToQuantum(1);
   icc_color=MagickFalse;
   if (LocaleNCompare(colorspace,"device-",7) == 0)
-    SetDeviceColorspace(name,colorspace,&scale,&icc_color);
+    {
+      const ColorspaceName
+        names = { name, colorspace };
+
+      SetDeviceColorspace(&names,&scale,&icc_color);
+    }
   if ((LocaleCompare(colorspace,"color") == 0) ||
       (LocaleCompare(colorspace,"icc-color") == 0))
     {
       const ColorspaceScaleTargets
         targets = { &scale, &icc_color };
 
-      SetICCColorspace(name,colorspace,&i,&targets);
+      {
+        const ColorspaceName
+          names = { name, colorspace };
+
+        SetICCColorspace(&names,&i,&targets);
+      }
     }
   LocaleLower(colorspace);
   StripColorspaceAlphaSuffix(colorspace,i,color);
@@ -884,7 +955,12 @@ static MagickBooleanType QueryColorFunction(const char *name,
       return(MagickFalse);
     }
   SetQueriedColorspace(color,type,icc_color);
-  flags=ParseQueriedColorGeometry(name,i,&geometry_info);
+  {
+    const ColorNameOffset
+      offset = { name, i };
+
+    flags=ParseQueriedColorGeometry(&offset,&geometry_info);
+  }
   if (flags == 0)
     return(QueryColorFromCSSName(name,i,color,exception));
   SetColorFromGeometry(color,geometry_info,flags,scale);
@@ -892,9 +968,24 @@ static MagickBooleanType QueryColorFunction(const char *name,
   return(MagickTrue);
 }
 
-static MagickBooleanType ReadHexRGBDigits(const char *name,const size_t n,
+typedef struct _HexDigits
+{
+  const char
+    *name;
+
+  size_t
+    n;
+} HexDigits;
+
+static MagickBooleanType ReadHexRGBDigits(const HexDigits *digits,
   PixelPacket *pixel)
 {
+  const char
+    *name = digits->name;
+
+  const size_t
+    n = digits->n;
+
   char
     c;
 
@@ -1016,8 +1107,13 @@ static MagickBooleanType QueryHexColor(const char *name,PixelInfo *color,
   for (n=0; isxdigit((int) ((unsigned char) name[n])) != 0; n++) ;
   if (IsHexColorLength(n) != MagickFalse)
     {
-      if (ReadHexRGBDigits(name,n,&pixel) == MagickFalse)
-        return(MagickFalse);
+      {
+        const HexDigits
+          digits = { name, n };
+
+        if (ReadHexRGBDigits(&digits,&pixel) == MagickFalse)
+          return(MagickFalse);
+      }
       depth=4*(n/3);
     }
   else
