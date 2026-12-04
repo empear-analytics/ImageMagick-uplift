@@ -347,6 +347,35 @@ MagickExport ssize_t WriteBlobShort(Image *image,const unsigned short value)
   return(WriteBlobShortInOrder(image,value,image->endian));
 }
 
+static inline ssize_t WriteBlobSignedLongInOrder(Image *image,
+  const signed int value,const EndianType endian)
+{
+  union
+  {
+    unsigned int
+      unsigned_value;
+
+    signed int
+      signed_value;
+  } quantum;
+
+  unsigned char
+    buffer[4];
+
+  assert(image != (Image *) NULL);
+  assert(image->signature == MagickCoreSignature);
+  quantum.signed_value=value;
+  if (endian == LSBEndian)
+    {
+      return(WriteBlobLSBLongBytes(image,quantum.unsigned_value));
+    }
+  buffer[0]=(unsigned char) (quantum.unsigned_value >> 24);
+  buffer[1]=(unsigned char) (quantum.unsigned_value >> 16);
+  buffer[2]=(unsigned char) (quantum.unsigned_value >> 8);
+  buffer[3]=(unsigned char) quantum.unsigned_value;
+  return(WriteBlobStream(image,4,buffer));
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 +  W r i t e B l o b S i g n e d L o n g                                      %
@@ -368,30 +397,8 @@ MagickExport ssize_t WriteBlobShort(Image *image,const unsigned short value)
 */
 MagickExport ssize_t WriteBlobSignedLong(Image *image,const signed int value)
 {
-  union
-  {
-    unsigned int
-      unsigned_value;
-
-    signed int
-      signed_value;
-  } quantum;
-
-  unsigned char
-    buffer[4];
-
   assert(image != (Image *) NULL);
-  assert(image->signature == MagickCoreSignature);
-  quantum.signed_value=value;
-  if (image->endian == LSBEndian)
-    {
-      return(WriteBlobLSBLongBytes(image,quantum.unsigned_value));
-    }
-  buffer[0]=(unsigned char) (quantum.unsigned_value >> 24);
-  buffer[1]=(unsigned char) (quantum.unsigned_value >> 16);
-  buffer[2]=(unsigned char) (quantum.unsigned_value >> 8);
-  buffer[3]=(unsigned char) quantum.unsigned_value;
-  return(WriteBlobStream(image,4,buffer));
+  return(WriteBlobSignedLongInOrder(image,value,image->endian));
 }
 
 /*
