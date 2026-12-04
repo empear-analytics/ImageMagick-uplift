@@ -97,9 +97,12 @@ static void SetColorInfoCompliance(ColorInfo *color_info,const char *token)
   color_info->compliance=(ComplianceType) compliance;
 }
 
-static void GetIncludePath(const char *filename,const char *token,
-  char *path)
+static void GetIncludePath(const ColorConfigureInput *input,char *path)
 {
+  const char
+    *const filename = input->filename,
+    *const token = input->token;
+
   GetPathComponent(filename,HeadPath,path);
   if (*path != '\0')
     (void) ConcatenateMagickString(path,DirectorySeparator,
@@ -144,7 +147,6 @@ static MagickStatusType LoadIncludedColorFile(const ColorConfigureInput *input,
     *const target = input->target;
 
   const char
-    *const filename = input->filename,
     *const token = input->token;
 
   const size_t
@@ -167,7 +169,7 @@ static MagickStatusType LoadIncludedColorFile(const ColorConfigureInput *input,
         path[MagickPathExtent],
         *file_xml;
 
-      GetIncludePath(filename,token,path);
+      GetIncludePath(input,path);
       file_xml=FileToXML(path,~0UL);
       if (file_xml != (char *) NULL)
         {
