@@ -19,6 +19,48 @@
 #ifndef MAGICKCORE_CACHE_READ_METACONTENT_PRIVATE_H
 #define MAGICKCORE_CACHE_READ_METACONTENT_PRIVATE_H
 
+typedef struct _CacheMetacontentReadSpan
+{
+  MagickOffsetType
+    offset;
+
+  MagickSizeType
+    extent,
+    length;
+
+  size_t
+    rows;
+} CacheMetacontentReadSpan;
+
+static ssize_t ReadMemoryCacheMetacontent(
+  const CacheInfo *magick_restrict cache_info,
+  const NexusInfo *magick_restrict nexus_info,CacheMetacontentReadSpan *span,
+  unsigned char *magick_restrict q)
+{
+  unsigned char
+    *magick_restrict p;
+
+  ssize_t
+    y;
+
+  if (IsMemoryRegionContiguous(cache_info,nexus_info,span->extent) !=
+      MagickFalse)
+    {
+      span->length=span->extent;
+      span->rows=1UL;
+    }
+  p=(unsigned char *) cache_info->metacontent+span->offset*(MagickOffsetType)
+    cache_info->metacontent_extent;
+  for (y=0; y < (ssize_t) span->rows; y++)
+  {
+    (void) memcpy(q,p,(size_t) span->length);
+    p+=(ptrdiff_t) (cache_info->metacontent_extent*cache_info->columns);
+    q+=(ptrdiff_t) (cache_info->metacontent_extent*
+      nexus_info->region.width);
+  }
+  return(y);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 +   R e a d P i x e l C a c h e M e t a c o n t e n t                         %
@@ -46,13 +88,11 @@ static MagickBooleanType ReadPixelCacheMetacontent(
   CacheInfo *magick_restrict cache_info,NexusInfo *magick_restrict nexus_info,
   ExceptionInfo *exception)
 {
-  MagickOffsetType
-    count,
-    offset;
+  CacheMetacontentReadSpan
+    span;
 
-  MagickSizeType
-    extent,
-    length;
+  MagickOffsetType
+    count;
 
   ssize_t
     y;
@@ -60,21 +100,18 @@ static MagickBooleanType ReadPixelCacheMetacontent(
   unsigned char
     *magick_restrict q;
 
-  size_t
-    rows;
-
   if (cache_info->metacontent_extent == 0)
     return(MagickFalse);
   if (nexus_info->authentic_pixel_cache != MagickFalse)
     return(MagickTrue);
   if (IsValidPixelOffset(nexus_info->region.y,cache_info->columns) == MagickFalse)
     return(MagickFalse);
-  offset=nexus_info->region.y*(MagickOffsetType) cache_info->columns+
+  span.offset=nexus_info->region.y*(MagickOffsetType) cache_info->columns+
     nexus_info->region.x;
-  length=(MagickSizeType) nexus_info->region.width*
+  span.length=(MagickSizeType) nexus_info->region.width*
     cache_info->metacontent_extent;
-  extent=length*nexus_info->region.height;
-  rows=nexus_info->region.height;
+  span.extent=span.length*nexus_info->region.height;
+  span.rows=nexus_info->region.height;
   y=0;
   q=(unsigned char *) nexus_info->metacontent;
   switch (cache_info->type)
@@ -82,26 +119,10 @@ static MagickBooleanType ReadPixelCacheMetacontent(
     case MemoryCache:
     case MapCache:
     {
-      unsigned char
-        *magick_restrict p;
-
       /*
         Read meta-content from memory.
       */
-      if (IsMemoryRegionContiguous(cache_info,nexus_info,extent) != MagickFalse)
-        {
-          length=extent;
-          rows=1UL;
-        }
-      p=(unsigned char *) cache_info->metacontent+offset*(MagickOffsetType)
-        cache_info->metacontent_extent;
-      for (y=0; y < (ssize_t) rows; y++)
-      {
-        (void) memcpy(q,p,(size_t) length);
-        p+=(ptrdiff_t) (cache_info->metacontent_extent*cache_info->columns);
-        q+=(ptrdiff_t) (cache_info->metacontent_extent*
-          nexus_info->region.width);
-      }
+      y=ReadMemoryCacheMetacontent(cache_info,nexus_info,&span,q);
       break;
     }
     case DiskCache:
@@ -112,22 +133,22 @@ static MagickBooleanType ReadPixelCacheMetacontent(
       if (LockPixelCacheOnDisk(cache_info,exception) == MagickFalse)
         return(MagickFalse);
       if ((cache_info->columns == nexus_info->region.width) &&
-          (extent <= MagickMaxBufferExtent))
+          (span.extent <= MagickMaxBufferExtent))
         {
-          length=extent;
-          rows=1UL;
+          span.length=span.extent;
+          span.rows=1UL;
         }
-      extent=(MagickSizeType) cache_info->columns*cache_info->rows;
-      for (y=0; y < (ssize_t) rows; y++)
+      span.extent=(MagickSizeType) cache_info->columns*cache_info->rows;
+      for (y=0; y < (ssize_t) span.rows; y++)
       {
         count=ReadPixelCacheRegion(cache_info,cache_info->offset+
-          (MagickOffsetType) extent*(MagickOffsetType)
-          cache_info->number_channels*(MagickOffsetType) sizeof(Quantum)+offset*
-          (MagickOffsetType) cache_info->metacontent_extent,length,
-          (unsigned char *) q);
-        if (count != (MagickOffsetType) length)
+          (MagickOffsetType) span.extent*(MagickOffsetType)
+          cache_info->number_channels*(MagickOffsetType) sizeof(Quantum)+
+          span.offset*(MagickOffsetType) cache_info->metacontent_extent,
+          span.length,(unsigned char *) q);
+        if (count != (MagickOffsetType) span.length)
           break;
-        offset+=(MagickOffsetType) cache_info->columns;
+        span.offset+=(MagickOffsetType) cache_info->columns;
         q+=(ptrdiff_t) (cache_info->metacontent_extent*
           nexus_info->region.width);
       }
@@ -147,18 +168,18 @@ static MagickBooleanType ReadPixelCacheMetacontent(
       LockSemaphoreInfo(cache_info->file_semaphore);
       region=nexus_info->region;
       if ((cache_info->columns != nexus_info->region.width) ||
-          (extent > MagickMaxBufferExtent))
+          (span.extent > MagickMaxBufferExtent))
         region.height=1UL;
       else
         {
-          length=extent;
-          rows=1UL;
+          span.length=span.extent;
+          span.rows=1UL;
         }
-      for (y=0; y < (ssize_t) rows; y++)
+      for (y=0; y < (ssize_t) span.rows; y++)
       {
         count=ReadDistributePixelCacheMetacontent((DistributeCacheInfo *)
-          cache_info->server_info,&region,length,(unsigned char *) q);
-        if (count != (MagickOffsetType) length)
+          cache_info->server_info,&region,span.length,(unsigned char *) q);
+        if (count != (MagickOffsetType) span.length)
           break;
         q+=(ptrdiff_t) (cache_info->metacontent_extent*
           nexus_info->region.width);
@@ -170,7 +191,7 @@ static MagickBooleanType ReadPixelCacheMetacontent(
     default:
       break;
   }
-  if (y < (ssize_t) rows)
+  if (y < (ssize_t) span.rows)
     {
       ThrowFileException(exception,CacheError,"UnableToReadPixelCache",
         cache_info->cache_filename);
