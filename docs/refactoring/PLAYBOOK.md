@@ -819,6 +819,23 @@ blocks of nested logic). Each bump is a missing function.
    block's text is unchanged, and a binding the caller no longer reads leaves the caller.
    Each binding reads the member the caller's read, from a struct nothing writes, so each
    use sees the caller's value.
+   *Shared-tail form* (2026-12-04, campaign B, M149 lane c; `blob-to-custom.c`'s
+   `ImageToCustomStream` and `ImagesToCustomStream`). In a `void` function whose
+   outermost block ends in a run `T` of statements with no `return`, label, `goto` or
+   `#if` (`clone_info=DestroyImageInfo(clone_info);`), a block that `T` directly follows
+   (or the last arm of the `if`/`else` that `T` directly follows) may contain exits written
+   as a copy of `T`, token for token, directly followed by `return;`. The block moves to a
+   `void` function with each such exit written `return;`, its copy of `T` dropped; the
+   call stands where the block stood and `T` stays after it in the caller. The block
+   writes none of the variables `T` names, except in the dropped copies (`clone_info`
+   goes by value and the block assigns only members through it). Why the behaviour is
+   the same: on a path that took such an exit the caller ran `T` and returned; now the
+   helper returns, the caller runs `T`, on the same values since nothing between wrote
+   what it reads, and reaches its closing brace, which returns: the same statements in
+   the same order. A path with no exit runs what it ran. Recipe CF's copies (its step 1)
+   may use this form. `refactor_guard.py` gives `WARN` (the dropped copies' counts fall,
+   every value still present) and `--calls` shows `T`'s callees down by one per dropped
+   copy, besides the helper.
 8. Whole parallel loops (2026-11-13). A block that lies outside every OpenMP region may
    hold whole parallel loops on Recipe N step 1's terms, when its inputs fit this
    recipe's parameters and N's *Use when* (five or more inputs) does not take it: each
@@ -32854,3 +32871,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | AMEND | N | Step 8, function-body form, *Selection-arm form*: the later block may be a whole `if`/`else` arm that writes one caller variable read after it (returned, passed by value when some path leaves it unwritten); the earlier sibling's FB initialiser moves to the top of the arm; a variable the block only reads may become a new last member filled in every initialiser of the type | `blob-to-blob.c`'s `ImageToBlob` and `ImagesToBlob` (campaign B, M149 lane c): their temporary-file arms hold the `WriteImage(s)BlobFile` call with its fill inside an inner `if`; the chain stub-probed 8.98 to 10.0 | owner |
 | 2026-12-04 | NEW | TY | Fold a Twin Input-Struct Typedef into Its Twin: two file-scope struct typedefs with the same member types in the same order, the second used only as `const B *` parameters of statics and `const B` positionally initialised locals, become one; differing member names are rewritten at each `name->m`; proof `obj_identical.sh` IDENTICAL | `blob-to-blob.c`'s `TemporaryBlobWrite` beside `TemporaryImageBlobWrite` (campaign B, M149 lane c), needed for the CF merge of the temporary-file helpers; chain probe 8.98 to 10.0 | owner |
 | 2026-12-04 | AMEND | CF | Step 1, *One differing enumeration constant*: the copies may also differ at one position holding an enumeration constant of one type as a whole call or macro argument, which becomes a `const E` parameter counted in step 4's four, each call passing its copy's constant (Recipe SV's value) | `blob-to-blob.c`'s `WriteImageTemporaryBlob` and `WriteImagesTemporaryBlob` (campaign B, M149 lane c): the same text but for `WriteImageBlobFile`/`WriteImagesBlobFile` and `BlobError`/`FileOpenError`; the chain stub-probed 8.98 to 10.0 | owner |
+| 2026-12-04 | AMEND | E | Step 7, *Shared-tail form*: in a `void` function ending in a run `T` without `return`, label, `goto` or `#if`, a block that `T` directly follows may hold exits `T return;`; it moves with each such exit written `return;` and `T` stays after the call; the block writes nothing `T` names but in the dropped copies | `blob-to-custom.c`'s `ImageToCustomStream` and `ImagesToCustomStream` (campaign B, M149 lane c): their temporary-file arms end two failure paths with `clone_info=DestroyImageInfo(clone_info); return;`, the very tail that follows the arm, so neither E step 7 (the arm does not end the function) nor W (`return;` after a cleanup) takes them; stub probe of the chain (E twice, CF, E) 8.93 to 10.0 | owner |
