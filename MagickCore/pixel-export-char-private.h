@@ -87,20 +87,20 @@ typedef enum
   NoExportExtra,
   AlphaExportExtra,
   ZeroExportExtra
-} ExportCharExtra;
+} ExportRowExtra;
 
-typedef struct _ExportCharOrder
+typedef struct _ExportRowOrder
 {
   MagickBooleanType
     bgr;
 
-  ExportCharExtra
+  ExportRowExtra
     extra;
-} ExportCharOrder;
+} ExportRowOrder;
 
 static magick_attribute((__always_inline__)) inline void
   *ExportCharOrderPixels(const ExportRowInfo *row,
-  const Quantum *magick_restrict p,void *pixels,const ExportCharOrder *order)
+  const Quantum *magick_restrict p,void *pixels,const ExportRowOrder *order)
 {
   const Image
     *image = row->image;
@@ -133,7 +133,7 @@ static magick_attribute((__always_inline__)) inline void
 static void *ExportCharBGRPixels(const ExportRowInfo *row,
   const Quantum *magick_restrict p,void *pixels)
 {
-  static const ExportCharOrder
+  static const ExportRowOrder
     order = { MagickTrue, NoExportExtra };
 
   return(ExportCharOrderPixels(row,p,pixels,&order));
@@ -142,7 +142,7 @@ static void *ExportCharBGRPixels(const ExportRowInfo *row,
 static void *ExportCharBGRAPixels(const ExportRowInfo *row,
   const Quantum *magick_restrict p,void *pixels)
 {
-  static const ExportCharOrder
+  static const ExportRowOrder
     order = { MagickTrue, AlphaExportExtra };
 
   return(ExportCharOrderPixels(row,p,pixels,&order));
@@ -151,7 +151,7 @@ static void *ExportCharBGRAPixels(const ExportRowInfo *row,
 static void *ExportCharBGRPPixels(const ExportRowInfo *row,
   const Quantum *magick_restrict p,void *pixels)
 {
-  static const ExportCharOrder
+  static const ExportRowOrder
     order = { MagickTrue, ZeroExportExtra };
 
   return(ExportCharOrderPixels(row,p,pixels,&order));
@@ -183,7 +183,7 @@ static void *ExportCharIPixels(const ExportRowInfo *row,
 static void *ExportCharRGBPixels(const ExportRowInfo *row,
   const Quantum *magick_restrict p,void *pixels)
 {
-  static const ExportCharOrder
+  static const ExportRowOrder
     order = { MagickFalse, NoExportExtra };
 
   return(ExportCharOrderPixels(row,p,pixels,&order));
@@ -192,7 +192,7 @@ static void *ExportCharRGBPixels(const ExportRowInfo *row,
 static void *ExportCharRGBAPixels(const ExportRowInfo *row,
   const Quantum *magick_restrict p,void *pixels)
 {
-  static const ExportCharOrder
+  static const ExportRowOrder
     order = { MagickFalse, AlphaExportExtra };
 
   return(ExportCharOrderPixels(row,p,pixels,&order));
@@ -201,7 +201,7 @@ static void *ExportCharRGBAPixels(const ExportRowInfo *row,
 static void *ExportCharRGBPPixels(const ExportRowInfo *row,
   const Quantum *magick_restrict p,void *pixels)
 {
-  static const ExportCharOrder
+  static const ExportRowOrder
     order = { MagickFalse, ZeroExportExtra };
 
   return(ExportCharOrderPixels(row,p,pixels,&order));
