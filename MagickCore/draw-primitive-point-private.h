@@ -82,8 +82,10 @@ static void DrawPolygonPointRow(const PolygonPointRow *row,ssize_t x,
     if ((x == CastDoubleToSsizeT(ceil(primitive_info->point.x-0.5))) &&
         (y == CastDoubleToSsizeT(ceil(primitive_info->point.y-0.5))))
       {
-        GetFillColor(draw_info,x-poly_extent.x1,y-poly_extent.y1,&pixel,
-          exception);
+        const OffsetInfo
+          offset = { x-poly_extent.x1, y-poly_extent.y1 };
+
+        GetFillColor(draw_info,&offset,&pixel,exception);
         SetPixelViaPixelInfo(image,&pixel,q);
       }
     q+=(ptrdiff_t) GetPixelChannels(image);

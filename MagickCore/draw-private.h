@@ -26,8 +26,8 @@
 extern "C" {
 #endif
 
-static inline void GetFillColor(const DrawInfo *draw_info,const ssize_t x,
-  const ssize_t y,PixelInfo *fill,ExceptionInfo *exception)
+static inline void GetFillColor(const DrawInfo *draw_info,
+  const OffsetInfo *offset,PixelInfo *fill,ExceptionInfo *exception)
 {
   if (draw_info->fill_pattern == (Image *) NULL)
     {
@@ -39,15 +39,15 @@ static inline void GetFillColor(const DrawInfo *draw_info,const ssize_t x,
       *pattern;
 
     pattern=draw_info->fill_pattern;
-    (void) GetOneVirtualPixelInfo(pattern,TileVirtualPixelMethod,x+
-      pattern->tile_offset.x,y+pattern->tile_offset.y,fill,exception);
+    (void) GetOneVirtualPixelInfo(pattern,TileVirtualPixelMethod,offset->x+
+      pattern->tile_offset.x,offset->y+pattern->tile_offset.y,fill,exception);
     if (fabs(draw_info->fill_alpha-(double) TransparentAlpha) >= MagickEpsilon)
       fill->alpha*=QuantumScale*draw_info->fill_alpha;
   }
 }
 
-static inline void GetStrokeColor(const DrawInfo *draw_info,const ssize_t x,
-  const ssize_t y,PixelInfo *stroke,ExceptionInfo *exception)
+static inline void GetStrokeColor(const DrawInfo *draw_info,
+  const OffsetInfo *offset,PixelInfo *stroke,ExceptionInfo *exception)
 {
   if (draw_info->stroke_pattern == (Image *) NULL)
     {
@@ -59,8 +59,8 @@ static inline void GetStrokeColor(const DrawInfo *draw_info,const ssize_t x,
       *pattern;
 
     pattern=draw_info->stroke_pattern;
-    (void) GetOneVirtualPixelInfo(pattern,TileVirtualPixelMethod,x+
-      pattern->tile_offset.x,y+pattern->tile_offset.y,stroke,exception);
+    (void) GetOneVirtualPixelInfo(pattern,TileVirtualPixelMethod,offset->x+
+      pattern->tile_offset.x,offset->y+pattern->tile_offset.y,stroke,exception);
     if (fabs(draw_info->stroke_alpha-(double) TransparentAlpha) >= MagickEpsilon)
       stroke->alpha*=QuantumScale*draw_info->stroke_alpha;
   }
