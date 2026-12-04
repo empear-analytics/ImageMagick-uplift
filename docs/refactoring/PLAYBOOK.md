@@ -2003,6 +2003,26 @@ is worth it.
    header (so the new file's copy of the include block has it); on a Mac, where
    `split_branch_check.py` does not run, the per-function object comparison with
    `-fno-inline` is done by hand and quoted. Lane: d
+   *Theme-widened family* (amendment, 2026-12-04, owner: "we amend rules when broken, we
+   don't revert"; campaign B M148 lane a, under the owner's ruling of 2026-12-04 afternoon
+   (2) for `cache-view.c`): when a product holding only the functions that carry the
+   finding scores below the original (CodeScene weighs *Excess Number of Function
+   Arguments* by the share of a file's functions that carry it: the seven public
+   `cache-view.c` signatures alone give `cache-view-region.c` 9.38 against the original's
+   9.68), the family may also take public functions of the original that carry no
+   finding and share the family's theme (the per-thread pixel-region accessors that work
+   on the view's nexus: `SyncCacheViewAuthenticPixels`, `GetCacheView*Metacontent`,
+   `GetCacheView*PixelQueue`), each with the statics only the family reaches, when a stub
+   probe shows the kept file at 10.0 and the product at the original's score. A
+   `struct TAG` definition that both parts name and that an installed header completes
+   into a type name (`struct _CacheView`, `cache-view.h`'s `typedef struct _CacheView
+   CacheView`) moves, before the split, verbatim with nothing else of the original's
+   *Typedef declarations* block, into the split's non-installed `<stem>-private.h`,
+   named as the last line of the original's include block, as step 2 moves a shared
+   typedef; each unit then holds the one definition from one text, so the two are
+   compatible types and every offset and size is the original's. A header holding only
+   the struct has no function for CodeScene to score (unscored, as `draw-mvg-private.h`);
+   its proof is `tools/obj_identical.sh` on the original printing IDENTICAL.
    Ratio-finding chain form (amendment, 2026-12-04, owner: "we amend rules when broken, we
    don't revert"): the recipe may also be used when the original has no *Lines of Code in
    a Single File* finding and its findings are file-level ratio findings (*String Heavy
@@ -32181,3 +32201,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | AMEND | S | Step 4, existing-file form, sibling destination: when the parent no longer carries the finding, the destination may be another split product of the same parent (directly or through a product of a product) that carries the same finding on a public function of its own and keeps its score (stub probe); the inline-helper refusal does not apply when no destination function runs per pixel, per row or in an OpenMP region and every function of `HEAD:destination` stays instruction-identical; other conditions and evidence of the existing-file and whole-original forms unchanged | `geometry-meta.c`'s `ParseMetaGeometry` (campaign B, M147 lane e): its only finding is the public *Excess Number of Function Arguments*; geometry.c, its parent, is 10.0; appended to `geometry-get.c` (`GetGeometry` 5 arguments; both call `CastDoubleToSizeT` once per call), stub probe geometry-get.c 9.68 held, the 9.68 file removed | mandate (2026-11-19) |
 | 2026-12-04 | AMEND | S | Step 4, existing-file form, several public functions and per-pixel destination: the whole-original form may move every public function of the original together (none can go alone, a `static` being shared); the sibling destination's inline-helper relaxation covers a destination with per-pixel, per-row or OpenMP functions when every function and region of `HEAD:destination` and of the moved text is instruction-identical in the oracle and an OpenMP build, cold outliner stubs aside; other conditions and evidence unchanged | `image-clone.c`'s `CloneImage`, `CloneImageInfo` and `CopyImagePixels` (campaign B, M147 lane e): its only finding is the public *Excess Number of Function Arguments* (`CloneImage`, `CopyImagePixels`); image.c, its parent, is 10.0; appended to `image-fill.c` (`NewMagickImage` 5 arguments; per-row regions calling `GetPixelChannels`), stub probe image-fill.c 9.68 held, the 9.68 file removed | mandate (2026-11-19) |
 | 2026-12-04 | AMEND | BP | Step 1, dereferenced plain identifiers: a member may be filled from `*v` of a plain pointer local or parameter of the caller; step 2, a stub-probed chain's typedef may stand above a later step's function that comes first in the file; step 4, existing block: the declaration may join the declarations of a compound statement the call (or its testing `if`) already stands in | `xml-tree-markup-private.h` (campaign B, M147 lane e, *Primitive Obsession* 42 % -> 29 %): `ParseCDataContent(root,*tag,*p,ignore_depth)`, `CommentCursor` above `IsUnclosedComment`, `SkipComment` and `ParseInternalDoctypeDeclarations` in existing blocks; objects identical, oracle 0 diverged | mandate (2026-11-19) |
+| 2026-12-04 | AMEND | S | Argument-count form, *theme-widened family*: when the finding-only product scores below the original, public functions without findings that share the family's theme may join it (kept file 10.0, product at the original's score, stub probe); a `struct TAG` both parts name, completed by an installed header's typedef, moves first into the split's private header (object identical) | `cache-view.c` (campaign B, M148 lane a): the seven public signatures alone make `cache-view-region.c` 9.38; with `SyncCacheViewAuthenticPixels`, the metacontent and pixel-queue accessors and their statics it is 9.68, cache-view.c 10.0; `struct _CacheView` to `cache-view-private.h` | owner |
