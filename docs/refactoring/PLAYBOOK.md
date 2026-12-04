@@ -1795,6 +1795,30 @@ is worth it.
    `compare-image.c` (9.68), and `compare.c` keeps `IsImagesEqual` at 10.0. The W21
    round held the same split (`w21b-compare-split-held`) because *Use when* was not met;
    this form answers that hold.
+   Ratio-finding chain form (amendment, 2026-12-04, owner: "we amend rules when broken, we
+   don't revert"): the recipe may also be used when the original has no *Lines of Code in
+   a Single File* finding and its findings are file-level ratio findings (*String Heavy
+   Function Arguments*, *Primitive Obsession*), alone or with *Excess Number of Function
+   Arguments* on `MagickExport` functions, which no in-place recipe takes in full because
+   the public signatures alone hold the ratio above its threshold. A small file does not
+   draw the ratio finding (CodeScene does not report it below a size), so families of
+   public functions, each with the `static` functions only it reaches and the types and
+   one-line defines only they use, move by steps 1 to 4 into new files, one family per
+   commit, in the order a stub probe chose. It is taken only when a stub probe of the
+   whole chain, made before its first step, shows the original at 10.0 at the chain's end
+   and every product at or above the original's score before the chain; a step may leave
+   the original flat (the owner's 2026-11-16 ruling on flat carves) and the
+   argument-count family may be one step of the chain although the kept file reaches
+   10.0 only at its end, its product then a plateau held by those signatures. Each commit
+   names the probe, its end scores and the next step. Evidence as the recipe's, plus an
+   ordered comparison showing the lines that left the original stand in the new file in
+   the same order with nothing added but blank lines, and a per-function object
+   comparison in which a difference is only lost cross-file inlining of a kept public
+   function or the machine outliner's handling of cold assert paths. The case is
+   `string.c` (campaign B, M147 lane d; 9.38, *String Heavy Function Arguments* 59 % and
+   `FormatMagickSize`'s five arguments): Recipe BF, then the strip, doubles, escape,
+   format, value and list families, 9.38 to 10.0, products 10.0 but `string-format.c`
+   and `string-list.c` at 9.68.
 
 **Careful:**
 
@@ -30365,3 +30389,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-30 | AMEND | SR | Step 2, adjacent moved groups: a moved group whose closing `break;` stands inside an `#if` arm, so that a build without the macro falls into the next group, may move when that next group moves too and stays directly after it in the new `switch`; checked in a build without the macro (`ci_gcc_mimic.sh`) | `blob-read.c`'s `ReadBlobString` (cc 11): its `ZipStream` group breaks only under `MAGICKCORE_ZLIB_DELEGATE` and falls into `default:` otherwise; moving StandardStream/FileStream, ZipStream and `default` together, a probe 8.28 to 8.54 (campaign B, M146 lane a) | mandate (2026-10-24) |
 | 2026-11-30 | AMEND | FU | Step 3, conditional groups in the tail: the tail may hold whole `#if` ... `#endif` groups opened and closed inside it, directives left at column 0; the added braces stand outside every group; the object comparison is made in a build that compiles each arm (or `ci_gcc_mimic.sh -D <macro>` for a CI-only arm). Closing at the function's end: when `B` is the function's body ending in a `return`, the compound statement may close after that `return` instead of after `L` | `blob-open.c`'s `OpenBlob`: the tail after the `request` fill holds the pipe (`MAGICKCORE_PIPES_SUPPORT`) and FIFO (`S_ISFIFO`) groups; FU there, then Recipe SM on the tail, a probe 8.94 to 10.0 with the file's DT steps (campaign B, M146 lane a) | mandate (2026-10-24) |
 | 2026-12-03 | AMEND | OH | *Mid-file form*, a run after a kept static: the kept item may also be a `static` function that stays because it holds a preprocessor branch the step may not move (an arm a lane rule leaves to another lane, or one no available build compiles), in any `.c` file (owner 2026-11-20: mid-file includes in any file); the run begins after it and ends before the next kept item; Form A's proof and step 1's bar | `token-glob.c` (campaign B, M147 lane d): `FindGlobBraceEnd` holds an `#if` on `MAGICKCORE_WINDOWS_SUPPORT` and `__CYGWIN__`, which the 2026-12-03 Windows lane owns, and stands between the include block and `GlobCharacterClass` and the extracted brace matcher; a probe of the carve gives `token-glob.c` 9.13 (from 8.70, 7.91 after the extraction) and the header 8.59 (bar 8.42, the file before its first carve) | mandate (2026-10-24) |
+| 2026-12-04 | AMEND | S | *Ratio-finding chain form*: the recipe may also be used when the original has no *Lines of Code in a Single File* finding and its findings are file-level ratio findings (*String Heavy Function Arguments*, *Primitive Obsession*), alone or with *Excess Number of Function Arguments* on `MagickExport` functions; families move into new files one per commit, under a stub probe of the whole chain showing the original at 10.0 at its end and every product at or above the original's score before it; flat steps allowed, the argument-count family may be one step before the kept file reaches 10.0; evidence adds an ordered moved-line comparison and a per-function object comparison (only lost cross-file inlining or cold-path outlining may differ) | `string.c` (campaign B, M147 lane d; 9.38, *String Heavy Function Arguments* 59 % and `FormatMagickSize`'s five arguments): BF then six family splits (`d21d00ddb` to `7d8ef2b35`), 9.38 to 10.0, products 10.0 but `string-format.c` and `string-list.c` at 9.68; kept, not reverted, under the owner's 2026-12-04 ruling | owner |
