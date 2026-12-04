@@ -31412,6 +31412,27 @@ when the including file's object code is `IDENTICAL` (`HDRS=1 tools/obj_modulo.s
 forced inline and the constant order folded back to the base's loops, and the step carries
 no `Timing: pending`.
 
+*Setter form* (amendment, 2026-12-04, owner: "we amend rules when broken, we don't
+revert"; M149 lane e, `pixel-import-char-private.h`). The one-type form applies to the
+import direction: copies that read the type's elements through a local
+`const T *magick_restrict p = (const T *) pixels;` and store each value into the pixel
+with a setter, `S_i(image,R_T(*p++),q);` (`SetPixelBlue(image,ScaleCharToQuantum(*p++),q)`),
+advancing `q+=S`, and ending `return(p);` (Recipe RW's import row method,
+`const void *F(const RowInfo *,Quantum *magick_restrict,const void *)`). A padding position
+is the bare skip `p++;`. Because a setter, not a value, is what the selector swaps, the
+loop function writes each swapped position as `if (order->bgr != MagickFalse) S_a(...);
+else S_b(...);` with the copies' argument text verbatim in both arms, and the extra position
+as `if (order->extra == Alpha...) S_alpha(...); else if (order->extra == Skip...) p++;`.
+Two maps whose copies have the same body (`BGRA` and `BGRO`, read as alpha) each keep their
+row function with the same order initialiser: the lookup table that names them is a
+`static const` data table and is not edited. Step 7's script substitutes each order's
+constants into the loop function (keeping the arm the constant selects) and compares the
+result with the base's body. Step 8: clang `-O2` code that differs from the base only in
+register allocation (the base computed `p+k` into a spare register and moved it back; the
+new loop advances `p` in place) is code generation under the timing ruling of 2026-12-04,
+stated in the body and not marked `Timing: pending`; the loads, stores and branches per
+pixel must be the base's.
+
 **Before:**
 
 ```c
@@ -32718,3 +32739,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | AMEND | S | Argument-count form, *Widened cache loader and one file per root*: a shared static that names the original's shared variables and a kept static loader may become `MagickPrivate` (definition line only, owner-named) and be declared in the accessors' private header; the new file's include block is the original's leading include run, a later Recipe OH private-header include the family does not name left out; when the roots together would put one new file below the original's score, each root goes to its own new file, one per commit, a stub-probed chain that may leave the original flat and may re-create a product folded back earlier | `color.c` (campaign B, M148 lane e): `QueryColorname` to `color-name.c` 9.68 with `ColorCacheReference`, `ColorSemaphoreReference` and `IsColorCacheInstantiated` `MagickPrivate` in `color-cache-private.h`; `IsEquivalentImage` to `color-equivalent.c` 9.68; color.c 9.68 to 10.0 (both roots in one file: 9.09) | owner |
 | 2026-12-04 | AMEND | AT | Step 6, *Return-tail run*: the tail after the `if` may be a run of statements ending in `return(R);`, copied whole after the moved arm; more than four parameters when the caller takes more than four (at most one more than the caller); a struct local set only partly before the `if` goes by value; a caller local only the arm uses is declared in the helper so a statement macro naming it still binds | `profile.c`'s `ApplyColorProfiles` (campaign B, M148 lane e): its `else` arm (cc 15, 113 lines) with the close/delete/return tail to `TransformImageColors`, 9.08 -> 9.17; the chain's next step (Recipe E step 7 in the helper) clears Complex and Large Method | owner |
 | 2026-12-04 | AMEND | OW | *One-type form*: the family may be one storage type's row functions returning the advanced pointer (Recipe RW's row method); no sample or zero writers, the loop function keeps the copies' `*q++=W_T(...)` stores with the selector inside the conversion, the padding store verbatim and `return(q);`; each copy returns the loop function's call; a map with no twin stays; step 8 without `Timing: pending` when the including object is `IDENTICAL` | `pixel-export-char-private.h`'s six `ExportChar<Map>Pixels` for BGR, BGRA, BGRP, RGB, RGBA, RGBP (campaign B, M149 lane e): *Code Duplication* over 7 functions, 8.81; probe 10.0, `pixel-export.o` byte-identical (clang -O2), gcc-16 -O2 assembly identical but for static-local suffixes | mandate (2026-12-04) |
+| 2026-12-04 | AMEND | OW | *Setter form*: the one-type form in the import direction: copies storing `S_i(image,R_T(*p++),q)` through setters and returning the advanced source pointer; each swapped position is an `if`/`else` on the order's selector with the setter calls verbatim in both arms, the padding skip `p++;` the extra arm; twin maps with the same body (`BGRA`/`BGRO`) keep their own row function and order, the `static const` lookup table unchanged; clang object differing only in register allocation is code generation, no `Timing: pending` | `pixel-import-char-private.h`'s eight `ImportChar<Map>Pixels` for BGR, BGRA, BGRO, BGRP, RGB, RGBA, RGBO, RGBP (campaign B, M149 lane e): *Code Duplication* over 9 functions, 8.54; probe 10.0, clang -O2 differs in `ImportCharBGRPixels` and `ImportCharRGBPixels` only by one `mov` fewer per pixel (register allocation), gcc-16 -O2 assembly identical but for static-local suffixes | mandate (2026-12-04) |
