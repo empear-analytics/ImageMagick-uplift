@@ -38,7 +38,12 @@ static MagickBooleanType ValidateEntities(const EntityCheckInfo *check,
     return(MagickFalse);
   for ( ; ; xml++)
   {
-    xml=SkipToDelimiter(xml,delimiter);
+    {
+      const DelimiterScan
+        scan = { xml, delimiter };
+
+      xml=SkipToDelimiter(&scan);
+    }
     if (*xml == '\0')
       return(MagickTrue);
     if (strncmp(xml+1,tag,strlen(tag)) == 0)

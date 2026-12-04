@@ -555,8 +555,23 @@ static XMLTreeInfo *ParseCloseTag(const CloseTag *close_tag,
   return((XMLTreeInfo *) NULL);
 }
 
-static char *SkipToDelimiter(char *xml,const int delimiter)
+typedef struct _DelimiterScan
 {
+  char
+    *xml;
+
+  int
+    delimiter;
+} DelimiterScan;
+
+static char *SkipToDelimiter(const DelimiterScan *scan)
+{
+  char
+    *xml = scan->xml;
+
+  const int
+    delimiter = scan->delimiter;
+
   while ((*xml != '\0') && (*xml != delimiter))
     xml++;
   return(xml);
