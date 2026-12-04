@@ -38,6 +38,24 @@ typedef struct _QuantumPixelSpan
     *magick_restrict q;
 } QuantumPixelSpan;
 
+typedef struct _Unpacked12BitScale
+{
+  const Image
+    *image;
+
+  QuantumAny
+    range;
+} Unpacked12BitScale;
+
+typedef struct _QuantumImporter
+{
+  const Image
+    *image;
+
+  QuantumInfo
+    *quantum_info;
+} QuantumImporter;
+
 static inline Quantum PushColormapIndex(const Image *image,const size_t index,
   MagickBooleanType *range_exception)
 {
@@ -528,10 +546,15 @@ static void ImportAlphaQuantum(const Image *image,QuantumInfo *quantum_info,
   ImportPixelChannel(image,quantum_info,span,AlphaPixelChannel);
 }
 
-static Quantum *ImportUnpacked12BitSample(const Image *image,
-  const ssize_t index,const unsigned short pixel,const QuantumAny range,
-  Quantum *magick_restrict q)
+static Quantum *ImportUnpacked12BitSample(const Unpacked12BitScale *scale,
+  const ssize_t index,const unsigned short pixel,Quantum *magick_restrict q)
 {
+  const Image
+    *image = scale->image;
+
+  const QuantumAny
+    range = scale->range;
+
   switch (index % 3)
   {
     default:
@@ -579,18 +602,21 @@ static void ImportUnpacked12BitBGRQuantum(const Image *image,
   unsigned short
     pixel;
 
+  const Unpacked12BitScale
+    scale = { image, range };
+
   for (x=0; x < (ssize_t) (3*number_pixels-1); x+=2)
   {
     p=PushShortPixel(quantum_info->endian,p,&pixel);
-    q=ImportUnpacked12BitSample(image,x,pixel,range,q);
+    q=ImportUnpacked12BitSample(&scale,x,pixel,q);
     p=PushShortPixel(quantum_info->endian,p,&pixel);
-    q=ImportUnpacked12BitSample(image,x+1,pixel,range,q);
+    q=ImportUnpacked12BitSample(&scale,x+1,pixel,q);
     p+=(ptrdiff_t) quantum_info->pad;
   }
   for (bit=0; bit < (ssize_t) (3*number_pixels % 2); bit++)
   {
     p=PushShortPixel(quantum_info->endian,p,&pixel);
-    q=ImportUnpacked12BitSample(image,x+bit,pixel,range,q);
+    q=ImportUnpacked12BitSample(&scale,x+bit,pixel,q);
     p+=(ptrdiff_t) quantum_info->pad;
   }
   if (bit != 0)
@@ -3368,10 +3394,15 @@ static void Import4BitGrayQuantum(const Image *image,QuantumInfo *quantum_info,
   }
 }
 
-static void ImportUnpacked10BitGrayQuantum(const Image *image,
-  QuantumInfo *quantum_info,const QuantumPixelSpan *span,QuantumAny range,
-  unsigned int pixel)
+static void ImportUnpacked10BitGrayQuantum(const QuantumImporter *importer,
+  const QuantumPixelSpan *span,QuantumAny range,unsigned int pixel)
 {
+  const Image
+    *image = importer->image;
+
+  QuantumInfo
+    *const quantum_info = importer->quantum_info;
+
   const MagickSizeType
     number_pixels = span->number_pixels;
 
@@ -3455,11 +3486,14 @@ static void Import10BitGrayQuantum(const Image *image,QuantumInfo *quantum_info,
   unsigned int
     pixel;
 
+  const QuantumImporter
+    importer = { image, quantum_info };
+
   pixel=0;
   range=GetQuantumRange(quantum_info->depth);
   if (quantum_info->pack == MagickFalse)
     {
-      ImportUnpacked10BitGrayQuantum(image,quantum_info,span,range,pixel);
+      ImportUnpacked10BitGrayQuantum(&importer,span,range,pixel);
       return;
     }
   for (x=0; x < (ssize_t) number_pixels; x++)
@@ -6158,18 +6192,21 @@ static void ImportUnpacked12BitRGBQuantum(const Image *image,
   unsigned short
     pixel;
 
+  const Unpacked12BitScale
+    scale = { image, range };
+
   for (x=0; x < (ssize_t) (3*number_pixels-1); x+=2)
   {
     p=PushShortPixel(quantum_info->endian,p,&pixel);
-    q=ImportUnpacked12BitSample(image,x,pixel,range,q);
+    q=ImportUnpacked12BitSample(&scale,x,pixel,q);
     p=PushShortPixel(quantum_info->endian,p,&pixel);
-    q=ImportUnpacked12BitSample(image,x+1,pixel,range,q);
+    q=ImportUnpacked12BitSample(&scale,x+1,pixel,q);
     p+=(ptrdiff_t) quantum_info->pad;
   }
   for (bit=0; bit < (ssize_t) (3*number_pixels % 2); bit++)
   {
     p=PushShortPixel(quantum_info->endian,p,&pixel);
-    q=ImportUnpacked12BitSample(image,x+bit,pixel,range,q);
+    q=ImportUnpacked12BitSample(&scale,x+bit,pixel,q);
     p+=(ptrdiff_t) quantum_info->pad;
   }
   if (bit != 0)
@@ -7542,10 +7579,16 @@ static void ImportChannelFamilyQuantum(const Image *image,
   }
 }
 
-static void ImportCMYKFamilyQuantum(const Image *image,
-  QuantumInfo *quantum_info,const QuantumType quantum_type,
-  QuantumPixelSpan span,ExceptionInfo *exception)
+static void ImportCMYKFamilyQuantum(const QuantumImporter *importer,
+  const QuantumType quantum_type,QuantumPixelSpan span,
+  ExceptionInfo *exception)
 {
+  const Image
+    *image = importer->image;
+
+  QuantumInfo
+    *const quantum_info = importer->quantum_info;
+
   switch (quantum_type)
   {
     case BlackQuantum:
@@ -7586,10 +7629,16 @@ static void ImportCMYKFamilyQuantum(const Image *image,
   }
 }
 
-static void ImportIndexFamilyQuantum(const Image *image,
-  QuantumInfo *quantum_info,const QuantumType quantum_type,
-  QuantumPixelSpan span,ExceptionInfo *exception)
+static void ImportIndexFamilyQuantum(const QuantumImporter *importer,
+  const QuantumType quantum_type,QuantumPixelSpan span,
+  ExceptionInfo *exception)
 {
+  const Image
+    *image = importer->image;
+
+  QuantumInfo
+    *const quantum_info = importer->quantum_info;
+
   switch (quantum_type)
   {
     case IndexQuantum:
@@ -7604,7 +7653,7 @@ static void ImportIndexFamilyQuantum(const Image *image,
     }
     default:
     {
-      ImportCMYKFamilyQuantum(image,quantum_info,quantum_type,span,exception);
+      ImportCMYKFamilyQuantum(importer,quantum_type,span,exception);
       break;
     }
   }

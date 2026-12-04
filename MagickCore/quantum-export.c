@@ -136,6 +136,9 @@ MagickExport size_t ExportQuantumPixels(const Image *image,
 
   QuantumPixelSpan span;
 
+  const QuantumExporter
+    exporter = { image, quantum_info };
+
   assert(image != (Image *) NULL);
   assert(image->signature == MagickCoreSignature);
   assert(quantum_info != (QuantumInfo *) NULL);
@@ -167,7 +170,7 @@ MagickExport size_t ExportQuantumPixels(const Image *image,
     }
     default:
     {
-      ExportIndexFamilyQuantum(image,quantum_info,quantum_type,span,exception);
+      ExportIndexFamilyQuantum(&exporter,quantum_type,span,exception);
       break;
     }
   }

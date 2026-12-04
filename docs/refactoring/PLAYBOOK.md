@@ -42,6 +42,11 @@ OpenMP, compiled differently on every platform. Every recipe added since is list
    set (of functions or of blocks) leaves the score flat instead, rule 2 decides it as
    it decides a single flat step: the set is kept when a targeted function leaves a
    finding category, and the message names that finding and the next step.
+   The same recipe applied to several functions may also share one commit when each
+   step alone leaves the score flat and the set raises it, provided each step alone
+   would be kept under rule 2 (its targeted function leaves a finding category): the set
+   then changes only how the steps are cut into commits. The message names each function
+   with the score it gave alone and the finding it leaves.
 2. **Re-measure after every commit.** If the Code Health score improved, keep the step. If
    it fell, revert. If it did not move, keep the step only when it is part of a plan: the
    review (`python3 tools/ch.py --review <file>`) shows the targeted function left a smell
@@ -1371,6 +1376,24 @@ b), which set `windows->image.window_changes.width` and `.height` to their own s
 then make the same `XConfigureImage` call, as the targets of `display-image-apply-private.h`'s
 command table; the helper `XResizeImageWindow(context,width,height)`.
 
+**A function of an installed header that nothing in the tree calls** (2026-12-04, M147
+lane c, under the owner's ruling of that day, "we amend rules when broken"). In form (b)
+with *Unreached functions*, the file may be an installed header (`MagickCore/pixel-accessor.h`)
+whose `static inline` function holding the block, and the existing `static inline` helper,
+are both its own, when no file of the tree calls the function: the block becomes the call,
+and a forward declaration of the helper (as *A helper defined further down*, in the header's
+own one-declaration style) may stand above the function. Nothing public changes: no
+function is added, renamed or re-typed, and the declaration names the function the header
+defines below. Since no includer instantiates the function, `obj_identical.sh` (`HDRS=1`) on
+includers proves only that nothing else moved; the step's own proof is a harness
+translation unit under `build-oracle/` that wraps the function (and any alias calling it) in
+an external function, `void Wrap(<params>) { Function(<args>); }`, compiled with the
+oracle build's `CFLAGS`/`CPPFLAGS` at `-g0` against `HEAD`'s header (its directory placed
+ahead of every `-I` path) and against the working tree's: the two object files are
+byte-identical (`cmp`). The commit quotes the harness and the result and carries `Verified:
+guard`. First use: `SetPixelBackgroundColor`'s tail as `SetPixelViaPixelInfo(image,
+&image->background_color,pixel)` (8.06 to 8.84).
+
 **Careful:**
 
 - Why identical object code is proof: `obj_identical.sh` compiles the file as
@@ -1886,6 +1909,28 @@ is worth it.
    of the shared helpers (a kept root of the other unit now called rather than inlined); a
    per-pixel difference takes the timing rule. The library holds the renderer's code twice,
    from one text (`draw.c` 9.68 to 10.0, `draw-pattern.c` 9.68, e30b5ca1d).
+   Private-include and first-span variant of the argument-count form (2026-12-04, M147
+   lane c, under the owner's ruling of that day, "we amend rules when broken"): an
+   `#include` of a private header that stands directly above a moved function (above its
+   banner) moves with the family where it stands, when no other file includes the header,
+   the header defines no macro but its include guard and holds no conditional but that
+   guard, and the kept part compiles without it (it names nothing the header declares).
+   And when CodeScene's span of a file's first function, which starts at the include
+   block (Recipe FO), would report *Large Method* on the first moved function, the new
+   file's include block may be the subsequence of the original's that the family needs:
+   `studio.h` first and every kept line in the original's order, so that the new file
+   compiles in the oracle build with `-Wall -Wextra -Werror=implicit-function-declaration`
+   free of diagnostics, and `ci_warnings.sh`, `cxx_warnings.sh` and `ci_gcc_mimic.sh` stay
+   clean. The moved text and the private headers then hold no preprocessor line but those
+   includes and guards, so a header left out can change nothing but declarations, and
+   `split_branch_check.py` still prints IDENTICAL-MODULO-LAYOUT for every moved function
+   in the oracle and OpenMP builds. The stub probe measures the new file with that block.
+   The case is `pixel.c` (9.68: `InterpolatePixelChannel`, `InterpolatePixelChannels`
+   (8 arguments each) and `InterpolatePixelInfo` (7), nothing else), each below its own
+   `pixel-interpolate-*-private.h` include: with the original's 34-line block the new
+   `pixel-interpolate.c` scores 9.21 (*Large Method* on `InterpolatePixelChannel`, 89
+   lines of which 35 are includes), with the nine headers it needs 9.68, and `pixel.c`
+   10.0.
 
 **Careful:**
 
@@ -2646,6 +2691,18 @@ merges code, not parameters.
    step 3's reasoning: `-Wunused-variable` shows it). The callee reads the same members
    of the same struct the caller read, which nothing writes, so each use sees the value
    the argument carried.
+   *Recipe B struct* (2026-12-04, `quantum-export-private.h`'s `ExportCMYKFamilyQuantum`,
+   `844f0de69`). The input struct may also be one that an earlier step of this recipe
+   gave the caller, in any form of step 1 (a `static` function of the file, a `static`
+   function of a private header, or the *MagickPrivate form*, whose closing sentence
+   says the same): the caller binds the group's arguments from its `const Name *name`
+   under step 3, and those bindings stand for Recipe N's. A binding counts as a `const`
+   local here when it has the old parameter's own type, with or without a top-level
+   `const` (`QuantumInfo *quantum_info = exporter->quantum_info;`), and no statement of
+   the caller assigns it, checked by reading; the callee binds its locals the same way.
+   The struct's object is still filled once by the outermost caller (step 5) and written
+   by nothing until that call returns, so every caller down the chain reads the members
+   it was filled with.
 
 **Before:**
 
@@ -21607,6 +21664,14 @@ and you do not add one, record it here: the file, its score, and the smells left
 | `MagickCore/opencl.c` | 10.0 | Wide build only (WIDE=1). W16 lane a (2026-11-10): 35 steps (E, P, D, H, O, SD, new Recipe EC, TB amended for character labels), 2.85 to 5.03; out of Overall Code Complexity, Number of Functions now shown instead of Lines of Code. Left: `LoadOpenCLDeviceBenchmark` (cc 25; its DOCTYPE scan needs an LB `S break;` form, owner question), `GetOpenCLCacheDirectory` (pinned by an uncompiled `#if defined(MAGICKCORE_WINDOWS_SUPPORT)` block), `LoadOpenCLDevices` (cleanup returns; the device loop would need six parameters), `HasOpenCLDevices` (lock, `continue` and `break` in one loop), `RecordProfileData` (70 lines), argument counts of `CompileOpenCLKernel` and MagickPrivate `EnqueueOpenCLKernel`, three clone pairs (different struct types; public Get/SetOpenCLEnabled; Platform/Device strings calling library pointers of different types, CF step 3 covers only file functions). W34 round twenty-six lane a (2026-11-16): two splits (`opencl-enqueue.c` 9.68, `opencl-environment.c` 9.38) with the external globals declared in `opencl-private.h`. W38 round twenty-seven: `opencl-environment.c` 10.0 by moving `InitializeOpenCL` to `opencl-initialize.c` (9.38). | 2026-11-10, WSL (W16) |
 | `MagickCore/widget.c` | 8.28 | Wide build only (WIDE=1). W16 lane a (2026-11-10): P (`IsUnusableSelection` at five sites, `FontCompare`) and E (`XProgressMonitorWidget`, `XDrawMatteText`), 1.19 to 1.28, object code IDENTICAL each step. Not a plateau: the 700-990-line browser widgets (cc 160-180, depth 6) need long chains; next is `XScreenEvent`'s Expose case (CN or P, then E and MA). W16 lane a, second pass (2026-11-10): CN and E on `XScreenEvent`, `XEditText`, `XDrawTriangleEast` and `XDrawMatteText`; 1.28 to 1.44 (file leaves Overall Function Size). Stub ceilings: any one widget at most 1.56, the four browsers 1.81, the seven mid-size widgets 2.12, all eleven 6.76, everything 8.03; the score moves only when nearly all eleven 250-990-line widgets are peeled. Next: a leaf-first chain per widget, starting with `XListBrowserWidget`. W16 lane a, pass 4 (2026-11-10): leaf-first chains (CN, E, N, Z, SD, D, I and new Recipe CT) take ListBrowser, Dialog, TextView, Menu, Command and Notice out of Brain Method / Deep, Nested Complexity; 1.44 to 2.26. They keep Bumpy Road (4-6), Complex and Large Method and public argument counts. Stub ceilings from 2.21: each of Color, File, Font browser +0.16, all three 2.68; Confirm and Preferences +0.06 each. Blockers: Font (likely Color, File) leaves its event loop by `break` from depth 5 on unreached lines (LB has no unreached level); Confirm's three release blocks differ in a whole button struct and the `confirm` value. W34 round twenty-three lane c (2026-11-16): the long chains are gone; held only by Number of Functions (368) and five `MagickPrivate` argument counts (`XEditText`'s 5 alone is flat). The file-scope variables `selection_info`, `submenu_info`, `toggle_info` and `monitor_info` fix the families; the only cut they allow shares 34 helpers (876 lines) and its new file scores 7.32 (*Code Duplication* in 19 functions), below the original: no legal step. W34 round twenty-four lane b (2026-11-16): two splits (`widget-dialog.c` 9.09, `widget-confirm.c` 9.38) through `widget-core-private.h` (9.68), `BorderOffset`/`DoubleClick` through read-only accessors: 7.78 to 8.28. Held by Number of Functions and four `MagickPrivate` argument counts; the stub-probed full carve leaves products with Lines of Code findings and no further split raises the kept file. W34 round twenty-five lane b (2026-11-16): `widget-confirm.c` 10.0 and `widget-dialog.c` 9.68 after small E steps; `widget.c` itself unchanged. | 2026-11-10, WSL (W16) |
 | `MagickCore/xwindow.c` | 1.57 | Wide build only (WIDE=1). W16 lane b (2026-11-10): P (many sites), L, B (incl. unreached form) and E on the colormap, window-image, annotate and resource functions; 1.10 to 1.57; Complex Conditional leaves the file, Brain Methods 6 to 2. Not a plateau. Left: Lines of Code (6,629) caps the score; `XMakeImage` pinned by `#if defined(MAGICKCORE_HAVE_SHARED_MEMORY)` blocks; `XMakeStandardColormap` (depth 5, 434 lines, `GetMagickModule` log blocks); LSBFirst/MSBFirst (cc 92/94; column loops then N row helpers; MSBFirst unreached); `XMakeMagnifyImage` (depth 8, 13 cases); `DestroyXResources` (depth inside a shared-memory `#if`); Large Methods in `XDrawImage`, `XBestVisualInfo`, `XMakeWindow`. | 2026-11-10, WSL (W16) |
+| `MagickCore/memory-quantum.c` | 9.63 | Complex Method (cc 13) in `CopyMagickMemory`, which no case reaches (`casemap.py` 0; its one caller is `coders/png.c`'s raw eXIf chunk path): nine `case` labels of one fall-through chain (`case 8:` to `case 0:`, each copying a byte into the next) plus a returning `default:`. SD, SW and SR refuse a chain whose groups return; E step 7 moves the `switch` whole into a helper of cc 11 and five arguments (probe 9.38); P on the overlap test saves one. Splitting the chain needs a remaining-count re-dispatch or a loop, a rewrite that `Recipe: none` allows only on executed code, and a probe of the loop form compiles DIFFERENT (`obj_identical.sh`). An oracle case reaching it (a PNG with an eXIf chunk lacking the `Exif\0\0` header) would open the oracle-level rewrite. | 2026-12-04, Mac (M147 lane c) |
+| `MagickCore/pixel-export.c` | 9.68 | Excess Number of Function Arguments only: the file is the public `ExportImagePixels` (9 arguments, `MagickExport`, declared in `pixel.h`), whose signature AGENTS.md forbids changing. Its body already hands the work to `ExportMapQuantums`, `ExportCharPixel` and `ExportPixelsOfType` (Recipe B structs `ExportMapParse`, `ExportPixelBuffer`, `ExportTypeRequest`). Stub probe (M147 lane c, 2026-12-04): the same file with a four-argument signature scores 10.0, so nothing else holds it; the same plateau as `colorspace-generic-rgb.c`. | 2026-12-04, Mac (M147) |
+| `MagickCore/pixel-import.c` | 9.68 | Excess Number of Function Arguments only: the file is the public `ImportImagePixels` (9 arguments, `MagickExport`, declared in `pixel.h`), whose signature AGENTS.md forbids changing. Its body already hands the work to `ImportMapQuantums`, `ImportCharPixel` and `ImportPixelsOfType` (Recipe B structs `ImportMapParse`, `ImportPixelBuffer`, `ImportTypeRequest`). Stub probe (M147 lane c, 2026-12-04): the same file with a four-argument signature scores 10.0, so nothing else holds it; the twin of `pixel-export.c`'s plateau. | 2026-12-04, Mac (M147) |
+| `MagickCore/quantum-export.c` | 9.68 | Excess Number of Function Arguments only: the file is the public `ExportQuantumPixels` (6 arguments, `MagickExport`, declared in `quantum.h`) and the inline `GetExportPixels`; AGENTS.md forbids changing the public signature. Its body already hands the work to `ExportAlphaQuantum` and `ExportIndexFamilyQuantum` in `quantum-export-private.h` (struct `QuantumPixelSpan`, `QuantumExporter`). Stub probe (M147 lane c, 2026-12-04): the same file with a four-argument signature scores 10.0, so nothing else holds it; a Recipe S split would only move the finding. Same plateau as `pixel-export.c`. | 2026-12-04, Mac (M147) |
+| `MagickCore/quantum-import.c` | 9.68 | Excess Number of Function Arguments only: the file is the public `ImportQuantumPixels` (6 arguments, `MagickExport`, declared in `quantum.h`) and the inline `GetImportPixels`; AGENTS.md forbids changing the public signature. Its body already hands the work to `ImportAlphaQuantum` and `ImportIndexFamilyQuantum` in `quantum-import-private.h` (struct `QuantumPixelSpan`, `QuantumImporter`). Stub probe (M147 lane c, 2026-12-04): the same file with a four-argument signature scores 10.0, so nothing else holds it; a Recipe S split would only move the finding. The twin of `quantum-export.c`'s plateau. | 2026-12-04, Mac (M147) |
+| `MagickCore/quantum-import-private.h` | 8.54 | Number of Functions in a Single Module only (241 statics: the per-depth x channel-order grid of `Import<Depth><Order>Quantum` loops, per pixel). The full file's score hides Code Duplication: every reduction of the count exposes it. End-state stub probes (M147 lane c, 2026-12-04, `build-oracle/probe/qi-endstate`, whole functions deleted by name as if merged): channel-order axis merged (148 statics) 7.32, Number of Functions + Duplication 109 functions; plus GrayAlpha/Index/IndexAlpha/Opacity/Multispectral per-depth loops (92) 7.32; plus Gray (73) 7.1, Lines of Code, Overall Code Complexity, Duplication 40; depth axis alone merged, only `AnyDepth` kept per family (71) 7.55; both axes merged (48) 7.55, Lines of Code, Duplication 16; also the per-depth `Import<Depth>PixelChannel` gone (39) 8.54, Duplication 9 functions. So even collapsing the file into depth- and order-generic loops (a redesign of the per-pixel import path, whose per-depth specialisation is there for speed) does not pass 8.54; no recipe chain raises it. Twin of `quantum-export-private.h`. | 2026-12-04, Mac (M147) |
+| `MagickCore/constitute-pixels.c` | 9.68 | Excess Number of Function Arguments only: the file is the public `ConstituteImage` (6 arguments, `MagickExport`, declared in `constitute.h`), whose signature AGENTS.md forbids changing. Its body already hands the work to `SetImageDepthFromStorage` and `SetImageTraitsFromMap` (`constitute-pixels-private.h`, Recipes FD and TB in M142) and to `ImportImagePixels`. Stub probe (M147 lane c, 2026-12-04): the same file with a four-argument signature scores 10.0, so nothing else holds it; a Recipe S split would only move the finding. | 2026-12-04, Mac (M147) |
+| `MagickCore/stream-read-handlers-private.h` | 9.68 | Excess Number of Function Arguments only, on six functions: the five stream pixel-cache handlers `GetAuthenticPixelsStream` (6), `GetOneAuthenticPixelFromStream` (5), `GetOneVirtualPixelFromStream` (6), `GetVirtualPixelStream` (7) and `QueueAuthenticPixelsStream` (6), entries of `stream-read.c`'s `CacheMethods` table whose pointer typedefs in `cache-private.h` also type `cache.c`'s handlers, so their parameter lists cannot change in this lane; and the helper `IsOutsideStreamRegion` (5), which alone does not move the score. Stub probes (M147 lane c, 2026-12-04, before the carve): helper at four arguments 9.68, handlers at four arguments 10.0. Carved off `stream-read-private.h` (Recipe OH trailing run, `d81a329a5`), which went 9.68 to 10.0. Opening it needs the `CacheMethods` typedefs and every handler of both tables changed in one commit (Recipe B through the method table, owner 2026-11-20), across `cache-private.h`, `cache.c` and `stream-read*`. | 2026-12-04, Mac (M147) |
 
 ### Tool notes
 
@@ -25388,6 +25453,27 @@ It also applies to a header that this recipe produced and that only one `.c` fil
 new header on the line directly above the old one, so the include block keeps every
 `#include` and the translation unit has the same tokens in the same order (the `extern
 "C"` lines are empty in C); the `.c` file is then the one includer of both.
+Trailing run of such a header (2026-12-04, M147 lane c, under the owner's ruling of that
+day, "we amend rules when broken"): the run may instead be the header's last one, from
+directly after a top-level item (the blank line before it stays) to the closing brace of
+its last item, ending before the header's closing `extern "C"` lines, with no `#include`,
+no conditional, no definition with external linkage and no file-scope object in it. The
+new header holds the run verbatim in its order inside its own include guard and `extern
+"C"` pair, and the `.c` file names it on the line directly below its `#include` of the
+carved header, so the translation unit has the same tokens in the same order (in C++ the
+pair closes and reopens, C linkage unchanged). Use it when the items that hold the
+findings trail the header and cannot change in place: entries of a function-pointer table
+whose pointer typedefs another file's entries share (`stream-read-private.h`'s five stream
+pixel-cache handlers, whose `CacheMethods` types in `cache-private.h` also type `cache.c`'s
+handlers). Proof: the `.c` file's preprocessed C and C++ units, `HEAD`'s source against
+`HEAD`'s headers and the working tree's against its own (placed ahead of every `-I` path),
+`__LINE__`/`__FILE__` pinned, identical except the header name in `assert`'s
+`__FILE_NAME__` strings of the moved functions; `HDRS=1` `obj_identical.sh` differing only
+in the cold assertion-failure paths that load those names (as Form A's first carve of the
+same header, `48d891a7d6`); the oracle on the `.c` file's public roots and the moved
+functions that cases reach. Step 1's bar holds: the carved header rises and the new header
+scores at least the carved header's score before (`stream-read-private.h` 9.68 to 10.0,
+`stream-read-handlers-private.h` 9.68, `stream-read.c` 10.0 kept).
 On such a header (a split or OH product) the recipe also takes *Overall Code Complexity*,
 when a probe of the carve leaves the header and the new header each at 10.0, or at least
 at the header's score before with a stub-probed chain ending at 10.0
@@ -30349,6 +30435,818 @@ Lane: b
 
 ---
 
+## Recipe KN - Replace a Chain of Letter-Keyed Switch Functions by a Table of Records
+
+**Use when:** CodeScene reports *Code Duplication* (and often *Overall Code Complexity*) on a
+chain of `static` functions that together parse one map letter: each function is a `switch`
+over the same character, each group `case 'X': case 'x': { v[i]=EnumX; <test> break; }`
+assigning an enumerator and, for some groups, running the same exit test, with a `default:`
+that calls the next function of the chain (returning its failure), and the last function's
+`default:` holding the exit of the unknown letter. The chain is one loop's body cut into
+functions by Recipe SR or SW: `pixel-export-private.h`'s `ExportMapQuantumC` to
+`ExportMapQuantumOPR`, called once per map letter from `ExportMapQuantums`.
+
+**Not covered by:** Recipe KE, whose *Before* is one `switch` in the loop body, and whose step
+3 keeps every `ThrowMagickException` in the function that holds it: here the groups and the
+exits are spread over several functions, which leave the file, so the exits move into the
+loop function. Recipe KT, KR and KS, which replace one `switch` by a lookup and keep the
+function. Recipe CF, MT and MV, which merge the duplicated functions into one function that
+keeps a `switch` per role: the chain's copies differ in their labels, their enumerator and
+the next function they call, and the merged function would still parse letter by letter.
+
+**How:**
+
+1. The chain. The loop calls the chain's head once per element, outside every OpenMP region,
+   and returns failure when it fails. Every function of the chain is `static`, called only by
+   the loop or by the `default:` of the function before it, and is one `switch (map[i])`
+   followed by `return(MagickTrue);`. Every group assigns one enumerator to the same element
+   `v[i]` and then either breaks or runs one identical test followed by one identical exit
+   (the same statements in every group, ending in `return(MagickFalse);`). Every `default:`
+   but the last is `if (Next(...) == MagickFalse) return(MagickFalse); break;`; the last
+   holds the unknown letter's exit, ending in `return(MagickFalse);`. Check by script that the
+   labels of all the chain's groups are distinct.
+2. Write, directly above the first function of the chain, the `typedef struct` of Recipe KE
+   step 2 (the key as `char`, the enumerator, and a `MagickBooleanType` flag that says whether
+   the group runs the test) and its lookup function returning a pointer to the matching
+   element of a `static const` array, or `NULL`. Each group's labels become elements, one per
+   label, in the order of the labels' characters.
+3. Replace the loop's call of the chain's head (and the struct fill it needed) by Recipe KE
+   step 3's body: `info=Lookup(map[i]);`, an `if (info == NULL)` holding the last `default:`'s
+   exit unchanged, the assignment `v[i]=info->quantum;`, then `if ((info->flag ==
+   MagickFalse) || (<test passes>)) continue;` followed by the groups' exit unchanged. The
+   exits' statements are copied as they stand, with the names the loop function uses for the
+   same objects (Recipe E step 3's renaming, checked by reading).
+4. Delete the chain's functions, and any typedef that only they named.
+5. The exit calls move from the chain's functions into the loop function: a
+   `GetMagickModule()` among them now names the loop function, as an error call moved into a
+   helper may name the helper (owner, 2026-11-12) and as a moved throw may report the
+   function that now holds it (owner, 2026-11-30 (a)); every other token of each exit is
+   unchanged.
+6. `refactor_guard.py` prints `WARN`: the exits' literals counted once instead of once per
+   copy, nothing else removed, the `0` of the lookup's loop added. `refactor_guard.py --calls`
+   with `--renamed <each chain function>=<lookup>` prints `WARN` with the lookup's count
+   dropped by twice the number of chain functions less two, and the exit's callees
+   (`ThrowMagickException`, `GetMagickModule`, `RelinquishMagickMemory`) each dropped by the
+   copies of the exit removed. Any other movement stops the step.
+7. Run `tools/ci_warnings.sh`, `cxx_warnings.sh` and `ci_gcc_mimic.sh` on the including `.c`
+   file, and the oracle for the public function: every exit line reached by a case (the
+   oracle lcov), 0 diverged.
+
+**Before:**
+
+```c
+static MagickBooleanType ExportMapQuantumK(const ExportMapRequest *request,
+  QuantumType *quantum_map)
+{
+  ...
+  switch (map[i])
+  {
+    case 'K':
+    case 'k':
+    {
+      quantum_map[i]=BlackQuantum;
+      if (image->colorspace == CMYKColorspace)
+        break;
+      quantum_map=(QuantumType *) RelinquishMagickMemory(quantum_map);
+      (void) ThrowMagickException(exception,GetMagickModule(),ImageError,
+        "ColorSeparatedImageRequired","`%s'",map);
+      return(MagickFalse);
+    }
+    default:
+    {
+      if (ExportMapQuantumM(request,quantum_map) == MagickFalse)
+        return(MagickFalse);
+      break;
+    }
+  }
+  return(MagickTrue);
+}
+...
+    if (ExportMapQuantumC(&request,quantum_map) == MagickFalse)
+      return(MagickFalse);
+```
+
+**After:**
+
+```c
+    map_info=GetExportMapInfo(map[i]);
+    if (map_info == (const ExportMapInfo *) NULL)
+      {
+        quantum_map=(QuantumType *) RelinquishMagickMemory(quantum_map);
+        (void) ThrowMagickException(exception,GetMagickModule(),OptionError,
+          "UnrecognizedPixelMap","`%s'",map);
+        return(MagickFalse);
+      }
+    quantum_map[i]=map_info->quantum;
+    if ((map_info->separation == MagickFalse) ||
+        (image->colorspace == CMYKColorspace))
+      continue;
+    quantum_map=(QuantumType *) RelinquishMagickMemory(quantum_map);
+    (void) ThrowMagickException(exception,GetMagickModule(),ImageError,
+      "ColorSeparatedImageRequired","`%s'",map);
+    return(MagickFalse);
+```
+
+**Careful:**
+
+- The chain tests a letter against each function's labels in turn and stops at the first
+  group that holds it; the labels are distinct (step 1), so at most one group holds a letter,
+  and the table's first match is that group: the same enumerator is assigned, and the test
+  runs for exactly the groups that ran it. A letter no group holds reached the last
+  `default:`, and finds no element: the same exit runs.
+- A chain function that fails returns `MagickFalse` to the one before it, which returns it at
+  once, up to the loop, which returns `MagickFalse`: the exit's `return(MagickFalse);` in the
+  loop function returns the same value from the same call, with nothing run in between.
+- An assignment to the element pointer inside an exit (`quantum_map=(QuantumType *)
+  RelinquishMagickMemory(quantum_map);`) wrote the chain function's own parameter; in the loop
+  it writes the loop function's local copy, which nothing reads after the `return`. The
+  caller's pointer is untouched in both forms.
+- The lookup runs once per map letter, once per call of the public function: no per-pixel
+  code changes, so no timing (owner, 2026-11-18 evening).
+- The reported function name of an exit changes (step 5); its message, severity and tag do
+  not.
+
+**Evidence level:** oracle (the cases that reach the loop function, every exit line reached),
+with step 6's guard fingerprint.
+
+**Provenance:** 2026-12-03, from `pixel-export-private.h`'s `ExportMapQuantumC` to
+`ExportMapQuantumOPR` (campaign B, M147 lane c): after two Recipe OH carves the header's
+findings were *Overall Code Complexity* and *Code Duplication* in six of the chain's
+functions (`ExportMapQuantumY`, `M`, `K` and `C` are copies but for their letters and
+enumerator, `GI` and `AB` likewise). `stream-pixels-private.h`'s `GetStreamMapInfo` (Recipe
+KE) is the same table for the same letters. A probe: 8.54 to 10.0 (tools/ch.py, cs-mcp
+1.5.16). Added by Claude Code (Claude Opus 5.5) under the mandate of 2026-10-24.
+
+---
+
+## Recipe KW - Replace a Chain of Letter-Keyed Switch Functions Whose Groups Run Actions by a Table of Records
+
+**Use when:** CodeScene reports *Code Duplication* (and often *Overall Code Complexity*) on a
+chain of `static` functions that together parse one map letter, as Recipe KN's chain does,
+but whose groups do not share one exit test: each group `case 'X': case 'x': { v[i]=EnumX;
+<action> break; }` assigns an enumerator and then runs none, or one, of a few *actions*,
+each action one statement that differs between groups only in one enumerator it passes or
+assigns (`image->alpha_trait=BlendPixelTrait;`, `(void) SetImageColorspace(image,
+CMYKColorspace,exception);` or `...GRAYColorspace...`). The last function's `default:`
+holds the exit of the unknown letter. `pixel-import-private.h`'s `ImportMapQuantumMY` to
+`ImportMapQuantumGPR`, called once per map letter from `ImportMapQuantums`.
+
+**Not covered by:** Recipe KN, whose groups either break or run one identical test and exit:
+here a group runs a statement of its own, so a flag that selects one shared exit cannot say
+what the group did. Recipe KE, one `switch` in a loop body with the same flag form, throws
+kept in place. Recipe TB and KT, which replace a label run of one `switch` by a table and
+keep the function. Recipe CF, MT and MV, which merge the copies into one function that still
+parses letter by letter.
+
+**How:**
+
+1. The chain, as Recipe KN step 1 checks it (the loop calls the head once per element,
+   outside every OpenMP region; every function `static`, called only by the loop or the
+   `default:` of the one before; one `switch (map[i])` then `return(MagickTrue);`; every
+   `default:` but the last `if (Next(...) == MagickFalse) return(MagickFalse); break;`; the
+   last holds the unknown letter's exit ending in `return(MagickFalse);`), except that a
+   group runs, after its assignment and before its `break;`, at most one action. Each action
+   is one statement, the same in every group that runs it but for one enumerator argument or
+   right-hand side. Check by script that the labels of all the chain's groups are distinct and
+   that no group runs two actions.
+2. Write, directly above the first function of the chain, a `typedef struct` of the key
+   (`char`), the enumerator, and one field per action: a `MagickBooleanType` for an action
+   whose statement is the same in every group that runs it, or a field of the varying
+   enumerator's type for an action whose enumerator varies, with a value no group passes as
+   its "no action" value (`UndefinedColorspace`; check by reading that no group passes it).
+   Then its lookup function, as in Recipe KN step 2: a `static const` array, one element per
+   label in the order of the labels' characters, and a linear search returning a pointer to
+   the matching element or `NULL`.
+3. Replace the loop's call of the chain's head (and the struct fill it needed) by:
+   `info=Lookup(map[i]);`, an `if (info == NULL)` holding the last `default:`'s exit
+   unchanged, the assignment `v[i]=info->quantum;`, then one `if` per action in the order
+   the groups' statements stood: `if (info->flag != MagickFalse) <statement>;` or
+   `if (info->field != <no-action value>) <statement with info->field in place of the
+   enumerator>;`. Every other token of each statement is copied as it stands, with the names
+   the loop function uses for the same objects (Recipe E step 3's renaming, checked by
+   reading).
+4. Delete the chain's functions, and any typedef that only they named.
+5. The exit moves from the last chain function into the loop function: its
+   `GetMagickModule()` now names the loop function (KN step 5); every other token is
+   unchanged.
+6. `refactor_guard.py` prints `WARN` with only the `0` of the lookup's loop added.
+   `refactor_guard.py --calls` with `--renamed <each chain function>=<lookup>` prints `WARN`
+   with the lookup's count dropped by twice the number of chain functions less two, and each
+   action's callee (`SetImageColorspace`) dropped by the number of groups that called it less
+   one. Any other movement stops the step.
+7. Run `tools/ci_warnings.sh`, `cxx_warnings.sh` and `ci_gcc_mimic.sh` (also `-D NDEBUG`) on
+   the including `.c` file, and the oracle for the public function: every group's action
+   line and the exit line reached by a case (the oracle lcov), 0 diverged.
+
+**Before:**
+
+```c
+static MagickBooleanType ImportMapQuantumBI(const ImportMapRequest *request,
+  QuantumType *quantum_map)
+{
+  ...
+  switch (map[i])
+  {
+    case 'B':
+    case 'b':
+    {
+      quantum_map[i]=BlueQuantum;
+      break;
+    }
+    case 'I':
+    case 'i':
+    {
+      quantum_map[i]=IndexQuantum;
+      (void) SetImageColorspace(image,GRAYColorspace,exception);
+      break;
+    }
+    default:
+    {
+      if (ImportMapQuantumAO(request,quantum_map) == MagickFalse)
+        return(MagickFalse);
+      break;
+    }
+  }
+  return(MagickTrue);
+}
+...
+    if (ImportMapQuantumMY(&request,quantum_map) == MagickFalse)
+      return(MagickFalse);
+```
+
+**After:**
+
+```c
+      { 'I', IndexQuantum, MagickFalse, GRAYColorspace },
+      ...
+    map_info=GetImportMapInfo(map[i]);
+    if (map_info == (const ImportMapInfo *) NULL)
+      {
+        quantum_map=(QuantumType *) RelinquishMagickMemory(quantum_map);
+        (void) ThrowMagickException(exception,GetMagickModule(),OptionError,
+          "UnrecognizedPixelMap","`%s'",map);
+        return(MagickFalse);
+      }
+    quantum_map[i]=map_info->quantum;
+    if (map_info->alpha != MagickFalse)
+      image->alpha_trait=BlendPixelTrait;
+    if (map_info->colorspace != UndefinedColorspace)
+      (void) SetImageColorspace(image,map_info->colorspace,exception);
+```
+
+**Careful:**
+
+- The labels are distinct (step 1), so at most one group holds a letter and the table's
+  first match is that group: the same enumerator is assigned first, then the same action
+  with the same enumerator; a group that ran no action has every action field at its
+  no-action value. A letter no group holds reached the last `default:` and finds no element:
+  the same exit runs, before any assignment, as before.
+- No group runs two actions (step 1), so the order of the `if`s cannot reorder two
+  statements of one letter; across letters the loop still runs one letter's statements
+  before the next letter's, as the chain did.
+- The no-action value must be one no group passes: a group that passed it would lose its
+  action. Check it by reading the table against the groups.
+- The failure return and the `RelinquishMagickMemory` assignment to the element pointer
+  follow Recipe KN's *Careful* (the loop returns the same value; the pointer written is the
+  loop function's local copy, read by nothing after the `return`).
+- The lookup runs once per map letter, once per call of the public function: no per-pixel
+  code changes, so no timing (owner, 2026-11-18 evening).
+
+**Evidence level:** oracle (the cases that reach the loop function, every group's action
+line and the exit line reached), with step 6's guard fingerprint.
+
+**Provenance:** 2026-12-03, from `pixel-import-private.h`'s `ImportMapQuantumMY` to
+`ImportMapQuantumGPR` (campaign B, M147 lane c): after two Recipe OH carves the header's
+findings were *Overall Code Complexity* and *Code Duplication* in four of the chain's five
+functions (`ImportMapQuantumMY` and `CK` are copies but for their letters and enumerators,
+`BI` and `AO` likewise). Recipe KN, made for the export twin the same night, refuses it: the
+import groups set the alpha trait or the colorspace instead of testing it. A probe: 8.81 to
+10.0 (tools/ch.py, cs-mcp). Added by Claude Code (Claude Opus 5.5) under the mandate of
+2026-10-24.
+
+---
+
+## Recipe VS - Read a Keyed Writer Switch's Values Through a Status-Returning Selector
+
+**Use when:** CodeScene reports *Code Duplication* (often with *Overall Code Complexity*)
+on a family of `static` writers, each a `switch` on a key parameter whose groups write one
+converted value through a pointer, `*q=W(G(args));`, where the value expression `G` of a
+label is the same text in every writer and only the conversion `W` (and the type of `*q`)
+is the writer's own: `stream-quantum-private.h`'s `StreamCharQuantum`, `StreamLongQuantum`,
+`StreamLongLongQuantum`, `StreamQuantumQuantum`, `StreamShortQuantum`, `StreamDoubleQuantum`
+and `StreamFloatQuantum`, each with the Recipe SD helper `Stream<Type>AlphaIndexQuantum` its
+`default:` calls, writing `ScaleQuantumToChar(GetPixelRed(image,p))`,
+`ScaleQuantumToLong(GetPixelRed(image,p))` and so on per channel label.
+
+**Not covered by:** Recipe SK, whose groups differ in one enumeration constant, not in a
+value expression read from the pixel; Recipes KX and KF, which dispatch to functions of one
+signature through a table (here every group is a getter call inside a conversion, and a
+table of `static inline` getters would turn inlined reads into indirect calls per pixel);
+Recipe CF, whose copies differ in the function called at one role, while here the writers
+differ in the conversion and the type of the object written; Recipes TT and MT, which merge
+two twins through a struct or a constant selector and keep each copy's differing text;
+Recipe NF, which names one formula and leaves the `switch` in every writer.
+
+**How:**
+
+1. The family. Two or more `static` functions of one file (or private header), outside
+   every OpenMP region, none taken by address, each a `switch (k)` on a parameter `k` that
+   no group writes, its `default:` group either the group's own statements or one call of a
+   Recipe SD helper of the same shape that only this writer calls. Every non-default group
+   is `*q=W(G_L);` or `if (C_L) *q=W(G_L);`, then `break;` (or the `switch`'s end), where
+   `W(...)` is the writer's one conversion with the same text around the hole in all its
+   groups (a call `ScaleQuantumToChar(...)`, a formula, or nothing), and `G_L`, `C_L` are
+   the same text for label set `L` in every writer that holds `L`; the final `default:` is
+   `break;` or one statement `*q=c;` with `c` a constant. `G_L` and `C_L` read only the
+   writer's parameters and call only functions that write nothing. Checked by script.
+2. Write, directly above the first writer, a `typedef enum` with three enumerators named for
+   the family, `Undefined...`, `Skipped...` and `Read...` (in that order), and one selector
+   per function of the switch chain, `static <Status> Get<Name>(<the parameters G and C
+   read>,V *value)`, `V` the type `G_L` has in the integer writers (the getters' declared
+   return type). Each selector holds the same labels in the same order; a group becomes
+   `*value=G_L; return(Read...);`; a guarded group becomes `if (C_L) { *value=G_L;
+   return(Read...); }` then `return(Skipped...);`, with `C_L` written as it stood (the
+   comparison is not inverted); the final `default:` becomes `return(Undefined...);`; a
+   `default:` that called the SD helper returns the next selector's result.
+3. A writer whose final `default:` was `break;` becomes `V value; if (Get<Name>(...,&value)
+   == Read...) *q=W(value);`. A writer whose final `default:` was `*q=c;` keeps a `status`
+   local: `status=Get<Name>(...,&value); if (status == Read...) *q=W(value); else if
+   (status == Undefined...) *q=c;`, the default statement copied token for token. Its SD
+   helper is deleted in the same commit (it had no other caller, step 1).
+   *Constant default through the value* (2026-12-03). When `W` is nothing or a cast `(T)`
+   and `c` is the literal `0` or `(V) 0`, the selector's final `default:` may write that
+   constant first, `*value=c; return(Undefined...);` (`*value=0;` in a step 4 selector), and
+   the writer becomes `if (Get<Name>(...,&value) != Skipped...) *q=W(value);`: a zero
+   stored in `value` and converted by `W` is the zero `*q=c` stored (a zero converts
+   exactly between integer, `Quantum`, `float` and `double`). Writers that ignore `value`
+   on `Undefined...` are unaffected; one whose `W` is a call keeps the `status` form.
+4. *Wider family.* Writers whose groups write `W((T) G_L)` for a type `T` wider than `V`,
+   except for one label set `M` whose expression `(T) H` differs from the integer selector's
+   `G_M` (the unclamped intensity beside `ClampToQuantum(...)`), take a second selector
+   `Get<Name><T>(...,T *value)`: `if (k == M) { *value=(T) H; return(Read...); }`, then
+   `status=Get<Name>(...,&v); if (status == Read...) *value=(T) v; return(status);`, with `M`
+   a single enumerator (the test is `==`). The writer then follows step 3 with `W(value)`,
+   the `(T)` cast now in the selector. *Shared formula* (2026-12-03): when every wider
+   writer's `W` is `(T_w) (F)` with `F` the same text around the value in all of them, an
+   expression of type `T` (every operand `T` or converted to it, as
+   `(QuantumScale*value)*quantum_info->scale+quantum_info->minimum` is `double`), the
+   selector may take the struct the writers read `F`'s other operands from (a Recipe B
+   input struct) and store `F` itself in `*value` as one statement, written as it stood;
+   each writer then keeps only `(T_w) value`. Storing `F` in a `T` object and converting
+   it rounds as converting `F` directly did where `F` is evaluated in `T` (*Careful*
+   names the excess-precision exception), and `F` keeps its grouping (and so whatever
+   contraction the compiler applied to it).
+5. One writer per commit; the first commit adds the enum and the selectors (step 4's in the
+   first wider writer's commit). Check by script, per writer, that the label sets of the new
+   selector chain equal the old `switch` chain's, that each group's `W(G_L)` equals the
+   writer's `W(value)` with `value` replaced by the selector's group expression (with `(T)`
+   in step 4), and that the default statement is the same token sequence.
+6. `refactor_guard.py` prints `OK` (no literal changes; `c` stays in the writer), or `WARN`
+   when a literal of a deleted SD helper is now written once. `--calls` shows each getter
+   down by one per converted writer after the first (the selectors hold one copy) and the
+   selectors' and helper's names as the only other moves. Build with `ci_warnings.sh`,
+   `cxx_warnings.sh` and `ci_gcc_mimic.sh` on the including `.c` file.
+7. The oracle on each writer (`--function`). The writers run per channel per pixel: unless
+   `tools/obj_identical.sh` prints IDENTICAL, commit with `Timing: pending` and time the
+   chain under the owner's 2026-11-18 evening rule before the branch is called ready.
+8. Rule 2 keeps a flat step that is a planned step of the chain, named in the message.
+
+**Before:**
+
+```c
+static void StreamCharQuantum(const Image *image,const QuantumType quantum,
+  const Quantum *p,unsigned char *q)
+{
+  switch (quantum)
+  {
+    case RedQuantum:
+    case CyanQuantum:
+    {
+      *q=ScaleQuantumToChar(GetPixelRed(image,p));
+      break;
+    }
+    ...
+    default:
+    {
+      StreamCharAlphaIndexQuantum(image,quantum,p,q);
+      break;
+    }
+  }
+}
+```
+
+**After:**
+
+```c
+static StreamChannelStatus GetStreamChannel(const Image *image,
+  const QuantumType quantum,const Quantum *p,Quantum *value)
+{
+  switch (quantum)
+  {
+    case RedQuantum:
+    case CyanQuantum:
+    {
+      *value=GetPixelRed(image,p);
+      return(ReadStreamChannel);
+    }
+    ...
+    default:
+      return(GetStreamAlphaIndexChannel(image,quantum,p,value));
+  }
+}
+
+static void StreamCharQuantum(const Image *image,const QuantumType quantum,
+  const Quantum *p,unsigned char *q)
+{
+  Quantum
+    value;
+
+  if (GetStreamChannel(image,quantum,p,&value) == ReadStreamChannel)
+    *q=ScaleQuantumToChar(value);
+}
+```
+
+**Careful:**
+
+- `G_L` is evaluated before `W` as it was (the call's argument is evaluated before the
+  call), and `*value` is read only after a `Read...` result, which every path that sets it
+  returns; a `Skipped...` or `Undefined...` path leaves it unread.
+- The guarded group's false outcome wrote nothing; it returns `Skipped...`, on which every
+  writer form of step 3 writes nothing. The final `default:` returns `Undefined...`, on which
+  the writer runs its default statement (`*q=c;`) or nothing (`break;`), as before.
+- `V` must be the exact type of `G_L` (the getters return `Quantum`), so `*value=G_L`
+  converts nothing; in step 4 `(T) v` converts the same `V` value the old `(T) G_L` did.
+  A writer's formula around the value (`(double) ((QuantumScale*value)*...)`) keeps its
+  grouping: only the operand changes from `(double) G_L` to `value`, which holds it.
+- The selector chain keeps the SD split (a selector per helper), so no selector is more
+  complex than the `switch` it came from.
+- A label set whose expression differs between writers in anything but `W` (the clamped
+  and unclamped intensity) is step 4's `M`; a second such set refuses the recipe.
+- Step 4's *Shared formula* with a writer narrower than `T` (`(float) value` from a
+  `double`). Where the evaluation format is the type of `F` (`FLT_EVAL_METHOD` 0: arm64,
+  x86-64, MSVC's SSE2 x86, every build the campaign and ImageMagick's CI make), `F` stored in
+  a `T` object is the value `F` had, so `(T_w) value` rounds once, as `(T_w) (F)` did. Where
+  a compiler keeps excess precision under the standard's rules (`FLT_EVAL_METHOD` 2 with
+  gcc's `-fexcess-precision=standard`: i386 x87 in a strict `-std=c99`/`-std=c11` mode), the
+  old cast rounded the wider evaluation of `F` once to `T_w`, and the new code rounds it to
+  `T` at the store and again to `T_w`; the two can differ in the last place of `T_w`. clang
+  for i386 with x87 math (`-mno-sse`, gnu17 and c11) and gcc's default gnu mode keep no
+  such store, and clang's x87 code for the two forms is the same instruction sequence
+  (review of `2e49907a2`, M147 lane c).
+
+**Evidence level:** oracle (the cases that reach each writer), with step 5's script check
+and step 6's guard fingerprint; per-pixel timing as step 7 says.
+
+**Provenance:** 2026-12-03, from `stream-quantum-private.h`'s seven `Stream<Type>Quantum`
+writers and their `Stream<Type>AlphaIndexQuantum` helpers (campaign B, M147 lane c):
+*Code Duplication* in all 14 functions and *Overall Code Complexity*, 7.55 after Recipe B.
+A probe of the end state: 7.55 to 9.38, *Overall Code Complexity* gone, *Code Duplication*
+left on two pairs of short writers (`StreamLongLongQuantum`/`StreamQuantumQuantum` and
+`StreamDoubleQuantum`/`StreamFloatQuantum`, the writers whose default writes a constant);
+the first step alone 7.55 to 7.78 (tools/ch.py, cs-mcp). Added by Claude Code (Claude Opus
+5.5) under the mandate of 2026-10-24.
+
+---
+
+## Recipe OW - Share Typed Channel-Order Row Writers Through One Loop Taking an Order of Sample Writers
+
+**Use when:** CodeScene reports *Code Duplication* across a family of `static` row
+functions of one file, one per storage type and fixed channel map, each the same column
+loop that writes a fixed sequence of channel values per pixel through a pointer of its own
+element type, the conversion of each value being the type's own and the same at every
+position: `stream-row-private.h`'s 49 `Stream<Type><Map>Pixels` (seven storage types by
+the maps BGR, BGRA, BGRP, I, RGB, RGBA and RGBP), each
+`for (x...) { *q++=W(G_1); ... *q++=W(G_k); p+=(ptrdiff_t) GetPixelChannels(image); }`.
+
+**Not covered by:** Recipe QF and RW, which share the fetch or the row walk around the
+column loops and leave each loop in its own row function (the loops are this duplication);
+Recipe VS, whose writers write one value chosen by a key `switch`, not a fixed sequence per
+pixel; Recipe TT, whose twins differ in a type used only inside `sizeof` and in constants,
+not in the conversion written at every position; Recipes MV, MT and TI, which merge two
+twins through a selector and would leave one merged function per storage type, still
+clones of each other; Recipe CF, whose twins differ only in the function called, at one
+position.
+
+**How:**
+
+1. Copies. `static void` row functions of one file with one signature (the family's row
+   method type), outside every OpenMP region, no preprocessor line inside. Each body binds
+   `image` (and the members its conversion reads) from the row struct, declares `T *q =
+   (T *) pixels;` and the counter, then runs
+   `for (x=0; x < (ssize_t) E; x++) { *q++=W_T(G_1); ...; *q++=W_T(G_k); p+=S; }` where
+   `E` and `S` are the same in every copy, every `G_i` is a side-effect-free getter call on
+   `(image,p)` from a channel sequence the map names, `W_T` is the type's conversion (the
+   same text at every position of every copy of that type), and a padding position writes
+   a constant `Z_T` of the type. Check by script that every copy matches (step 7).
+2. Write one sample writer per type, `static inline void Stream<T>Sample(const RowInfo
+   *row,const MagickRealType value,void *pixels,const size_t n)`, whose body is
+   `((T *) pixels)[n]=W_T(v);` with `v` written `(Quantum) value` where `W_T` took a
+   `Quantum` and `(double) value` where it took `(double) G`; one zero writer per type
+   with padding, `static inline void Stream<T>Zero(void *pixels,const size_t n)`, writing
+   `Z_T` verbatim. A parameter a type's writer does not read is `magick_unused` with
+   `magick_unreferenced` in the body. Typedefs for both method types stand above them.
+3. Write one order struct (the selector of the sequence: which channel comes first, which
+   extra position follows, the type's sample and zero writers) and one loop function
+   `static magick_attribute((__always_inline__)) inline void` taking `(row,p,pixels,const
+   Order *order)`: the copies' loop with each `*q++=W_T(G_i);` written
+   `order->sample(row,G_i,pixels,n++);` (a getter pair that the selector swaps written
+   `order->bgr != MagickFalse ? G_a : G_b`), the extra position under `if`/`else if` on
+   the order's enumerator, and `n`, a `size_t` from 0, counting the samples written. A
+   sub-family whose sequence is one derived value (the intensity map) gets its own loop and
+   order struct the same way; a conversion that only some types apply first (`ClampToQuantum`)
+   becomes a flag of that order struct.
+4. Each copy keeps its name and signature; its body becomes
+   `static const Order order = { ... };` with its own selector values and its type's
+   writers, then the loop function's call. Callers do not change; the copies are still
+   used through the row method pointer.
+5. All copies move in one commit (rule 1, as Recipes QF and RW). Constants the copies
+   repeated now stand once: `refactor_guard.py` WARN for removed copies only, every value
+   still present, no new literal (hence the index `n` instead of a pointer advanced by `1`).
+6. `refactor_guard.py --calls`: each getter, conversion and `GetImageExtent` drops by the
+   copies removed; the loop functions and writers rise by their definitions and uses;
+   nothing else moves.
+7. Script check: rebuild each copy's old body from its new order initialiser and its
+   type's writers (substituting the getter for `value` in the writer's expression) and
+   compare it with the base's text; every copy must match.
+8. Check that every writer is inlined (`objdump -d` of the object: no indirect call inside
+   the row functions, the same out-of-line functions as the base). The object code is not
+   identical, so the step is per-pixel and carries `Timing: pending` until it is timed.
+
+**Before:**
+
+```c
+static void StreamCharBGRAPixels(const StreamRowInfo *row,const Quantum *p,
+  void *pixels)
+{
+  const Image
+    *image = row->image;
+
+  unsigned char
+    *q = (unsigned char *) pixels;
+
+  ssize_t
+    x;
+
+  for (x=0; x < (ssize_t) GetImageExtent(image); x++)
+  {
+    *q++=ScaleQuantumToChar(GetPixelBlue(image,p));
+    *q++=ScaleQuantumToChar(GetPixelGreen(image,p));
+    *q++=ScaleQuantumToChar(GetPixelRed(image,p));
+    *q++=ScaleQuantumToChar(GetPixelAlpha(image,p));
+    p+=(ptrdiff_t) GetPixelChannels(image);
+  }
+}
+```
+
+**After:**
+
+```c
+static magick_attribute((__always_inline__)) inline void
+  StreamOrderPixels(const StreamRowInfo *row,const Quantum *p,void *pixels,
+  const StreamRowOrder *order)
+{
+  ...
+  for (x=0; x < (ssize_t) GetImageExtent(image); x++)
+  {
+    order->sample(row,order->bgr != MagickFalse ? GetPixelBlue(image,p) :
+      GetPixelRed(image,p),pixels,n++);
+    order->sample(row,GetPixelGreen(image,p),pixels,n++);
+    order->sample(row,order->bgr != MagickFalse ? GetPixelRed(image,p) :
+      GetPixelBlue(image,p),pixels,n++);
+    if (order->extra == AlphaStreamExtra)
+      order->sample(row,GetPixelAlpha(image,p),pixels,n++);
+    else if (order->extra == ZeroStreamExtra)
+      order->zero(pixels,n++);
+    p+=(ptrdiff_t) GetPixelChannels(image);
+  }
+}
+
+static inline void StreamCharSample(const StreamRowInfo *magick_unused(row),
+  const MagickRealType value,void *pixels,const size_t n)
+{
+  magick_unreferenced(row);
+  ((unsigned char *) pixels)[n]=ScaleQuantumToChar((Quantum) value);
+}
+
+static void StreamCharBGRAPixels(const StreamRowInfo *row,const Quantum *p,
+  void *pixels)
+{
+  static const StreamRowOrder
+    order = { MagickTrue, AlphaStreamExtra, StreamCharSample, StreamCharZero };
+
+  StreamOrderPixels(row,p,pixels,&order);
+}
+```
+
+**Careful:**
+
+- Addresses: the old `q` started at `pixels` and advanced by one element per write; the
+  new write `k` of the row lands at `((T *) pixels)[n]` with `n == k`, the same element,
+  in the same order. `n` is counted only where a write happens (the extra position).
+- Values: a getter's `Quantum` passed as `MagickRealType` (a `double`) converts exactly
+  (every `float` and every 16-bit integer is a `double`), and `(Quantum) value` gives the
+  getter's value back; `(double) value` is the `(double) G` the copy wrote. The intensity
+  (already a `MagickRealType`) passes unconverted; `ClampToQuantum` applied before the
+  call and converted back by `(Quantum) value` is the `Quantum` the copy passed. A
+  signalling NaN could be quieted by an unfolded `float`/`double` round trip: read the
+  object (step 8) to see the conversions folded, and the oracle covers what is reached.
+- The getters are pure reads of the pixel and the image; their order per pixel is the
+  copy's. The selector reads constant members of a `static const` local.
+- Speed: the loop function is forced inline into each copy and the writers are then direct
+  calls of `static inline` functions through a constant object; step 8's object reading is
+  the evidence that each copy became its own specialised loop again. Without that (MSVC
+  ignores the attribute), the per-sample indirect calls would be a slowdown: the timing
+  stage measures it.
+- C++ (Windows CI): `void *` to `T *` needs the explicit cast the writers write; run
+  `tools/cxx_warnings.sh` on the including file.
+
+**Evidence level:** oracle (every case that reaches any copy; name the copies, or run the
+including file's case family), with step 7's script check, `refactor_guard.py --calls`
+and step 8's object reading; per-pixel timing pending.
+
+**Provenance:** 2026-12-03, from `stream-row-private.h` (campaign B, M147 lane c): *Code
+Duplication* over all 49 row writers, 8.03 with no other finding. Probes: one merged writer
+per type through a selector (six maps per type) stayed 8.03 (the seven merged loops clone
+each other); per-type writers returning the advanced pointer with a local `q` gave 8.81
+(the writers clone each other) and with `pixels+1` added a literal; the indexed form
+above scored 10.0. Without the forced inline, clang -O2 kept `StreamOrderPixels` out of
+line with five indirect calls per pixel. Added by Claude Code (Claude Opus 5.5) under the
+mandate of 2026-10-24.
+Lane: c
+
+---
+
+## Recipe OM - Share Typed Map-Driven Row Writers Through One Loop Taking an Element Size and a Sample Writer
+
+**Use when:** CodeScene reports *Code Duplication* across a family of `static` row
+functions of one file, one per storage type, each the same two nested loops (pixels, then
+the positions of a channel map the row struct carries) that clear the element `*q` with
+the type's zero and then pass `q` to the type's own keyed writer before `q++`:
+`stream-map-private.h`'s seven `Stream<Type>MapPixels`, each
+`for (x...) { for (i...) { *q=Z_T; W_T(a,quantum_map[i],p,q); q++; } p+=S; }`, `W_T`
+the Recipe VS writer of the type (`StreamCharQuantum` to `StreamShortQuantum`).
+
+**Not covered by:** Recipe OW, whose copies write a fixed channel sequence per pixel with
+one conversion at every position (here the sequence is the run-time map and each position
+calls a writer keyed by the map entry, after a zeroing store); Recipe CF, whose copies
+differ only in the function called, while here they also differ in the element type of
+`q`, in the zero written and in the writer's first argument (`image` or the row struct);
+Recipe VS, which merges the keyed writers themselves and leaves the row loops that call
+them; Recipe TT, whose twins differ in a type used only in `sizeof` and constants.
+
+**How:**
+
+1. Copies. `static void` row functions of one file with one signature (the family's row
+   method type), outside every OpenMP region, no preprocessor line inside, not called but
+   through the row method pointer or by name. Each body binds `image`, the map and its
+   length from the row struct (`const` locals), declares `T *q = (T *) pixels;` and the
+   counters, then runs `for (x=0; x < (ssize_t) E; x++) { for (i=0; i < (ssize_t) length;
+   i++) { *q=Z_T; W_T(a,quantum_map[i],p,q); q++; } p+=S; }`, with `E` and `S` the same in
+   every copy, `Z_T` a constant of the type, `a` either `image` or the row struct pointer,
+   and `W_T` a function of the file or an included private header that writes only `*q`.
+   Check by script that every copy matches (step 7).
+2. Write one sample method type, `typedef void (*<Name>SampleMethod)(const RowInfo *,const
+   QuantumType,const Quantum *,void *);`, and one order struct holding `size_t size` and
+   the sample method. Per type, one `static inline void Stream<T>MapSample(const RowInfo
+   *row,const QuantumType quantum,const Quantum *p,void *pixel)` whose body declares
+   `T *q = (T *) pixel;` then writes the copy's `*q=Z_T;` and `W_T(a',quantum,p,q);`
+   verbatim, `a'` being `row->image` where the copy passed `image` and `row` where it
+   passed the row pointer.
+3. Write one loop function `static magick_attribute((__always_inline__)) inline void`
+   taking `(row,p,pixels,const Order *order)`. It first copies the row struct into a
+   `const` local (`const RowInfo map_row = *row;`), binds `image`, the map and its length
+   from that copy as the copies did from `row`, and keeps `size_t n = 0`; the inner loop
+   body becomes the one statement `order->sample(&map_row,quantum_map[i],p,(unsigned char
+   *) pixels+order->size*n++);`.
+4. Each copy keeps its name and signature; its body becomes `static const Order order =
+   { sizeof(T), Stream<T>MapSample };` and the loop function's call. Callers do not change.
+5. All copies move in one commit (rule 1). `refactor_guard.py` WARN for removed copies
+   only (the counters' and loop starts' zeros), every value still present, no new
+   literal.
+6. `refactor_guard.py --calls`: `GetImageExtent` and `GetPixelChannels` drop by the copies
+   less one; each `W_T` keeps its one call; the loop function, the sample writers and the
+   method member rise by their definitions and uses; nothing else moves.
+7. Script check: rebuild each copy's old body from its order initialiser (`sizeof(T)`
+   naming the copy's `T`) and its sample writer (`row->image` read back as `image`) and
+   compare it with the base's text; every copy must match.
+8. Object reading (`otool -tv`/`objdump -d` of the including file, base against
+   candidate): no indirect call inside the row functions, the same out-of-line functions,
+   and per inner iteration the same loads, stores and calls (an indexed store and an index
+   increment for the old store and pointer increment). Only then is the step free of the
+   timing stage; any extra load or call per sample marks it `Timing: pending`.
+
+**Before:**
+
+```c
+static void StreamCharMapPixels(const StreamRowInfo *row,const Quantum *p,
+  void *pixels)
+{
+  const Image
+    *image = row->image;
+
+  const QuantumType
+    *quantum_map = row->quantum_map;
+
+  const size_t
+    length = row->length;
+
+  unsigned char
+    *q = (unsigned char *) pixels;
+
+  ssize_t
+    i,
+    x;
+
+  for (x=0; x < (ssize_t) GetImageExtent(image); x++)
+  {
+    for (i=0; i < (ssize_t) length; i++)
+    {
+      *q=0;
+      StreamCharQuantum(image,quantum_map[i],p,q);
+      q++;
+    }
+    p+=(ptrdiff_t) GetPixelChannels(image);
+  }
+}
+```
+
+**After:**
+
+```c
+static magick_attribute((__always_inline__)) inline void
+  StreamMapPixels(const StreamRowInfo *row,const Quantum *p,void *pixels,
+  const StreamMapOrder *order)
+{
+  const StreamRowInfo
+    map_row = *row;
+
+  const Image
+    *image = map_row.image;
+  ...
+  for (x=0; x < (ssize_t) GetImageExtent(image); x++)
+  {
+    for (i=0; i < (ssize_t) length; i++)
+      order->sample(&map_row,quantum_map[i],p,(unsigned char *) pixels+
+        order->size*n++);
+    p+=(ptrdiff_t) GetPixelChannels(image);
+  }
+}
+
+static inline void StreamCharMapSample(const StreamRowInfo *row,
+  const QuantumType quantum,const Quantum *p,void *pixel)
+{
+  unsigned char
+    *q = (unsigned char *) pixel;
+
+  *q=0;
+  StreamCharQuantum(row->image,quantum,p,q);
+}
+
+static void StreamCharMapPixels(const StreamRowInfo *row,const Quantum *p,
+  void *pixels)
+{
+  static const StreamMapOrder
+    order = { sizeof(unsigned char), StreamCharMapSample };
+
+  StreamMapPixels(row,p,pixels,&order);
+}
+```
+
+**Careful:**
+
+- Addresses: the old `q` started at `pixels` and advanced by one `T` per position; the new
+  position `k` of the row is `(unsigned char *) pixels+sizeof(T)*k`, the same byte, so the
+  writer's `(T *) pixel` is the old `q` (the old `q` was such a pointer, so the alignment
+  is the one it had). `n` counts every inner iteration, as `q++` did.
+- The row copy: the row struct is `const` and nothing writes it while a row is written,
+  so `map_row` holds the values the copies read through `row`; a writer that took the row
+  pointer (`StreamDoubleQuantum`) reads the same members through `&map_row`, and no
+  writer stores or compares the pointer. The copy is what keeps `image` in a register:
+  with `row->image` read through the caller's pointer, clang reloaded it after every
+  out-of-line writer call (one load per sample more, a timing case); with the copy the
+  inner loops have the base's loads, stores and calls.
+- `Z_T` and `W_T`'s call are copied token for token; the zero still precedes the writer,
+  which may leave it in place (a skipped channel).
+- Speed: as Recipe OW, the forced inline makes each copy its own specialised loop again
+  (no indirect call); MSVC ignores the attribute, and the timing stage would measure that.
+- C++ (Windows CI): `void *` to `T *` needs the cast the sample writers write; run
+  `tools/cxx_warnings.sh` on the including file.
+
+**Evidence level:** oracle (every case that reaches any copy; name the copies, or run the
+including file's case family), with step 7's script check, `refactor_guard.py --calls`
+and step 8's object reading.
+
+**Provenance:** 2026-12-04, from `stream-map-private.h` (campaign B, M147 lane c): *Code
+Duplication* over all seven `Stream<Type>MapPixels`, 8.81 with no other finding. Probes:
+a sample writer taking the index `n` as a fifth parameter scored 9.68 (*Excess Number of
+Function Arguments* on the seven writers); the element size in the order struct and the
+address passed scored 10.0. Without the row copy clang -O2 added a reload of
+`row->image` per sample. Added by Claude Code (Claude Opus 5.5) under the mandate of
+2026-10-24.
+Lane: c
+
+---
+
 ## Catalogue changes
 
 | Date | Type | Recipe | Change | Evidence | Decided by |
@@ -31043,3 +31941,15 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | AMEND | MC | *Returning-exit form*: a macro whose only exit is a cleanup and a throw followed by `return(c);` becomes a function holding the cleanup and throw that returns `MagickFalse`, the `#define` returning `c`; twin halves of the body may share one `static void` helper; an `int`/`size_t` macro parameter becomes `size_t` where every use already converted; step 6 also serves a whole-loop move (U/N) with `DisableMSCWarning` pairs kept; Lane: b | `draw-primitive.c` (M147 lane b): `CheckPathExtent` in `TraceStrokePolygon`'s vertex loop blocked every move of the loop; 46c59bb47 (MC, 9.0 to 8.98), bbc7f2fa8 (loop into `TraceStrokeJoins`, 8.23), then c2c29bd1e, 1665c5209, d9eb1b87a, 51ed09ce0 to 10.0 | owner |
 | 2026-12-04 | AMEND | RC | *Dispatch form*: in a loop body, an `if (c) switch ... else switch ...` run whose groups `break;` or `return(F);`, followed by statements that stay, moves into a dispatcher taking a Recipe N input struct and returning one helper per `switch`, each returning group in a function of its own; the loop returns `F` when the dispatcher returns `MagickFalse`; Lane: b | `draw-primitive.c` (M147 lane b): `TraceStrokeJoins`' two linejoin switches, whose RoundJoin groups hold the extent check written out under Recipe MC step 6; c2c29bd1e, 8.23 to 9.47, oracle 47 cases 0 diverged, obj_modulo MODULO-IDENTICAL | owner |
 | 2026-12-04 | AMEND | OH | *Mid-file form* in any `.c` file: outside the X11 files too, the run may follow a kept `static` function; end the run before a second copy that a probe shows as new *Code Duplication* in the header; proof `pp_identical.sh` and `HDRS=1 obj_identical.sh` IDENTICAL; Lane: b | `draw-primitive.c` (M147 lane b): the stroke-outline helpers after `DrawStrokePolygon` to `draw-primitive-stroke-private.h` (9aabad863, .c 9.0 flat, header 10.0), first step of the chain to 10.0; a run including `SetStrokeStartBoxes` probed 9.38 (Code Duplication with `SetStrokeSegmentBoxes`) | owner |
+| 2026-12-03 | NEW | KN | Replace a Chain of Letter-Keyed Switch Functions by a Table of Records: a chain of `static` functions, each a `switch` over one map letter whose `default:` calls the next (Recipe SR/SW's product), becomes Recipe KE's table and lookup, the loop body testing the record's flag; the exits move from the chain into the loop function (`GetMagickModule()` naming it); `--calls` fingerprint with `--renamed` | `pixel-export-private.h`'s `ExportMapQuantumC` to `ExportMapQuantumOPR` (campaign B, M147 lane c): *Code Duplication* in six of the chain's seven functions and *Overall Code Complexity*; KE refuses a chain and keeps throws in place; probe 8.54 to 10.0 | mandate (2026-10-24) |
+| 2026-12-03 | NEW | KW | Replace a Chain of Letter-Keyed Switch Functions Whose Groups Run Actions by a Table of Records: Recipe KN's chain whose groups run at most one action each (an alpha-trait assignment, a `SetImageColorspace` call whose colorspace varies) instead of one shared test and exit; the table carries one field per action (a flag, or the varying enumerator with a no-action value) and the loop runs one `if` per action; `--calls` fingerprint with `--renamed`, the action callee down by its copies less one | `pixel-import-private.h`'s `ImportMapQuantumMY` to `ImportMapQuantumGPR` (campaign B, M147 lane c): *Code Duplication* in four of the chain's five functions and *Overall Code Complexity*; KN refuses groups that act instead of testing; probe 8.81 to 10.0 | mandate (2026-10-24) |
+| 2026-12-03 | NEW | VS | Read a Keyed Writer Switch's Values Through a Status-Returning Selector: a family of `static` writers, each a `switch` on one key whose groups write `*q=W(G_L);` (or guarded by `C_L`) with the value expression `G_L` common to the family and the conversion `W` the writer's own, becomes one selector chain returning Undefined/Skipped/Read and a value, and writers that convert the value (the default statement copied verbatim under the Undefined status); a second selector for a wider type with one differing label set | `stream-quantum-private.h`'s seven `Stream<Type>Quantum` writers and their SD helpers (campaign B, M147 lane c): *Code Duplication* in 14 functions and *Overall Code Complexity*; SK, KX, CF, NF refuse the shape; probe 7.55 to 9.38 | mandate (2026-10-24) |
+| 2026-12-03 | AMEND | VS | Step 3, *Constant default through the value*: when the writer's conversion is nothing or a cast and its default is `*q=0;` (or `(V) 0`), the selector's default may store that zero in `*value` and the writer test `!= Skipped`; step 4, *Shared formula*: the wider selector may compute the formula all wider writers share (taking their Recipe B input struct) and the writers keep only their cast | `stream-quantum-private.h`'s `StreamQuantumQuantum`, `StreamDoubleQuantum` and `StreamFloatQuantum` (campaign B, M147 lane c): in VS's first form the writers whose default writes a zero pair up in *Code Duplication* (`StreamLongLongQuantum`/`StreamQuantumQuantum`, `StreamDoubleQuantum`/`StreamFloatQuantum`), 9.38; with both forms a probe of the end state reaches 10.0 | mandate (2026-10-24) |
+| 2026-12-03 | NEW | OW | Share Typed Channel-Order Row Writers Through One Loop Taking an Order of Sample Writers: a family of `static` row functions, one per storage type and fixed channel map, each the same column loop writing a fixed channel sequence through a pointer of its own type with the type's conversion, becomes one forced-inline loop function taking a `static const` order struct (sequence selector, extra position, the type's sample and zero writers) and one indexed sample writer and zero writer per type; each copy keeps its name and becomes its order and the call; all copies in one commit; script check rebuilding each old body, `--calls`, object reading for inlining; timing pending | `stream-row-private.h`'s 49 `Stream<Type><Map>Pixels` (campaign B, M147 lane c): 8.03 to 10.0 in one step; per-type merges stayed 8.03, pointer-returning writers 8.81 | mandate (2026-10-24) |
+| 2026-12-04 | WORDING | VS | Step 4's *Shared formula* and a new *Careful* item: storing `F` in a `T` object and converting it to a narrower writer type rounds as `(T_w) (F)` did only where `F` is evaluated in `T` (`FLT_EVAL_METHOD` 0, every build the campaign and ImageMagick's CI make); under gcc's standard excess precision on i386 x87 (strict ISO mode) the stored value rounds twice | Review of `2e49907a2` (`StreamFloatQuantum`, campaign B, M147 lane c): the step 4 text claimed the equality without the condition; clang for i386 with x87 math emits the same instruction sequence for both forms (gnu17 and c11) | mandate (2026-10-24) |
+| 2026-12-04 | AMEND | rule 1 | One commit may apply the same recipe to several functions when each step alone leaves the score flat and the set raises it, if each step alone would be kept under rule 2 (its targeted function leaves a finding category); the message names each function with its score alone and the finding it leaves | `stream-quantum-private.h`'s `StreamDoubleQuantum` and `StreamFloatQuantum` by Recipe B (`9e9ffc211`, campaign B, M147 lane c): each alone 7.32 flat with *Excess Number of Function Arguments* left on the other, the pair 7.55; the step cited the exception for steps that lower the score, which did not cover it; object code IDENTICAL | mandate (2026-10-24) |
+| 2026-12-04 | AMEND | B | Step 8, *Existing input struct*, *Recipe B struct*: the input struct may be one an earlier step of this recipe gave the caller (in any form of step 1, not only the *MagickPrivate form*), its step 3 bindings standing for Recipe N's; a binding of the old parameter's own type counts as a `const` local with or without a top-level `const` when no statement of the caller assigns it, checked by reading | Review of `844f0de69` (`quantum-export-private.h`'s `ExportCMYKFamilyQuantum`, campaign B, M147 lane c): its only caller `ExportIndexFamilyQuantum` binds `image` and `quantum_info` (not top-level `const`, never assigned) from the `QuantumExporter` that Recipe B gave it in `9938da36f`; step 8 named only Recipe N input structs and `const` locals; oracle 0 diverged, object difference only in call setup and register use | mandate (2026-10-24) |
+| 2026-12-04 | NEW | OM | Share Typed Map-Driven Row Writers Through One Loop Taking an Element Size and a Sample Writer: a family of `static` row functions, one per storage type, each the same pixel and map-position loops that clear `*q` with the type's zero and call the type's keyed writer, becomes one forced-inline loop function (over a `const` copy of the row struct) taking a `static const` order of the element size and a per-type `static inline` sample writer holding the zero and the call; each copy keeps its name and becomes its order and the call; all copies in one commit; script check rebuilding each old body, `--calls`, object reading of the inner loops | `stream-map-private.h`'s seven `Stream<Type>MapPixels` (campaign B, M147 lane c): 8.81 to 10.0 in one step; OW refuses a run-time map and keyed writers, CF a family differing in type, zero and argument; the index as a fifth parameter scored 9.68 | mandate (2026-10-24) |
+| 2026-12-04 | AMEND | S | Argument-count form, private-include and first-span variant: an `#include` of a family-only private header (no other includer, no macro or conditional but its guard) standing above a moved function moves with it; when the first-function span (Recipe FO) would flag the first moved function as *Large Method*, the new file's include block may be the needed subsequence of the original's (`studio.h` first, original order, warning-free in every checked configuration); moved functions IDENTICAL-MODULO-LAYOUT in the oracle and OpenMP builds | `pixel.c` (campaign B, M147 lane c): the three public `InterpolatePixel*` functions to `pixel-interpolate.c`; stub probe: full include block 9.21 (*Large Method*), nine needed headers 9.68, `pixel.c` 9.68 to 10.0 | mandate (2026-12-04) |
+| 2026-12-04 | AMEND | OH | Form A on a header this recipe produced that one `.c` file includes: the run may be the header's trailing one (no `#include`, conditional, external definition or file-scope object), moved verbatim into a new header with its own guard and `extern "C"` pair, named by the `.c` file directly below the carved header; proof: preprocessed C and C++ units identical with each side's own headers except the moved asserts' `__FILE_NAME__` strings, `HDRS=1` objects differing only in those cold assertion paths, oracle on the roots; for findings on function-pointer table entries whose typedefs another file's entries share | `stream-read-private.h` (campaign B, M147 lane c, `d81a329a5`): the five stream pixel-cache handlers and the helpers after `GetAuthenticMetacontentFromStream` to `stream-read-handlers-private.h` (9.68, plateau held by the `CacheMethods` signatures), carved header 9.68 to 10.0, `stream-read.c` 10.0 kept | mandate (2026-12-04) |
+| 2026-12-04 | AMEND | D | *Unreached functions* in an installed header: a `static inline` function no file of the tree calls may take form (b) with the header's own `static inline` helper (forward declaration allowed), nothing public added or changed; proof: a harness unit wrapping the function in an external function, compiled with the oracle build's flags against `HEAD`'s header and the working tree's, byte-identical objects, plus `HDRS=1` `obj_identical.sh` on includers; Lane: c | `pixel-accessor.h`'s `SetPixelBackgroundColor`, whose tail is `SetPixelViaPixelInfo`'s body (8.06 to 8.84); no includer instantiates it, so the file-level object comparison alone shows nothing | mandate (2026-12-04) |

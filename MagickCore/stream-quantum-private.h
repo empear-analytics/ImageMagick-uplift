@@ -149,10 +149,15 @@ static void StreamDoubleAlphaIndexQuantum(const StreamDoubleChannel *channel)
   }
 }
 
-static void StreamDoubleQuantum(const Image *image,
-  const QuantumInfo *quantum_info,const QuantumType quantum,const Quantum *p,
-  double *q)
+static void StreamDoubleQuantum(const StreamRowInfo *row,
+  const QuantumType quantum,const Quantum *p,double *q)
 {
+  const Image
+    *image = row->image;
+
+  const QuantumInfo
+    *quantum_info = row->quantum_info;
+
   switch (quantum)
   {
     case RedQuantum:
@@ -259,10 +264,15 @@ static void StreamFloatAlphaIndexQuantum(const StreamFloatChannel *channel)
   }
 }
 
-static void StreamFloatQuantum(const Image *image,
-  const QuantumInfo *quantum_info,const QuantumType quantum,const Quantum *p,
-  float *q)
+static void StreamFloatQuantum(const StreamRowInfo *row,
+  const QuantumType quantum,const Quantum *p,float *q)
 {
+  const Image
+    *image = row->image;
+
+  const QuantumInfo
+    *quantum_info = row->quantum_info;
+
   switch (quantum)
   {
     case RedQuantum:

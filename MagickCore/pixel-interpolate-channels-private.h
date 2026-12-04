@@ -43,6 +43,25 @@ typedef struct _ChannelsInterpolation
     *exception;
 } ChannelsInterpolation;
 
+typedef struct _BlendChannelSource
+{
+  const Quantum
+    *magick_restrict p;
+
+  ssize_t
+    i;
+
+  PixelChannel
+    channel;
+} BlendChannelSource;
+
+static inline MagickBooleanType IsUndefinedChannelPair(
+  const PixelTrait traits,const PixelTrait destination_traits)
+{
+  return(((traits == UndefinedPixelTrait) ||
+    (destination_traits == UndefinedPixelTrait)) ? MagickTrue : MagickFalse);
+}
+
 static MagickBooleanType InterpolateBilinearChannels(
   const ChannelsInterpolation *grid,Quantum *pixel,MagickBooleanType status)
 {
@@ -74,8 +93,7 @@ static MagickBooleanType InterpolateBilinearChannels(
     PixelTrait traits = GetPixelChannelTraits(grid->source,channel);
     PixelTrait destination_traits=GetPixelChannelTraits(grid->destination,
       channel);
-    if ((traits == UndefinedPixelTrait) ||
-        (destination_traits == UndefinedPixelTrait))
+    if (IsUndefinedChannelPair(traits,destination_traits) != MagickFalse)
       continue;
     delta.x=grid->x-grid->x_offset;
     delta.y=grid->y-grid->y_offset;
@@ -137,8 +155,7 @@ static MagickBooleanType InterpolateIntegerChannels(
     PixelTrait traits = GetPixelChannelTraits(grid->source,channel);
     PixelTrait destination_traits=GetPixelChannelTraits(grid->destination,
       channel);
-    if ((traits == UndefinedPixelTrait) ||
-        (destination_traits == UndefinedPixelTrait))
+    if (IsUndefinedChannelPair(traits,destination_traits) != MagickFalse)
       continue;
     SetPixelChannel(grid->destination,channel,p[i],pixel);
   }
@@ -184,8 +201,7 @@ static void AverageInterpolateChannel(const ChannelAverage *average,
   PixelTrait traits = GetPixelChannelTraits(source,channel);
   PixelTrait destination_traits=GetPixelChannelTraits(destination,
     channel);
-  if ((traits == UndefinedPixelTrait) ||
-      (destination_traits == UndefinedPixelTrait))
+  if (IsUndefinedChannelPair(traits,destination_traits) != MagickFalse)
     return;
   for (j=0; j < (ssize_t) count; j++)
     pixels[j]=(double) p[j*(ssize_t) GetPixelChannels(source)+i];
@@ -247,8 +263,7 @@ static void InterpolateCubicChannel(const ChannelsInterpolation *grid,
   PixelTrait traits = GetPixelChannelTraits(grid->source,channel);
   PixelTrait destination_traits=GetPixelChannelTraits(grid->destination,
     channel);
-  if ((traits == UndefinedPixelTrait) ||
-      (destination_traits == UndefinedPixelTrait))
+  if (IsUndefinedChannelPair(traits,destination_traits) != MagickFalse)
     return;
   if ((traits & BlendPixelTrait) == 0)
     for (j=0; j < 16; j++)
@@ -281,9 +296,17 @@ static void InterpolateCubicChannel(const ChannelsInterpolation *grid,
 }
 
 static void LoadBlendSamples(const ChannelsInterpolation *grid,
-  const Quantum *magick_restrict p,const ssize_t i,const PixelChannel channel,
-  double *alpha,double *pixels)
+  const BlendChannelSource *blend,double *alpha,double *pixels)
 {
+  const Quantum
+    *magick_restrict p = blend->p;
+
+  const ssize_t
+    i = blend->i;
+
+  const PixelChannel
+    channel = blend->channel;
+
   ssize_t
     j;
 
@@ -314,8 +337,7 @@ static void InterpolateBlendChannel(const ChannelsInterpolation *grid,
   PixelTrait traits = GetPixelChannelTraits(grid->source,channel);
   PixelTrait destination_traits=GetPixelChannelTraits(grid->destination,
     channel);
-  if ((traits == UndefinedPixelTrait) ||
-      (destination_traits == UndefinedPixelTrait))
+  if (IsUndefinedChannelPair(traits,destination_traits) != MagickFalse)
     return;
   if (grid->source->alpha_trait != BlendPixelTrait)
     for (j=0; j < 4; j++)
@@ -324,7 +346,12 @@ static void InterpolateBlendChannel(const ChannelsInterpolation *grid,
       pixels[j]=(double) p[j*(ssize_t) GetPixelChannels(grid->source)+i];
     }
   else
-    LoadBlendSamples(grid,p,i,channel,alpha,pixels);
+    {
+      const BlendChannelSource
+        blend = { p, i, channel };
+
+      LoadBlendSamples(grid,&blend,alpha,pixels);
+    }
   delta.x=grid->x-grid->x_offset;
   delta.y=grid->y-grid->y_offset;
   SetPixelChannel(grid->destination,channel,ClampToQuantum(
@@ -352,8 +379,7 @@ static void InterpolateMeshChannel(const ChannelsInterpolation *grid,
   PixelTrait traits = GetPixelChannelTraits(grid->source,channel);
   PixelTrait destination_traits=GetPixelChannelTraits(grid->destination,
     channel);
-  if ((traits == UndefinedPixelTrait) ||
-      (destination_traits == UndefinedPixelTrait))
+  if (IsUndefinedChannelPair(traits,destination_traits) != MagickFalse)
     return;
   pixels[0]=(double) p[i];
   pixels[1]=(double) p[(ssize_t) GetPixelChannels(grid->source)+i];

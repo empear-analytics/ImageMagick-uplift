@@ -559,6 +559,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/paint-floodfill.c \
   MagickCore/paint.h \
   MagickCore/pixel.c \
+  MagickCore/pixel-interpolate.c \
   MagickCore/pixel-fuzzy.c \
   MagickCore/pixel-gamma.c \
   MagickCore/pixel-import.c \
@@ -570,7 +571,11 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/pixel-interpolate-channel-private.h \
   MagickCore/pixel-interpolate-channels-private.h \
   MagickCore/pixel-interpolate-info-private.h \
+  MagickCore/pixel-export-char-private.h \
+  MagickCore/pixel-export-storage-private.h \
   MagickCore/pixel-export-private.h \
+  MagickCore/pixel-import-char-private.h \
+  MagickCore/pixel-import-storage-private.h \
   MagickCore/pixel-import-private.h \
   MagickCore/policy.c \
   MagickCore/policy-path.c \
@@ -679,6 +684,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/stream.h \
   MagickCore/stream-private.h \
   MagickCore/stream-read-private.h \
+  MagickCore/stream-read-handlers-private.h \
   MagickCore/stream-row-private.h \
   MagickCore/stream-quantum-private.h \
   MagickCore/stream-map-private.h \
@@ -1231,7 +1237,11 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/pixel-interpolate-channel-private.h \
   MagickCore/pixel-interpolate-channels-private.h \
   MagickCore/pixel-interpolate-info-private.h \
+  MagickCore/pixel-export-char-private.h \
+  MagickCore/pixel-export-storage-private.h \
   MagickCore/pixel-export-private.h \
+  MagickCore/pixel-import-char-private.h \
+  MagickCore/pixel-import-storage-private.h \
   MagickCore/pixel-import-private.h \
   MagickCore/policy-private.h \
   MagickCore/profile-private.h \
@@ -1267,6 +1277,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/statistic-private.h \
   MagickCore/stream-private.h \
   MagickCore/stream-read-private.h \
+  MagickCore/stream-read-handlers-private.h \
   MagickCore/stream-row-private.h \
   MagickCore/stream-quantum-private.h \
   MagickCore/stream-map-private.h \

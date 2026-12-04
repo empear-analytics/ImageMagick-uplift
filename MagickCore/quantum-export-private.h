@@ -38,6 +38,43 @@ typedef struct _QuantumPixelSpan
     *magick_restrict q;
 } QuantumPixelSpan;
 
+typedef struct _BilevelThreshold
+{
+  double
+    threshold;
+
+  unsigned char
+    black,
+    white;
+} BilevelThreshold;
+
+typedef struct _Unpacked12BitScale
+{
+  const Image
+    *image;
+
+  QuantumAny
+    range;
+} Unpacked12BitScale;
+
+typedef struct _CbYCrYSampleCursor
+{
+  size_t
+    quantum;
+
+  ssize_t
+    n;
+} CbYCrYSampleCursor;
+
+typedef struct _QuantumExporter
+{
+  const Image
+    *image;
+
+  QuantumInfo
+    *quantum_info;
+} QuantumExporter;
+
 static inline unsigned char *PopQuantumDoublePixel(QuantumInfo *quantum_info,
   const double pixel,unsigned char *magick_restrict pixels)
 {
@@ -527,10 +564,15 @@ static void Export10BitBGRQuantum(const Image *image,QuantumInfo *quantum_info,
   }
 }
 
-static void ExportUnpacked12BitSample(const Image *image,
-  const ssize_t index,const QuantumAny range,unsigned int *pixel,
-  const Quantum *magick_restrict *p)
+static void ExportUnpacked12BitSample(const Unpacked12BitScale *scale,
+  const ssize_t index,unsigned int *pixel,const Quantum *magick_restrict *p)
 {
+  const Image
+    *image = scale->image;
+
+  const QuantumAny
+    range = scale->range;
+
   switch (index % 3)
   {
     default:
@@ -577,19 +619,22 @@ static void ExportUnpacked12BitBGRQuantum(const Image *image,
   unsigned int
     pixel;
 
+  const Unpacked12BitScale
+    scale = { image, range };
+
   for (x=0; x < (3*(ssize_t) number_pixels-1); x+=2)
   {
-    ExportUnpacked12BitSample(image,x,range,&pixel,&p);
+    ExportUnpacked12BitSample(&scale,x,&pixel,&p);
     q=PopShortPixel(quantum_info->endian,(unsigned short) (pixel << 4),
       q);
-    ExportUnpacked12BitSample(image,x+1,range,&pixel,&p);
+    ExportUnpacked12BitSample(&scale,x+1,&pixel,&p);
     q=PopShortPixel(quantum_info->endian,(unsigned short) (pixel << 4),
       q);
     q+=(ptrdiff_t) quantum_info->pad;
   }
   for (bit=0; bit < (ssize_t) (3*number_pixels % 2); bit++)
   {
-    ExportUnpacked12BitSample(image,x+bit,range,&pixel,&p);
+    ExportUnpacked12BitSample(&scale,x+bit,&pixel,&p);
     q=PopShortPixel(quantum_info->endian,(unsigned short) (pixel << 4),
       q);
     q+=(ptrdiff_t) quantum_info->pad;
@@ -1842,9 +1887,15 @@ static size_t ExportCbYCrYSample(const Image *image,
 }
 
 static void ExportUnpacked10BitCbYCrYQuantum(const Image *image,
-  QuantumInfo *quantum_info,const QuantumPixelSpan *span,size_t quantum,
-  ssize_t n)
+  QuantumInfo *quantum_info,const QuantumPixelSpan *span,
+  const CbYCrYSampleCursor *cursor)
 {
+  size_t
+    quantum = cursor->quantum;
+
+  ssize_t
+    n = cursor->n;
+
   const MagickSizeType
     number_pixels = span->number_pixels;
 
@@ -1913,13 +1964,18 @@ static void ExportCbYCrYQuantum(const Image *image,QuantumInfo *quantum_info,
   ssize_t
     n;
 
+  CbYCrYSampleCursor
+    cursor;
+
   n=0;
   quantum=0;
   switch (quantum_info->depth)
   {
     case 10:
     {
-      ExportUnpacked10BitCbYCrYQuantum(image,quantum_info,span,quantum,n);
+      cursor.quantum=quantum;
+      cursor.n=n;
+      ExportUnpacked10BitCbYCrYQuantum(image,quantum_info,span,&cursor);
       break;
     }
     default:
@@ -2836,9 +2892,15 @@ static void ExportCMYKOQuantum(const Image *image,QuantumInfo *quantum_info,
 }
 
 static inline int Get1BitBelowSample(const Image *image,
-  const Quantum *magick_restrict p,const double threshold,
-  const unsigned char black,const unsigned char white)
+  const Quantum *magick_restrict p,const BilevelThreshold *bilevel)
 {
+  const double
+    threshold = bilevel->threshold;
+
+  const unsigned char
+    black = bilevel->black,
+    white = bilevel->white;
+
   return(GetPixelLuma(image,p) < threshold ? black : white);
 }
 
@@ -2867,6 +2929,9 @@ static void Export1BitGrayQuantum(const Image *image,QuantumInfo *quantum_info,
   ssize_t
     bit;
 
+  BilevelThreshold
+    bilevel;
+
   black=0x00;
   white=0x01;
   if (quantum_info->min_is_white != MagickFalse)
@@ -2875,24 +2940,27 @@ static void Export1BitGrayQuantum(const Image *image,QuantumInfo *quantum_info,
       white=0x00;
     }
   threshold=(double) QuantumRange/2.0;
+  bilevel.threshold=threshold;
+  bilevel.black=black;
+  bilevel.white=white;
   for (x=((ssize_t) number_pixels-7); x > 0; x-=8)
   {
     *q='\0';
-    *q|=Get1BitBelowSample(image,p,threshold,black,white) << 7;
+    *q|=Get1BitBelowSample(image,p,&bilevel) << 7;
     p+=(ptrdiff_t) GetPixelChannels(image);
-    *q|=Get1BitBelowSample(image,p,threshold,black,white) << 6;
+    *q|=Get1BitBelowSample(image,p,&bilevel) << 6;
     p+=(ptrdiff_t) GetPixelChannels(image);
-    *q|=Get1BitBelowSample(image,p,threshold,black,white) << 5;
+    *q|=Get1BitBelowSample(image,p,&bilevel) << 5;
     p+=(ptrdiff_t) GetPixelChannels(image);
-    *q|=Get1BitBelowSample(image,p,threshold,black,white) << 4;
+    *q|=Get1BitBelowSample(image,p,&bilevel) << 4;
     p+=(ptrdiff_t) GetPixelChannels(image);
-    *q|=Get1BitBelowSample(image,p,threshold,black,white) << 3;
+    *q|=Get1BitBelowSample(image,p,&bilevel) << 3;
     p+=(ptrdiff_t) GetPixelChannels(image);
-    *q|=Get1BitBelowSample(image,p,threshold,black,white) << 2;
+    *q|=Get1BitBelowSample(image,p,&bilevel) << 2;
     p+=(ptrdiff_t) GetPixelChannels(image);
-    *q|=Get1BitBelowSample(image,p,threshold,black,white) << 1;
+    *q|=Get1BitBelowSample(image,p,&bilevel) << 1;
     p+=(ptrdiff_t) GetPixelChannels(image);
-    *q|=Get1BitBelowSample(image,p,threshold,black,white) << 0;
+    *q|=Get1BitBelowSample(image,p,&bilevel) << 0;
     p+=(ptrdiff_t) GetPixelChannels(image);
     q++;
   }
@@ -2901,7 +2969,7 @@ static void Export1BitGrayQuantum(const Image *image,QuantumInfo *quantum_info,
       *q='\0';
       for (bit=7; bit >= (ssize_t) (8-(number_pixels % 8)); bit--)
       {
-        *q|=Get1BitBelowSample(image,p,threshold,black,white) << bit;
+        *q|=Get1BitBelowSample(image,p,&bilevel) << bit;
         p+=(ptrdiff_t) GetPixelChannels(image);
       }
       q++;
@@ -3353,9 +3421,15 @@ static void ExportGrayQuantum(const Image *image,QuantumInfo *quantum_info,
 }
 
 static inline int Get1BitAboveSample(const Image *image,
-  const Quantum *magick_restrict p,const double threshold,
-  const unsigned char black,const unsigned char white)
+  const Quantum *magick_restrict p,const BilevelThreshold *bilevel)
 {
+  const double
+    threshold = bilevel->threshold;
+
+  const unsigned char
+    black = bilevel->black,
+    white = bilevel->white;
+
   return(GetPixelLuma(image,p) > threshold ? black : white);
 }
 
@@ -3395,6 +3469,9 @@ static void Export1BitGrayAlphaQuantum(const Image *image,
   ssize_t
     bit;
 
+  BilevelThreshold
+    bilevel;
+
   black=0x00;
   white=0x01;
   if (quantum_info->min_is_white != MagickFalse)
@@ -3403,19 +3480,22 @@ static void Export1BitGrayAlphaQuantum(const Image *image,
       white=0x00;
     }
   threshold=(double) QuantumRange/2.0;
+  bilevel.threshold=threshold;
+  bilevel.black=black;
+  bilevel.white=white;
   for (x=((ssize_t) number_pixels-3); x > 0; x-=4)
   {
     *q='\0';
-    *q|=Get1BitAboveSample(image,p,threshold,black,white) << 7;
+    *q|=Get1BitAboveSample(image,p,&bilevel) << 7;
     *q|=Get1BitOpaqueSample(image,p) << 6;
     p+=(ptrdiff_t) GetPixelChannels(image);
-    *q|=Get1BitAboveSample(image,p,threshold,black,white) << 5;
+    *q|=Get1BitAboveSample(image,p,&bilevel) << 5;
     *q|=Get1BitOpaqueSample(image,p) << 4;
     p+=(ptrdiff_t) GetPixelChannels(image);
-    *q|=Get1BitAboveSample(image,p,threshold,black,white) << 3;
+    *q|=Get1BitAboveSample(image,p,&bilevel) << 3;
     *q|=Get1BitOpaqueSample(image,p) << 2;
     p+=(ptrdiff_t) GetPixelChannels(image);
-    *q|=Get1BitAboveSample(image,p,threshold,black,white) << 1;
+    *q|=Get1BitAboveSample(image,p,&bilevel) << 1;
     *q|=Get1BitOpaqueSample(image,p) << 0;
     p+=(ptrdiff_t) GetPixelChannels(image);
     q++;
@@ -3425,7 +3505,7 @@ static void Export1BitGrayAlphaQuantum(const Image *image,
       *q='\0';
       for (bit=0; bit <= (ssize_t) (number_pixels % 4); bit+=2)
       {
-        *q|=Get1BitAboveSample(image,p,threshold,black,white) <<
+        *q|=Get1BitAboveSample(image,p,&bilevel) <<
           (7-bit);
         *q|=Get1BitOpaqueSample(image,p) << (unsigned char)
           (7-bit-1);
@@ -5119,19 +5199,22 @@ static void ExportUnpacked12BitRGBQuantum(const Image *image,
   unsigned int
     pixel;
 
+  const Unpacked12BitScale
+    scale = { image, range };
+
   for (x=0; x < (3*(ssize_t) number_pixels-1); x+=2)
   {
-    ExportUnpacked12BitSample(image,x,range,&pixel,&p);
+    ExportUnpacked12BitSample(&scale,x,&pixel,&p);
     q=PopShortPixel(quantum_info->endian,(unsigned short) (pixel << 4),
       q);
-    ExportUnpacked12BitSample(image,x+1,range,&pixel,&p);
+    ExportUnpacked12BitSample(&scale,x+1,&pixel,&p);
     q=PopShortPixel(quantum_info->endian,(unsigned short) (pixel << 4),
       q);
     q+=(ptrdiff_t) quantum_info->pad;
   }
   for (bit=0; bit < (ssize_t) (3*number_pixels % 2); bit++)
   {
-    ExportUnpacked12BitSample(image,x+bit,range,&pixel,&p);
+    ExportUnpacked12BitSample(&scale,x+bit,&pixel,&p);
     q=PopShortPixel(quantum_info->endian,(unsigned short) (pixel << 4),
       q);
     q+=(ptrdiff_t) quantum_info->pad;
@@ -6504,10 +6587,16 @@ static void ExportChannelFamilyQuantum(const Image *image,
   }
 }
 
-static void ExportCMYKFamilyQuantum(const Image *image,
-  QuantumInfo *quantum_info,const QuantumType quantum_type,
-  QuantumPixelSpan span,ExceptionInfo *exception)
+static void ExportCMYKFamilyQuantum(const QuantumExporter *exporter,
+  const QuantumType quantum_type,QuantumPixelSpan span,
+  ExceptionInfo *exception)
 {
+  const Image
+    *image = exporter->image;
+
+  QuantumInfo
+    *quantum_info = exporter->quantum_info;
+
   switch (quantum_type)
   {
     case BlackQuantum:
@@ -6548,10 +6637,16 @@ static void ExportCMYKFamilyQuantum(const Image *image,
   }
 }
 
-static void ExportIndexFamilyQuantum(const Image *image,
-  QuantumInfo *quantum_info,const QuantumType quantum_type,
-  QuantumPixelSpan span,ExceptionInfo *exception)
+static void ExportIndexFamilyQuantum(const QuantumExporter *exporter,
+  const QuantumType quantum_type,QuantumPixelSpan span,
+  ExceptionInfo *exception)
 {
+  const Image
+    *image = exporter->image;
+
+  QuantumInfo
+    *quantum_info = exporter->quantum_info;
+
   switch (quantum_type)
   {
     case IndexQuantum:
@@ -6566,7 +6661,7 @@ static void ExportIndexFamilyQuantum(const Image *image,
     }
     default:
     {
-      ExportCMYKFamilyQuantum(image,quantum_info,quantum_type,span,exception);
+      ExportCMYKFamilyQuantum(exporter,quantum_type,span,exception);
       break;
     }
   }
