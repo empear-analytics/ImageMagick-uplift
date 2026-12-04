@@ -878,9 +878,22 @@ static MagickBooleanType EndStartTag(const StartTagInfo *start_tag,
   return(MagickTrue);
 }
 
-static MagickBooleanType ParseTagCharacterContent(XMLTreeRoot *root,
-  char *tag,const size_t ignore_depth,char **p)
+typedef struct _TagContent
 {
+  char
+    *tag,
+    **p;
+} TagContent;
+
+static MagickBooleanType ParseTagCharacterContent(XMLTreeRoot *root,
+  const TagContent *content,const size_t ignore_depth)
+{
+  char
+    *const tag = content->tag;
+
+  char
+    **const p = content->p;
+
   if ((**p != '\0') && (**p != '<'))
     {
       /*
@@ -1334,8 +1347,13 @@ static MagickBooleanType ParseXMLTreeContent(XMLTreeRoot *root,
     return(MagickFalse);
   *(*p)++='\0';
   tag=(*p);
-  if (ParseTagCharacterContent(root,tag,ignore_depth,p) == MagickFalse)
-    return(MagickFalse);
+  {
+    const TagContent
+      content = { tag, p };
+
+    if (ParseTagCharacterContent(root,&content,ignore_depth) == MagickFalse)
+      return(MagickFalse);
+  }
   return(MagickTrue);
 }
 
