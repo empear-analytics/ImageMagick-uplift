@@ -50,16 +50,21 @@ static MagickBooleanType ValidateEntities(const EntityCheckInfo *check,
   }
 }
 
+static void GrowProcessingInstructions(XMLTreeRoot *root,const ssize_t i)
+{
+  root->processing_instructions=(char ***) ResizeQuantumMemory(
+    root->processing_instructions,(size_t) (i+2),
+    sizeof(*root->processing_instructions));
+  if (root->processing_instructions == (char ***) NULL)
+    ThrowFatalException(ResourceLimitFatalError,"MemoryAllocationFailed");
+}
+
 static void AddProcessingInstructionTarget(XMLTreeRoot *root,const ssize_t i,
   const char *target)
 {
   if (root->processing_instructions[i] == (char **) NULL)
     {
-      root->processing_instructions=(char ***) ResizeQuantumMemory(
-        root->processing_instructions,(size_t) (i+2),
-        sizeof(*root->processing_instructions));
-      if (root->processing_instructions == (char ***) NULL)
-        ThrowFatalException(ResourceLimitFatalError,"MemoryAllocationFailed");
+      GrowProcessingInstructions(root,i);
       root->processing_instructions[i]=(char **) AcquireQuantumMemory(3,
         sizeof(**root->processing_instructions));
       if (root->processing_instructions[i] == (char **) NULL)
