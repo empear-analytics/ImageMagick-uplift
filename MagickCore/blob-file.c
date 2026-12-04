@@ -88,20 +88,7 @@
 
 #include "MagickCore/blob-info-private.h"
 #include "MagickCore/blob-io-private.h"
-
-static size_t GetFileBufferQuantum(int file)
-{
-  size_t
-    quantum;
-
-  struct stat
-    file_stats;
-
-  quantum=(size_t) MagickMaxBufferExtent;
-  if ((fstat(file,&file_stats) == 0) && (file_stats.st_size > 0))
-    quantum=(size_t) MagickMin(file_stats.st_size,MagickMaxBufferExtent);
-  return(quantum);
-}
+#include "MagickCore/blob-file-private.h"
 
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
