@@ -662,6 +662,15 @@ static MagickBooleanType ParseDoctype(XMLTreeRoot *root,const int terminal,
   return(MagickTrue);
 }
 
+typedef struct _CommentCursor
+{
+  char
+    **p;
+
+  int
+    terminal;
+} CommentCursor;
+
 static inline MagickBooleanType IsUnclosedComment(char **p,
   const int terminal)
 {
@@ -669,9 +678,15 @@ static inline MagickBooleanType IsUnclosedComment(char **p,
     ((**p == '\0') && (terminal != '>'))) ? MagickTrue : MagickFalse);
 }
 
-static MagickBooleanType SkipComment(char **p,const int terminal,
+static MagickBooleanType SkipComment(const CommentCursor *cursor,
   ExceptionInfo *exception)
 {
+  char
+    **const p = cursor->p;
+
+  const int
+    terminal = cursor->terminal;
+
   /*
     Comment.
   */
@@ -1054,7 +1069,10 @@ static MagickBooleanType ParseCommentOrDeclaration(XMLTreeRoot *root,
 
   if (strncmp(*p,"!--",3) == 0)
     {
-      if (SkipComment(p,terminal,exception) == MagickFalse)
+      const CommentCursor
+        cursor = { p, terminal };
+
+      if (SkipComment(&cursor,exception) == MagickFalse)
         {
           return(MagickFalse);
         }
