@@ -2799,6 +2799,24 @@ merges code, not parameters.
    The struct's object is still filled once by the outermost caller (step 5) and written
    by nothing until that call returns, so every caller down the chain reads the members
    it was filled with.
+   *Library type* (2026-12-04, owner's ruling (4) of that afternoon, `draw-private.h`'s
+   `GetFillColor` and `GetStrokeColor`, x and y as `const OffsetInfo *`). (a) Step 2 may
+   take a type the library already declares in a header every caller and the callee
+   include (`OffsetInfo` of `geometry.h`, members `ssize_t x, y`) instead of a new
+   typedef, when its members are exactly the group's, by name, type and order, a
+   top-level `const` of a parameter left off as in step 2. No typedef is added and the
+   type is not changed; it is only a local's type and the pointee of the new parameter,
+   so no layout or exported name moves. (b) Step 5's `const` declaration with an
+   initialiser may read a member through a pointer-to-`const` parameter (`tile->y`)
+   when it is the last declaration of a compound statement the call already stands in
+   and the call is that block's first statement: nothing runs between the fill and the
+   call, which is what the block form's own compound statement ensures. (c) Step 5's
+   `const` declaration may read a member of a `const`-qualified local struct object of
+   the caller (`poly_extent.x1` of `const ExtentInfo poly_extent`, not a pointer), with
+   statements between the declaration and its calls and with several calls sharing it:
+   no statement can write a `const` object, so the member counts as an identifier that
+   nothing assigns. The step's other conditions hold, and every changed call is listed
+   in the message.
 
 **Before:**
 
@@ -32181,3 +32199,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | AMEND | S | Step 4, existing-file form, sibling destination: when the parent no longer carries the finding, the destination may be another split product of the same parent (directly or through a product of a product) that carries the same finding on a public function of its own and keeps its score (stub probe); the inline-helper refusal does not apply when no destination function runs per pixel, per row or in an OpenMP region and every function of `HEAD:destination` stays instruction-identical; other conditions and evidence of the existing-file and whole-original forms unchanged | `geometry-meta.c`'s `ParseMetaGeometry` (campaign B, M147 lane e): its only finding is the public *Excess Number of Function Arguments*; geometry.c, its parent, is 10.0; appended to `geometry-get.c` (`GetGeometry` 5 arguments; both call `CastDoubleToSizeT` once per call), stub probe geometry-get.c 9.68 held, the 9.68 file removed | mandate (2026-11-19) |
 | 2026-12-04 | AMEND | S | Step 4, existing-file form, several public functions and per-pixel destination: the whole-original form may move every public function of the original together (none can go alone, a `static` being shared); the sibling destination's inline-helper relaxation covers a destination with per-pixel, per-row or OpenMP functions when every function and region of `HEAD:destination` and of the moved text is instruction-identical in the oracle and an OpenMP build, cold outliner stubs aside; other conditions and evidence unchanged | `image-clone.c`'s `CloneImage`, `CloneImageInfo` and `CopyImagePixels` (campaign B, M147 lane e): its only finding is the public *Excess Number of Function Arguments* (`CloneImage`, `CopyImagePixels`); image.c, its parent, is 10.0; appended to `image-fill.c` (`NewMagickImage` 5 arguments; per-row regions calling `GetPixelChannels`), stub probe image-fill.c 9.68 held, the 9.68 file removed | mandate (2026-11-19) |
 | 2026-12-04 | AMEND | BP | Step 1, dereferenced plain identifiers: a member may be filled from `*v` of a plain pointer local or parameter of the caller; step 2, a stub-probed chain's typedef may stand above a later step's function that comes first in the file; step 4, existing block: the declaration may join the declarations of a compound statement the call (or its testing `if`) already stands in | `xml-tree-markup-private.h` (campaign B, M147 lane e, *Primitive Obsession* 42 % -> 29 %): `ParseCDataContent(root,*tag,*p,ignore_depth)`, `CommentCursor` above `IsUnclosedComment`, `SkipComment` and `ParseInternalDoctypeDeclarations` in existing blocks; objects identical, oracle 0 diverged | mandate (2026-11-19) |
+| 2026-12-04 | AMEND | B | Step 8, *Library type*: (a) step 2 may take a type the library already declares (`OffsetInfo`) whose members are exactly the group's, instead of a new typedef; (b) step 5's `const` declaration may read a member through a pointer-to-`const` parameter as the last declaration of a block whose first statement is the call; (c) it may read a member of a `const` local struct object, shared by several calls with statements between | `draw-private.h`'s `GetFillColor`/`GetStrokeColor` (campaign B, M148 lane b, *Excess Number of Function Arguments* 2 functions, stub probe 10.0): callers in `paint-floodfill.c` (`tile->y`), `draw-primitive-point-private.h` and `draw-primitive-fill-private.h` (`poly_extent.x1` of a `const ExtentInfo` local) | owner |
