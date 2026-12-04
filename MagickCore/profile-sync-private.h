@@ -1172,6 +1172,13 @@ static MagickBooleanType TryAccumulate(const ContinuedFractionStep *step)
   return(MagickTrue);
 }
 
+typedef struct _XMPRational
+{
+  unsigned long
+    *numerator,
+    *denominator;
+} XMPRational;
+
 static void GetXMPContinuedFraction(double value,
   unsigned long *numerator,unsigned long *denominator)
 {
@@ -1235,8 +1242,12 @@ static void GetXMPContinuedFraction(double value,
 }
 
 static void GetXMPNumeratorAndDenominator(double value,
-  unsigned long *numerator,unsigned long *denominator)
+  const XMPRational *rational)
 {
+  unsigned long
+    *const numerator = rational->numerator,
+    *const denominator = rational->denominator;
+
   *numerator=0;
   *denominator=1;
   if (value <= MagickEpsilon)
@@ -1276,11 +1287,13 @@ static void SyncXMPProfile(const Image *image,StringInfo *profile)
     denominator,
     numerator;
 
+  const XMPRational
+    rational = { &numerator, &denominator };
+
   *value='\0';
   if (GetXMPOffsets(profile,"tiff:XResolution",&start,&end) != MagickFalse)
     {
-      GetXMPNumeratorAndDenominator(image->resolution.x,&numerator,
-        &denominator);
+      GetXMPNumeratorAndDenominator(image->resolution.x,&rational);
       (void) FormatLocaleString(value,MagickPathExtent,"%lu/%lu",numerator,
         denominator);
       ReplaceXMPValue(profile,start,end,value);
@@ -1289,8 +1302,7 @@ static void SyncXMPProfile(const Image *image,StringInfo *profile)
     {
       if (IsDistinctXMPYResolution(image,value) != MagickFalse)
         {
-          GetXMPNumeratorAndDenominator(image->resolution.y,&numerator,
-            &denominator);
+          GetXMPNumeratorAndDenominator(image->resolution.y,&rational);
           (void) FormatLocaleString(value,MagickPathExtent,"%lu/%lu",
             numerator,denominator);
         }
