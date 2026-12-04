@@ -60,6 +60,35 @@ static ssize_t WriteMemoryCachePixels(
   return(y);
 }
 
+static ssize_t WriteDiskCachePixels(
+  const CacheInfo *magick_restrict cache_info,
+  const NexusInfo *magick_restrict nexus_info,CacheWriteSpan *span,
+  const Quantum *magick_restrict p)
+{
+  MagickOffsetType
+    count;
+
+  ssize_t
+    y;
+
+  if (IsDiskRegionContiguous(cache_info,nexus_info,span->extent) != MagickFalse)
+    {
+      span->length=span->extent;
+      span->rows=1UL;
+    }
+  for (y=0; y < (ssize_t) span->rows; y++)
+  {
+    count=WritePixelCacheRegion(cache_info,cache_info->offset+span->offset*
+      (MagickOffsetType) cache_info->number_channels*(MagickOffsetType)
+      sizeof(*p),span->length,(const unsigned char *) p);
+    if (count != (MagickOffsetType) span->length)
+      break;
+    p+=(ptrdiff_t) (cache_info->number_channels*nexus_info->region.width);
+    span->offset+=(MagickOffsetType) cache_info->columns;
+  }
+  return(y);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 +   W r i t e C a c h e P i x e l s                                           %
@@ -128,21 +157,7 @@ static MagickBooleanType WritePixelCachePixels(
       */
       if (LockPixelCacheOnDisk(cache_info,exception) == MagickFalse)
         return(MagickFalse);
-      if (IsDiskRegionContiguous(cache_info,nexus_info,span.extent) != MagickFalse)
-        {
-          span.length=span.extent;
-          span.rows=1UL;
-        }
-      for (y=0; y < (ssize_t) span.rows; y++)
-      {
-        count=WritePixelCacheRegion(cache_info,cache_info->offset+span.offset*
-          (MagickOffsetType) cache_info->number_channels*(MagickOffsetType)
-          sizeof(*p),span.length,(const unsigned char *) p);
-        if (count != (MagickOffsetType) span.length)
-          break;
-        p+=(ptrdiff_t) (cache_info->number_channels*nexus_info->region.width);
-        span.offset+=(MagickOffsetType) cache_info->columns;
-      }
+      y=WriteDiskCachePixels(cache_info,nexus_info,&span,p);
       UnlockPixelCacheOnDisk(cache_info);
       break;
     }
