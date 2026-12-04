@@ -365,6 +365,12 @@ static void ReadStreamToBlob(int file,const size_t extent,
   }
 }
 
+static inline MagickBooleanType IsStreamBlobReadFailed(const ssize_t count,
+  const int file)
+{
+  return(((count < 0) || (file == -1)) ? MagickTrue : MagickFalse);
+}
+
 MagickExport void *FileToBlob(const char *filename,const size_t extent,
   size_t *length,ExceptionInfo *exception)
 {
@@ -424,7 +430,7 @@ MagickExport void *FileToBlob(const char *filename,const size_t extent,
             ResourceLimitError,"MemoryAllocationFailed","`%s'",filename);
           return(NULL);
         }
-      if ((count < 0) || (file == -1))
+      if (IsStreamBlobReadFailed(count,file) != MagickFalse)
         {
           blob=(unsigned char *) RelinquishMagickMemory(blob);
           ThrowFileException(exception,BlobError,"UnableToReadBlob",filename);
