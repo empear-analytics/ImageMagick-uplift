@@ -466,6 +466,21 @@ static MagickBooleanType CloseImageFileOnError(int file,const char *filename,
   return(MagickFalse);
 }
 
+static int OpenImageFile(char *filename)
+{
+  int
+    file;
+
+  if (*filename == '\0')
+    file=AcquireUniqueFileResource(filename);
+  else
+    if (LocaleCompare(filename,"-") == 0)
+      file=fileno(stdout);
+    else
+      file=open_utf8(filename,O_RDWR | O_CLOEXEC | O_CREAT | O_EXCL | O_BINARY,P_MODE);
+  return(file);
+}
+
 MagickExport MagickBooleanType ImageToFile(Image *image,char *filename,
   ExceptionInfo *exception)
 {
@@ -495,13 +510,7 @@ MagickExport MagickBooleanType ImageToFile(Image *image,char *filename,
   assert(filename != (const char *) NULL);
   if (IsEventLogging() != MagickFalse)
     (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",filename);
-  if (*filename == '\0')
-    file=AcquireUniqueFileResource(filename);
-  else
-    if (LocaleCompare(filename,"-") == 0)
-      file=fileno(stdout);
-    else
-      file=open_utf8(filename,O_RDWR | O_CLOEXEC | O_CREAT | O_EXCL | O_BINARY,P_MODE);
+  file=OpenImageFile(filename);
   if (file == -1)
     {
       ThrowFileException(exception,BlobError,"UnableToWriteBlob",filename);
