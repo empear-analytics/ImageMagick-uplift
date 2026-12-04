@@ -14,7 +14,7 @@
   limitations under the License.
 
   MagickCore private methods of cache.c: the nexus pixel helpers,
-  AcquireCacheNexusPixels to SetCacheAlphaChannel; included by that file
+  AcquireCacheNexusPixels to SetPixelCacheNexusPixels; included by that file
   only.
 */
 #ifndef MAGICKCORE_CACHE_NEXUS_PRIVATE_H
@@ -271,55 +271,4 @@ static Quantum *SetPixelCacheNexusPixels(const NexusRequest *request,
   return(nexus_info->pixels);
 }
 
-static MagickBooleanType SetCacheAlphaChannel(Image *image,const Quantum alpha,
-  ExceptionInfo *exception)
-{
-  CacheView
-    *magick_restrict image_view;
-
-  MagickBooleanType
-    status;
-
-  ssize_t
-    y;
-
-  assert(image != (Image *) NULL);
-  assert(image->signature == MagickCoreSignature);
-  if (IsEventLogging() != MagickFalse)
-    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",image->filename);
-  assert(image->cache != (Cache) NULL);
-  image->alpha_trait=BlendPixelTrait;
-  status=MagickTrue;
-  image_view=AcquireVirtualCacheView(image,exception);  /* must be virtual */
-#if defined(MAGICKCORE_OPENMP_SUPPORT)
-  #pragma omp parallel for schedule(static) shared(status) \
-    magick_number_threads(image,image,image->rows,2)
-#endif
-  for (y=0; y < (ssize_t) image->rows; y++)
-  {
-    Quantum
-      *magick_restrict q;
-
-    ssize_t
-      x;
-
-    if (status == MagickFalse)
-      continue;
-    q=GetCacheViewAuthenticPixels(image_view,0,y,image->columns,1,exception);
-    if (q == (Quantum *) NULL)
-      {
-        status=MagickFalse;
-        continue;
-      }
-    for (x=0; x < (ssize_t) image->columns; x++)
-    {
-      SetPixelAlpha(image,alpha,q);
-      q+=(ptrdiff_t) GetPixelChannels(image);
-    }
-    status=SyncCacheViewAuthenticPixels(image_view,exception);
-  }
-  image_view=DestroyCacheView(image_view);
-  return(status);
-}
-
 #endif

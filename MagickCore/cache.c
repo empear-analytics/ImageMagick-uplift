@@ -1244,6 +1244,7 @@ MagickPrivate void SetPixelCacheMethods(Cache cache,CacheMethods *cache_methods)
 }
 
 #include "MagickCore/cache-nexus-private.h"
+#include "MagickCore/cache-alpha-private.h"
 
 static void SetBackgroundVirtualPixels(Image *image,ExceptionInfo *exception)
 {
