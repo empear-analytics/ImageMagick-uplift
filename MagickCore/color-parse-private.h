@@ -52,6 +52,29 @@
 %    o depth: depth of <include /> statements.
 %
 */
+typedef struct _ColorConfigureInput
+{
+  const ColorLoadTarget
+    *target;
+
+  LinkedListInfo
+    *cache;
+
+  ExceptionInfo
+    *exception;
+
+  const char
+    *filename;
+
+  size_t
+    depth,
+    extent;
+
+  char
+    *keyword,
+    *token;
+} ColorConfigureInput;
+
 static inline MagickBooleanType IsIncludeElementOpen(const char *token,
   const char *q)
 {
@@ -113,29 +136,6 @@ static ColorInfo *AcquireColorInfo(const char *filename)
   color_info->signature=MagickCoreSignature;
   return(color_info);
 }
-
-typedef struct _ColorConfigureInput
-{
-  const ColorLoadTarget
-    *target;
-
-  LinkedListInfo
-    *cache;
-
-  ExceptionInfo
-    *exception;
-
-  const char
-    *filename;
-
-  size_t
-    depth,
-    extent;
-
-  char
-    *keyword,
-    *token;
-} ColorConfigureInput;
 
 static MagickStatusType LoadIncludedColorFile(const ColorConfigureInput *input,
   MagickStatusType status)
