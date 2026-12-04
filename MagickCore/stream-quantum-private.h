@@ -20,83 +20,66 @@
 #ifndef MAGICKCORE_STREAM_QUANTUM_PRIVATE_H
 #define MAGICKCORE_STREAM_QUANTUM_PRIVATE_H
 
-typedef enum
-{
-  UndefinedStreamChannel,
-  SkippedStreamChannel,
-  ReadStreamChannel
-} StreamChannelStatus;
-
-static StreamChannelStatus GetStreamAlphaIndexChannel(const Image *image,
-  const QuantumType quantum,const Quantum *p,Quantum *value)
+static void StreamCharAlphaIndexQuantum(const Image *image,
+  const QuantumType quantum,const Quantum *p,unsigned char *q)
 {
   switch (quantum)
   {
     case AlphaQuantum:
     {
-      *value=GetPixelAlpha(image,p);
-      return(ReadStreamChannel);
+      *q=ScaleQuantumToChar(GetPixelAlpha(image,p));
+      break;
     }
     case OpacityQuantum:
     {
-      *value=GetPixelOpacity(image,p);
-      return(ReadStreamChannel);
+      *q=ScaleQuantumToChar(GetPixelOpacity(image,p));
+      break;
     }
     case BlackQuantum:
     {
       if (image->colorspace == CMYKColorspace)
-        {
-          *value=GetPixelBlack(image,p);
-          return(ReadStreamChannel);
-        }
-      return(SkippedStreamChannel);
+        *q=ScaleQuantumToChar(GetPixelBlack(image,p));
+      break;
     }
     case IndexQuantum:
     {
-      *value=ClampToQuantum(GetPixelIntensity(image,p));
-      return(ReadStreamChannel);
+      *q=ScaleQuantumToChar(ClampToQuantum(GetPixelIntensity(image,p)));
+      break;
     }
     default:
-      return(UndefinedStreamChannel);
-  }
-}
-
-static StreamChannelStatus GetStreamChannel(const Image *image,
-  const QuantumType quantum,const Quantum *p,Quantum *value)
-{
-  switch (quantum)
-  {
-    case RedQuantum:
-    case CyanQuantum:
-    {
-      *value=GetPixelRed(image,p);
-      return(ReadStreamChannel);
-    }
-    case GreenQuantum:
-    case MagentaQuantum:
-    {
-      *value=GetPixelGreen(image,p);
-      return(ReadStreamChannel);
-    }
-    case BlueQuantum:
-    case YellowQuantum:
-    {
-      *value=GetPixelBlue(image,p);
-      return(ReadStreamChannel);
-    }
-    default:
-      return(GetStreamAlphaIndexChannel(image,quantum,p,value));
+      break;
   }
 }
 
 static void StreamCharQuantum(const Image *image,const QuantumType quantum,
   const Quantum *p,unsigned char *q)
 {
-  Quantum
-    value;
-
-  if (GetStreamChannel(image,quantum,p,&value) == ReadStreamChannel)
-    *q=ScaleQuantumToChar(value);
+  switch (quantum)
+  {
+    case RedQuantum:
+    case CyanQuantum:
+    {
+      *q=ScaleQuantumToChar(GetPixelRed(image,p));
+      break;
+    }
+    case GreenQuantum:
+    case MagentaQuantum:
+    {
+      *q=ScaleQuantumToChar(GetPixelGreen(image,p));
+      break;
+    }
+    case BlueQuantum:
+    case YellowQuantum:
+    {
+      *q=ScaleQuantumToChar(GetPixelBlue(image,p));
+      break;
+    }
+    default:
+    {
+      StreamCharAlphaIndexQuantum(image,quantum,p,q);
+      break;
+    }
+  }
 }
 
 typedef struct _StreamDoubleChannel
