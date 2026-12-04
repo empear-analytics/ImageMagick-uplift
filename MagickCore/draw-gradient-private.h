@@ -140,13 +140,9 @@ static PixelInfo GetPadGradientColor(const GradientInfo *gradient,
   return(composite);
 }
 
-static PixelInfo GetReflectGradientColor(const GradientInfo *gradient,
-  const double offset,PixelInfo composite)
+static PixelInfo GetStopGradientColor(const GradientInfo *gradient,
+  const double offset,const ssize_t i,PixelInfo composite)
 {
-  ssize_t
-    i;
-
-  i=FindGradientStop(gradient,offset);
   if (i == 0)
     composite=gradient->stops[0].color;
   else
@@ -154,6 +150,17 @@ static PixelInfo GetReflectGradientColor(const GradientInfo *gradient,
       composite=gradient->stops[gradient->number_stops-1].color;
     else
       composite=BlendGradientStops(gradient,offset,i,composite);
+  return(composite);
+}
+
+static PixelInfo GetReflectGradientColor(const GradientInfo *gradient,
+  const double offset,PixelInfo composite)
+{
+  ssize_t
+    i;
+
+  i=FindGradientStop(gradient,offset);
+  composite=GetStopGradientColor(gradient,offset,i,composite);
   return(composite);
 }
 
