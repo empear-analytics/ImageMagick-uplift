@@ -1205,7 +1205,12 @@ static MagickBooleanType ConvertXMLTreeToUTF8(const char *xml,
     *const length = targets->length;
 
   *length=strlen(xml);
-  *utf8=ConvertUTF16ToUTF8(xml,length);
+  {
+    const UTF16Text
+      text = { xml, length };
+
+    *utf8=ConvertUTF16ToUTF8(&text);
+  }
   if (*utf8 == (char *) NULL)
     {
       (void) ThrowMagickException(exception,GetMagickModule(),OptionWarning,

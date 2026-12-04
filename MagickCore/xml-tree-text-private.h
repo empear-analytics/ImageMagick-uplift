@@ -150,8 +150,23 @@ static int GetUTF16Encoding(const char *content)
   return(encoding);
 }
 
-static char *ConvertUTF16ToUTF8(const char *content,size_t *length)
+typedef struct _UTF16Text
 {
+  const char
+    *content;
+
+  size_t
+    *length;
+} UTF16Text;
+
+static char *ConvertUTF16ToUTF8(const UTF16Text *text)
+{
+  const char
+    *const content = text->content;
+
+  size_t
+    *const length = text->length;
+
   char
     *utf8;
 
