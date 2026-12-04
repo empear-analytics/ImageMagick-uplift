@@ -303,6 +303,18 @@ MagickExport ssize_t WriteBlobLongLong(Image *image,const MagickSizeType value)
   return(WriteBlobStream(image,8,buffer));
 }
 
+static inline ssize_t WriteBlobShortInOrder(Image *image,
+  const unsigned short value,const EndianType endian)
+{
+  assert(image != (Image *) NULL);
+  assert(image->signature == MagickCoreSignature);
+  if (endian == LSBEndian)
+    {
+      return(WriteBlobLSBShortBytes(image,value));
+    }
+  return(WriteBlobMSBShortBytes(image,value));
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 +   W r i t e B l o b S h o r t                                               %
@@ -325,12 +337,7 @@ MagickExport ssize_t WriteBlobLongLong(Image *image,const MagickSizeType value)
 MagickExport ssize_t WriteBlobShort(Image *image,const unsigned short value)
 {
   assert(image != (Image *) NULL);
-  assert(image->signature == MagickCoreSignature);
-  if (image->endian == LSBEndian)
-    {
-      return(WriteBlobLSBShortBytes(image,value));
-    }
-  return(WriteBlobMSBShortBytes(image,value));
+  return(WriteBlobShortInOrder(image,value,image->endian));
 }
 
 /*
