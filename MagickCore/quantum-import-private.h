@@ -47,6 +47,15 @@ typedef struct _Unpacked12BitScale
     range;
 } Unpacked12BitScale;
 
+typedef struct _QuantumImporter
+{
+  const Image
+    *image;
+
+  QuantumInfo
+    *quantum_info;
+} QuantumImporter;
+
 static inline Quantum PushColormapIndex(const Image *image,const size_t index,
   MagickBooleanType *range_exception)
 {
@@ -3385,10 +3394,15 @@ static void Import4BitGrayQuantum(const Image *image,QuantumInfo *quantum_info,
   }
 }
 
-static void ImportUnpacked10BitGrayQuantum(const Image *image,
-  QuantumInfo *quantum_info,const QuantumPixelSpan *span,QuantumAny range,
-  unsigned int pixel)
+static void ImportUnpacked10BitGrayQuantum(const QuantumImporter *importer,
+  const QuantumPixelSpan *span,QuantumAny range,unsigned int pixel)
 {
+  const Image
+    *image = importer->image;
+
+  QuantumInfo
+    *const quantum_info = importer->quantum_info;
+
   const MagickSizeType
     number_pixels = span->number_pixels;
 
@@ -3472,11 +3486,14 @@ static void Import10BitGrayQuantum(const Image *image,QuantumInfo *quantum_info,
   unsigned int
     pixel;
 
+  const QuantumImporter
+    importer = { image, quantum_info };
+
   pixel=0;
   range=GetQuantumRange(quantum_info->depth);
   if (quantum_info->pack == MagickFalse)
     {
-      ImportUnpacked10BitGrayQuantum(image,quantum_info,span,range,pixel);
+      ImportUnpacked10BitGrayQuantum(&importer,span,range,pixel);
       return;
     }
   for (x=0; x < (ssize_t) number_pixels; x++)
