@@ -200,8 +200,12 @@ static void *WriteImageBlobFile(const TemporaryImageBlobWrite *temporary,
   return(blob);
 }
 
-static void *WriteImageTemporaryBlob(const TemporaryImageBlobWrite *temporary,
-  void *blob)
+typedef void
+  *(*TemporaryBlobFileMethod)(const TemporaryImageBlobWrite *,const char *,
+    void *);
+
+static inline void *WriteTemporaryBlob(const TemporaryImageBlobWrite *temporary,
+  const ExceptionType severity,const TemporaryBlobFileMethod method,void *blob)
 {
   char
     unique[MagickPathExtent];
@@ -215,7 +219,7 @@ static void *WriteImageTemporaryBlob(const TemporaryImageBlobWrite *temporary,
   file=AcquireUniqueFileResource(unique);
   if (file == -1)
     {
-      ThrowFileException(temporary->exception,BlobError,"UnableToWriteBlob",
+      ThrowFileException(temporary->exception,severity,"UnableToWriteBlob",
         temporary->image_info->filename);
     }
   else
@@ -223,11 +227,17 @@ static void *WriteImageTemporaryBlob(const TemporaryImageBlobWrite *temporary,
       temporary->blob_info->file=fdopen(file,"wb");
       if (temporary->blob_info->file != (FILE *) NULL)
         {
-          blob=WriteImageBlobFile(temporary,unique,blob);
+          blob=method(temporary,unique,blob);
         }
       (void) RelinquishUniqueFileResource(unique);
     }
   return(blob);
+}
+
+static void *WriteImageTemporaryBlob(const TemporaryImageBlobWrite *temporary,
+  void *blob)
+{
+  return(WriteTemporaryBlob(temporary,BlobError,WriteImageBlobFile,blob));
 }
 
 MagickExport void *ImageToBlob(const ImageInfo *image_info,
@@ -361,31 +371,7 @@ static void *WriteImagesBlobFile(const TemporaryImageBlobWrite *temporary,
 static void *WriteImagesTemporaryBlob(const TemporaryImageBlobWrite *temporary,
   void *blob)
 {
-  char
-    unique[MagickPathExtent];
-
-  int
-    file;
-
-  /*
-    Write file to disk in blob images format.
-  */
-  file=AcquireUniqueFileResource(unique);
-  if (file == -1)
-    {
-      ThrowFileException(temporary->exception,FileOpenError,
-        "UnableToWriteBlob",temporary->image_info->filename);
-    }
-  else
-    {
-      temporary->blob_info->file=fdopen(file,"wb");
-      if (temporary->blob_info->file != (FILE *) NULL)
-        {
-          blob=WriteImagesBlobFile(temporary,unique,blob);
-        }
-      (void) RelinquishUniqueFileResource(unique);
-    }
-  return(blob);
+  return(WriteTemporaryBlob(temporary,FileOpenError,WriteImagesBlobFile,blob));
 }
 
 MagickExport void *ImagesToBlob(const ImageInfo *image_info,Image *images,
