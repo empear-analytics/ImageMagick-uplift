@@ -27084,6 +27084,23 @@ block and creates its input struct.
    and the callee's binding (nothing runs there). A write through the member's pointer
    (`CopyMagickString(input->keyword,...)`) changes the pointee, not the member, and does
    not refuse the step.
+   *Dereferenced members, and the struct already passed* (mandate (2026-12-04), added for
+   `xml-tree-text-private.h`'s entity decoders, please confirm). (i) A group parameter may
+   receive `*v`, where `v` is a `const` local of the caller bound from a pointer member
+   `name->member` (or `*name->member` itself, as in the third reading), when the pointee
+   type converts to the parameter's type as in step 1 (`char *` to `const char *`); the
+   callee binds its local of the parameter's name and type from `*name->member`. Nothing
+   runs between the call's evaluation of its arguments and the callee's binding, so the
+   binding reads the object the argument read; a call in a loop's condition
+   (`while (IsEntityTextChar(*xml,state) != MagickFalse) (*xml)++;`) reads it afresh at
+   each test, as the argument did. (ii) When the callee already takes the caller's
+   `const Name *name` beside the group (`ResizeEntityBuffer(*p,reference,extent)` with
+   `p = reference->p`), the group's parameters are deleted and the callee binds them from
+   that parameter, which keeps its position (Recipe DV's transformation, here for the
+   ratio finding and with (i)'s dereference). (iii) A form (a) local bound from
+   `name->member` that is not `const` because the caller assigns it after the call
+   (`char *xml = text->xml;` advanced once the test has run) counts when no statement
+   assigns it between its binding and the call, checked by reading.
 3. Replace the group by one parameter `const Name *name` at the group's first position
    (the other parameters keep their order). At the top of the body declare, for each
    group parameter, a local of its old name and the parameter's type, initialised from
@@ -32721,3 +32738,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | AMEND | S | Argument-count form, *Widened cache loader and one file per root*: a shared static that names the original's shared variables and a kept static loader may become `MagickPrivate` (definition line only, owner-named) and be declared in the accessors' private header; the new file's include block is the original's leading include run, a later Recipe OH private-header include the family does not name left out; when the roots together would put one new file below the original's score, each root goes to its own new file, one per commit, a stub-probed chain that may leave the original flat and may re-create a product folded back earlier | `color.c` (campaign B, M148 lane e): `QueryColorname` to `color-name.c` 9.68 with `ColorCacheReference`, `ColorSemaphoreReference` and `IsColorCacheInstantiated` `MagickPrivate` in `color-cache-private.h`; `IsEquivalentImage` to `color-equivalent.c` 9.68; color.c 9.68 to 10.0 (both roots in one file: 9.09) | owner |
 | 2026-12-04 | AMEND | AT | Step 6, *Return-tail run*: the tail after the `if` may be a run of statements ending in `return(R);`, copied whole after the moved arm; more than four parameters when the caller takes more than four (at most one more than the caller); a struct local set only partly before the `if` goes by value; a caller local only the arm uses is declared in the helper so a statement macro naming it still binds | `profile.c`'s `ApplyColorProfiles` (campaign B, M148 lane e): its `else` arm (cc 15, 113 lines) with the close/delete/return tail to `TransformImageColors`, 9.08 -> 9.17; the chain's next step (Recipe E step 7 in the helper) clears Complex and Large Method | owner |
 | 2026-12-04 | AMEND | B | Step 8, *Copied members*: the *Recipe B struct* form may take a caller that passes the addresses of `const` copies of the struct's members (the callee binds `&name->member`); a typedef the `.c` file declares below the include of the callee's private header moves verbatim into that header; per-thread storage a member points to is not shared data for step 6 | `profile-lcms-private.h`'s `TransformDoublePixels` and `TransformQuantumPixels` (campaign B, M149 lane f), 6 arguments each, called per row in `profile.c`'s `TransformProfileImage` with copies of `ProfileTransformInputs`' `source_info` and `target_info` | mandate (2026-12-04) |
+| 2026-12-04 | AMEND | IP | Step 2, *Dereferenced members, and the struct already passed*: a group parameter may receive `*v` of a `const` local bound from a pointer member (the callee binds `*name->member`), including a call in a loop's condition; when the callee already takes the caller's `const Name *name`, the group is deleted and bound from it (DV's transformation for the ratio finding); a non-`const` form (a) local that nothing assigns between its binding and the call counts | `xml-tree-text-private.h` (campaign B, M149 lane f; 9.68, *Primitive Obsession* 48 %): `IsEntityTextChar(*xml,state)` in `SkipEntityText`, `IsCollapsibleSpace(xml,state)` in `SkipEntityTextChar`, `ResizeEntityBuffer(*p,reference,extent)` and `FindEntityIndex(reference,*xml)` in `DecodeEntityReference`; a stub probe of the chain with `IsEntityReference` and `WriteUTF8Bytes` (Recipe BP) gives 10.0 (12 of 40 arguments primitive) | mandate (2026-12-04) |
