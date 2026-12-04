@@ -185,27 +185,15 @@ typedef struct _TemporaryImageBlobWrite
 static void *WriteImageBlobFile(const TemporaryImageBlobWrite *temporary,
   const char *unique,void *blob)
 {
-  ImageInfo
-    *const blob_info = temporary->blob_info;
-
-  Image
-    *const image = temporary->image;
-
-  size_t
-    *const length = temporary->length;
-
-  ExceptionInfo
-    *const exception = temporary->exception;
-
   MagickBooleanType
     status;
 
-  (void) FormatLocaleString(image->filename,MagickPathExtent,
-    "%s:%s",image->magick,unique);
-  status=WriteImage(blob_info,image,exception);
-  (void) fclose(blob_info->file);
+  (void) FormatLocaleString(temporary->image->filename,MagickPathExtent,
+    "%s:%s",temporary->image->magick,unique);
+  status=WriteImage(temporary->blob_info,temporary->image,temporary->exception);
+  (void) fclose(temporary->blob_info->file);
   if (status != MagickFalse)
-    blob=FileToBlob(unique,SIZE_MAX,length,exception);
+    blob=FileToBlob(unique,SIZE_MAX,temporary->length,temporary->exception);
   return(blob);
 }
 
