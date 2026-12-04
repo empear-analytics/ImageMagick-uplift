@@ -200,6 +200,15 @@ static void AddDefaultAttributeTag(XMLTreeRoot *root,const ssize_t i,
     }
 }
 
+static ssize_t CountDefaultAttributes(const XMLTreeRoot *root,const ssize_t i)
+{
+  ssize_t
+    j;
+
+  for (j=1; root->attributes[i][j] != (char *) NULL; j+=3) ;
+  return(j);
+}
+
 typedef struct _DefaultAttributeInfo
 {
   char
@@ -228,7 +237,7 @@ static void AppendDefaultAttribute(XMLTreeRoot *root,
     j;
 
   AddDefaultAttributeTag(root,i,t);
-  for (j=1; root->attributes[i][j] != (char *) NULL; j+=3) ;
+  j=CountDefaultAttributes(root,i);
   root->attributes[i]=(char **) ResizeQuantumMemory(
     root->attributes[i],(size_t) (j+4),sizeof(**root->attributes));
   if (root->attributes[i] == (char **) NULL)
