@@ -155,7 +155,15 @@ static void SkipGeometrySigns(char **p,MagickStatusType *flags,
   }
 }
 
-static void ParseGeometryXOffset(char **p,MagickStatusType *flags,ssize_t *x)
+typedef struct _GeometryOffsetOrder
+{
+  MagickStatusType
+    negative,
+    value;
+} GeometryOffsetOrder;
+
+static void ParseGeometryAxisOffset(char **p,MagickStatusType *flags,
+  ssize_t *x,const GeometryOffsetOrder *order)
 {
   char
     *q;
@@ -163,16 +171,24 @@ static void ParseGeometryXOffset(char **p,MagickStatusType *flags,ssize_t *x)
   /*
     Parse x value.
   */
-  SkipGeometrySigns(p,flags,XNegative);
+  SkipGeometrySigns(p,flags,order->negative);
   q=(*p);
   if (x != (ssize_t *) NULL)
     *x=CastDoubleToSsizeT(StringToDouble(*p,p));
   if (*p != q)
     {
-      *flags|=XValue;
-      if (((*flags & XNegative) != 0) && (x != (ssize_t *) NULL))
+      *flags|=order->value;
+      if (((*flags & order->negative) != 0) && (x != (ssize_t *) NULL))
         *x=CastDoubleToSsizeT(-1.0**x);
     }
+}
+
+static void ParseGeometryXOffset(char **p,MagickStatusType *flags,ssize_t *x)
+{
+  const GeometryOffsetOrder
+    order = { XNegative, XValue };
+
+  ParseGeometryAxisOffset(p,flags,x,&order);
 }
 
 static MagickStatusType ParseGeometryWidth(char **p,MagickStatusType flags,
@@ -249,22 +265,10 @@ static MagickStatusType ParseGeometryHeight(char **p,MagickStatusType flags,
 
 static void ParseGeometryYOffset(char **p,MagickStatusType *flags,ssize_t *y)
 {
-  char
-    *q;
+  const GeometryOffsetOrder
+    order = { YNegative, YValue };
 
-  /*
-    Parse y value.
-  */
-  SkipGeometrySigns(p,flags,YNegative);
-  q=(*p);
-  if (y != (ssize_t *) NULL)
-    *y=CastDoubleToSsizeT(StringToDouble(*p,p));
-  if (*p != q)
-    {
-      *flags|=YValue;
-      if (((*flags & YNegative) != 0) && (y != (ssize_t *) NULL))
-        *y=CastDoubleToSsizeT(-1.0**y);
-    }
+  ParseGeometryAxisOffset(p,flags,y,&order);
 }
 
 typedef struct _GeometryMetaFlag
