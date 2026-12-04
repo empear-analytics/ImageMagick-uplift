@@ -7623,10 +7623,16 @@ static void ImportCMYKFamilyQuantum(const Image *image,
   }
 }
 
-static void ImportIndexFamilyQuantum(const Image *image,
-  QuantumInfo *quantum_info,const QuantumType quantum_type,
-  QuantumPixelSpan span,ExceptionInfo *exception)
+static void ImportIndexFamilyQuantum(const QuantumImporter *importer,
+  const QuantumType quantum_type,QuantumPixelSpan span,
+  ExceptionInfo *exception)
 {
+  const Image
+    *image = importer->image;
+
+  QuantumInfo
+    *const quantum_info = importer->quantum_info;
+
   switch (quantum_type)
   {
     case IndexQuantum:

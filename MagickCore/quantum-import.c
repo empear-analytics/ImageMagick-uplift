@@ -139,6 +139,9 @@ MagickExport size_t ImportQuantumPixels(const Image *image,
 
   QuantumPixelSpan span;
 
+  const QuantumImporter
+    importer = { image, quantum_info };
+
   assert(image != (Image *) NULL);
   assert(image->signature == MagickCoreSignature);
   assert(quantum_info != (QuantumInfo *) NULL);
@@ -168,7 +171,7 @@ MagickExport size_t ImportQuantumPixels(const Image *image,
     }
     default:
     {
-      ImportIndexFamilyQuantum(image,quantum_info,quantum_type,span,exception);
+      ImportIndexFamilyQuantum(&importer,quantum_type,span,exception);
       break;
     }
   }
