@@ -258,9 +258,14 @@ typedef struct _EntityTextChar
     state;
 } EntityTextChar;
 
-static inline MagickBooleanType IsEntityReference(const char *xml,
-  const int state)
+static inline MagickBooleanType IsEntityReference(const EntityTextChar *text)
 {
+  const int
+    state = text->state;
+
+  const char
+    *const xml = text->xml;
+
   return((((*xml == '&') && ((state == '&') || (state == ' ') ||
     (state == '*'))) || ((state == '%') && (*xml == '%'))) ? MagickTrue :
     MagickFalse);
@@ -536,23 +541,28 @@ static char *ParseEntities(char *xml,char **entities,int state)
         ' ' for attributes normalization
         '*' for non-CDATA attributes normalization
     */
-    if ((state != 'c') && (strncmp(xml,"&#",2) == 0))
-      DecodeCharacterReference(&xml);
-    else
-      if (IsEntityReference(xml,state) != MagickFalse)
-        {
-          const EntityReference
-            reference = { entities, q, &p, &xml };
+    {
+      const EntityTextChar
+        entity_text = { xml, state };
 
-          DecodeEntityReference(&reference);
-        }
+      if ((state != 'c') && (strncmp(xml,"&#",2) == 0))
+        DecodeCharacterReference(&xml);
       else
-        {
-          const EntityTextChar
-            text = { xml, state };
+        if (IsEntityReference(&entity_text) != MagickFalse)
+          {
+            const EntityReference
+              reference = { entities, q, &p, &xml };
 
-          xml=SkipEntityTextChar(&text);
-        }
+            DecodeEntityReference(&reference);
+          }
+        else
+          {
+            const EntityTextChar
+              text = { xml, state };
+
+            xml=SkipEntityTextChar(&text);
+          }
+    }
   }
   if (state == '*')
     {
