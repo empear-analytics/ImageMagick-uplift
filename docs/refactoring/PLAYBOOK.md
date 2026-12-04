@@ -1251,6 +1251,14 @@ together to a scratch copy and scored, and what any subset scored) and names the
 place in it; every other condition of the form stands. The replacement removes the
 block's branches from the function and adds no function, so it lowers the file's mean
 cyclomatic complexity as removing a function finding does.
+Form (a) may serve *Overall Code Complexity* in the same way (amendment, 2026-12-04, owner:
+"we amend rules when broken, we don't revert"; M149 lane b, `cache.c`'s
+`PersistPixelCache` and `SetVirtualPixelColor`), when the step belongs to a chain whose end
+state was stub-probed first (the message states the probe): the copies leave the function
+and one helper with the branches of a single copy joins the file, so the file's mean falls.
+A step inside the chain may leave the file flat; the chain's last step must raise it, and
+the conditions of form (a) otherwise stand (oracle reach, no new helper finding, no new
+*Code Duplication*, the finding named in the message).
 
 *Bound-struct helper in form (a)* (2026-12-04, `cache-nexus-private.h`'s
 `SetPixelCacheNexusPixels`, whose direct and staged paths end in the same region writes,
@@ -15786,7 +15794,12 @@ owner's OK of 2026-11-10 to evolve the recipes.
 labels that do nothing but fall into `default:`, as `policy.c`'s
 `SetMagickSecurityPolicyValue` lists five `PolicyDomain` values
 (`case CoderPolicyDomain: ... case PathPolicyDomain: default: break;`). Each label counts
-as a branch.
+as a branch. It serves *Overall Code Complexity* (the mean cyclomatic complexity of the
+file's functions) as well, as Recipe DT does: each dropped label lowers the file's total by
+one without adding a function; such a step may be flat when it belongs to a chain whose end
+state was stub-probed first, the message stating the probe, and the chain's last step must
+raise the file (amendment, 2026-12-04, `cache-virtual-private.h`'s
+`SelectVirtualPixelEdge`, M149 lane b).
 
 **Not covered by:** Recipe SD and its relatives, which split groups into functions;
 Recipe NS, which names a constant selection; Recipe EI, which chains guards. None removes
@@ -32831,3 +32844,5 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | AMEND | E | Step 4, *span-struct form*: besides its one returned value, the block may assign members of one struct local the caller reads after it, passed as `T *s` on W step 3's widening terms, `s.m` written `s->m`; at most four parameters; hot row loops diffed and marked for timing when member reads are no longer hoisted | `cache-read-private.h`'s `ReadPixelCachePixels`: each cache-type arm sets `span.length`/`span.rows` and returns the row counter `y` the post-switch test reads; probe of the memory arm 9.27 to 9.32, chain end 10.0 | mandate (2026-12-04) |
 | 2026-12-04 | NEW | HL | Hoist a group's leading exit call above its switch: `if (T) return(R);` heading a single-label group, `T` a call with side effects that writes nothing the switch expression reads, hoisted as `if ((e == L) && (T)) return(R);` before the switch (and before a run of local assignments `T` cannot affect), so the switch can move into a helper returning one value | `cache-read-private.h`'s `ReadPixelCachePixels`: the `DiskCache` group's `LockPixelCacheOnDisk` test is all that keeps the switch from a Recipe E helper returning `y`; this step alone 9.68 to 9.66, the helper after it 10.0 | mandate (2026-12-04) |
 | 2026-12-04 | AMEND | rule 2 | A step that lowers the score may be kept when it is the precondition of the next step on the same function, committed directly after it, and a probe shows that next step lifting the file above the score before the lowering step; both probes quoted; the lowering step is reverted with the next one if that one fails its checks | `cache-read-private.h`'s `ReadPixelCachePixels`: Recipe HL alone 9.68 to 9.66 (the hoisted `&&`), the Recipe E dispatch helper it enables 10.0 | mandate (2026-12-04) |
+| 2026-12-04 | AMEND | D | *Copies without a Code Duplication finding*, form (a) for *Overall Code Complexity*: two or more copies in one function may become one new `static` helper as a step of a stub-probed chain against the file's mean cyclomatic complexity, flat inside the chain, the chain's last step raising the file; form (a)'s other conditions stand | `cache.c` (campaign B, M149 lane b): `PersistPixelCache`'s twin offset update (f03b71e0f, flat, taken before this row was written) and `SetVirtualPixelColor`'s twin zeroing loops (the chain's last step, 8.81 to 9.38); stub probe: 11 one-branch functions clear the finding. Written under the owner's 2026-12-04 ruling to amend a recipe a behaviour-preserving step goes beyond instead of reverting it | owner |
+| 2026-12-04 | AMEND | DL | *Use when*: the recipe may also serve *Overall Code Complexity*, each dropped label lowering the file's total cyclomatic complexity by one with no function added; a step may be flat inside a stub-probed chain whose last step raises the file, the message stating the probe | `cache-virtual-private.h` (campaign B, M149 lane b): `SelectVirtualPixelEdge`'s `case EdgeVirtualPixelMethod:` directly above `default:`, one of four steps (DT x3, D (b) on `EdgeY`, DL, a D (a)/(b) helper) whose end state scored 10.0 on a stub probe and each three-step subset 9.38. Written under the owner's 2026-12-04 ruling to amend a recipe a behaviour-preserving step goes beyond | owner |

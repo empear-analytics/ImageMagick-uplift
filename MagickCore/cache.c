@@ -313,7 +313,11 @@ MagickPrivate void CacheComponentTerminus(void)
   RelinquishSemaphoreInfo(&cache_semaphore);
 }
 
+#include "MagickCore/cache-clip-private.h"
+#include "MagickCore/cache-clone-disk-private.h"
+#include "MagickCore/cache-clone-morphology-private.h"
 #include "MagickCore/cache-clone-private.h"
+#include "MagickCore/cache-relinquish-private.h"
 
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -594,6 +598,21 @@ static inline MagickBooleanType HasNexusMaskChannels(const Image *image)
     ((image->channels & CompositeMaskChannel) != 0) ? MagickTrue : MagickFalse);
 }
 
+static void SetBackgroundVirtualPixel(const Image *image,
+  Quantum *virtual_pixel)
+{
+  SetPixelRed(image,ClampToQuantum(image->background_color.red),
+    virtual_pixel);
+  SetPixelGreen(image,ClampToQuantum(image->background_color.green),
+    virtual_pixel);
+  SetPixelBlue(image,ClampToQuantum(image->background_color.blue),
+    virtual_pixel);
+  SetPixelBlack(image,ClampToQuantum(image->background_color.black),
+    virtual_pixel);
+  SetPixelAlpha(image,ClampToQuantum(image->background_color.alpha),
+    virtual_pixel);
+}
+
 static void SetVirtualPixelColorTail(const Image *image,
   const CacheInfo *magick_restrict cache_info,
   const VirtualPixelMethod virtual_pixel_method,Quantum *virtual_pixel)
@@ -613,19 +632,20 @@ static void SetVirtualPixelColorTail(const Image *image,
     }
     default:
     {
-      SetPixelRed(image,ClampToQuantum(image->background_color.red),
-        virtual_pixel);
-      SetPixelGreen(image,ClampToQuantum(image->background_color.green),
-        virtual_pixel);
-      SetPixelBlue(image,ClampToQuantum(image->background_color.blue),
-        virtual_pixel);
-      SetPixelBlack(image,ClampToQuantum(image->background_color.black),
-        virtual_pixel);
-      SetPixelAlpha(image,ClampToQuantum(image->background_color.alpha),
-        virtual_pixel);
+      SetBackgroundVirtualPixel(image,virtual_pixel);
       break;
     }
   }
+}
+
+static void SetZeroVirtualPixelChannels(const Image *image,
+  const CacheInfo *magick_restrict cache_info,Quantum *virtual_pixel)
+{
+  ssize_t
+    i;
+
+  for (i=0; i < (ssize_t) cache_info->number_channels; i++)
+    SetPixelChannel(image,(PixelChannel) i,(Quantum) 0,virtual_pixel);
 }
 
 static void SetVirtualPixelColor(const Image *image,
@@ -639,8 +659,7 @@ static void SetVirtualPixelColor(const Image *image,
   {
     case BlackVirtualPixelMethod:
     {
-      for (i=0; i < (ssize_t) cache_info->number_channels; i++)
-        SetPixelChannel(image,(PixelChannel) i,(Quantum) 0,virtual_pixel);
+      SetZeroVirtualPixelChannels(image,cache_info,virtual_pixel);
       SetPixelAlpha(image,OpaqueAlpha,virtual_pixel);
       break;
     }
@@ -654,8 +673,7 @@ static void SetVirtualPixelColor(const Image *image,
     }
     case TransparentVirtualPixelMethod:
     {
-      for (i=0; i < (ssize_t) cache_info->number_channels; i++)
-        SetPixelChannel(image,(PixelChannel) i,(Quantum) 0,virtual_pixel);
+      SetZeroVirtualPixelChannels(image,cache_info,virtual_pixel);
       SetPixelAlpha(image,TransparentAlpha,virtual_pixel);
       break;
     }
@@ -916,6 +934,23 @@ MagickPrivate const Quantum *GetVirtualPixelCacheNexus(const Image *image,
 %    o exception: return any errors or warnings in this structure.
 %
 */
+static void AdvancePersistentCacheOffset(
+  const CacheInfo *magick_restrict cache_info,const ssize_t page_size,
+  MagickOffsetType *offset)
+{
+  *offset=(*offset+(MagickOffsetType) cache_info->length+page_size-
+    ((MagickOffsetType) cache_info->length % page_size));
+}
+
+static void SetPersistentCacheFile(CacheInfo *magick_restrict cache_info,
+  const char *filename,const MagickOffsetType *offset)
+{
+  (void) CopyMagickString(cache_info->cache_filename,filename,
+    MagickPathExtent);
+  cache_info->type=MapCache;
+  cache_info->offset=(*offset);
+}
+
 MagickExport MagickBooleanType PersistPixelCache(Image *image,
   const char *filename,const MagickBooleanType attach,MagickOffsetType *offset,
   ExceptionInfo *exception)
@@ -951,14 +986,10 @@ MagickExport MagickBooleanType PersistPixelCache(Image *image,
       if (cache_info->debug != MagickFalse)
         (void) LogMagickEvent(CacheEvent,GetMagickModule(),
           "attach persistent cache");
-      (void) CopyMagickString(cache_info->cache_filename,filename,
-        MagickPathExtent);
-      cache_info->type=MapCache;
-      cache_info->offset=(*offset);
+      SetPersistentCacheFile(cache_info,filename,offset);
       if (OpenPixelCache(image,ReadMode,exception) == MagickFalse)
         return(MagickFalse);
-      *offset=(*offset+(MagickOffsetType) cache_info->length+page_size-
-        ((MagickOffsetType) cache_info->length % page_size));
+      AdvancePersistentCacheOffset(cache_info,page_size,offset);
       return(MagickTrue);
     }
   /*
@@ -978,8 +1009,7 @@ MagickExport MagickBooleanType PersistPixelCache(Image *image,
   status=OpenPixelCacheOnDisk(clone_info,WriteMode);
   if (status != MagickFalse)
     status=ClonePixelCacheRepository(clone_info,cache_info,exception);
-  *offset=(*offset+(MagickOffsetType) cache_info->length+page_size-
-    ((MagickOffsetType) cache_info->length % page_size));
+  AdvancePersistentCacheOffset(cache_info,page_size,offset);
   clone_info=(CacheInfo *) DestroyPixelCache(clone_info);
   return(status);
 }
@@ -1130,12 +1160,22 @@ MagickPrivate void ResetCacheAnonymousMemory(void)
 %    o exception: return any errors or warnings in this structure.
 %
 */
-MagickExport MagickBooleanType ReshapePixelCache(Image *image,
-  const size_t columns,const size_t rows,ExceptionInfo *exception)
+static void ReshapePixelCacheGeometry(Image *image,const size_t columns,
+  const size_t rows)
 {
   CacheInfo
     *cache_info;
 
+  image->columns=columns;
+  image->rows=rows;
+  cache_info=(CacheInfo *) image->cache;
+  cache_info->columns=columns;
+  cache_info->rows=rows;
+}
+
+MagickExport MagickBooleanType ReshapePixelCache(Image *image,
+  const size_t columns,const size_t rows,ExceptionInfo *exception)
+{
   MagickSizeType
     extent;
 
@@ -1148,11 +1188,7 @@ MagickExport MagickBooleanType ReshapePixelCache(Image *image,
   if (extent > ((MagickSizeType) image->columns*image->rows))
     ThrowBinaryException(ImageError,"WidthOrHeightExceedsLimit",
       image->filename);
-  image->columns=columns;
-  image->rows=rows;
-  cache_info=(CacheInfo *) image->cache;
-  cache_info->columns=columns;
-  cache_info->rows=rows;
+  ReshapePixelCacheGeometry(image,columns,rows);
   return(SyncImagePixelCache(image,exception));
 }
 
@@ -1193,28 +1229,9 @@ static void SetPixelCacheGetMethods(CacheInfo *magick_restrict cache_info,
 %    o cache_methods: Specifies a pointer to a CacheMethods structure.
 %
 */
-MagickPrivate void SetPixelCacheMethods(Cache cache,CacheMethods *cache_methods)
+static void SetPixelCacheQueueMethods(CacheInfo *magick_restrict cache_info,
+  const CacheMethods *cache_methods)
 {
-  CacheInfo
-    *magick_restrict cache_info;
-
-  GetOneAuthenticPixelFromHandler
-    get_one_authentic_pixel_from_handler;
-
-  GetOneVirtualPixelFromHandler
-    get_one_virtual_pixel_from_handler;
-
-  /*
-    Set cache pixel methods.
-  */
-  assert(cache != (Cache) NULL);
-  assert(cache_methods != (CacheMethods *) NULL);
-  cache_info=(CacheInfo *) cache;
-  assert(cache_info->signature == MagickCoreSignature);
-  if (IsEventLogging() != MagickFalse)
-    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",
-      cache_info->filename);
-  SetPixelCacheGetMethods(cache_info,cache_methods);
   if (cache_methods->queue_authentic_pixels_handler !=
       (QueueAuthenticPixelsHandler) NULL)
     cache_info->methods.queue_authentic_pixels_handler=
@@ -1223,6 +1240,11 @@ MagickPrivate void SetPixelCacheMethods(Cache cache,CacheMethods *cache_methods)
       (SyncAuthenticPixelsHandler) NULL)
     cache_info->methods.sync_authentic_pixels_handler=
       cache_methods->sync_authentic_pixels_handler;
+}
+
+static void SetPixelCacheAuthenticFromMethods(
+  CacheInfo *magick_restrict cache_info,const CacheMethods *cache_methods)
+{
   if (cache_methods->get_authentic_pixels_from_handler !=
       (GetAuthenticPixelsFromHandler) NULL)
     cache_info->methods.get_authentic_pixels_from_handler=
@@ -1231,6 +1253,17 @@ MagickPrivate void SetPixelCacheMethods(Cache cache,CacheMethods *cache_methods)
       (GetAuthenticMetacontentFromHandler) NULL)
     cache_info->methods.get_authentic_metacontent_from_handler=
       cache_methods->get_authentic_metacontent_from_handler;
+}
+
+static void SetPixelCacheGetOneMethods(CacheInfo *magick_restrict cache_info,
+  const CacheMethods *cache_methods)
+{
+  GetOneAuthenticPixelFromHandler
+    get_one_authentic_pixel_from_handler;
+
+  GetOneVirtualPixelFromHandler
+    get_one_virtual_pixel_from_handler;
+
   get_one_virtual_pixel_from_handler=
     cache_info->methods.get_one_virtual_pixel_from_handler;
   if (get_one_virtual_pixel_from_handler !=
@@ -1244,18 +1277,50 @@ MagickPrivate void SetPixelCacheMethods(Cache cache,CacheMethods *cache_methods)
     cache_info->methods.get_one_authentic_pixel_from_handler=
       cache_methods->get_one_authentic_pixel_from_handler;
 }
+
+MagickPrivate void SetPixelCacheMethods(Cache cache,CacheMethods *cache_methods)
+{
+  CacheInfo
+    *magick_restrict cache_info;
+
+  /*
+    Set cache pixel methods.
+  */
+  assert(cache != (Cache) NULL);
+  assert(cache_methods != (CacheMethods *) NULL);
+  cache_info=(CacheInfo *) cache;
+  assert(cache_info->signature == MagickCoreSignature);
+  if (IsEventLogging() != MagickFalse)
+    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",
+      cache_info->filename);
+  SetPixelCacheGetMethods(cache_info,cache_methods);
+  SetPixelCacheQueueMethods(cache_info,cache_methods);
+  SetPixelCacheAuthenticFromMethods(cache_info,cache_methods);
+  SetPixelCacheGetOneMethods(cache_info,cache_methods);
+}
 
 #include "MagickCore/cache-nexus-private.h"
 #include "MagickCore/cache-alpha-private.h"
 
-static void SetBackgroundVirtualPixels(Image *image,ExceptionInfo *exception)
+static void SetBackgroundVirtualAlpha(Image *image,ExceptionInfo *exception)
 {
   if ((image->background_color.alpha_trait != UndefinedPixelTrait) &&
       ((image->alpha_trait & BlendPixelTrait) == 0))
     (void) SetCacheAlphaChannel(image,OpaqueAlpha,exception);
+}
+
+static void SetBackgroundVirtualColorspace(Image *image,
+  ExceptionInfo *exception)
+{
   if ((IsPixelInfoGray(&image->background_color) == MagickFalse) &&
       (IsGrayColorspace(image->colorspace) != MagickFalse))
     (void) SetImageColorspace(image,sRGBColorspace,exception);
+}
+
+static void SetBackgroundVirtualPixels(Image *image,ExceptionInfo *exception)
+{
+  SetBackgroundVirtualAlpha(image,exception);
+  SetBackgroundVirtualColorspace(image,exception);
 }
 
 /*
@@ -1281,6 +1346,28 @@ static void SetBackgroundVirtualPixels(Image *image,ExceptionInfo *exception)
 %    o exception: return any errors or warnings in this structure.
 %
 */
+static void SyncVirtualPixelMethodChannels(Image *image,
+  const VirtualPixelMethod virtual_pixel_method,ExceptionInfo *exception)
+{
+  if ((image->columns != 0) && (image->rows != 0))
+    switch (virtual_pixel_method)
+    {
+      case BackgroundVirtualPixelMethod:
+      {
+        SetBackgroundVirtualPixels(image,exception);
+        break;
+      }
+      case TransparentVirtualPixelMethod:
+      {
+        if ((image->alpha_trait & BlendPixelTrait) == 0)
+          (void) SetCacheAlphaChannel(image,OpaqueAlpha,exception);
+        break;
+      }
+      default:
+        break;
+    }
+}
+
 MagickPrivate VirtualPixelMethod SetPixelCacheVirtualMethod(Image *image,
   const VirtualPixelMethod virtual_pixel_method,ExceptionInfo *exception)
 {
@@ -1299,23 +1386,7 @@ MagickPrivate VirtualPixelMethod SetPixelCacheVirtualMethod(Image *image,
   assert(cache_info->signature == MagickCoreSignature);
   method=cache_info->virtual_pixel_method;
   cache_info->virtual_pixel_method=virtual_pixel_method;
-  if ((image->columns != 0) && (image->rows != 0))
-    switch (virtual_pixel_method)
-    {
-      case BackgroundVirtualPixelMethod:
-      {
-        SetBackgroundVirtualPixels(image,exception);
-        break;
-      }
-      case TransparentVirtualPixelMethod:
-      {
-        if ((image->alpha_trait & BlendPixelTrait) == 0)
-          (void) SetCacheAlphaChannel(image,OpaqueAlpha,exception);
-        break;
-      }
-      default:
-        break;
-    }
+  SyncVirtualPixelMethodChannels(image,virtual_pixel_method,exception);
   return(method);
 }
 
