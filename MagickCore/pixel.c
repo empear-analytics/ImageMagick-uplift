@@ -417,6 +417,28 @@ static magick_attribute((__always_inline__)) inline MagickBooleanType
 }
 
 static magick_attribute((__always_inline__)) inline MagickRealType
+  GammaIntensityFromSamples(const PixelIntensityMethod method,
+  const IntensityColorspace *space,const MagickRealType *sample)
+{
+  switch (method)
+  {
+    case Rec601LumaPixelIntensityMethod:
+      return(GammaWeightedIntensity(sample,EncodeSRGBGamma,
+        IsLinearIntensity(space),rec601_weights));
+    case Rec601LuminancePixelIntensityMethod:
+      return(GammaWeightedIntensity(sample,DecodeSRGBGamma,
+        IsNonlinearIntensity(space),rec601_weights));
+    case Rec709LuminancePixelIntensityMethod:
+      return(GammaWeightedIntensity(sample,DecodeSRGBGamma,
+        IsNonlinearIntensity(space),rec709_weights));
+    default:
+      break;
+  }
+  return(GammaWeightedIntensity(sample,EncodeSRGBGamma,
+    IsLinearIntensity(space),rec709_weights));
+}
+
+static magick_attribute((__always_inline__)) inline MagickRealType
   IntensityFromSamples(const PixelIntensityMethod method,
   const IntensityColorspace *space,const MagickRealType *sample)
 {
@@ -440,23 +462,13 @@ static magick_attribute((__always_inline__)) inline MagickRealType
     case MSPixelIntensityMethod:
       return((MagickRealType) (((double) red*red+green*green+blue*blue)/
         (3.0*(double) QuantumRange)));
-    case Rec601LumaPixelIntensityMethod:
-      return(GammaWeightedIntensity(sample,EncodeSRGBGamma,
-        IsLinearIntensity(space),rec601_weights));
-    case Rec601LuminancePixelIntensityMethod:
-      return(GammaWeightedIntensity(sample,DecodeSRGBGamma,
-        IsNonlinearIntensity(space),rec601_weights));
-    case Rec709LuminancePixelIntensityMethod:
-      return(GammaWeightedIntensity(sample,DecodeSRGBGamma,
-        IsNonlinearIntensity(space),rec709_weights));
     case RMSPixelIntensityMethod:
       return((MagickRealType) (sqrt((double) red*red+green*green+blue*blue)/
         sqrt(3.0)));
     default:
       break;
   }
-  return(GammaWeightedIntensity(sample,EncodeSRGBGamma,
-    IsLinearIntensity(space),rec709_weights));
+  return(GammaIntensityFromSamples(method,space,sample));
 }
 
 MagickExport MagickRealType GetPixelInfoIntensity(
