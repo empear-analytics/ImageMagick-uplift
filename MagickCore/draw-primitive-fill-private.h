@@ -180,125 +180,59 @@ static MagickBooleanType DrawPolygonPoints(const PolygonPointFill *point_fill,
   return(status);
 }
 
-/*
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%                                                                             %
-%                                                                             %
-%                                                                             %
-+   D r a w P o l y g o n P r i m i t i v e                                   %
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%
-%  DrawPolygonPrimitive() draws a polygon on the image.
-%
-%  The format of the DrawPolygonPrimitive method is:
-%
-%      MagickBooleanType DrawPolygonPrimitive(Image *image,
-%        const DrawInfo *draw_info,const PrimitiveInfo *primitive_info,
-%        ExceptionInfo *exception)
-%
-%  A description of each parameter follows:
-%
-%    o image: the image.
-%
-%    o draw_info: the draw info.
-%
-%    o primitive_info: Specifies a pointer to a PrimitiveInfo structure.
-%
-%    o exception: return any errors or warnings in this structure.
-%
-*/
-static MagickBooleanType DrawPolygonPrimitive(Image *image,
-  const DrawInfo *draw_info,const PrimitiveInfo *primitive_info,
-  ExceptionInfo *exception)
+typedef struct _PolygonFill
 {
-  CacheView
-    *image_view;
+  Image
+    *image;
 
-  const char
-    *artifact;
-
-  double
-    mid;
+  const DrawInfo
+    *draw_info;
 
   ExtentInfo
     poly_extent;
 
+  double
+    mid;
+
   MagickBooleanType
-    fill,
-    status;
-
-  PolygonInfo
-    **magick_restrict polygon_info;
-
-  SegmentInfo
-    bounds;
+    fill;
 
   size_t
     number_threads;
 
+  ExceptionInfo
+    *exception;
+} PolygonFill;
+
+static MagickBooleanType DrawPolygonFill(const PolygonFill *polygon_fill,
+  CacheView *image_view,PolygonInfo **magick_restrict polygon_info,
+  MagickBooleanType status)
+{
+  Image
+    *const image = polygon_fill->image;
+
+  const DrawInfo
+    *const draw_info = polygon_fill->draw_info;
+
+  const ExtentInfo
+    poly_extent = polygon_fill->poly_extent;
+
+  const double
+    mid = polygon_fill->mid;
+
+  const MagickBooleanType
+    fill = polygon_fill->fill;
+
+  const size_t
+    number_threads = polygon_fill->number_threads;
+
+  ExceptionInfo
+    *const exception = polygon_fill->exception;
+
   ssize_t
     y;
 
-  assert(image != (Image *) NULL);
-  assert(image->signature == MagickCoreSignature);
-  assert(draw_info != (DrawInfo *) NULL);
-  assert(draw_info->signature == MagickCoreSignature);
-  assert(primitive_info != (PrimitiveInfo *) NULL);
-  if (IsEventLogging() != MagickFalse)
-    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",image->filename);
-  if (primitive_info->coordinates <= 1)
-    return(MagickTrue);
-  /*
-    Compute bounding box.
-  */
-  polygon_info=AcquirePolygonTLS(primitive_info,exception);
-  if (polygon_info == (PolygonInfo **) NULL)
-    return(MagickFalse);
-  if (draw_info->debug != MagickFalse)
-    (void) LogMagickEvent(DrawEvent,GetMagickModule(),"    begin draw-polygon");
-  fill=(primitive_info->method == FillToBorderMethod) ||
-    (primitive_info->method == FloodfillMethod) ? MagickTrue : MagickFalse;
-  mid=ExpandAffine(&draw_info->affine)*draw_info->stroke_width/2.0;
-  bounds=polygon_info[0]->edges[0].bounds;
-  artifact=GetImageArtifact(image,"draw:render-bounding-rectangles");
-  if (IsStringTrue(artifact) != MagickFalse)
-    (void) DrawBoundingRectangles(image,draw_info,polygon_info[0],exception);
-  bounds=GetPolygonEdgesExtent(polygon_info,bounds);
-  bounds.x1-=(mid+1.0);
-  bounds.y1-=(mid+1.0);
-  bounds.x2+=(mid+1.0);
-  bounds.y2+=(mid+1.0);
-  if (IsBoundsOutsideImage(image,bounds) != MagickFalse)
-    {
-      polygon_info=DestroyPolygonTLS(polygon_info);
-      return(MagickTrue);  /* virtual polygon */
-    }
-  bounds=ClampPolygonBounds(image,bounds);
-  poly_extent.x1=CastDoubleToSsizeT(ceil(bounds.x1-0.5));
-  poly_extent.y1=CastDoubleToSsizeT(ceil(bounds.y1-0.5));
-  poly_extent.x2=CastDoubleToSsizeT(floor(bounds.x2+0.5));
-  poly_extent.y2=CastDoubleToSsizeT(floor(bounds.y2+0.5));
-  number_threads=(size_t) GetMagickNumberThreads(image,image,(size_t)
-    (poly_extent.y2-poly_extent.y1+1),1);
-  status=ClonePolygonEdgesTLS(polygon_info,number_threads,exception);
-  if (status == MagickFalse)
-    {
-      polygon_info=DestroyPolygonTLS(polygon_info);
-      return(status);
-    }
-  image_view=AcquireAuthenticCacheView(image,exception);
-  if ((primitive_info->coordinates == 1) ||
-      (polygon_info[0]->number_edges == 0))
-    {
-      const PolygonPointFill
-        point_fill = { image, draw_info, primitive_info, poly_extent,
-          number_threads, exception };
-
-      return(DrawPolygonPoints(&point_fill,image_view,polygon_info,status));
-    }
+  (void) number_threads;
   /*
     Draw polygon or line.
   */
@@ -365,6 +299,135 @@ static MagickBooleanType DrawPolygonPrimitive(Image *image,
   if (draw_info->debug != MagickFalse)
     (void) LogMagickEvent(DrawEvent,GetMagickModule(),"    end draw-polygon");
   return(status);
+}
+
+/*
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%                                                                             %
+%                                                                             %
+%                                                                             %
++   D r a w P o l y g o n P r i m i t i v e                                   %
+%                                                                             %
+%                                                                             %
+%                                                                             %
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+%  DrawPolygonPrimitive() draws a polygon on the image.
+%
+%  The format of the DrawPolygonPrimitive method is:
+%
+%      MagickBooleanType DrawPolygonPrimitive(Image *image,
+%        const DrawInfo *draw_info,const PrimitiveInfo *primitive_info,
+%        ExceptionInfo *exception)
+%
+%  A description of each parameter follows:
+%
+%    o image: the image.
+%
+%    o draw_info: the draw info.
+%
+%    o primitive_info: Specifies a pointer to a PrimitiveInfo structure.
+%
+%    o exception: return any errors or warnings in this structure.
+%
+*/
+static MagickBooleanType DrawPolygonPrimitive(Image *image,
+  const DrawInfo *draw_info,const PrimitiveInfo *primitive_info,
+  ExceptionInfo *exception)
+{
+  CacheView
+    *image_view;
+
+  const char
+    *artifact;
+
+  double
+    mid;
+
+  ExtentInfo
+    poly_extent;
+
+  MagickBooleanType
+    fill,
+    status;
+
+  PolygonFill
+    polygon_fill;
+
+  PolygonInfo
+    **magick_restrict polygon_info;
+
+  SegmentInfo
+    bounds;
+
+  size_t
+    number_threads;
+
+  assert(image != (Image *) NULL);
+  assert(image->signature == MagickCoreSignature);
+  assert(draw_info != (DrawInfo *) NULL);
+  assert(draw_info->signature == MagickCoreSignature);
+  assert(primitive_info != (PrimitiveInfo *) NULL);
+  if (IsEventLogging() != MagickFalse)
+    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",image->filename);
+  if (primitive_info->coordinates <= 1)
+    return(MagickTrue);
+  /*
+    Compute bounding box.
+  */
+  polygon_info=AcquirePolygonTLS(primitive_info,exception);
+  if (polygon_info == (PolygonInfo **) NULL)
+    return(MagickFalse);
+  if (draw_info->debug != MagickFalse)
+    (void) LogMagickEvent(DrawEvent,GetMagickModule(),"    begin draw-polygon");
+  fill=(primitive_info->method == FillToBorderMethod) ||
+    (primitive_info->method == FloodfillMethod) ? MagickTrue : MagickFalse;
+  mid=ExpandAffine(&draw_info->affine)*draw_info->stroke_width/2.0;
+  bounds=polygon_info[0]->edges[0].bounds;
+  artifact=GetImageArtifact(image,"draw:render-bounding-rectangles");
+  if (IsStringTrue(artifact) != MagickFalse)
+    (void) DrawBoundingRectangles(image,draw_info,polygon_info[0],exception);
+  bounds=GetPolygonEdgesExtent(polygon_info,bounds);
+  bounds.x1-=(mid+1.0);
+  bounds.y1-=(mid+1.0);
+  bounds.x2+=(mid+1.0);
+  bounds.y2+=(mid+1.0);
+  if (IsBoundsOutsideImage(image,bounds) != MagickFalse)
+    {
+      polygon_info=DestroyPolygonTLS(polygon_info);
+      return(MagickTrue);  /* virtual polygon */
+    }
+  bounds=ClampPolygonBounds(image,bounds);
+  poly_extent.x1=CastDoubleToSsizeT(ceil(bounds.x1-0.5));
+  poly_extent.y1=CastDoubleToSsizeT(ceil(bounds.y1-0.5));
+  poly_extent.x2=CastDoubleToSsizeT(floor(bounds.x2+0.5));
+  poly_extent.y2=CastDoubleToSsizeT(floor(bounds.y2+0.5));
+  number_threads=(size_t) GetMagickNumberThreads(image,image,(size_t)
+    (poly_extent.y2-poly_extent.y1+1),1);
+  status=ClonePolygonEdgesTLS(polygon_info,number_threads,exception);
+  if (status == MagickFalse)
+    {
+      polygon_info=DestroyPolygonTLS(polygon_info);
+      return(status);
+    }
+  image_view=AcquireAuthenticCacheView(image,exception);
+  if ((primitive_info->coordinates == 1) ||
+      (polygon_info[0]->number_edges == 0))
+    {
+      const PolygonPointFill
+        point_fill = { image, draw_info, primitive_info, poly_extent,
+          number_threads, exception };
+
+      return(DrawPolygonPoints(&point_fill,image_view,polygon_info,status));
+    }
+  polygon_fill.image=image;
+  polygon_fill.draw_info=draw_info;
+  polygon_fill.poly_extent=poly_extent;
+  polygon_fill.mid=mid;
+  polygon_fill.fill=fill;
+  polygon_fill.number_threads=number_threads;
+  polygon_fill.exception=exception;
+  return(DrawPolygonFill(&polygon_fill,image_view,polygon_info,status));
 }
 
 
