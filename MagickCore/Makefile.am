@@ -742,6 +742,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/utility-template-private.h \
   MagickCore/utility-list-private.h \
   MagickCore/utility-expand-private.h \
+  MagickCore/utility-expand-wildcard-private.h \
   MagickCore/utility-expand-vector-private.h \
   MagickCore/utility-base64-private.h \
   MagickCore/utility-gnu-path-private.h \
@@ -1305,6 +1306,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/utility-template-private.h \
   MagickCore/utility-list-private.h \
   MagickCore/utility-expand-private.h \
+  MagickCore/utility-expand-wildcard-private.h \
   MagickCore/utility-expand-vector-private.h \
   MagickCore/utility-base64-private.h \
   MagickCore/utility-gnu-path-private.h \
