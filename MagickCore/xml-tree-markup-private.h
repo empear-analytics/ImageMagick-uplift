@@ -532,8 +532,23 @@ typedef struct _EndTagTargets
     *ignore_depth;
 } EndTagTargets;
 
-static void EndCloseTag(char **p,size_t *ignore_depth,const int c)
+typedef struct _CloseTagCursor
 {
+  char
+    **p;
+
+  int
+    c;
+} CloseTagCursor;
+
+static void EndCloseTag(const CloseTagCursor *cursor,size_t *ignore_depth)
+{
+  char
+    **const p = cursor->p;
+
+  const int
+    c = cursor->c;
+
   if (*ignore_depth > 0)
     (*ignore_depth)--;
   **p=(char) c;
@@ -579,7 +594,12 @@ static MagickBooleanType ParseEndTag(XMLTreeRoot *root,const int terminal,
         return(MagickFalse);
       }
   }
-  EndCloseTag(p,ignore_depth,c);
+  {
+    const CloseTagCursor
+      cursor = { p, c };
+
+    EndCloseTag(&cursor,ignore_depth);
+  }
   return(MagickTrue);
 }
 
