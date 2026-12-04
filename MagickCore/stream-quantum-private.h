@@ -329,14 +329,66 @@ static void StreamFloatQuantum(const StreamRowInfo *row,
   }
 }
 
+static void StreamLongAlphaIndexQuantum(const Image *image,
+  const QuantumType quantum,const Quantum *p,unsigned int *q)
+{
+  switch (quantum)
+  {
+    case AlphaQuantum:
+    {
+      *q=ScaleQuantumToLong(GetPixelAlpha(image,p));
+      break;
+    }
+    case OpacityQuantum:
+    {
+      *q=ScaleQuantumToLong(GetPixelOpacity(image,p));
+      break;
+    }
+    case BlackQuantum:
+    {
+      if (image->colorspace == CMYKColorspace)
+        *q=ScaleQuantumToLong(GetPixelBlack(image,p));
+      break;
+    }
+    case IndexQuantum:
+    {
+      *q=ScaleQuantumToLong(ClampToQuantum(GetPixelIntensity(image,p)));
+      break;
+    }
+    default:
+      break;
+  }
+}
+
 static void StreamLongQuantum(const Image *image,const QuantumType quantum,
   const Quantum *p,unsigned int *q)
 {
-  Quantum
-    value;
-
-  if (GetStreamChannel(image,quantum,p,&value) == ReadStreamChannel)
-    *q=ScaleQuantumToLong(value);
+  switch (quantum)
+  {
+    case RedQuantum:
+    case CyanQuantum:
+    {
+      *q=ScaleQuantumToLong(GetPixelRed(image,p));
+      break;
+    }
+    case GreenQuantum:
+    case MagentaQuantum:
+    {
+      *q=ScaleQuantumToLong(GetPixelGreen(image,p));
+      break;
+    }
+    case BlueQuantum:
+    case YellowQuantum:
+    {
+      *q=ScaleQuantumToLong(GetPixelBlue(image,p));
+      break;
+    }
+    default:
+    {
+      StreamLongAlphaIndexQuantum(image,quantum,p,q);
+      break;
+    }
+  }
 }
 
 static void StreamLongLongAlphaIndexQuantum(const Image *image,
