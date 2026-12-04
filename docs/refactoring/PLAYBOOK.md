@@ -15117,6 +15117,23 @@ Recipe SD, whose groups do not return.
    helper after the statements that ran before it in the caller, and the caller's
    `return;` follows the call at once, so the caller ends at the same point; nothing
    after the `switch` ran on any path of the group, before or after.
+   *Dispatch form* (amendment, 2026-12-04, owner: "we amend rules when broken, we don't
+   revert"): in a loop body, a run made of an `if (c) switch ... else switch ...` (with
+   the statement computing `c` before it) whose groups either `break;` or leave through
+   `return(F);` (every `return` alike), followed by statements of the body that stay,
+   moves into a `static MagickBooleanType` dispatcher taking one input struct of Recipe N
+   (the state and targets structs the loop already has, the read-only values) that
+   computes `c` into a local and returns one helper per `switch`; each helper holds its
+   `switch` with the groups that `break;` unchanged and ends with `return(MagickTrue);`,
+   and each group that returns becomes `return(Group(step));`, the group's statements in
+   that function, its `return(F);` written `return(MagickFalse);`. The loop holds `if
+   (Dispatch(&step) == MagickFalse) return(F);` where the run stood. The groups' writes
+   go through the pointers the loop already used (Recipe O's `(*v)`); a variable a group
+   writes before reading and nothing reads after it is declared in its function (Recipe E
+   step 4). Why the behaviour is the same: a group that broke let the loop go on to the
+   statements after the run, and the dispatcher's `MagickTrue` does the same; a group
+   that returned `F` made the caller return `F`, and now the caller returns it after the
+   group's function returned `MagickFalse` at the same point.
 
 **Before:**
 
@@ -30785,3 +30802,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | AMEND | OH | Form A, *shared-core form*: as the first step of an owner-approved Recipe S argument-count split whose root shares a static with a kept root, the original's include lines of its OH headers move, in order, to the end of the new header after its `extern "C"` pair, the original naming the new header last in its include block; proof `HDRS=1 obj_identical.sh` IDENTICAL; Lane: b | `draw.c` (M147 lane b): `DrawPatternPath` (5 public arguments) calls `RenderMVGContent`, which `DrawImage` also calls; with the include lines left in draw.c's include block the carve gave `DrawClipPath` a *Large Method* (9.28), in the header 9.68 flat (b44694b52) | owner |
 | 2026-12-04 | AMEND | S | Argument-count form, *shared renderer*: a root that shares a static with a kept root may split when that static and all it reaches stand in OH headers named from the original's include block (OH shared-core form); the helpers stay plain `static` when both units call every one (no `-Wunused-function`), and `static const` function-pointer tables are one per unit; object comparison: moved functions identical, other differences inlining or outlining only; Lane: b | `draw.c` (M147 lane b): `DrawPatternPath` and `ClonePatternDrawInfo` to `draw-pattern.c`; draw.c 9.68 -> 10.0, draw-pattern.c 9.68; oracle 474 cases 0 diverged (e30b5ca1d) | owner |
 | 2026-12-04 | AMEND | MC | *Returning-exit form*: a macro whose only exit is a cleanup and a throw followed by `return(c);` becomes a function holding the cleanup and throw that returns `MagickFalse`, the `#define` returning `c`; twin halves of the body may share one `static void` helper; an `int`/`size_t` macro parameter becomes `size_t` where every use already converted; step 6 also serves a whole-loop move (U/N) with `DisableMSCWarning` pairs kept; Lane: b | `draw-primitive.c` (M147 lane b): `CheckPathExtent` in `TraceStrokePolygon`'s vertex loop blocked every move of the loop; 46c59bb47 (MC, 9.0 to 8.98), bbc7f2fa8 (loop into `TraceStrokeJoins`, 8.23), then c2c29bd1e, 1665c5209, d9eb1b87a, 51ed09ce0 to 10.0 | owner |
+| 2026-12-04 | AMEND | RC | *Dispatch form*: in a loop body, an `if (c) switch ... else switch ...` run whose groups `break;` or `return(F);`, followed by statements that stay, moves into a dispatcher taking a Recipe N input struct and returning one helper per `switch`, each returning group in a function of its own; the loop returns `F` when the dispatcher returns `MagickFalse`; Lane: b | `draw-primitive.c` (M147 lane b): `TraceStrokeJoins`' two linejoin switches, whose RoundJoin groups hold the extent check written out under Recipe MC step 6; c2c29bd1e, 8.23 to 9.47, oracle 47 cases 0 diverged, obj_modulo MODULO-IDENTICAL | owner |
