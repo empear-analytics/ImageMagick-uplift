@@ -91,9 +91,14 @@ typedef struct _UTF16Cursor
     *i;
 } UTF16Cursor;
 
-static int ReadUTF16Unit(const char *content,const ssize_t i,
-  const int encoding)
+static int ReadUTF16Unit(const UTF16Cursor *cursor,const ssize_t i)
 {
+  const char
+    *const content = cursor->content;
+
+  const int
+    encoding = cursor->encoding;
+
   return((encoding != 0) ? ((content[i] & 0xff) << 8) |
     (content[i+1] & 0xff) : ((content[i+1] & 0xff) << 8) |
     (content[i] & 0xff));
@@ -102,16 +107,10 @@ static int ReadUTF16Unit(const char *content,const ssize_t i,
 static int CombineUTF16Surrogates(const UTF16Cursor *cursor,
   const ssize_t i,int c)
 {
-  const char
-    *const content = cursor->content;
-
-  const int
-    encoding = cursor->encoding;
-
   int
     byte;
 
-  byte=ReadUTF16Unit(content,i,encoding);
+  byte=ReadUTF16Unit(cursor,i);
   c=(((c & 0x3ff) << 10) | (byte & 0x3ff))+0x10000;
   return(c);
 }
@@ -123,14 +122,8 @@ static inline MagickBooleanType IsUTF16Surrogate(const int c)
 
 static int ReadUTF16Character(const UTF16Cursor *cursor)
 {
-  const char
-    *const content = cursor->content;
-
   const size_t
     *const length = cursor->length;
-
-  const int
-    encoding = cursor->encoding;
 
   ssize_t
     *const i = cursor->i;
@@ -138,7 +131,7 @@ static int ReadUTF16Character(const UTF16Cursor *cursor)
   int
     c;
 
-  c=ReadUTF16Unit(content,(*i),encoding);
+  c=ReadUTF16Unit(cursor,(*i));
   if ((IsUTF16Surrogate(c) != MagickFalse) &&
       (((*i)+=2) < (ssize_t) (*length-1)))
     {
