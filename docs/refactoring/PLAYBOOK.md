@@ -27252,6 +27252,18 @@ parameter the callee can read from another.
    steps: the typedef may stand directly above a function that a later step of the same
    chain makes take it, when that function comes first in the file (2026-12-04,
    `CommentCursor` above `IsUnclosedComment` for `SkipComment`, campaign B M147 lane e).
+   *Existing struct of the group* (mandate (2026-12-04), added for
+   `xml-tree-text-private.h`'s `IsEntityReference`, please confirm): when a typedef the
+   file already declares above the function has exactly one member per group parameter,
+   of the same names, in the group's order, each of a type that converts to the
+   parameter's type without a cast (Recipe IP step 1: `char *` to `const char *`), the
+   step reuses it instead of declaring a new one (`EntityTextChar` for `(xml,state)`); the
+   callee's locals keep the parameters' types. The caller's new local takes a name no
+   other local in scope has, so that it hides none and none hides it (the `else` branch
+   of the `if` it tests may already fill a local of the same type, `text`, which stays).
+   *Group apart*: the group's parameters need not be adjacent (`WriteUTF8Bytes(utf8,j,c)`
+   bundles `utf8` and `c`); the struct parameter takes the group's first position and the
+   other parameters keep their order, as in Recipe IP step 3.
    When every function and call that will name the typedef stands inside one `#if` block
    (a header's `#if defined(MAGICKCORE_OPENCL_SUPPORT)`), the typedef stands inside that
    block, directly above the first function (2026-11-19, `opencl-environment-private.h`'s
