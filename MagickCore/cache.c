@@ -1479,4 +1479,5 @@ MagickPrivate MagickBooleanType SyncImagePixelCache(Image *image,
   return(cache_info == (CacheInfo *) NULL ? MagickFalse : MagickTrue);
 }
 
+#include "MagickCore/cache-write-region-private.h"
 #include "MagickCore/cache-write-private.h"

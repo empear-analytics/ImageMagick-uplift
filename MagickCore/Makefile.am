@@ -172,6 +172,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/cache-nexus-private.h \
   MagickCore/cache-alpha-private.h \
   MagickCore/cache-write-private.h \
+  MagickCore/cache-write-region-private.h \
   MagickCore/cache-view.c \
   MagickCore/cache-view-region.c \
   MagickCore/cache-view.h \
@@ -1041,6 +1042,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/cache-nexus-private.h \
   MagickCore/cache-alpha-private.h \
   MagickCore/cache-write-private.h \
+  MagickCore/cache-write-region-private.h \
   MagickCore/cipher-disabled-private.h \
   MagickCore/coder-private.h \
   MagickCore/colormap-private.h \
