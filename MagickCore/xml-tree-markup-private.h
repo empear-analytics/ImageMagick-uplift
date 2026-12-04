@@ -129,8 +129,21 @@ static MagickBooleanType ParseInternalDoctype(XMLTreeRoot *root,char *xml,
   return(MagickTrue);
 }
 
-static void ParseOpenTag(XMLTreeRoot *root,char *tag,char **attributes)
+typedef struct _OpenTag
 {
+  char
+    *tag,
+    **attributes;
+} OpenTag;
+
+static void ParseOpenTag(XMLTreeRoot *root,const OpenTag *open_tag)
+{
+  char
+    *const tag = open_tag->tag;
+
+  char
+    **const attributes = open_tag->attributes;
+
   XMLTreeInfo
     *xml_info;
 
@@ -283,7 +296,12 @@ static size_t OpenOrIgnoreXMLTag(XMLTreeRoot *root,char *tag,
   char **attributes,size_t ignore_depth)
 {
   if ((ignore_depth == 0) && (IsSkipTag(tag) == MagickFalse))
-    ParseOpenTag(root,tag,attributes);
+    {
+      const OpenTag
+        open_tag = { tag, attributes };
+
+      ParseOpenTag(root,&open_tag);
+    }
   else
     {
       ignore_depth++;
@@ -786,7 +804,12 @@ static MagickBooleanType EndSelfClosingTag(const StartTagInfo *start_tag,
     (void) DestroyXMLTreeAttributes(attributes);
   else
     {
-      ParseOpenTag(root,tag,attributes);
+      {
+        const OpenTag
+          open_tag = { tag, attributes };
+
+        ParseOpenTag(root,&open_tag);
+      }
       {
         const CloseTag
           close_tag = { root, tag };
