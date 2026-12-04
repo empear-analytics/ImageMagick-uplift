@@ -742,6 +742,21 @@ blocks of nested logic). Each bump is a missing function.
    initialiser instead of taking it, as step 4 does for such a variable: the value it
    held on entry is never read, and the caller may not have set it. The block contains no `continue`, `return` or `goto`,
    and a `break` of a loop or `switch` nested inside it does not change.
+   Returning-case form (2026-12-04, `blob-raw-write.c`'s `WriteBlobMemory`): when the
+   caller runs nothing after the `switch` but `return(v);`, the block may also contain
+   `return(c);` with a constant `c`; it stays `return(c);` in the new function, which
+   returns the caller's type, and the case becomes `v=Helper(...);` and its `break;`. The
+   caller's old path returned `c` at once; the new one stores `c` in `v`, leaves the
+   `switch` and returns `v`, the same value after the same statements. A `v` the block
+   writes before it reads on every path is declared in the new function, its text
+   unchanged. In this form a pointer local the caller binds once from a member of a
+   parameter, before the `switch`, and never assigns again (`blob_info=image->blob;`) may
+   be bound the same way at the top of the new function instead of being passed, when
+   that parameter goes in: nothing between the two bindings assigns the member, so each
+   use sees the same pointer. And a local the block writes before it reads, which other
+   cases still use under `#if` branches (`q`, read only by the zlib and bzlib cases), may
+   go by value although the block overwrites it, so that a build with those branches off
+   still reads it (no `-Wunused-but-set-variable`, an error under CI's `-Werror`).
    A block of that kind with no `v`, which writes no variable of the caller that the
    caller reads after it (its writes go through pointers it already uses, `*pixel`,
    `resample_filter->average_pixel`, or into temporaries step 4 declares in the new
@@ -30552,3 +30567,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | AMEND | B | Step 1, header form: a plain `static` function of a private header that one `.c` file includes, forward-declared in that file, with every call in its translation unit, may be bundled; the typedef stands in that `.c` file's *Typedef declarations* above the forward declaration | `cache-nexus-private.h`'s `SetPixelCacheNexusPixels` (9 arguments, six calls in `cache.c` and `cache-clone-private.h`); oracle 0 diverged on its reaching cases | mandate (2026-12-04) |
 | 2026-12-04 | AMEND | OH | Trailing-run form on a mid-file-form header that one `.c` file includes: the run may hold plain `static` functions with their OpenMP pragma pair, moved as text; the `.c` file names the new header directly below the carved one; proof by `HDRS=1` object identity (oracle and OpenMP -O2 builds) and the oracle on the moved functions | `cache-nexus-private.h`'s `SetCacheAlphaChannel`, whose cc kept the header's mean complexity over the bar (probe: header 10.0 with it moved, 9.38 without) | mandate (2026-12-04) |
 | 2026-12-04 | AMEND | W | Step 5, bound-struct form: locals the block reads that the caller binds as `const` from the members of its `const Name *` parameter may be replaced by that parameter, the helper binding the same locals | `cache-nexus-private.h`'s `SetPixelCacheNexusPixels` validation block (six inputs, five of them bound from `NexusRequest`); oracle 0 diverged on its reaching cases | mandate (2026-12-04) |
+| 2026-12-04 | AMEND | E | Step 7, returning-case form: a `switch` case block may hold `return(c);` of a constant when the caller runs only `return(v);` after the `switch`; a pointer local bound once from a parameter's member may be rebound in the helper; a write-first local still used under `#if` branches elsewhere may go by value | `blob-raw-write.c`'s `WriteBlob` `BlobStream` case (overflow and `SetBlobExtent` failure return 0); object code byte-identical; oracle on `WriteBlob`'s reaching cases. Written under the owner's 2026-12-04 ruling to amend a recipe a behaviour-preserving step goes beyond | mandate (2026-12-04) |
