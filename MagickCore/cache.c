@@ -1205,6 +1205,19 @@ static void SetPixelCacheGetMethods(CacheInfo *magick_restrict cache_info,
 %    o cache_methods: Specifies a pointer to a CacheMethods structure.
 %
 */
+static void SetPixelCacheQueueMethods(CacheInfo *magick_restrict cache_info,
+  const CacheMethods *cache_methods)
+{
+  if (cache_methods->queue_authentic_pixels_handler !=
+      (QueueAuthenticPixelsHandler) NULL)
+    cache_info->methods.queue_authentic_pixels_handler=
+      cache_methods->queue_authentic_pixels_handler;
+  if (cache_methods->sync_authentic_pixels_handler !=
+      (SyncAuthenticPixelsHandler) NULL)
+    cache_info->methods.sync_authentic_pixels_handler=
+      cache_methods->sync_authentic_pixels_handler;
+}
+
 MagickPrivate void SetPixelCacheMethods(Cache cache,CacheMethods *cache_methods)
 {
   CacheInfo
@@ -1227,14 +1240,7 @@ MagickPrivate void SetPixelCacheMethods(Cache cache,CacheMethods *cache_methods)
     (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",
       cache_info->filename);
   SetPixelCacheGetMethods(cache_info,cache_methods);
-  if (cache_methods->queue_authentic_pixels_handler !=
-      (QueueAuthenticPixelsHandler) NULL)
-    cache_info->methods.queue_authentic_pixels_handler=
-      cache_methods->queue_authentic_pixels_handler;
-  if (cache_methods->sync_authentic_pixels_handler !=
-      (SyncAuthenticPixelsHandler) NULL)
-    cache_info->methods.sync_authentic_pixels_handler=
-      cache_methods->sync_authentic_pixels_handler;
+  SetPixelCacheQueueMethods(cache_info,cache_methods);
   if (cache_methods->get_authentic_pixels_from_handler !=
       (GetAuthenticPixelsFromHandler) NULL)
     cache_info->methods.get_authentic_pixels_from_handler=
