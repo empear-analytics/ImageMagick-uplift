@@ -31394,6 +31394,24 @@ position.
    the row functions, the same out-of-line functions as the base). The object code is not
    identical, so the step is per-pixel and carries `Timing: pending` until it is timed.
 
+*One-type form* (amendment, 2026-12-04, owner: "we amend rules when broken, we don't
+revert"; M149 lane e, `pixel-export-char-private.h`). The family may be the row functions
+of a single storage type, and they may return the advanced pointer (Recipe RW's row
+method, `void *F(const RowInfo *,const Quantum *magick_restrict,void *)`, ending
+`return(q);`), with a loop bound `E` read through a member the copies bind from the row
+struct (`roi->width`). Then no sample or zero writer is written (step 2 is skipped): the
+loop function keeps the copies' local `T *magick_restrict q = (T *) pixels;` and their
+`*q++=W_T(...);` stores, each getter pair the selector swaps written inside the one
+conversion (`*q++=W_T(order->bgr != MagickFalse ? G_a : G_b);`), the padding position
+`*q++=Z_T;` verbatim, and it ends with the copies' `return(q);`; each copy's body becomes
+its `static const` order and `return(F_loop(row,p,pixels,&order));`. A map whose copy has
+no twin in the family (the intensity map of one type) stays as it is. Step 7's script
+rebuilds each old body by substituting the order's constants into the loop function; step
+6's fingerprint has no writer rows. Step 8 is read under the timing ruling of 2026-12-04:
+when the including file's object code is `IDENTICAL` (`HDRS=1 tools/obj_modulo.sh`) the
+forced inline and the constant order folded back to the base's loops, and the step carries
+no `Timing: pending`.
+
 **Before:**
 
 ```c
@@ -32699,3 +32717,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | AMEND | S | Argument-count form, *Both arms and widened statics*: a public root defined in both arms of a wrapping conditional moves with each arm's share into the same conditional in the new file; a shared static holding a branch the Mac does not compile may stay and become `MagickPrivate` (definition line only), declared in a new declaration-only private header that also takes a conditional typedef block both parts name; evidence by combined guards, ordered comparison, per-arm `-fno-inline` object comparison (lost `assert` elision in the widened statics only), `ci_gcc_mimic` over every macro combination, green CI | `module.c` (campaign B, M148 lane e): `InvokeDynamicImageFilter` (5 arguments, `MAGICKCORE_MODULES_SUPPORT` and `#else` arms) to `module-filter.c` 9.68, `TagToFilterModuleName` and `FindImageFilterModule` `MagickPrivate` in `module-filter-private.h`; module.c 9.25 to 9.54 | owner |
 | 2026-12-04 | AMEND | S | Argument-count form, *Widened cache loader and one file per root*: a shared static that names the original's shared variables and a kept static loader may become `MagickPrivate` (definition line only, owner-named) and be declared in the accessors' private header; the new file's include block is the original's leading include run, a later Recipe OH private-header include the family does not name left out; when the roots together would put one new file below the original's score, each root goes to its own new file, one per commit, a stub-probed chain that may leave the original flat and may re-create a product folded back earlier | `color.c` (campaign B, M148 lane e): `QueryColorname` to `color-name.c` 9.68 with `ColorCacheReference`, `ColorSemaphoreReference` and `IsColorCacheInstantiated` `MagickPrivate` in `color-cache-private.h`; `IsEquivalentImage` to `color-equivalent.c` 9.68; color.c 9.68 to 10.0 (both roots in one file: 9.09) | owner |
 | 2026-12-04 | AMEND | AT | Step 6, *Return-tail run*: the tail after the `if` may be a run of statements ending in `return(R);`, copied whole after the moved arm; more than four parameters when the caller takes more than four (at most one more than the caller); a struct local set only partly before the `if` goes by value; a caller local only the arm uses is declared in the helper so a statement macro naming it still binds | `profile.c`'s `ApplyColorProfiles` (campaign B, M148 lane e): its `else` arm (cc 15, 113 lines) with the close/delete/return tail to `TransformImageColors`, 9.08 -> 9.17; the chain's next step (Recipe E step 7 in the helper) clears Complex and Large Method | owner |
+| 2026-12-04 | AMEND | OW | *One-type form*: the family may be one storage type's row functions returning the advanced pointer (Recipe RW's row method); no sample or zero writers, the loop function keeps the copies' `*q++=W_T(...)` stores with the selector inside the conversion, the padding store verbatim and `return(q);`; each copy returns the loop function's call; a map with no twin stays; step 8 without `Timing: pending` when the including object is `IDENTICAL` | `pixel-export-char-private.h`'s six `ExportChar<Map>Pixels` for BGR, BGRA, BGRP, RGB, RGBA, RGBP (campaign B, M149 lane e): *Code Duplication* over 7 functions, 8.81; probe 10.0, `pixel-export.o` byte-identical (clang -O2), gcc-16 -O2 assembly identical but for static-local suffixes | mandate (2026-12-04) |
