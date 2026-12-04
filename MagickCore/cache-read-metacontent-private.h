@@ -32,6 +32,35 @@ typedef struct _CacheMetacontentReadSpan
     rows;
 } CacheMetacontentReadSpan;
 
+static ssize_t ReadMemoryCacheMetacontent(
+  const CacheInfo *magick_restrict cache_info,
+  const NexusInfo *magick_restrict nexus_info,CacheMetacontentReadSpan *span,
+  unsigned char *magick_restrict q)
+{
+  unsigned char
+    *magick_restrict p;
+
+  ssize_t
+    y;
+
+  if (IsMemoryRegionContiguous(cache_info,nexus_info,span->extent) !=
+      MagickFalse)
+    {
+      span->length=span->extent;
+      span->rows=1UL;
+    }
+  p=(unsigned char *) cache_info->metacontent+span->offset*(MagickOffsetType)
+    cache_info->metacontent_extent;
+  for (y=0; y < (ssize_t) span->rows; y++)
+  {
+    (void) memcpy(q,p,(size_t) span->length);
+    p+=(ptrdiff_t) (cache_info->metacontent_extent*cache_info->columns);
+    q+=(ptrdiff_t) (cache_info->metacontent_extent*
+      nexus_info->region.width);
+  }
+  return(y);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 +   R e a d P i x e l C a c h e M e t a c o n t e n t                         %
@@ -90,27 +119,10 @@ static MagickBooleanType ReadPixelCacheMetacontent(
     case MemoryCache:
     case MapCache:
     {
-      unsigned char
-        *magick_restrict p;
-
       /*
         Read meta-content from memory.
       */
-      if (IsMemoryRegionContiguous(cache_info,nexus_info,span.extent) !=
-          MagickFalse)
-        {
-          span.length=span.extent;
-          span.rows=1UL;
-        }
-      p=(unsigned char *) cache_info->metacontent+span.offset*(MagickOffsetType)
-        cache_info->metacontent_extent;
-      for (y=0; y < (ssize_t) span.rows; y++)
-      {
-        (void) memcpy(q,p,(size_t) span.length);
-        p+=(ptrdiff_t) (cache_info->metacontent_extent*cache_info->columns);
-        q+=(ptrdiff_t) (cache_info->metacontent_extent*
-          nexus_info->region.width);
-      }
+      y=ReadMemoryCacheMetacontent(cache_info,nexus_info,&span,q);
       break;
     }
     case DiskCache:
