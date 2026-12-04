@@ -1142,12 +1142,22 @@ MagickPrivate void ResetCacheAnonymousMemory(void)
 %    o exception: return any errors or warnings in this structure.
 %
 */
-MagickExport MagickBooleanType ReshapePixelCache(Image *image,
-  const size_t columns,const size_t rows,ExceptionInfo *exception)
+static void ReshapePixelCacheGeometry(Image *image,const size_t columns,
+  const size_t rows)
 {
   CacheInfo
     *cache_info;
 
+  image->columns=columns;
+  image->rows=rows;
+  cache_info=(CacheInfo *) image->cache;
+  cache_info->columns=columns;
+  cache_info->rows=rows;
+}
+
+MagickExport MagickBooleanType ReshapePixelCache(Image *image,
+  const size_t columns,const size_t rows,ExceptionInfo *exception)
+{
   MagickSizeType
     extent;
 
@@ -1160,11 +1170,7 @@ MagickExport MagickBooleanType ReshapePixelCache(Image *image,
   if (extent > ((MagickSizeType) image->columns*image->rows))
     ThrowBinaryException(ImageError,"WidthOrHeightExceedsLimit",
       image->filename);
-  image->columns=columns;
-  image->rows=rows;
-  cache_info=(CacheInfo *) image->cache;
-  cache_info->columns=columns;
-  cache_info->rows=rows;
+  ReshapePixelCacheGeometry(image,columns,rows);
   return(SyncImagePixelCache(image,exception));
 }
 
