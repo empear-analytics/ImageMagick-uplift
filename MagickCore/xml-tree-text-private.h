@@ -41,8 +41,29 @@ static ssize_t WriteUTF8Bytes(char *utf8,ssize_t j,const int c)
   return(j);
 }
 
-static void AppendUTF8Character(char *utf8,const int c,ssize_t *j)
+typedef struct _UTF8Append
 {
+  char
+    *utf8;
+
+  int
+    c;
+
+  ssize_t
+    *j;
+} UTF8Append;
+
+static void AppendUTF8Character(const UTF8Append *append)
+{
+  char
+    *const utf8 = append->utf8;
+
+  const int
+    c = append->c;
+
+  ssize_t
+    *const j = append->j;
+
   if (c < 0x80)
     {
       utf8[*j]=(char) c;
@@ -144,7 +165,12 @@ static char *ConvertUTF16ToUTF8(const char *content,size_t *length)
         if (utf8 == (char *) NULL)
           return(utf8);
       }
-    AppendUTF8Character(utf8,c,&j);
+    {
+      const UTF8Append
+        append = { utf8, c, &j };
+
+      AppendUTF8Character(&append);
+    }
   }
   *length=(size_t) j;
   utf8=(char *) ResizeQuantumMemory(utf8,(*length+1),sizeof(*utf8));
