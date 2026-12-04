@@ -326,17 +326,11 @@ static MagickBooleanType WriteImagesCustomStreamFile(ImageInfo *clone_info,
   return(WriteImages(clone_info,images,filename,exception));
 }
 
-MagickExport void ImagesToCustomStream(const ImageInfo *image_info,
+static ImageInfo *CloneImagesCustomStreamInfo(const ImageInfo *image_info,
   Image *images,ExceptionInfo *exception)
 {
-  const MagickInfo
-    *magick_info;
-
   ImageInfo
     *clone_info;
-
-  MagickBooleanType
-    blob_support;
 
   assert(image_info != (const ImageInfo *) NULL);
   assert(image_info->signature == MagickCoreSignature);
@@ -352,6 +346,22 @@ MagickExport void ImagesToCustomStream(const ImageInfo *image_info,
   clone_info=CloneImageInfo(image_info);
   (void) SetImageInfo(clone_info,(unsigned int) GetImageListLength(images),
     exception);
+  return(clone_info);
+}
+
+MagickExport void ImagesToCustomStream(const ImageInfo *image_info,
+  Image *images,ExceptionInfo *exception)
+{
+  const MagickInfo
+    *magick_info;
+
+  ImageInfo
+    *clone_info;
+
+  MagickBooleanType
+    blob_support;
+
+  clone_info=CloneImagesCustomStreamInfo(image_info,images,exception);
   if (*clone_info->magick != '\0')
     (void) CopyMagickString(images->magick,clone_info->magick,MagickPathExtent);
   magick_info=GetMagickInfo(images->magick,exception);
