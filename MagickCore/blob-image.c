@@ -220,6 +220,33 @@ static MagickBooleanType CheckBlobLength(const ImageInfo *image_info,
   return(MagickTrue);
 }
 
+static Image *ReadBlobRequest(const BlobReadRequest *request,
+  const MagickBooleanType ping,const char *trace_function,
+  ExceptionInfo *exception)
+{
+  const ImageInfo
+    *const image_info = request->image_info;
+
+  ImageInfo
+    *blob_info;
+
+  assert(image_info != (ImageInfo *) NULL);
+  assert(image_info->signature == MagickCoreSignature);
+  assert(exception != (ExceptionInfo *) NULL);
+  if (IsEventLogging() != MagickFalse)
+    (void) LogMagickEvent(TraceEvent,__FILE__,trace_function,(const size_t)
+      __LINE__,"%s",image_info->filename);
+  if (CheckBlobLength(image_info,request->blob,request->length,
+        exception) == MagickFalse)
+    return((Image *) NULL);
+  blob_info=CloneImageInfo(image_info);
+  blob_info->blob=(void *) request->blob;
+  blob_info->length=request->length;
+  if (ping != MagickFalse)
+    blob_info->ping=MagickTrue;
+  return(ReadBlobImage(request,blob_info,exception));
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -254,26 +281,10 @@ static MagickBooleanType CheckBlobLength(const ImageInfo *image_info,
 MagickExport Image *BlobToImage(const ImageInfo *image_info,const void *blob,
   const size_t length,ExceptionInfo *exception)
 {
-  ImageInfo
-    *blob_info;
+  const BlobReadRequest
+    request = { ReadImage, image_info, blob, length };
 
-  assert(image_info != (ImageInfo *) NULL);
-  assert(image_info->signature == MagickCoreSignature);
-  assert(exception != (ExceptionInfo *) NULL);
-  if (IsEventLogging() != MagickFalse)
-    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",
-      image_info->filename);
-  if (CheckBlobLength(image_info,blob,length,exception) == MagickFalse)
-    return((Image *) NULL);
-  blob_info=CloneImageInfo(image_info);
-  blob_info->blob=(void *) blob;
-  blob_info->length=length;
-  {
-    const BlobReadRequest
-      request = { ReadImage, image_info, blob, length };
-
-    return(ReadBlobImage(&request,blob_info,exception));
-  }
+  return(ReadBlobRequest(&request,MagickFalse,__func__,exception));
 }
 
 /*
@@ -528,29 +539,8 @@ static Image *PingBlobImage(const ImageInfo *image_info,
 MagickExport Image *PingBlob(const ImageInfo *image_info,const void *blob,
   const size_t length,ExceptionInfo *exception)
 {
-  ImageInfo
-    *ping_info;
+  const BlobReadRequest
+    request = { PingBlobImage, image_info, blob, length };
 
-  assert(image_info != (ImageInfo *) NULL);
-  assert(image_info->signature == MagickCoreSignature);
-  assert(exception != (ExceptionInfo *) NULL);
-  if (IsEventLogging() != MagickFalse)
-    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",
-      image_info->filename);
-  if ((blob == (const void *) NULL) || (length == 0))
-    {
-      (void) ThrowMagickException(exception,GetMagickModule(),BlobError,
-        "ZeroLengthBlobNotPermitted","`%s'",image_info->filename);
-      return((Image *) NULL);
-    }
-  ping_info=CloneImageInfo(image_info);
-  ping_info->blob=(void *) blob;
-  ping_info->length=length;
-  ping_info->ping=MagickTrue;
-  {
-    const BlobReadRequest
-      request = { PingBlobImage, image_info, blob, length };
-
-    return(ReadBlobImage(&request,ping_info,exception));
-  }
+  return(ReadBlobRequest(&request,MagickTrue,__func__,exception));
 }
