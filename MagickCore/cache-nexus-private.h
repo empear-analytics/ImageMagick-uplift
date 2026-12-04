@@ -115,6 +115,15 @@ static inline MagickBooleanType IsUnbufferedMemoryCache(
     (buffered == MagickFalse)) ? MagickTrue : MagickFalse);
 }
 
+static inline MagickBooleanType IsContiguousCacheSpan(
+  const CacheInfo *cache_info,const ssize_t x,const size_t width,
+  const size_t height)
+{
+  return((((x == 0) && (width == cache_info->columns)) || ((height == 1) &&
+    (((ssize_t) width+x-1) < (ssize_t) cache_info->columns))) ? MagickTrue :
+    MagickFalse);
+}
+
 static inline MagickBooleanType IsDirectCacheRegion(
   const NexusRequest *request)
 {
@@ -131,9 +140,8 @@ static inline MagickBooleanType IsDirectCacheRegion(
 
   return((((x >= 0) && (y >= 0) &&
     (((ssize_t) height+y-1) < (ssize_t) cache_info->rows)) &&
-    (((x == 0) && (width == cache_info->columns)) || ((height == 1) &&
-    (((ssize_t) width+x-1) < (ssize_t) cache_info->columns)))) ? MagickTrue :
-    MagickFalse);
+    (IsContiguousCacheSpan(cache_info,x,width,height) != MagickFalse)) ?
+    MagickTrue : MagickFalse);
 }
 
 static inline MagickBooleanType IsValidNexusRegion(
