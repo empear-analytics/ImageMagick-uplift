@@ -599,6 +599,9 @@ static inline MagickBooleanType IsPixelInfoEquivalent(
     alpha,
     beta;
 
+  ssize_t
+    i;
+
   alpha=GetPixelInfoChannel(p,AlphaPixelChannel);
   beta=GetPixelInfoChannel(q,AlphaPixelChannel);
   if (AbsolutePixelValue(alpha-beta) >= MagickEpsilon)
@@ -606,12 +609,10 @@ static inline MagickBooleanType IsPixelInfoEquivalent(
   if ((AbsolutePixelValue(alpha-(MagickRealType) TransparentAlpha) < MagickEpsilon) ||
       (AbsolutePixelValue(beta-(MagickRealType) TransparentAlpha) < MagickEpsilon))
     return(MagickTrue);  /* no color component if pixel is transparent */
-  if (AbsolutePixelValue(p->red-q->red) >= MagickEpsilon)
-    return(MagickFalse);
-  if (AbsolutePixelValue(p->green-q->green) >= MagickEpsilon)
-    return(MagickFalse);
-  if (AbsolutePixelValue(p->blue-q->blue) >= MagickEpsilon)
-    return(MagickFalse);
+  for (i=(ssize_t) RedPixelChannel; i <= (ssize_t) BluePixelChannel; i++)
+    if (AbsolutePixelValue(GetPixelInfoChannel(p,(PixelChannel) i)-
+        GetPixelInfoChannel(q,(PixelChannel) i)) >= MagickEpsilon)
+      return(MagickFalse);
   if ((p->colorspace == CMYKColorspace) &&
       (AbsolutePixelValue(p->black-q->black) >= MagickEpsilon))
     return(MagickFalse);
