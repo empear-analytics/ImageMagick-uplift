@@ -798,31 +798,37 @@ static inline StretchType GetFontConfigStretch(const int width)
   return(NormalStretch);
 }
 
-static inline size_t GetFontConfigHeavyWeight(const int weight)
-{
-  if (weight >= FC_WEIGHT_BLACK)
-    return(900);
-  if (weight >= FC_WEIGHT_EXTRABOLD)
-    return(800);
-  if (weight >= FC_WEIGHT_BOLD)
-    return(700);
-  if (weight >= FC_WEIGHT_DEMIBOLD)
-    return(600);
-  if (weight >= FC_WEIGHT_MEDIUM)
-    return(500);
-  return(400);
-}
-
 static inline size_t GetFontConfigWeight(const int weight)
 {
-  if (weight >= FC_WEIGHT_NORMAL)
-    return(GetFontConfigHeavyWeight(weight));
-  if (weight >= FC_WEIGHT_LIGHT)
-    return(300);
-  if (weight >= FC_WEIGHT_EXTRALIGHT)
-    return(200);
-  if (weight >= FC_WEIGHT_THIN)
-    return(100);
+  typedef struct _FontConfigWeightLimit
+  {
+    int
+      limit;
+
+    size_t
+      weight;
+  } FontConfigWeightLimit;
+
+  static const FontConfigWeightLimit
+    weight_limits[] =
+    {
+      { FC_WEIGHT_BLACK, 900 },
+      { FC_WEIGHT_EXTRABOLD, 800 },
+      { FC_WEIGHT_BOLD, 700 },
+      { FC_WEIGHT_DEMIBOLD, 600 },
+      { FC_WEIGHT_MEDIUM, 500 },
+      { FC_WEIGHT_NORMAL, 400 },
+      { FC_WEIGHT_LIGHT, 300 },
+      { FC_WEIGHT_EXTRALIGHT, 200 },
+      { FC_WEIGHT_THIN, 100 }
+    };
+
+  size_t
+    i;
+
+  for (i=0; i < (sizeof(weight_limits)/sizeof(weight_limits[0])); i++)
+    if (weight >= weight_limits[i].limit)
+      return(weight_limits[i].weight);
   return(400);
 }
 
