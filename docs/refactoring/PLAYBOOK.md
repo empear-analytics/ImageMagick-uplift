@@ -2044,6 +2044,32 @@ is worth it.
    compatible types and every offset and size is the original's. A header holding only
    the struct has no function for CodeScene to score (unscored, as `draw-mvg-private.h`);
    its proof is `tools/obj_identical.sh` on the original printing IDENTICAL.
+   *Widened lookup* (amendment, 2026-12-04, owner's ruling of that afternoon in `AGENTS.md`
+   naming `log.c`'s `LogMagickEventList`; "we amend rules when broken"): a `static` of the
+   kept part that the family calls and that an owner ruling names may become
+   `MagickPrivate`, its name, parameters and body unchanged (`static LogInfo *GetLogInfo(`
+   to `MagickPrivate LogInfo *GetLogInfo(`), its forward declaration dropped and an
+   `extern MagickPrivate` declaration put in a new non-installed private header
+   (`log-info-private.h`, registered as step 4 registers headers). The types both parts
+   name (an `enum` typedef and a `struct` that an installed header completes into a type
+   name: `LogHandlerType` and `struct _LogInfo`) move verbatim from the original's
+   *Typedef declarations* into that header, before the declaration, so each unit has one
+   definition from one text; the original includes the header after its own private
+   header. `nm -m` shows the function `private external` in the original's object and `U`
+   in the new one's. The object comparison (per function, `-fno-inline` and the oracle
+   flags) may then differ only as a `static` that became external differs: its callers
+   pass the argument that interprocedural constant propagation had dropped (every caller
+   passed `"*"`), the function tests it, and a kept public function the moved text called
+   is no longer inlined across files (`GetLogName`); outside hot paths no timing. When
+   `split_source.py` refuses because a private header included mid-file makes it read the
+   original's macros as part of the include block, the new file is assembled by hand: the
+   banner the tool generates, the original's top include block (the new header in it), the
+   family-only typedefs, then the moved text with the `#include` lines that stood above it;
+   the commit shows the moved lines verbatim by a sorted-line comparison. Such an `#include`
+   may name a header that holds `#if defined(MAGICKCORE_WINDOWS_SUPPORT)` arms when the new
+   file keeps the original's whole include block (every declaration the arms name stays
+   visible in the new unit), the arms are not edited, and the MSVC object comparison of the
+   step is queued in `docs/refactoring/WINDOWS-MSVC-CHECK.md`. Lane: d
    Ratio-finding chain form (amendment, 2026-12-04, owner: "we amend rules when broken, we
    don't revert"): the recipe may also be used when the original has no *Lines of Code in
    a Single File* finding and its findings are file-level ratio findings (*String Heavy
@@ -2068,6 +2094,28 @@ is worth it.
    `FormatMagickSize`'s five arguments): Recipe BF, then the strip, doubles, escape,
    format, value and list families, 9.38 to 10.0, products 10.0 but `string-format.c`
    and `string-list.c` at 9.68.
+   *Lane-ceiling end* (amendment, 2026-12-04, owner: "we amend rules when broken, we don't
+   revert"): the ratio-finding chain form may also be taken when the stub probe shows the
+   original below 10.0 at the chain's end only because the finding left there sits in code
+   the lane may not edit (a *Complex Method* whose branches are `MAGICKCORE_WINDOWS_SUPPORT`
+   blocks, left to the Windows lane), provided the probe shows every ratio finding gone and
+   the original's end score higher than its score before the chain; the commits name that
+   ceiling. In such a chain (i) a family's `#include` lines may name a private header that
+   holds a `#if !defined(MAGICKCORE_WINDOWS_SUPPORT)` / `#else` arm under the terms of the
+   widened-lookup form above (the original's whole include block kept in the new file, the
+   arm not edited, the MSVC object comparison queued in
+   `docs/refactoring/WINDOWS-MSVC-CHECK.md`); (ii) a non-inline `static` helper that two
+   products call (`IsPathDirectory`) moves verbatim, banner included, into a step 2 shared
+   header that the original names at the end of its include block, its forward declaration
+   becoming the header's prototype block; and (iii) a new file whose moved text calls none
+   of a shared header's non-inline `static` helpers leaves that header's `#include` line out
+   of its copy of the include block, since an uncalled non-inline `static` draws
+   `-Wunused-function` (step 2's condition that every including file calls it); the split
+   is refused when the moved text calls one. The case is `utility.c` (campaign B, M148 lane
+   d; 8.81, *String Heavy Function Arguments* 53 %, *Overall Code Complexity* and
+   `GetPathTemplate`'s Windows-only *Complex Method*): the Base64, census, path and
+   expansion families from `3e2fa5f2c` on, 8.81 to 9.68, products 9.09 to 10.0, then the
+   path components out of `utility-path.c`. Lane: d
 
 **Careful:**
 
@@ -32553,3 +32601,5 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | AMEND | HF | Step 6, *Switch form*: the same declaration and fill of a struct local in every arm of one `switch`, from values nothing writes after their declarations, with nothing before it in an arm reading the local or writing what the fill reads, moves once above the `switch` and the other copies go | `draw-gradient-private.h`'s `GetSpreadGradientColor` (campaign B, M148 lane b): one `GradientOffsetInfo offset_info` fill in each of the pad, reflect and repeat arms, first step of the chain that folds `GetReflectGradientColor` into `GetPadGradientColor` with one call site (stub probe 10.0) | mandate (2026-11-19) |
 | 2026-12-04 | NEW | FR | Fold a Twin into the One Whose Extra Tests Are False on Its Range: of two `static` twins called once each from arms of one `switch`, where one is the other with tests of a disjunction removed and its arm passes only values that make those tests false (a range argument, NaN included), the shorter twin goes and the longer is called once after the `switch`, the other arms returning and an added `default: return;`; no call added in the OpenMP or oracle build | `draw-gradient-private.h`'s `GetPadGradientColor`/`GetReflectGradientColor` (campaign B, M148 lane b, *Code Duplication*, 9.38 -> 10.0 by probe; M147's Recipe D route reverted for a per-pixel out-of-line call) | mandate (2026-10-24) |
 | 2026-12-04 | NEW | TL | Split a Returning Fall-Through Chain into a Head Calling Its Tail: a `switch` whose groups form one chain ending in a `return`, beside a returning `default:`, is cut at a single-label group `H`; the tail (from `H`, with `default:`) becomes `static T Tail(...)`, the head `static T Head(...)` whose `default:` calls `Tail` and whose last group returns `Tail` called with `H`'s label value; guard-level fingerprint (`K` once more, `+2`/`+3` calls) and a differential run of old against new | `memory-quantum.c`'s `CopyMagickMemory` (cc 13, no case reaches it), the M147 plateau row removed: in `memory-copy.c` 9.63 to 10.0 in a probe | mandate (2026-10-24) |
+| 2026-12-04 | AMEND | S | Argument-count form, *widened lookup*: a kept `static` the family calls, named by an owner ruling, becomes `MagickPrivate` (declared in a new non-installed private header that also takes the enum and struct both parts name, verbatim); object differences limited to the dropped-argument propagation and lost cross-file inlining of a kept public function; a by-hand assembly when `split_source.py` misreads a mid-file include; a moved `#include` of a header with Windows-only arms when the full include block is kept, MSVC check queued | `log.c`'s `LogMagickEventList` (campaign B, M148 lane d) to `log-event.c` with `GetLogInfo` `MagickPrivate` in `log-info-private.h`: log.c 9.68 to 10.0, log-event.c 9.68 | owner |
+| 2026-12-04 | AMEND | S | Ratio-finding chain form, *lane-ceiling end*: the chain may end below 10.0 when the probe shows every ratio finding gone and the only finding left sits in code the lane may not edit (Windows-only blocks); a family's `#include` of a header with a Windows-only arm moves under the widened-lookup terms (whole include block kept, MSVC check queued); a non-inline `static` two products call moves verbatim to a step 2 shared header; a new file that calls none of a shared header's non-inline statics leaves its `#include` out (no `-Wunused-function`) | `utility.c` (campaign B, M148 lane d): Base64, census, path and expansion families, 8.81 to 9.68 (`GetPathTemplate`'s Windows-only *Complex Method* left), `IsPathDirectory` in `utility-directory-private.h` | owner |

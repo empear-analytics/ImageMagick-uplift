@@ -13,10 +13,10 @@
   See the License for the specific language governing permissions and
   limitations under the License.
 
-  MagickCore private methods of utility.c: the image format prefix and
+  MagickCore private methods of utility-path.c: the image format prefix and
   subimage specification helpers of GetPathComponent,
   StripImageFormatPrefix to GetBasePathSansCompressExtension; included by
-  utility.c only.
+  utility-path.c only.
 */
 #ifndef MAGICKCORE_UTILITY_PATH_PREFIX_PRIVATE_H
 #define MAGICKCORE_UTILITY_PATH_PREFIX_PRIVATE_H

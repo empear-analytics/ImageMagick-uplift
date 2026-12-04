@@ -1,0 +1,75 @@
+/*
+  Copyright @ 1999 ImageMagick Studio LLC, a non-profit organization
+  dedicated to making software imaging solutions freely available.
+
+  You may not use this file except in compliance with the License.  You may
+  obtain a copy of the License at
+
+    https://imagemagick.org/license/
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+
+  MagickCore private glob pattern loop methods.
+*/
+#ifndef MAGICKCORE_TOKEN_GLOB_LOOP_PRIVATE_H
+#define MAGICKCORE_TOKEN_GLOB_LOOP_PRIVATE_H
+
+static MagickBooleanType MatchGlobPattern(
+  const char *magick_restrict expression,const char *magick_restrict pattern,
+  const MagickBooleanType case_insensitive,const size_t depth)
+{
+  while (GetUTFCode(pattern) != 0)
+  {
+    int
+      ecode = GetUTFCode(expression),
+      pcode = GetUTFCode(pattern);
+
+    if ((ecode == 0) && (pcode != '*') && (pcode != '{'))
+      break;
+    switch (pcode)
+    {
+      case '*':
+        return(GlobStar(expression,pattern,case_insensitive,depth));
+      case '?':
+      {
+        if (ecode == 0)
+          return(MagickFalse);
+        pattern+=GetUTFOctets(pattern);
+        expression+=GetUTFOctets(expression);
+        break;
+      }
+      case '[':
+      {
+        if (GlobCharacterClass(&expression,&pattern,ecode) == MagickFalse)
+          return(MagickFalse);
+        break;
+      }
+      case '{':
+        return(GlobBraceExpression(expression,pattern,case_insensitive,depth));
+#if !defined(MAGICKCORE_WINDOWS_SUPPORT) || defined(__CYGWIN__)
+      case '\\':
+      {
+        pattern+=GetUTFOctets(pattern);
+        if (GetUTFCode(pattern) == 0)
+          return(MagickFalse);
+        magick_fallthrough;
+      }
+#endif
+      default:
+      {
+        if (MatchGlobCharacter(ecode,pcode,case_insensitive) == MagickFalse)
+          return(MagickFalse);
+        pattern+=GetUTFOctets(pattern);
+        expression+=GetUTFOctets(expression);
+        break;
+      }
+    }
+  }
+  return(GlobExpressionTail(expression,pattern));
+}
+
+#endif

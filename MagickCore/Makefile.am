@@ -496,12 +496,14 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/locale-format.c \
   MagickCore/locale_.h \
   MagickCore/log.c \
+  MagickCore/log-event.c \
   MagickCore/log.h \
   MagickCore/log-write-private.h \
   MagickCore/log-event-private.h \
   MagickCore/log-load-private.h \
   MagickCore/log-load-attribute-private.h \
   MagickCore/log-load-scan-private.h \
+  MagickCore/log-info-private.h \
   MagickCore/magic.c \
   MagickCore/magic.h \
   MagickCore/magick.c \
@@ -737,6 +739,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/token-glob-class-private.h \
   MagickCore/token-glob-match-private.h \
   MagickCore/token-glob-test-private.h \
+  MagickCore/token-glob-loop-private.h \
   MagickCore/token.h \
   MagickCore/token-private.h \
   MagickCore/token-utf8-private.h \
@@ -762,6 +765,11 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/type-cache-private.h \
   MagickCore/type.h \
   MagickCore/utility.c \
+  MagickCore/utility-expand.c \
+  MagickCore/utility-path.c \
+  MagickCore/utility-path-components.c \
+  MagickCore/utility-census.c \
+  MagickCore/utility-base64.c \
   MagickCore/utility-unique.c \
   MagickCore/utility.h \
   MagickCore/utility-private.h \
@@ -771,6 +779,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/utility-path-prefix-private.h \
   MagickCore/utility-template-private.h \
   MagickCore/utility-list-private.h \
+  MagickCore/utility-directory-private.h \
   MagickCore/utility-expand-private.h \
   MagickCore/utility-expand-args-private.h \
   MagickCore/utility-expand-wildcard-private.h \
@@ -1250,6 +1259,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/log-load-private.h \
   MagickCore/log-load-attribute-private.h \
   MagickCore/log-load-scan-private.h \
+  MagickCore/log-info-private.h \
   MagickCore/magick-private.h \
   MagickCore/magic-private.h \
   MagickCore/matrix-private.h \
@@ -1349,6 +1359,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/token-glob-class-private.h \
   MagickCore/token-glob-match-private.h \
   MagickCore/token-glob-test-private.h \
+  MagickCore/token-glob-loop-private.h \
   MagickCore/token-utf8-private.h \
   MagickCore/transform-private.h \
   MagickCore/transform-region-private.h \
@@ -1362,6 +1373,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/utility-path-prefix-private.h \
   MagickCore/utility-template-private.h \
   MagickCore/utility-list-private.h \
+  MagickCore/utility-directory-private.h \
   MagickCore/utility-expand-private.h \
   MagickCore/utility-expand-args-private.h \
   MagickCore/utility-expand-wildcard-private.h \

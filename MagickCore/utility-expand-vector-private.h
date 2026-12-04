@@ -13,7 +13,7 @@
   See the License for the specific language governing permissions and
   limitations under the License.
 
-  MagickCore private methods of utility.c: the argument vector helpers of
+  MagickCore private methods of utility-expand.c: the argument vector helpers of
   ExpandFilenames, HasFileListFiles to FinishArgumentVector; included by
   that file only.
 */

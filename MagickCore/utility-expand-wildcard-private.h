@@ -13,7 +13,7 @@
   See the License for the specific language governing permissions and
   limitations under the License.
 
-  MagickCore private methods of utility.c: the wildcard and file list
+  MagickCore private methods of utility-expand.c: the wildcard and file list
   helpers of ExpandFilenames, ParseExpandableArgument to ListArgumentFiles;
   included by utility-expand-private.h only.
 */

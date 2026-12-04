@@ -13,7 +13,7 @@
   See the License for the specific language governing permissions and
   limitations under the License.
 
-  MagickCore private methods of utility.c: the file and argument list
+  MagickCore private methods of utility-expand.c: the file and argument list
   helpers of ExpandFilenames, IsTextMagick to FindNonDirectory; included by
   utility-expand-private.h only.
 */
