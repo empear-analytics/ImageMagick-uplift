@@ -434,9 +434,7 @@ MagickExport ssize_t WriteBlobLSBLong(Image *image,const unsigned int value)
 */
 MagickExport ssize_t WriteBlobLSBShort(Image *image,const unsigned short value)
 {
-  assert(image != (Image *) NULL);
-  assert(image->signature == MagickCoreSignature);
-  return(WriteBlobLSBShortBytes(image,value));
+  return(WriteBlobShortInOrder(image,value,LSBEndian));
 }
 
 /*
