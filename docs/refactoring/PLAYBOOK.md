@@ -25249,6 +25249,27 @@ It also applies to a header that this recipe produced and that only one `.c` fil
 new header on the line directly above the old one, so the include block keeps every
 `#include` and the translation unit has the same tokens in the same order (the `extern
 "C"` lines are empty in C); the `.c` file is then the one includer of both.
+Trailing run of such a header (2026-12-04, M147 lane c, under the owner's ruling of that
+day, "we amend rules when broken"): the run may instead be the header's last one, from
+directly after a top-level item (the blank line before it stays) to the closing brace of
+its last item, ending before the header's closing `extern "C"` lines, with no `#include`,
+no conditional, no definition with external linkage and no file-scope object in it. The
+new header holds the run verbatim in its order inside its own include guard and `extern
+"C"` pair, and the `.c` file names it on the line directly below its `#include` of the
+carved header, so the translation unit has the same tokens in the same order (in C++ the
+pair closes and reopens, C linkage unchanged). Use it when the items that hold the
+findings trail the header and cannot change in place: entries of a function-pointer table
+whose pointer typedefs another file's entries share (`stream-read-private.h`'s five stream
+pixel-cache handlers, whose `CacheMethods` types in `cache-private.h` also type `cache.c`'s
+handlers). Proof: the `.c` file's preprocessed C and C++ units, `HEAD`'s source against
+`HEAD`'s headers and the working tree's against its own (placed ahead of every `-I` path),
+`__LINE__`/`__FILE__` pinned, identical except the header name in `assert`'s
+`__FILE_NAME__` strings of the moved functions; `HDRS=1` `obj_identical.sh` differing only
+in the cold assertion-failure paths that load those names (as Form A's first carve of the
+same header, `48d891a7d6`); the oracle on the `.c` file's public roots and the moved
+functions that cases reach. Step 1's bar holds: the carved header rises and the new header
+scores at least the carved header's score before (`stream-read-private.h` 9.68 to 10.0,
+`stream-read-handlers-private.h` 9.68, `stream-read.c` 10.0 kept).
 On such a header (a split or OH product) the recipe also takes *Overall Code Complexity*,
 when a probe of the carve leaves the header and the new header each at 10.0, or at least
 at the header's score before with a stub-probed chain ending at 10.0
@@ -31218,3 +31239,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | AMEND | B | Step 8, *Existing input struct*, *Recipe B struct*: the input struct may be one an earlier step of this recipe gave the caller (in any form of step 1, not only the *MagickPrivate form*), its step 3 bindings standing for Recipe N's; a binding of the old parameter's own type counts as a `const` local with or without a top-level `const` when no statement of the caller assigns it, checked by reading | Review of `844f0de69` (`quantum-export-private.h`'s `ExportCMYKFamilyQuantum`, campaign B, M147 lane c): its only caller `ExportIndexFamilyQuantum` binds `image` and `quantum_info` (not top-level `const`, never assigned) from the `QuantumExporter` that Recipe B gave it in `9938da36f`; step 8 named only Recipe N input structs and `const` locals; oracle 0 diverged, object difference only in call setup and register use | mandate (2026-10-24) |
 | 2026-12-04 | NEW | OM | Share Typed Map-Driven Row Writers Through One Loop Taking an Element Size and a Sample Writer: a family of `static` row functions, one per storage type, each the same pixel and map-position loops that clear `*q` with the type's zero and call the type's keyed writer, becomes one forced-inline loop function (over a `const` copy of the row struct) taking a `static const` order of the element size and a per-type `static inline` sample writer holding the zero and the call; each copy keeps its name and becomes its order and the call; all copies in one commit; script check rebuilding each old body, `--calls`, object reading of the inner loops | `stream-map-private.h`'s seven `Stream<Type>MapPixels` (campaign B, M147 lane c): 8.81 to 10.0 in one step; OW refuses a run-time map and keyed writers, CF a family differing in type, zero and argument; the index as a fifth parameter scored 9.68 | mandate (2026-10-24) |
 | 2026-12-04 | AMEND | S | Argument-count form, private-include and first-span variant: an `#include` of a family-only private header (no other includer, no macro or conditional but its guard) standing above a moved function moves with it; when the first-function span (Recipe FO) would flag the first moved function as *Large Method*, the new file's include block may be the needed subsequence of the original's (`studio.h` first, original order, warning-free in every checked configuration); moved functions IDENTICAL-MODULO-LAYOUT in the oracle and OpenMP builds | `pixel.c` (campaign B, M147 lane c): the three public `InterpolatePixel*` functions to `pixel-interpolate.c`; stub probe: full include block 9.21 (*Large Method*), nine needed headers 9.68, `pixel.c` 9.68 to 10.0 | mandate (2026-12-04) |
+| 2026-12-04 | AMEND | OH | Form A on a header this recipe produced that one `.c` file includes: the run may be the header's trailing one (no `#include`, conditional, external definition or file-scope object), moved verbatim into a new header with its own guard and `extern "C"` pair, named by the `.c` file directly below the carved header; proof: preprocessed C and C++ units identical with each side's own headers except the moved asserts' `__FILE_NAME__` strings, `HDRS=1` objects differing only in those cold assertion paths, oracle on the roots; for findings on function-pointer table entries whose typedefs another file's entries share | `stream-read-private.h` (campaign B, M147 lane c, `d81a329a5`): the five stream pixel-cache handlers and the helpers after `GetAuthenticMetacontentFromStream` to `stream-read-handlers-private.h` (9.68, plateau held by the `CacheMethods` signatures), carved header 9.68 to 10.0, `stream-read.c` 10.0 kept | mandate (2026-12-04) |
