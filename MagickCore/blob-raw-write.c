@@ -321,6 +321,76 @@ static ssize_t WriteBlobBZipStream(BlobInfo *magick_restrict blob_info,
 }
 #endif
 
+#if defined(MAGICKCORE_ZLIB_DELEGATE)
+static ssize_t WriteBlobZipStream(BlobInfo *magick_restrict blob_info,
+  const size_t length,const void *data)
+{
+  int
+    c,
+    status;
+
+  const unsigned char
+    *p;
+
+  unsigned char
+    *q;
+
+  ssize_t
+    count;
+
+  count=0;
+  p=(const unsigned char *) data;
+  q=(unsigned char *) data;
+  switch (length)
+  {
+    default:
+    {
+      count=WriteBlobGzip(blob_info,length,q,count);
+      break;
+    }
+    case 4:
+    {
+      c=gzputc(blob_info->file_info.gzfile,(int) *p++);
+      if (c == EOF)
+        break;
+      count++;
+      magick_fallthrough;
+    }
+    case 3:
+    {
+      c=gzputc(blob_info->file_info.gzfile,(int) *p++);
+      if (c == EOF)
+        break;
+      count++;
+      magick_fallthrough;
+    }
+    case 2:
+    {
+      c=gzputc(blob_info->file_info.gzfile,(int) *p++);
+      if (c == EOF)
+        break;
+      count++;
+      magick_fallthrough;
+    }
+    case 1:
+    {
+      c=gzputc(blob_info->file_info.gzfile,(int) *p++);
+      if (c == EOF)
+        break;
+      count++;
+      magick_fallthrough;
+    }
+    case 0:
+      break;
+  }
+  status=Z_OK;
+  (void) gzerror(blob_info->file_info.gzfile,&status);
+  if ((count != (ssize_t) length) && (status != Z_OK))
+    ThrowBlobException(blob_info);
+  return(count);
+}
+#endif
+
 MagickExport ssize_t WriteBlob(Image *image,const size_t length,
   const void *data)
 {
@@ -361,56 +431,7 @@ MagickExport ssize_t WriteBlob(Image *image,const size_t length,
     case ZipStream:
     {
 #if defined(MAGICKCORE_ZLIB_DELEGATE)
-      int
-        c,
-        status;
-
-      switch (length)
-      {
-        default:
-        {
-          count=WriteBlobGzip(blob_info,length,q,count);
-          break;
-        }
-        case 4:
-        {
-          c=gzputc(blob_info->file_info.gzfile,(int) *p++);
-          if (c == EOF)
-            break;
-          count++;
-          magick_fallthrough;
-        }
-        case 3:
-        {
-          c=gzputc(blob_info->file_info.gzfile,(int) *p++);
-          if (c == EOF)
-            break;
-          count++;
-          magick_fallthrough;
-        }
-        case 2:
-        {
-          c=gzputc(blob_info->file_info.gzfile,(int) *p++);
-          if (c == EOF)
-            break;
-          count++;
-          magick_fallthrough;
-        }
-        case 1:
-        {
-          c=gzputc(blob_info->file_info.gzfile,(int) *p++);
-          if (c == EOF)
-            break;
-          count++;
-          magick_fallthrough;
-        }
-        case 0:
-          break;
-      }
-      status=Z_OK;
-      (void) gzerror(blob_info->file_info.gzfile,&status);
-      if ((count != (ssize_t) length) && (status != Z_OK))
-        ThrowBlobException(blob_info);
+      count=WriteBlobZipStream(blob_info,length,data);
 #endif
       break;
     }
