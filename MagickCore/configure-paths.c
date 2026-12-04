@@ -147,6 +147,18 @@ static void AppendHomeConfigPath(LinkedListInfo *paths,char *path,char *home)
     }
 }
 
+static void AppendMagickConfigurePath(LinkedListInfo *paths,char *path)
+{
+  char
+    *configure_path;
+
+  /*
+    Search $MAGICK_CONFIGURE_PATH.
+  */
+  configure_path=GetEnvironmentValue("MAGICK_CONFIGURE_PATH");
+  AppendConfigurePathList(paths,path,configure_path);
+}
+
 #if defined(MAGICKCORE_INSTALLED_SUPPORT)
 static void AppendInstalledConfigurePaths(LinkedListInfo *paths)
 {
@@ -183,16 +195,7 @@ MagickExport LinkedListInfo *GetConfigurePaths(const char *filename,
     (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",filename);
   (void) CopyMagickString(path,filename,MagickPathExtent);
   paths=NewLinkedList(0);
-  {
-    char
-      *configure_path;
-
-    /*
-      Search $MAGICK_CONFIGURE_PATH.
-    */
-    configure_path=GetEnvironmentValue("MAGICK_CONFIGURE_PATH");
-    AppendConfigurePathList(paths,path,configure_path);
-  }
+  AppendMagickConfigurePath(paths,path);
 #if defined(MAGICKCORE_INSTALLED_SUPPORT)
   AppendInstalledConfigurePaths(paths);
 #if defined(MAGICKCORE_WINDOWS_SUPPORT) && !(defined(MAGICKCORE_CONFIGURE_PATH) || defined(MAGICKCORE_SHARE_PATH))
