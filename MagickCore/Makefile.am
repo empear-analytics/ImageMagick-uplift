@@ -602,6 +602,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/pixel-export-private.h \
   MagickCore/pixel-import-char-private.h \
   MagickCore/pixel-import-storage-private.h \
+  MagickCore/pixel-import-short-private.h \
   MagickCore/pixel-import-private.h \
   MagickCore/policy.c \
   MagickCore/policy-path.c \
@@ -1319,6 +1320,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/pixel-export-private.h \
   MagickCore/pixel-import-char-private.h \
   MagickCore/pixel-import-storage-private.h \
+  MagickCore/pixel-import-short-private.h \
   MagickCore/pixel-import-private.h \
   MagickCore/policy-path-component-private.h \
   MagickCore/policy-path-walk-private.h \
