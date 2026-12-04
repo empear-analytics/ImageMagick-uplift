@@ -132,9 +132,6 @@ static ssize_t ReadBlobFile(BlobInfo *magick_restrict blob_info,
   int
     c;
 
-  size_t
-    i;
-
   switch (length)
   {
     default:
@@ -143,19 +140,40 @@ static ssize_t ReadBlobFile(BlobInfo *magick_restrict blob_info,
       break;
     }
     case 4:
+    {
+      c=getc(blob_info->file_info.file);
+      if (c == EOF)
+        break;
+      *q++=(unsigned char) c;
+      count++;
+      magick_fallthrough;
+    }
     case 3:
+    {
+      c=getc(blob_info->file_info.file);
+      if (c == EOF)
+        break;
+      *q++=(unsigned char) c;
+      count++;
+      magick_fallthrough;
+    }
     case 2:
+    {
+      c=getc(blob_info->file_info.file);
+      if (c == EOF)
+        break;
+      *q++=(unsigned char) c;
+      count++;
+      magick_fallthrough;
+    }
     case 1:
     {
-      for (i=0; i < length; i++)
-      {
-        c=getc(blob_info->file_info.file);
-        if (c == EOF)
-          break;
-        *q++=(unsigned char) c;
-        count++;
-      }
-      break;
+      c=getc(blob_info->file_info.file);
+      if (c == EOF)
+        break;
+      *q++=(unsigned char) c;
+      count++;
+      magick_fallthrough;
     }
     case 0:
       break;
