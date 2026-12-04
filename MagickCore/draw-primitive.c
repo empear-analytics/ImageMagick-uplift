@@ -1227,6 +1227,15 @@ typedef struct _StrokeVertexState
   ssize_t
     *i,
     *n;
+
+  PointInfo
+    *center;
+
+  StrokeSegment
+    *theta;
+
+  size_t
+    *arc_segments;
 } StrokeVertexState;
 
 static void ComputeStrokeSegment(const StrokeVertexState *state)
@@ -1299,6 +1308,40 @@ static void ShiftStrokeSegment(const StrokeVertexState *state)
   (*state->n)=n;
 }
 
+static void ComputeRoundJoinArcQ(const StrokeVertexState *state)
+{
+  const double
+    mid = (*state->mid);
+
+  PointInfo
+    *const box_q = state->boxes->box_q;
+
+  PrimitiveInfo
+    *const polygon_primitive = (*state->polygon_primitive);
+
+  const ssize_t
+    n = (*state->n);
+
+  PointInfo
+    center;
+
+  StrokeSegment
+    theta;
+
+  size_t
+    arc_segments;
+
+  center=polygon_primitive[n].point;
+  theta.p=atan2(box_q[1].y-center.y,box_q[1].x-center.x);
+  theta.q=atan2(box_q[2].y-center.y,box_q[2].x-center.x);
+  WrapThetaQ(&theta);
+  arc_segments=(size_t) CastDoubleToSsizeT(ceil((double) ((theta.q-
+    theta.p)/(2.0*sqrt(MagickSafeReciprocal(mid))))));
+  (*state->center)=center;
+  (*state->theta)=theta;
+  (*state->arc_segments)=arc_segments;
+}
+
 static PrimitiveInfo *TraceStrokePolygon(const DrawInfo *draw_info,
   const PrimitiveInfo *primitive_info,ExceptionInfo *exception)
 {
@@ -1354,7 +1397,7 @@ static PrimitiveInfo *TraceStrokePolygon(const DrawInfo *draw_info,
 
   const StrokeVertexState
     vertex_state = { &dx, &dy, &inverse_slope, &slope, &mid, &boxes,
-      &polygon_primitive, &i, &n };
+      &polygon_primitive, &i, &n, &center, &theta, &arc_segments };
 
   /*
     Allocate paths.
@@ -1435,12 +1478,7 @@ static PrimitiveInfo *TraceStrokePolygon(const DrawInfo *draw_info,
         case RoundJoin:
         {
           p=TraceMiterPointP(&boxes,stroke_p,p,miterlimit);
-          center=polygon_primitive[n].point;
-          theta.p=atan2(box_q[1].y-center.y,box_q[1].x-center.x);
-          theta.q=atan2(box_q[2].y-center.y,box_q[2].x-center.x);
-          WrapThetaQ(&theta);
-          arc_segments=(size_t) CastDoubleToSsizeT(ceil((double) ((theta.q-
-            theta.p)/(2.0*sqrt(MagickSafeReciprocal(mid))))));
+          ComputeRoundJoinArcQ(&vertex_state);
           DisableMSCWarning(4127)
           CheckPathExtent(MaxStrokePad,arc_segments+MaxStrokePad);
           RestoreMSCWarning
