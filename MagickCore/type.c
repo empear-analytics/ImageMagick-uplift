@@ -375,6 +375,16 @@ static MagickBooleanType IsFamilyMismatch(const char *name,const char *family)
   return((MagickBooleanType) (LocaleCompare(name,family) != 0));
 }
 
+static MagickBooleanType IsFamilyCandidate(const TypeInfo *p,
+  const char *family)
+{
+  if (p->family == (char *) NULL)
+    return(MagickFalse);
+  if (IsFamilyMismatch(p->family,family) != MagickFalse)
+    return(MagickFalse);
+  return(MagickTrue);
+}
+
 static MagickBooleanType IsFaceMismatch(const TypeInfo *p,
   const StyleType style,const StretchType stretch,const size_t font_weight)
 {
@@ -398,12 +408,7 @@ static const TypeInfo *GetExactTypeInfo(const char *family,
   p=(const TypeInfo *) GetNextValueInSplayTree(type_cache);
   while (p != (const TypeInfo *) NULL)
   {
-    if (p->family == (char *) NULL)
-      {
-        p=(const TypeInfo *) GetNextValueInSplayTree(type_cache);
-        continue;
-      }
-    if (IsFamilyMismatch(p->family,family) != MagickFalse)
+    if (IsFamilyCandidate(p,family) == MagickFalse)
       {
         p=(const TypeInfo *) GetNextValueInSplayTree(type_cache);
         continue;
@@ -438,12 +443,7 @@ static const TypeInfo *GetBestFamilyTypeInfo(const char *family,
   p=(const TypeInfo *) GetNextValueInSplayTree(type_cache);
   while (p != (const TypeInfo *) NULL)
   {
-    if (p->family == (char *) NULL)
-      {
-        p=(const TypeInfo *) GetNextValueInSplayTree(type_cache);
-        continue;
-      }
-    if (IsFamilyMismatch(p->family,family) != MagickFalse)
+    if (IsFamilyCandidate(p,family) == MagickFalse)
       {
         p=(const TypeInfo *) GetNextValueInSplayTree(type_cache);
         continue;
