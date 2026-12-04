@@ -249,6 +249,15 @@ static inline MagickBooleanType IsEntityTextChar(const EntityTextScan *scan)
     (isspace((int) ((unsigned char) *xml)) == 0)) ? MagickTrue : MagickFalse);
 }
 
+typedef struct _EntityTextChar
+{
+  char
+    *xml;
+
+  int
+    state;
+} EntityTextChar;
+
 static inline MagickBooleanType IsEntityReference(const char *xml,
   const int state)
 {
@@ -475,15 +484,6 @@ static MagickBooleanType SkipEntityText(const EntityTextScan *scan)
     return(MagickFalse);
   return(MagickTrue);
 }
-
-typedef struct _EntityTextChar
-{
-  char
-    *xml;
-
-  int
-    state;
-} EntityTextChar;
 
 static char *SkipEntityTextChar(const EntityTextChar *text)
 {
