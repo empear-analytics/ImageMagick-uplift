@@ -115,6 +115,41 @@ static ssize_t ReadDiskCachePixels(
   return(y);
 }
 
+static ssize_t ReadDistributedCachePixels(
+  const CacheInfo *magick_restrict cache_info,
+  const NexusInfo *magick_restrict nexus_info,CacheReadSpan *span,
+  Quantum *magick_restrict q)
+{
+  MagickOffsetType
+    count;
+
+  RectangleInfo
+    region;
+
+  ssize_t
+    y;
+
+  region=nexus_info->region;
+  if ((cache_info->columns != nexus_info->region.width) ||
+      (span->extent > MagickMaxBufferExtent))
+    region.height=1UL;
+  else
+    {
+      span->length=span->extent;
+      span->rows=1UL;
+    }
+  for (y=0; y < (ssize_t) span->rows; y++)
+  {
+    count=ReadDistributePixelCachePixels((DistributeCacheInfo *)
+      cache_info->server_info,&region,span->length,(unsigned char *) q);
+    if (count != (MagickOffsetType) span->length)
+      break;
+    q+=(ptrdiff_t) (cache_info->number_channels*nexus_info->region.width);
+    region.y++;
+  }
+  return(y);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 +   R e a d P i x e l C a c h e P i x e l s                                   %
@@ -143,9 +178,6 @@ static MagickBooleanType ReadPixelCachePixels(
 {
   CacheReadSpan
     span;
-
-  MagickOffsetType
-    count;
 
   Quantum
     *magick_restrict q;
@@ -185,31 +217,11 @@ static MagickBooleanType ReadPixelCachePixels(
     }
     case DistributedCache:
     {
-      RectangleInfo
-        region;
-
       /*
         Read pixels from distributed cache.
       */
       LockSemaphoreInfo(cache_info->file_semaphore);
-      region=nexus_info->region;
-      if ((cache_info->columns != nexus_info->region.width) ||
-          (span.extent > MagickMaxBufferExtent))
-        region.height=1UL;
-      else
-        {
-          span.length=span.extent;
-          span.rows=1UL;
-        }
-      for (y=0; y < (ssize_t) span.rows; y++)
-      {
-        count=ReadDistributePixelCachePixels((DistributeCacheInfo *)
-          cache_info->server_info,&region,span.length,(unsigned char *) q);
-        if (count != (MagickOffsetType) span.length)
-          break;
-        q+=(ptrdiff_t) (cache_info->number_channels*nexus_info->region.width);
-        region.y++;
-      }
+      y=ReadDistributedCachePixels(cache_info,nexus_info,&span,q);
       UnlockSemaphoreInfo(cache_info->file_semaphore);
       break;
     }
