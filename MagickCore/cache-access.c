@@ -1215,23 +1215,14 @@ MagickPrivate VirtualPixelMethod GetPixelCacheVirtualMethod(const Image *image)
 */
 static const void *GetVirtualMetacontentFromCache(const Image *image)
 {
-  CacheInfo
-    *magick_restrict cache_info;
-
-  const int
-    id = GetOpenMPThreadId();
+  NexusInfo
+    *magick_restrict nexus_info;
 
   const void
     *magick_restrict metacontent;
 
-  assert(image != (const Image *) NULL);
-  assert(image->signature == MagickCoreSignature);
-  assert(image->cache != (Cache) NULL);
-  cache_info=(CacheInfo *) image->cache;
-  assert(cache_info->signature == MagickCoreSignature);
-  assert(id < (int) cache_info->number_threads);
-  metacontent=GetVirtualMetacontentFromNexus(cache_info,
-    cache_info->nexus_info[id]);
+  nexus_info=GetImageThreadNexus(image);
+  metacontent=GetVirtualMetacontentFromNexus(image->cache,nexus_info);
   return(metacontent);
 }
 
