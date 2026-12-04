@@ -1260,9 +1260,6 @@ static PrimitiveInfo *TraceStrokePolygon(const DrawInfo *draw_info,
   StrokeArc
     arc;
 
-  StrokedPolygonInput
-    stroked;
-
   /*
     Allocate paths.
   */
@@ -1417,12 +1414,11 @@ static PrimitiveInfo *TraceStrokePolygon(const DrawInfo *draw_info,
   }
   stroke_p[p++]=box_p[1];
   stroke_q[q++]=box_q[1];
-  stroked.polygon_primitive=polygon_primitive;
-  stroked.stroke_p=stroke_p;
-  stroked.stroke_q=stroke_q;
-  stroked.p=p;
-  stroked.q=q;
-  stroked.closed_path=closed_path;
-  stroked.exception=exception;
-  return(TraceStrokedPolygon(&stroked));
+  {
+    const StrokedPolygonInput
+      stroked = { polygon_primitive, stroke_p, stroke_q, p, q, closed_path,
+        exception };
+
+    return(TraceStrokedPolygon(&stroked));
+  }
 }
