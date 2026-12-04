@@ -1218,6 +1218,19 @@ static void SetPixelCacheQueueMethods(CacheInfo *magick_restrict cache_info,
       cache_methods->sync_authentic_pixels_handler;
 }
 
+static void SetPixelCacheAuthenticFromMethods(
+  CacheInfo *magick_restrict cache_info,const CacheMethods *cache_methods)
+{
+  if (cache_methods->get_authentic_pixels_from_handler !=
+      (GetAuthenticPixelsFromHandler) NULL)
+    cache_info->methods.get_authentic_pixels_from_handler=
+      cache_methods->get_authentic_pixels_from_handler;
+  if (cache_methods->get_authentic_metacontent_from_handler !=
+      (GetAuthenticMetacontentFromHandler) NULL)
+    cache_info->methods.get_authentic_metacontent_from_handler=
+      cache_methods->get_authentic_metacontent_from_handler;
+}
+
 MagickPrivate void SetPixelCacheMethods(Cache cache,CacheMethods *cache_methods)
 {
   CacheInfo
@@ -1241,14 +1254,7 @@ MagickPrivate void SetPixelCacheMethods(Cache cache,CacheMethods *cache_methods)
       cache_info->filename);
   SetPixelCacheGetMethods(cache_info,cache_methods);
   SetPixelCacheQueueMethods(cache_info,cache_methods);
-  if (cache_methods->get_authentic_pixels_from_handler !=
-      (GetAuthenticPixelsFromHandler) NULL)
-    cache_info->methods.get_authentic_pixels_from_handler=
-      cache_methods->get_authentic_pixels_from_handler;
-  if (cache_methods->get_authentic_metacontent_from_handler !=
-      (GetAuthenticMetacontentFromHandler) NULL)
-    cache_info->methods.get_authentic_metacontent_from_handler=
-      cache_methods->get_authentic_metacontent_from_handler;
+  SetPixelCacheAuthenticFromMethods(cache_info,cache_methods);
   get_one_virtual_pixel_from_handler=
     cache_info->methods.get_one_virtual_pixel_from_handler;
   if (get_one_virtual_pixel_from_handler !=
