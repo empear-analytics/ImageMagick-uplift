@@ -249,6 +249,26 @@ MagickExport MagickBooleanType FileToImage(Image *image,const char *filename,
 %    o exception: return any errors or warnings in this structure.
 %
 */
+static MagickBooleanType AcquireInjectFile(Image *image,char *filename,
+  FILE **unique_file,ExceptionInfo *exception)
+{
+  int
+    file;
+
+  (*unique_file)=(FILE *) NULL;
+  file=AcquireUniqueFileResource(filename);
+  if (file != -1)
+    (*unique_file)=fdopen(file,"wb");
+  if ((file == -1) || ((*unique_file) == (FILE *) NULL))
+    {
+      (void) CopyMagickString(image->filename,filename,MagickPathExtent);
+      ThrowFileException(exception,FileOpenError,"UnableToCreateTemporaryFile",
+        image->filename);
+      return(MagickFalse);
+    }
+  return(MagickTrue);
+}
+
 MagickExport MagickBooleanType InjectImageBlob(const ImageInfo *image_info,
   Image *image,Image *inject_image,const char *format,ExceptionInfo *exception)
 {
@@ -288,17 +308,8 @@ MagickExport MagickBooleanType InjectImageBlob(const ImageInfo *image_info,
   assert(exception != (ExceptionInfo *) NULL);
   if (IsEventLogging() != MagickFalse)
     (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",image->filename);
-  unique_file=(FILE *) NULL;
-  file=AcquireUniqueFileResource(filename);
-  if (file != -1)
-    unique_file=fdopen(file,"wb");
-  if ((file == -1) || (unique_file == (FILE *) NULL))
-    {
-      (void) CopyMagickString(image->filename,filename,MagickPathExtent);
-      ThrowFileException(exception,FileOpenError,"UnableToCreateTemporaryFile",
-        image->filename);
-      return(MagickFalse);
-    }
+  if (AcquireInjectFile(image,filename,&unique_file,exception) == MagickFalse)
+    return(MagickFalse);
   byte_image=CloneImage(inject_image,0,0,MagickFalse,exception);
   if (byte_image == (Image *) NULL)
     {
