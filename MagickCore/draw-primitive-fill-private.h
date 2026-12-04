@@ -185,6 +185,13 @@ static MagickBooleanType DrawPolygonFill(const PolygonFill *polygon_fill,
   return(status);
 }
 
+static inline MagickBooleanType IsFloodPrimitive(
+  const PrimitiveInfo *primitive_info)
+{
+  return((primitive_info->method == FillToBorderMethod) ||
+    (primitive_info->method == FloodfillMethod) ? MagickTrue : MagickFalse);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -261,8 +268,7 @@ static MagickBooleanType DrawPolygonPrimitive(Image *image,
     return(MagickFalse);
   if (draw_info->debug != MagickFalse)
     (void) LogMagickEvent(DrawEvent,GetMagickModule(),"    begin draw-polygon");
-  fill=(primitive_info->method == FillToBorderMethod) ||
-    (primitive_info->method == FloodfillMethod) ? MagickTrue : MagickFalse;
+  fill=IsFloodPrimitive(primitive_info);
   mid=ExpandAffine(&draw_info->affine)*draw_info->stroke_width/2.0;
   bounds=polygon_info[0]->edges[0].bounds;
   artifact=GetImageArtifact(image,"draw:render-bounding-rectangles");
