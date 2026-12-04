@@ -290,8 +290,6 @@ MagickExport ssize_t ReadBlob(Image *image,const size_t length,void *data)
   q=(unsigned char *) data;
   switch (blob_info->type)
   {
-    case UndefinedStream:
-      break;
     case StandardStream:
     case FileStream:
     case PipeStream:
@@ -377,8 +375,6 @@ MagickExport ssize_t ReadBlob(Image *image,const size_t length,void *data)
 #endif
       break;
     }
-    case FifoStream:
-      break;
     case BlobStream:
     {
       count=ReadBlobMemory(blob_info,length,q,count);
@@ -389,6 +385,8 @@ MagickExport ssize_t ReadBlob(Image *image,const size_t length,void *data)
       count=ReadBlobCustom(blob_info,length,q,count);
       break;
     }
+    default:
+      break;
   }
   return(count);
 }
