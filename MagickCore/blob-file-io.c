@@ -590,8 +590,7 @@ MagickExport MagickBooleanType ImageToFile(Image *image,char *filename,
       break;
     p=(const unsigned char *) ReadBlobStream(image,quantum,buffer,&count);
   }
-  if (LocaleCompare(filename,"-") != 0)
-    file=close_utf8(file);
+  file=CloseBlobFile(filename,file);
   buffer=(unsigned char *) RelinquishMagickMemory(buffer);
   if (IsImageFileWriteIncomplete(file,i,length) != MagickFalse)
     return(CloseImageFileOnError(file,filename,exception));
