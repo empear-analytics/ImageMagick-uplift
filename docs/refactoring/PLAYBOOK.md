@@ -19644,6 +19644,14 @@ variables or one that leaves the loop.
    the segment's text, in form B inside `do { ... } while (0);`, then the copy out
    `(*state->v)=v;` of each copied local the segment writes. The segment becomes
    `Helper(&render_state);`.
+   *Written-first locals* (amendment, 2026-12-04, owner: "we amend rules when broken,
+   we don't revert"): a member's local that the segment writes wholly (every member of a
+   struct local) before any read on every path through it, and that the caller reads
+   after it, is declared in the helper without the copy in (`PointInfo center;`) and
+   still copied out; the copy in would read a value nothing uses, possibly one the caller
+   has not set yet. Check the written-first condition by reading and quote it in the
+   commit (first used: `TraceStrokePolygon`'s `ComputeRoundJoinArcQ`, M147 lane b,
+   object identical with and without the copy in).
 5. Check by reading: (a) Recipe CK step 6 (a), (c), (d) and (e) for the copied locals;
    (b) every write to an alias goes through the caller's variable, as before, and
    every copied pointer local a callee may reallocate through an alias
@@ -30701,3 +30709,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-03 | AMEND | XT | Step 3, *tail form*: when the `switch` ends a loop's body, a case holding `continue;` of that loop gets no test (`continue` reaches the end of the body, as falling off does); object identity still required; Lane: b | `ConvertPathToPolygon`'s loop dispatch of `ConvertPathElement`: its `PolygonPathSkipped` case keeps the function at cc 9 (*Complex Method*); without that test the file scores 10.0, the object file identical | mandate (2026-10-24) |
 | 2026-12-04 | AMEND | CS | Step 1, outside-loop form: when the caller declares no state struct yet, the outside-loop step may create it as step 3 describes, every initialiser a parameter's value or a local's address (never a local's value); later Recipe CL and CW steps may use it; Lane: b | `DrawDashPolygon` (`DashPolygonState`, 86eeb0ebf, reapplied as 0be86802c): the chain CS, CL, CW took `draw-primitive-path-private.h` from 8.67 to 9.38, then DT to 10.0, the oracle 0 diverged on its 6 cases; amended in c7dfa9338, whose row this is; owner, 2026-12-04: "we amend rules when broken, we don't revert" | owner |
 | 2026-12-04 | AMEND | CT | *Existing-targets form* (a paragraph after step 8): a case tail whose written variables are all members of a targets struct the caller already fills may move writing one of them; read-only pointer members bound and written `(*v)`, `targets.m` passed on as `targets->m`, the read-only inputs in an FB-style input fill; object identity or an explained difference besides the oracle; Lane: b | `draw-primitive.c`'s `TraceStrokePolygon`: the q-side RoundJoin tail writes only `q` (directly and through `targets.q`) and stores through `stroke_q`, both members of `StrokeTargets`; taken as fe5dea7e7, 8.87 to 8.89, the oracle 0 diverged on 47 cases, object identical; owner, 2026-12-04: "we amend rules when broken, we don't revert" | owner |
+| 2026-12-04 | AMEND | CS | Step 4, *written-first locals*: a member's local that the segment writes wholly before any read on every path, and the caller reads after it, is declared in the helper without the copy in and still copied out (no read of a value nothing uses, possibly unset); Lane: b | `draw-primitive.c`'s `TraceStrokePolygon`: `ComputeRoundJoinArcQ` (15f8b978c) writes `center`, `theta` and `arc_segments` first; the caller's `center` and `arc_segments` are unset before the first round join, so CK step 4's copy in would read them; 8.97 to 9.00, the oracle 0 diverged on 47 cases, object identical with and without the copy in; owner, 2026-12-04: "we amend rules when broken, we don't revert" | owner |
