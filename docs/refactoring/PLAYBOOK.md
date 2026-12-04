@@ -32003,6 +32003,108 @@ Lane: c
 
 ---
 
+## Recipe TY - Fold a Twin Input-Struct Typedef into Its Twin
+
+**Use when:** CodeScene reports *Code Duplication* between helpers of one file that take
+two different input-struct types whose members have the same types in the same order and
+differ only in a member's name, and the merge that would remove the duplication (Recipe CF,
+whose callees must have one type) needs one type: `blob-to-blob.c`'s
+`TemporaryImageBlobWrite` (`blob_info`, `image`, `length`, `exception`, `image_info`) and
+`TemporaryBlobWrite` (the same, with `images` for `image`), taken by the twin helpers
+`WriteImageTemporaryBlob` and `WriteImagesTemporaryBlob` and by `WriteImageBlobFile` and
+`WriteImagesBlobFile`.
+
+**Not covered by:** Recipe N's second-function form, which lets a new helper reuse an
+earlier typedef only when its variables carry the members' names, at the extraction;
+Recipe L, which hoists a function-local type and keeps it; Recipe S, which copies a struct
+definition into another file; Recipe CF step 3, which turns the callees' parameter into
+`const void *`, after which the merged copy can no longer read the members it needs.
+
+**How:**
+
+1. Two typedefs `A` and `B` stand at file scope in one `.c` file, each `typedef struct
+   _A { ... } A;` with no preprocessor line inside, with the same number of members and,
+   at each position, the same declared type, qualifiers included (check by script: the
+   two member lists are equal once member names are removed). `git grep` finds neither
+   `B` nor `_B` outside the file.
+2. `B` is named only as the pointed-to type of a parameter `const B *name` of `static`
+   functions, and as the type of `const B` locals initialised by a positional brace
+   initialiser (no designators) whose address is passed to such a parameter. No
+   `sizeof`, cast, `struct _B` or other declarator names it.
+3. Write `A` for `B` at each of those places. For each position where `B`'s member name
+   differs from `A`'s, write `A`'s name at every `name->m` of the functions that now take
+   `const A *` (a `const` binding's initialiser `= name->m;` included); the local the
+   binding declares keeps its own name. Nothing else changes.
+4. Delete `B`'s typedef and the blank line after it.
+5. Run `sh tools/obj_identical.sh <file>`: it must print `IDENTICAL`; otherwise revert.
+   Run `python3 tools/refactor_guard.py <file>` and `--calls` (no change),
+   `tools/ci_warnings.sh` and `tools/cxx_warnings.sh` (C++ checks the pointer types).
+6. One pair of typedefs per commit.
+
+**Before:**
+
+```c
+typedef struct _TemporaryBlobWrite
+{
+  ImageInfo
+    *blob_info;
+
+  Image
+    *images;
+  ...
+} TemporaryBlobWrite;
+
+static void *WriteImagesBlobFile(const TemporaryBlobWrite *temporary,
+  const char *unique,void *blob)
+{
+  ...
+  Image
+    *const images = temporary->images;
+  ...
+      const TemporaryBlobWrite
+        temporary = { blob_info, images, length, exception, image_info };
+```
+
+**After:**
+
+```c
+static void *WriteImagesBlobFile(const TemporaryImageBlobWrite *temporary,
+  const char *unique,void *blob)
+{
+  ...
+  Image
+    *const images = temporary->image;
+  ...
+      const TemporaryImageBlobWrite
+        temporary = { blob_info, images, length, exception, image_info };
+```
+
+**Careful:**
+
+- Why the behaviour is the same. A structure's layout follows from its members' types and
+  their order (C11 6.7.2.1p15 and the platform ABI); member names appear in no object
+  code. `A` and `B` have the same types in the same order (step 1), so each member sits at
+  the same offset with the same size. A positional initialiser fills member `i` from its
+  `i`-th value in either type, and each rewritten `name->m` names the member at the same
+  position, so every store and load touches the same bytes with the same type.
+  `IDENTICAL` object code (step 5) proves it for this build.
+- A designated initialiser, `sizeof` on a type with other padding, or a use outside the
+  file would make the two types' names matter; step 2 refuses them.
+- The `const` binding keeps its local's name (`images`), so the function's text below the
+  bindings is unchanged.
+
+**Evidence level:** guard, with `tools/obj_identical.sh` printing `IDENTICAL` against
+`HEAD`; `refactor_guard.py` and `--calls` see no change.
+
+**Provenance:** 2026-12-04, from `blob-to-blob.c` (campaign B, M149 lane c): after Recipe N
+moved `ImageToBlob`'s and `ImagesToBlob`'s temporary-file arms into twin helpers, the two
+differ in the input-struct type, the severity constant and the file writer they call; one
+type lets Recipe CF merge them. A probe of the chain: 8.98 to 10.0. Added by Claude Code
+(Claude Opus 5.5) under the owner's ruling of 2026-12-04 ("we amend rules when broken").
+Lane: c
+
+---
+
 ## Catalogue changes
 
 | Date | Type | Recipe | Change | Evidence | Decided by |
@@ -32740,3 +32842,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | AMEND | SX | Step 1, *Unused-declaration allowance*: a twin may lack a declaration without initialiser of `P` whose object no statement of `P` or of the twin's arm names; step 6 compares against `P` less those declarations | `blob-write.c`'s `WriteBlobLSBLong` (and `WriteBlobLSBSignedLong`) beside `WriteBlobLong`'s (`WriteBlobSignedLong`'s) `buffer[4]`, used only by the MSB-first arm (campaign B, M149 lane c); the file's typed-writer chain, stub-probed 8.81 to 10.0 | owner |
 | 2026-12-04 | AMEND | IC | Step 5, *Several reads of a struct nothing can write*: the member form may replace bindings read several times, with calls between, when `p` points to a struct every caller defines `const` and `F` passes no address derived from `p` to a callee (C11 6.7.3p6: nothing can modify it); proof `obj_identical.sh` IDENTICAL | `blob-to-blob.c`'s `WriteImageBlobFile` (campaign B, M149 lane c): its four bindings, against `WriteImagesBlobFile`'s, are the *Code Duplication* that the chain toward a shared temporary-file helper exposes; stub probe of the chain (IC, N twice, TY, CF, E) 8.98 to 10.0 | owner |
 | 2026-12-04 | AMEND | N | Step 8, function-body form, *Selection-arm form*: the later block may be a whole `if`/`else` arm that writes one caller variable read after it (returned, passed by value when some path leaves it unwritten); the earlier sibling's FB initialiser moves to the top of the arm; a variable the block only reads may become a new last member filled in every initialiser of the type | `blob-to-blob.c`'s `ImageToBlob` and `ImagesToBlob` (campaign B, M149 lane c): their temporary-file arms hold the `WriteImage(s)BlobFile` call with its fill inside an inner `if`; the chain stub-probed 8.98 to 10.0 | owner |
+| 2026-12-04 | NEW | TY | Fold a Twin Input-Struct Typedef into Its Twin: two file-scope struct typedefs with the same member types in the same order, the second used only as `const B *` parameters of statics and `const B` positionally initialised locals, become one; differing member names are rewritten at each `name->m`; proof `obj_identical.sh` IDENTICAL | `blob-to-blob.c`'s `TemporaryBlobWrite` beside `TemporaryImageBlobWrite` (campaign B, M149 lane c), needed for the CF merge of the temporary-file helpers; chain probe 8.98 to 10.0 | owner |
