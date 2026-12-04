@@ -221,7 +221,6 @@ static void SelectVirtualPixelEdge(const VirtualPixelRows *virtual_rows,
 
   switch (virtual_pixel_method)
   {
-    case EdgeVirtualPixelMethod:
     default:
     {
       (*p)=GetVirtualPixelCacheNexus(image,virtual_pixel_method,
