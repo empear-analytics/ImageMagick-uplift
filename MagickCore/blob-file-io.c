@@ -125,6 +125,18 @@
 %    o exception: return any errors or warnings in this structure.
 %
 */
+static int OpenBlobOutputFile(char *filename)
+{
+  int
+    file;
+
+  if (*filename == '\0')
+    file=AcquireUniqueFileResource(filename);
+  else
+    file=open_utf8(filename,O_WRONLY | O_CLOEXEC | O_CREAT | O_EXCL | O_BINARY,P_MODE);
+  return(file);
+}
+
 static inline MagickBooleanType IsImageFileWriteIncomplete(const int file,
   const size_t i,const size_t length)
 {
@@ -147,10 +159,7 @@ MagickExport MagickBooleanType BlobToFile(char *filename,const void *blob,
   assert(blob != (const void *) NULL);
   if (IsEventLogging() != MagickFalse)
     (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",filename);
-  if (*filename == '\0')
-    file=AcquireUniqueFileResource(filename);
-  else
-    file=open_utf8(filename,O_WRONLY | O_CLOEXEC | O_CREAT | O_EXCL | O_BINARY,P_MODE);
+  file=OpenBlobOutputFile(filename);
   if (file == -1)
     {
       ThrowFileException(exception,BlobError,"UnableToWriteBlob",filename);
