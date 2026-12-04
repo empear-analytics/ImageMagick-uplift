@@ -316,8 +316,7 @@ static void *ReadSeekableFileToBlob(int file,const char *filename,
         }
     }
   blob[*length]='\0';
-  if (LocaleCompare(filename,"-") != 0)
-    file=close_utf8(file);
+  file=CloseBlobFile(filename,file);
   if (file == -1)
     {
       blob=(unsigned char *) RelinquishMagickMemory(blob);
