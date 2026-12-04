@@ -487,6 +487,12 @@ static size_t WriteFileBytes(int file,const unsigned char *p,
   return(i);
 }
 
+static inline MagickBooleanType IsImageFileWriteIncomplete(const int file,
+  const size_t i,const size_t length)
+{
+  return(((file == -1) || (i < length)) ? MagickTrue : MagickFalse);
+}
+
 static MagickBooleanType CloseImageFileOnError(int file,const char *filename,
   ExceptionInfo *exception)
 {
@@ -568,7 +574,7 @@ MagickExport MagickBooleanType ImageToFile(Image *image,char *filename,
   if (LocaleCompare(filename,"-") != 0)
     file=close_utf8(file);
   buffer=(unsigned char *) RelinquishMagickMemory(buffer);
-  if ((file == -1) || (i < length))
+  if (IsImageFileWriteIncomplete(file,i,length) != MagickFalse)
     return(CloseImageFileOnError(file,filename,exception));
   return(MagickTrue);
 }
