@@ -167,8 +167,23 @@ static inline MagickBooleanType IsSkipTag(const char *tag)
   return(MagickFalse);
 }
 
-static inline MagickBooleanType IsXMLNameStart(const char *p,const int c)
+typedef struct _XMLNameStart
 {
+  const char
+    *p;
+
+  int
+    c;
+} XMLNameStart;
+
+static inline MagickBooleanType IsXMLNameStart(const XMLNameStart *start)
+{
+  const char
+    *const p = start->p;
+
+  const int
+    c = start->c;
+
   return(((isalpha((int) ((unsigned char) *p)) != 0) || (*p == '_') ||
     (*p == ':') || (c < '\0')) ? MagickTrue : MagickFalse);
 }
@@ -1270,27 +1285,32 @@ static MagickBooleanType ParseXMLTreeTags(XMLTreeRoot *root,char *p,
     attributes=(char **) sentinel;
     tag=p;
     c=(*p);
-    if (IsXMLNameStart(p,c) != MagickFalse)
-      {
-        const XMLStartTagTargets
-          start_targets = { &attribute, &attributes, &p, &l, &ignore_depth };
+    {
+      const XMLNameStart
+        start = { p, c };
 
-        const XMLStartTagInput
-          start_input = { root, tag, terminal, exception };
+      if (IsXMLNameStart(&start) != MagickFalse)
+        {
+          const XMLStartTagTargets
+            start_targets = { &attribute, &attributes, &p, &l, &ignore_depth };
 
-        status=ParseXMLStartTag(&start_input,&start_targets);
-      }
-    else
-      {
-        MarkupTargets
-          markup;
+          const XMLStartTagInput
+            start_input = { root, tag, terminal, exception };
 
-        markup.p=(&p);
-        markup.tag=(&tag);
-        markup.l=(&l);
-        markup.ignore_depth=(&ignore_depth);
-        status=ParseMarkup(root,terminal,exception,&markup);
-      }
+          status=ParseXMLStartTag(&start_input,&start_targets);
+        }
+      else
+        {
+          MarkupTargets
+            markup;
+
+          markup.p=(&p);
+          markup.tag=(&tag);
+          markup.l=(&l);
+          markup.ignore_depth=(&ignore_depth);
+          status=ParseMarkup(root,terminal,exception,&markup);
+        }
+    }
     if (status == MagickFalse)
       return(MagickFalse);
     if (ParseXMLTreeContent(root,ignore_depth,&p) == MagickFalse)
