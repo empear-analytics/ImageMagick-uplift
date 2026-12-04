@@ -601,9 +601,7 @@ MagickExport ssize_t WriteBlobMSBSignedShort(Image *image,
 */
 MagickExport ssize_t WriteBlobMSBShort(Image *image,const unsigned short value)
 {
-  assert(image != (Image *) NULL);
-  assert(image->signature == MagickCoreSignature);
-  return(WriteBlobMSBShortBytes(image,value));
+  return(WriteBlobShortInOrder(image,value,MSBEndian));
 }
 
 /*
