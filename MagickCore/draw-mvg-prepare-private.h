@@ -1128,6 +1128,22 @@ typedef struct _MVGTextInput
     *exception;
 } MVGTextInput;
 
+static void UpdateMVGTextPoint(MVGInfo *mvg_info,
+  PrimitiveInfo *primitive_info,double *cursor)
+{
+  if ((fabs((*mvg_info).point.x-primitive_info->point.x) < MagickEpsilon) &&
+      (fabs((*mvg_info).point.y-primitive_info->point.y) < MagickEpsilon))
+    {
+      (*mvg_info).point=primitive_info->point;
+      primitive_info->point.x+=(*cursor);
+    }
+  else
+    {
+      (*mvg_info).point=primitive_info->point;
+      (*cursor)=0.0;
+    }
+}
+
 static void AdvanceMVGTextCursor(const MVGTextInput *text,MVGInfo *mvg_info,
   double *cursor,MagickStatusType *status)
 {
@@ -1156,17 +1172,7 @@ static void AdvanceMVGTextCursor(const MVGTextInput *text,MVGInfo *mvg_info,
     metrics;
 
   clone_info=CloneDrawInfo((ImageInfo *) NULL,graphic_context[n]);
-  if ((fabs((*mvg_info).point.x-primitive_info->point.x) < MagickEpsilon) &&
-      (fabs((*mvg_info).point.y-primitive_info->point.y) < MagickEpsilon))
-    {
-      (*mvg_info).point=primitive_info->point;
-      primitive_info->point.x+=(*cursor);
-    }
-  else
-    {
-      (*mvg_info).point=primitive_info->point;
-      (*cursor)=0.0;
-    }
+  UpdateMVGTextPoint(mvg_info,primitive_info,cursor);
   clone_info->render=MagickFalse;
   clone_info->text=AcquireString(token);
   (*status)&=(MagickStatusType) GetTypeMetrics(image,clone_info,
