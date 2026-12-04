@@ -31453,6 +31453,25 @@ oracle cases diverged on that draft). So the script also requires every selectio
 stands inside a larger expression to be parenthesised, and drops only those parentheses
 (not a call's own, `ScaleQuantumToLong(G)`).
 
+*Separate advance* (amendment, 2026-12-04, owner: "we amend rules when broken, we don't
+revert"; M149 lane e, the `DoublePixel` and `FloatPixel` importers of
+`pixel-import-storage-private.h` and its carve `pixel-import-float-private.h`). In the
+setter form the copies may read the element without advancing, `S_i(image,R_T(*p),q);`
+(`ClampToQuantum((double) QuantumRange*(*p))`, a setter call that may wrap over two
+lines), with the advance as its own statement `p++;` after each setter, and a padding
+position written as one more bare `p++;`. The loop function keeps those statements
+verbatim: each swapped position is `if (order->bgr != MagickFalse) S_a(...); else
+S_b(...);` followed by the copies' `p++;` outside the `if`; the alpha arm holds two
+statements in braces, `if (order->extra == Alpha...) { S_alpha(...); p++; } else if
+(order->extra == Skip...) p++;`. A copy for a padded map that skips no padding sample (its
+body equal, text for text, to the unpadded map's copy of the same order) takes the
+unpadded map's initialiser, `NoImportExtra`, as the setter form already allows for two
+maps whose copies have the same body: the loop function reproduces that copy's body,
+padding skip absent, and the row function, its name and the map that selects it do not
+change. Step 7's script substitutes the constants and compares as before (an arm in
+braces counts as its statements), so the equality of the two base copies is checked by
+the script, not assumed.
+
 **Before:**
 
 ```c
