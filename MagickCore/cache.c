@@ -101,6 +101,23 @@ typedef struct _MagickModulo
     quotient,
     remainder;
 } MagickModulo;
+
+typedef struct _NexusRequest
+{
+  const CacheInfo
+    *cache_info;
+
+  MapMode
+    mode;
+
+  ssize_t
+    x,
+    y;
+
+  size_t
+    width,
+    height;
+} NexusRequest;
 
 /*
   Forward declarations.
@@ -126,8 +143,7 @@ static MagickBooleanType
     ExceptionInfo *);
 
 static Quantum
-  *SetPixelCacheNexusPixels(const CacheInfo *magick_restrict,const MapMode,
-    const ssize_t,const ssize_t,const size_t,const size_t,
+  *SetPixelCacheNexusPixels(const NexusRequest *,
     const MagickBooleanType,NexusInfo *magick_restrict,ExceptionInfo *)
     magick_hot_spot;
 
@@ -819,8 +835,12 @@ MagickPrivate const Quantum *GetVirtualPixelCacheNexus(const Image *image,
 #if defined(MAGICKCORE_OPENCL_SUPPORT)
   CopyOpenCLBuffer(cache_info);
 #endif
-  pixels=SetPixelCacheNexusPixels(cache_info,ReadMode,x,y,columns,rows,
-    HasNexusMaskChannels(image),nexus_info,exception);
+  {
+    const NexusRequest request = { cache_info, ReadMode, x, y, columns, rows };
+
+    pixels=SetPixelCacheNexusPixels(&request,HasNexusMaskChannels(image),
+      nexus_info,exception);
+  }
   if (pixels == (Quantum *) NULL)
     return((const Quantum *) NULL);
   if (GetNexusCacheOffset(cache_info,nexus_info,&offset) == MagickFalse)
@@ -1054,8 +1074,13 @@ MagickPrivate Quantum *QueueAuthenticPixelCacheNexus(Image *image,
   /*
     Return pixel cache.
   */
-  pixels=SetPixelCacheNexusPixels(cache_info,WriteMode,x,y,columns,rows,
-    HasNexusMaskChannels(image),nexus_info,exception);
+  {
+    const NexusRequest
+      request = { cache_info, WriteMode, x, y, columns, rows };
+
+    pixels=SetPixelCacheNexusPixels(&request,HasNexusMaskChannels(image),
+      nexus_info,exception);
+  }
   return(pixels);
 }
 

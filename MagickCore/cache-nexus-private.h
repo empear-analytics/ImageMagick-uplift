@@ -30,19 +30,15 @@
 %
 %  The format of the SetPixelCacheNexusPixels() method is:
 %
-%      Quantum SetPixelCacheNexusPixels(
-%        const CacheInfo *magick_restrict cache_info,const MapMode mode,
-%        const ssize_t x,const ssize_t y,const size_t width,const size_t height,
+%      Quantum SetPixelCacheNexusPixels(const NexusRequest *request,
 %        const MagickBooleanType buffered,NexusInfo *magick_restrict nexus_info,
 %        ExceptionInfo *exception)
 %
 %  A description of each parameter follows:
 %
-%    o cache_info: the pixel cache.
-%
-%    o mode: ReadMode, WriteMode, or IOMode.
-%
-%    o x,y,width,height: define the region of this particular cache nexus.
+%    o request: the pixel cache (cache_info); the mode, ReadMode, WriteMode,
+%      or IOMode; and x,y,width,height, which define the region of this
+%      particular cache nexus.
 %
 %    o buffered: if true, nexus pixels are buffered.
 %
@@ -121,12 +117,24 @@ static inline MagickBooleanType IsDirectCacheRegion(const CacheInfo *cache_info,
     MagickFalse);
 }
 
-static Quantum *SetPixelCacheNexusPixels(
-  const CacheInfo *magick_restrict cache_info,const MapMode mode,
-  const ssize_t x,const ssize_t y,const size_t width,const size_t height,
+static Quantum *SetPixelCacheNexusPixels(const NexusRequest *request,
   const MagickBooleanType buffered,NexusInfo *magick_restrict nexus_info,
   ExceptionInfo *exception)
 {
+  const CacheInfo
+    *magick_restrict cache_info = request->cache_info;
+
+  const MapMode
+    mode = request->mode;
+
+  const ssize_t
+    x = request->x,
+    y = request->y;
+
+  const size_t
+    width = request->width,
+    height = request->height;
+
   MagickBooleanType
     status;
 
