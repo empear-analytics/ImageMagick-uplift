@@ -379,6 +379,17 @@ MagickPrivate void ChopPathComponents(char *path,const size_t components)
 %      path.
 %
 */
+static char *GetHomeDirectory(void)
+{
+  char
+    *home;
+
+  home=GetEnvironmentValue("HOME");
+  if (home == (char *) NULL)
+    home=GetEnvironmentValue("USERPROFILE");
+  return(home);
+}
+
 static void ExpandHomeDirectory(const char *path,char *expand_path)
 {
   char
@@ -386,9 +397,7 @@ static void ExpandHomeDirectory(const char *path,char *expand_path)
 
   (void) CopyMagickString(expand_path,".",MagickPathExtent);
   (void) ConcatenateMagickString(expand_path,path+1,MagickPathExtent);
-  home=GetEnvironmentValue("HOME");
-  if (home == (char *) NULL)
-    home=GetEnvironmentValue("USERPROFILE");
+  home=GetHomeDirectory();
   if (home != (char *) NULL)
     {
       (void) CopyMagickString(expand_path,home,MagickPathExtent);
@@ -471,6 +480,7 @@ MagickPrivate void ExpandFilename(char *path)
 }
 
 #include "MagickCore/utility-expand-private.h"
+#include "MagickCore/utility-expand-vector-private.h"
 
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -814,6 +824,8 @@ MagickExport MagickBooleanType GetPathAttributes(const char *path,
   return(status);
 }
 
+#include "MagickCore/utility-path-extension-private.h"
+#include "MagickCore/utility-path-prefix-private.h"
 #include "MagickCore/utility-path-private.h"
 
 /*
@@ -947,6 +959,17 @@ static void CountPathComponents(const char *path,size_t *number_components)
       (*number_components)++;
 }
 
+static const char *LocatePathComponentEnd(const char *p)
+{
+  const char
+    *q;
+
+  for (q=p; *q != '\0'; q++)
+    if (IsBasenameSeparator(*q))
+      break;
+  return(q);
+}
+
 MagickPrivate char **GetPathComponents(const char *path,
   size_t *number_components)
 {
@@ -970,9 +993,7 @@ MagickPrivate char **GetPathComponents(const char *path,
   p=path;
   for (i=0; i < (ssize_t) *number_components; i++)
   {
-    for (q=p; *q != '\0'; q++)
-      if (IsBasenameSeparator(*q))
-        break;
+    q=LocatePathComponentEnd(p);
     components[i]=(char *) AcquireQuantumMemory((size_t) (q-p)+MagickPathExtent,
       sizeof(**components));
     if (CheckPathComponent(components,i) == MagickFalse)
@@ -1060,6 +1081,16 @@ MagickExport MagickBooleanType GetPathTemplate(char *path)
   return(MagickTrue);
 }
 
+static MagickBooleanType IsIrregularOrInaccessiblePath(const char *path,
+  const struct stat attributes)
+{
+  if (S_ISREG(attributes.st_mode) == 0)
+    return(MagickTrue);
+  if (access_utf8(path,F_OK) != 0)
+    return(MagickTrue);
+  return(MagickFalse);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -1098,9 +1129,7 @@ MagickExport MagickBooleanType IsPathAccessible(const char *path)
   status=GetPathAttributes(path,&attributes);
   if (status == MagickFalse)
     return(status);
-  if (S_ISREG(attributes.st_mode) == 0)
-    return(MagickFalse);
-  if (access_utf8(path,F_OK) != 0)
+  if (IsIrregularOrInaccessiblePath(path,attributes) != MagickFalse)
     return(MagickFalse);
   return(MagickTrue);
 }
@@ -1273,6 +1302,17 @@ MagickExport void MagickDelay(const MagickSizeType milliseconds)
 #endif
 }
 
+static size_t CountLabelLines(const char *label)
+{
+  size_t
+    number_lines;
+
+  for (number_lines=1; *label != '\0'; label++)
+    if (*label == '\n')
+      number_lines++;
+  return(number_lines);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -1298,18 +1338,12 @@ MagickExport void MagickDelay(const MagickSizeType milliseconds)
 */
 MagickExport size_t MultilineCensus(const char *label)
 {
-  size_t
-    number_lines;
-
   /*
     Determine the number of lines within this label.
   */
   if (label == (char *) NULL)
     return(0);
-  for (number_lines=1; *label != '\0'; label++)
-    if (*label == '\n')
-      number_lines++;
-  return(number_lines);
+  return(CountLabelLines(label));
 }
 
 /*
@@ -1361,7 +1395,7 @@ typedef struct _ShredPass
     *key;
 } ShredPass;
 
-static MagickBooleanType ShredFilePass(const ShredPass *pass,const ssize_t i)
+static MagickOffsetType WriteShredPass(const ShredPass *pass,const ssize_t i)
 {
   const int
     file = pass->file;
@@ -1384,8 +1418,6 @@ static MagickBooleanType ShredFilePass(const ShredPass *pass,const ssize_t i)
   ssize_t
     count;
 
-  if (lseek(file,0,SEEK_SET) < 0)
-    return(MagickFalse);
   for (j=0; j < (MagickOffsetType) length; j+=count)
   {
     if (i != 0)
@@ -1395,6 +1427,23 @@ static MagickBooleanType ShredFilePass(const ShredPass *pass,const ssize_t i)
     if (count <= 0)
       break;
   }
+  return(j);
+}
+
+static MagickBooleanType ShredFilePass(const ShredPass *pass,const ssize_t i)
+{
+  const int
+    file = pass->file;
+
+  const MagickSizeType
+    length = pass->length;
+
+  MagickOffsetType
+    j;
+
+  if (lseek(file,0,SEEK_SET) < 0)
+    return(MagickFalse);
+  j=WriteShredPass(pass,i);
   if (j < (MagickOffsetType) length)
     return(MagickFalse);
   return(MagickTrue);
@@ -1432,10 +1481,9 @@ static ssize_t ShredFilePasses(const int file,const MagickSizeType length,
   return(i);
 }
 
-MagickPrivate MagickBooleanType ShredFile(const char *path)
+static MagickBooleanType ShredOpenedFile(const int file,const ssize_t passes)
 {
   int
-    file,
     status;
 
   MagickSizeType
@@ -1447,11 +1495,23 @@ MagickPrivate MagickBooleanType ShredFile(const char *path)
   ssize_t
     i;
 
-  static ssize_t
-    passes = -1;
-
   struct stat
     file_stats;
+
+  GetShredQuantum(file,&quantum,&file_stats);
+  length=(MagickSizeType) file_stats.st_size;
+  i=ShredFilePasses(file,length,quantum,passes);
+  status=close_utf8(file);
+  return((status == -1 || i < passes) ? MagickFalse : MagickTrue);
+}
+
+MagickPrivate MagickBooleanType ShredFile(const char *path)
+{
+  int
+    file;
+
+  static ssize_t
+    passes = -1;
 
   if ((path == (const char *) NULL) || (*path == '\0'))
     return(MagickFalse);
@@ -1465,9 +1525,5 @@ MagickPrivate MagickBooleanType ShredFile(const char *path)
   file=open_utf8(path,O_WRONLY | O_CLOEXEC | O_EXCL | O_BINARY,S_MODE);
   if (file == -1)
     return(MagickFalse);
-  GetShredQuantum(file,&quantum,&file_stats);
-  length=(MagickSizeType) file_stats.st_size;
-  i=ShredFilePasses(file,length,quantum,passes);
-  status=close_utf8(file);
-  return((status == -1 || i < passes) ? MagickFalse : MagickTrue);
+  return(ShredOpenedFile(file,passes));
 }

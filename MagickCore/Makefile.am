@@ -294,6 +294,9 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/delegate-private.h \
   MagickCore/delegate-invoke-private.h \
   MagickCore/delegate-property-private.h \
+  MagickCore/delegate-property-measure-private.h \
+  MagickCore/delegate-property-mnemonic-private.h \
+  MagickCore/delegate-property-geometry-private.h \
   MagickCore/deprecate.c \
   MagickCore/deprecate.h \
   MagickCore/display.c \
@@ -489,6 +492,8 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/log-write-private.h \
   MagickCore/log-event-private.h \
   MagickCore/log-load-private.h \
+  MagickCore/log-load-attribute-private.h \
+  MagickCore/log-load-scan-private.h \
   MagickCore/magic.c \
   MagickCore/magic.h \
   MagickCore/magick.c \
@@ -579,6 +584,8 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/pixel-import-private.h \
   MagickCore/policy.c \
   MagickCore/policy-path.c \
+  MagickCore/policy-path-component-private.h \
+  MagickCore/policy-path-walk-private.h \
   MagickCore/policy-value.c \
   MagickCore/policy.h \
   MagickCore/policy-private.h \
@@ -652,6 +659,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/resource-private.h \
   MagickCore/resource-unique-private.h \
   MagickCore/resource-acquire-private.h \
+  MagickCore/resource-limit-private.h \
   MagickCore/segment.c \
   MagickCore/segment-threshold.c \
   MagickCore/segment.h \
@@ -690,6 +698,12 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/stream-map-private.h \
   MagickCore/stream-pixels-private.h \
   MagickCore/string.c \
+  MagickCore/string-list.c \
+  MagickCore/string-value.c \
+  MagickCore/string-format.c \
+  MagickCore/string-escape.c \
+  MagickCore/string-doubles.c \
+  MagickCore/string-strip.c \
   MagickCore/string-copy.c \
   MagickCore/string-info.c \
   MagickCore/string-argv.c \
@@ -708,6 +722,9 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/token-isglob.c \
   MagickCore/token-next.c \
   MagickCore/token-glob.c \
+  MagickCore/token-glob-class-private.h \
+  MagickCore/token-glob-match-private.h \
+  MagickCore/token-glob-test-private.h \
   MagickCore/token.h \
   MagickCore/token-private.h \
   MagickCore/token-utf8-private.h \
@@ -727,8 +744,10 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/threshold-level-private.h \
   MagickCore/threshold-private.h \
   MagickCore/type.c \
+  MagickCore/type-family.c \
   MagickCore/type-list.c \
   MagickCore/type-attribute-private.h \
+  MagickCore/type-cache-private.h \
   MagickCore/type.h \
   MagickCore/utility.c \
   MagickCore/utility-unique.c \
@@ -736,9 +755,14 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/utility-private.h \
   MagickCore/utility-file-private.h \
   MagickCore/utility-path-private.h \
+  MagickCore/utility-path-extension-private.h \
+  MagickCore/utility-path-prefix-private.h \
   MagickCore/utility-template-private.h \
   MagickCore/utility-list-private.h \
   MagickCore/utility-expand-private.h \
+  MagickCore/utility-expand-args-private.h \
+  MagickCore/utility-expand-wildcard-private.h \
+  MagickCore/utility-expand-vector-private.h \
   MagickCore/utility-base64-private.h \
   MagickCore/utility-gnu-path-private.h \
   MagickCore/utility-vms-list-private.h \
@@ -1086,6 +1110,9 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/delegate-private.h \
   MagickCore/delegate-invoke-private.h \
   MagickCore/delegate-property-private.h \
+  MagickCore/delegate-property-measure-private.h \
+  MagickCore/delegate-property-mnemonic-private.h \
+  MagickCore/delegate-property-geometry-private.h \
   MagickCore/delegate-private.h \
   MagickCore/display-private.h \
   MagickCore/display-image-annotate-private.h \
@@ -1200,6 +1227,8 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/log-write-private.h \
   MagickCore/log-event-private.h \
   MagickCore/log-load-private.h \
+  MagickCore/log-load-attribute-private.h \
+  MagickCore/log-load-scan-private.h \
   MagickCore/magick-private.h \
   MagickCore/magic-private.h \
   MagickCore/matrix-private.h \
@@ -1243,6 +1272,8 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/pixel-import-char-private.h \
   MagickCore/pixel-import-storage-private.h \
   MagickCore/pixel-import-private.h \
+  MagickCore/policy-path-component-private.h \
+  MagickCore/policy-path-walk-private.h \
   MagickCore/policy-private.h \
   MagickCore/profile-private.h \
   MagickCore/profile-lcms-private.h \
@@ -1269,6 +1300,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/resource-private.h \
   MagickCore/resource-unique-private.h \
   MagickCore/resource-acquire-private.h \
+  MagickCore/resource-limit-private.h \
   MagickCore/segment-private.h \
   MagickCore/semaphore-private.h \
   MagickCore/semaphore-private.h \
@@ -1290,17 +1322,26 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/threshold-private.h \
   MagickCore/timer-private.h \
   MagickCore/token-private.h \
+  MagickCore/token-glob-class-private.h \
+  MagickCore/token-glob-match-private.h \
+  MagickCore/token-glob-test-private.h \
   MagickCore/token-utf8-private.h \
   MagickCore/transform-private.h \
   MagickCore/transform-region-private.h \
   MagickCore/type-private.h \
   MagickCore/type-attribute-private.h \
+  MagickCore/type-cache-private.h \
   MagickCore/utility-private.h \
   MagickCore/utility-file-private.h \
   MagickCore/utility-path-private.h \
+  MagickCore/utility-path-extension-private.h \
+  MagickCore/utility-path-prefix-private.h \
   MagickCore/utility-template-private.h \
   MagickCore/utility-list-private.h \
   MagickCore/utility-expand-private.h \
+  MagickCore/utility-expand-args-private.h \
+  MagickCore/utility-expand-wildcard-private.h \
+  MagickCore/utility-expand-vector-private.h \
   MagickCore/utility-base64-private.h \
   MagickCore/utility-gnu-path-private.h \
   MagickCore/utility-vms-list-private.h \

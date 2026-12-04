@@ -250,6 +250,12 @@ $call Make statistic-image.c
 $call Make stream.c
 $call Make stream-read.c
 $call Make string.c
+$call Make string-list.c
+$call Make string-value.c
+$call Make string-format.c
+$call Make string-escape.c
+$call Make string-doubles.c
+$call Make string-strip.c
 $call Make string-copy.c
 $call Make string-info.c
 $call Make string-argv.c
@@ -271,6 +277,7 @@ $call Make threshold-range.c
 $call Make threshold-adaptive.c
 $call Make threshold-auto.c
 $call Make type.c
+$call Make type-family.c
 $call Make type-list.c
 $call Make utility.c
 $call Make utility-unique.c

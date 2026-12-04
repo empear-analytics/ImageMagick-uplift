@@ -157,6 +157,7 @@ static SemaphoreInfo
 static SplayTreeInfo
   *temporary_resources = (SplayTreeInfo *) NULL;
 
+#include "MagickCore/resource-limit-private.h"
 #include "MagickCore/resource-acquire-private.h"
 
 /*

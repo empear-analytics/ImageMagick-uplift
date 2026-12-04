@@ -798,6 +798,18 @@ blocks of nested logic). Each bump is a missing function.
    first form does for a block that ends a `void` function. The body's variables that
    only the block writes and reads move into it with their declarations (step 4); one
    the staying statements write and the block reads is an input.
+   *Fallback form* (2026-12-04). A run of a value-returning function `v=F1(...); if (v
+   != N) return(v); ... v=Fk(...);` directly followed by `if (v != N) return(v);` (the
+   same test and `return(v);`, `N` a null constant), where `v` is a plain local, each
+   `Fi(...)` a call whose arguments the run does not write, and the run holds no other
+   statement but comments, moves to a function of `v`'s type: its body declares `v`,
+   keeps the run but the last assignment, which becomes `return(Fk(...));`. The run
+   becomes `v=Helper(...);` and the caller's test and `return(v);` stay. Each path
+   returns what it returned: a non-null `Fi` result is returned by the helper and then
+   by the caller's test; when every earlier `Fi` gave `N`, the helper returns `Fk`'s
+   result, which the caller returns when non-null and otherwise holds in `v` as before.
+   Proof as the recipe's, `refactor_guard.py --calls` `+2` for the helper, nothing
+   else. Lane: d
 8. Whole parallel loops (2026-11-13). A block that lies outside every OpenMP region may
    hold whole parallel loops on Recipe N step 1's terms, when its inputs fit this
    recipe's parameters and N's *Use when* (five or more inputs) does not take it: each
@@ -1931,6 +1943,39 @@ is worth it.
    `pixel-interpolate.c` scores 9.21 (*Large Method* on `InterpolatePixelChannel`, 89
    lines of which 35 are includes), with the nine headers it needs 9.68, and `pixel.c`
    10.0.
+   A `static` function that only the family's public functions reach may carry the same
+   finding (2026-12-04): it moves with the family, so the kept file loses it too, and the
+   product holds it beside the public signature (`type.c`'s `GetSubstituteTypeInfo`, 5
+   arguments, which calls `GetTypeInfoByFamily` back). File-scope variables both parts
+   name are shared by step 2's accessor form, the accessors declared in a new
+   declaration-only private header that the original includes after its own private
+   header (so the new file's copy of the include block has it); on a Mac, where
+   `split_branch_check.py` does not run, the per-function object comparison with
+   `-fno-inline` is done by hand and quoted. Lane: d
+   Ratio-finding chain form (amendment, 2026-12-04, owner: "we amend rules when broken, we
+   don't revert"): the recipe may also be used when the original has no *Lines of Code in
+   a Single File* finding and its findings are file-level ratio findings (*String Heavy
+   Function Arguments*, *Primitive Obsession*), alone or with *Excess Number of Function
+   Arguments* on `MagickExport` functions, which no in-place recipe takes in full because
+   the public signatures alone hold the ratio above its threshold. A small file does not
+   draw the ratio finding (CodeScene does not report it below a size), so families of
+   public functions, each with the `static` functions only it reaches and the types and
+   one-line defines only they use, move by steps 1 to 4 into new files, one family per
+   commit, in the order a stub probe chose. It is taken only when a stub probe of the
+   whole chain, made before its first step, shows the original at 10.0 at the chain's end
+   and every product at or above the original's score before the chain; a step may leave
+   the original flat (the owner's 2026-11-16 ruling on flat carves) and the
+   argument-count family may be one step of the chain although the kept file reaches
+   10.0 only at its end, its product then a plateau held by those signatures. Each commit
+   names the probe, its end scores and the next step. Evidence as the recipe's, plus an
+   ordered comparison showing the lines that left the original stand in the new file in
+   the same order with nothing added but blank lines, and a per-function object
+   comparison in which a difference is only lost cross-file inlining of a kept public
+   function or the machine outliner's handling of cold assert paths. The case is
+   `string.c` (campaign B, M147 lane d; 9.38, *String Heavy Function Arguments* 59 % and
+   `FormatMagickSize`'s five arguments): Recipe BF, then the strip, doubles, escape,
+   format, value and list families, 9.38 to 10.0, products 10.0 but `string-format.c`
+   and `string-list.c` at 9.68.
 
 **Careful:**
 
@@ -15424,6 +15469,19 @@ moves a run of skip tests as one predicate.
    by script), one predicate serves both, under Recipe P's *Several sites* conditions:
    every argument an identifier, `refactor_guard.py --calls` `+2` for the predicate and
    `+1` for the second site, nothing else.
+6. *Advancing form* (2026-12-04). In a `while` loop that advances its iterator in each
+   skip block, the run's statements may each be `if (<test>) { <advance>; continue; }`,
+   where `<advance>` is one and the same statement in every block of the run (character
+   for character, `p=(const TypeInfo *) GetNextValueInSplayTree(type_cache);`) and the
+   loop's own tail advances the same way. The tests go into the predicate as step 2 says;
+   the run becomes one `if (Is<Name>(<inputs>) == MagickFalse) { <advance>; continue; }`
+   with the block's text unchanged. Two loops of one file opening with the same run
+   (identical once their variables are named by the same parameters, checked by script)
+   share one predicate under Recipe P's *Several sites* conditions, as step 5's case form
+   does: every argument an identifier, `refactor_guard.py --calls` `+3` for the predicate
+   (its definition and two calls), each run's advance calls and its tests' calls removed
+   once per removed block or test, nothing else. Proof as the recipe's, and
+   `obj_identical.sh` when the predicate is inlined. Lane: d
 
 **Before:**
 
@@ -16408,6 +16466,20 @@ SF, which flattens a `switch`; Recipe KT, which replaces a keyed run by a table.
 4. The caller assigns `var=Name(x);` where the default assignment and the ladder were.
    A statement that reads `var` inside the ladder, or `x` modified in it, refuses the
    step.
+5. *Table form* (2026-12-04). A ladder of descending returns (step 3's result, the
+   outer and inner functions together when step 3 split it) may instead become one
+   function that scans a function-local `static const` array of `{ limit, value }`
+   pairs, declared with a function-local typedef (the file's form for such tables,
+   `GetSubstituteTypeInfo`'s `Fontmap`), the pairs in the ladder's order from the
+   greatest limit down, the inner function's fall-through value at `Lm` written as the
+   pair `{ Lm, value }`: `for (i=0; i < (sizeof(t)/sizeof(t[0])); i++) if (x >=
+   t[i].limit) return(t[i].value);` then `return(DEFAULT);`. Taken when the two
+   functions of step 3 read as *Code Duplication* (or do in a stub-probed later state
+   of a chain). Step 2's check is redone on the table: the limits strictly descending,
+   each pair the limit and value of one test, the default unchanged. Proof: the oracle
+   on the function, `refactor_guard.py` `WARN` with only the loop's `0`s added and
+   every value literal kept, `--calls` showing the inner function gone (its definition
+   and its one call), nothing else. Lane: d
 
 **Before:**
 
@@ -18248,7 +18320,12 @@ Lane: b
 code is not alike, because it counts the `%` banner comment above a function as part of
 the function (the span starts at the banner) and finds the banners' framing near
 identical, as in `locale.c`, where `AcquireCLocale`/`DestroyCLocale` and six other
-functions pair up in *Code Duplication* though their bodies share nothing.
+functions pair up in *Code Duplication* though their bodies share nothing. Also
+(amendment, 2026-12-04, owner: "we amend rules when broken, we don't revert") as the first
+step of a stub-probed Recipe S chain, before the finding appears, when the probe shows
+that without this step a later state of the chain reports such *Code Duplication* in the
+kept file and with it does not (`string.c`, campaign B, M147 lane d: 8.81 without it,
+10.0 with it at the chain's end); the step is then flat and names the probe.
 
 **Not covered by:** Recipe D, which deduplicates code, not comments; every other recipe,
 which changes tokens of the program. The owner allowed banners to be shortened by a
@@ -25662,6 +25739,19 @@ probe of a longer run reports *Code Duplication* in the new header on a pair the
 did not report, end the run before the second copy (`SetStrokeStartBoxes`, kept in the
 `.c` file). Without X11 the proof needs no `WIDE=1`: `pp_identical.sh` and `HDRS=1
 obj_identical.sh` on the `.c` file, both `IDENTICAL`.
+The kept item may also be a `static` function that stays in the `.c` file because it holds
+a preprocessor branch the step may not move (mandate (2026-10-24), added 2026-12-03 for
+`token-glob.c`; please confirm): an `#if` arm that a lane rule leaves to another lane (the
+2026-12-03 Windows lane, `FindGlobBraceEnd`'s `#if !defined(MAGICKCORE_WINDOWS_SUPPORT) ||
+defined(__CYGWIN__)`), or one no available build compiles. Under the owner's 2026-11-20 ruling
+that mid-file includes are allowed in any file, the form then applies to any `.c` file: the
+run begins directly after that function (the blank line after it stays in the `.c` file) and
+ends directly before the next item that stays, the `.c` file names the new header on the
+run's own first line, and nothing else changes. Use it when the statics a later step works
+stand below such a function, so that Form A's leading run cannot reach them without moving
+it. Step 4's proof is Form A's (`pp_identical.sh` and `obj_identical.sh`, both `IDENTICAL`,
+also with `HDRS=1`); step 1's bar holds (for a file carved before, the file's score before
+its first carve, the owner's 2026-11-25 ruling).
 Mid-file form in an OpenCL file, for *Code Duplication* (mandate (2026-11-19), added 2026-11-28
 for `accelerate-unsharp.c`; please confirm). Under the owner's 2026-11-20 ruling that mid-file
 includes are allowed in any file, the kept opener of the form may also be the
@@ -25745,6 +25835,27 @@ which one `.c` file includes; the translation unit has the same tokens in the sa
 Step 4's proof is the carved-again form's: the `.c` file compiled against the headers of
 `HEAD` and of the working tree, preprocessed unit and object both identical. Step 1's bar
 holds, scored with the new line in the carved header.
+Nested placement of a trailing or middle run (mandate (2026-10-24), added 2026-12-04 for
+`utility-expand-private.h`): the same placement serves a carved-again mid-file header's
+trailing run, and a run that ends directly before an `#include` line that an earlier step of
+this placement wrote in the carved header. When the `.c` file's `#include` of the new header
+would lower the `.c` file's score (`utility.c`'s third mid-file include in a row makes
+`ExpandFilenames` a *Large Method*, 8.81 -> 8.47), the carved header names the new header on
+the run's own first line, where the run stood; the blank lines at the run's edges stay in
+the carved header (above its include guard's `#endif`, or above the earlier `#include`). The
+run is one contiguous stretch between top-level items, outside every `#if` pair, with no
+`#include`, no definition with external linkage and no file-scope object; the new header has
+one includer, the carved header; the translation unit has the same tokens in the same order.
+On a carved-again mid-file header the trailing-run form and this placement also take the
+file-level ratio findings *Primitive Obsession* and *String Heavy Function Arguments*, on the
+middle carve's probe condition: a stub probe of the chain leaves the carved header and every
+new header at 10.0 at its end, each step's new header scores at least the carved header's
+score before the chain, and the carved header is flat only on the chain's earlier steps.
+Step 4's proof is the carved-again form's: the `.c` file compiled against `HEAD`'s and the
+working tree's headers (`HDRS=1` `tools/obj_identical.sh` and the preprocessed unit),
+`__LINE__`/`__FILE__` pinned, identical but for the `__FILE_NAME__` string of a moved
+`assert`, which now names the new header (as in `8529f7489`); plus the oracle on cases that
+reach the moved functions.
 Mid-file conditional form (mandate, 2026-11-19; campaign A round 36; owner 2026-11-20, "private
 headers may be ... included mid-file", read by the main session as covering mid-file includes
 in general, not only in X11 files, and flagged in the PR): Form A also applies to a `.c` file
@@ -25789,6 +25900,18 @@ Step 4's proof: the `.c` file compiled against `HEAD`'s and the working tree's h
 build that compiles it (the wide candidate, `ci-gcc-x`, and `ci-clang-x` where it compiles
 standalone): preprocessed unit and object identical (the unit under `diff -b` where
 `clang -E -P` re-indents); `NOTHING COMPILED` in the narrow build before and after.
+The same middle carve applies to a header of the mid-file form (a run after a kept item)
+whose items all stand inside one `#if` block of the header's own, between its include guard
+and its `#endif` (mandate (2026-10-24), added 2026-12-04 for `log-load-private.h`, the log
+configuration loader under `#if !MAGICKCORE_ZERO_CONFIGURATION_SUPPORT`, which `log.c` names
+at file scope): the leading-run and trailing-run forms cannot take a run of such a header
+without splitting its `#if` pair, so a run inside that block, beginning directly after its
+`#if` opener or after a kept item and ending directly before a kept item, moves as above,
+named on the run's own first line inside the block, and the file-level ratio
+findings are taken on the same probe condition. Step 4's proof is the one above, in the
+builds that compile the `.c` file (the narrow candidate, which compiles `log.c`, with
+`HDRS=1` `tools/pp_identical.sh` and `tools/obj_identical.sh`, both `IDENTICAL`), and the
+oracle on the cases that reach the moved functions' root.
 
 **Not covered by:** Recipe S, which moves a public root into a new `.c` file and shares helpers
 through a header that two `.c` files include; here nothing public leaves and no second `.c`
@@ -31953,3 +32076,12 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | AMEND | S | Argument-count form, private-include and first-span variant: an `#include` of a family-only private header (no other includer, no macro or conditional but its guard) standing above a moved function moves with it; when the first-function span (Recipe FO) would flag the first moved function as *Large Method*, the new file's include block may be the needed subsequence of the original's (`studio.h` first, original order, warning-free in every checked configuration); moved functions IDENTICAL-MODULO-LAYOUT in the oracle and OpenMP builds | `pixel.c` (campaign B, M147 lane c): the three public `InterpolatePixel*` functions to `pixel-interpolate.c`; stub probe: full include block 9.21 (*Large Method*), nine needed headers 9.68, `pixel.c` 9.68 to 10.0 | mandate (2026-12-04) |
 | 2026-12-04 | AMEND | OH | Form A on a header this recipe produced that one `.c` file includes: the run may be the header's trailing one (no `#include`, conditional, external definition or file-scope object), moved verbatim into a new header with its own guard and `extern "C"` pair, named by the `.c` file directly below the carved header; proof: preprocessed C and C++ units identical with each side's own headers except the moved asserts' `__FILE_NAME__` strings, `HDRS=1` objects differing only in those cold assertion paths, oracle on the roots; for findings on function-pointer table entries whose typedefs another file's entries share | `stream-read-private.h` (campaign B, M147 lane c, `d81a329a5`): the five stream pixel-cache handlers and the helpers after `GetAuthenticMetacontentFromStream` to `stream-read-handlers-private.h` (9.68, plateau held by the `CacheMethods` signatures), carved header 9.68 to 10.0, `stream-read.c` 10.0 kept | mandate (2026-12-04) |
 | 2026-12-04 | AMEND | D | *Unreached functions* in an installed header: a `static inline` function no file of the tree calls may take form (b) with the header's own `static inline` helper (forward declaration allowed), nothing public added or changed; proof: a harness unit wrapping the function in an external function, compiled with the oracle build's flags against `HEAD`'s header and the working tree's, byte-identical objects, plus `HDRS=1` `obj_identical.sh` on includers; Lane: c | `pixel-accessor.h`'s `SetPixelBackgroundColor`, whose tail is `SetPixelViaPixelInfo`'s body (8.06 to 8.84); no includer instantiates it, so the file-level object comparison alone shows nothing | mandate (2026-12-04) |
+| 2026-12-03 | AMEND | OH | *Mid-file form*, a run after a kept static: the kept item may also be a `static` function that stays because it holds a preprocessor branch the step may not move (an arm a lane rule leaves to another lane, or one no available build compiles), in any `.c` file (owner 2026-11-20: mid-file includes in any file); the run begins after it and ends before the next kept item; Form A's proof and step 1's bar | `token-glob.c` (campaign B, M147 lane d): `FindGlobBraceEnd` holds an `#if` on `MAGICKCORE_WINDOWS_SUPPORT` and `__CYGWIN__`, which the 2026-12-03 Windows lane owns, and stands between the include block and `GlobCharacterClass` and the extracted brace matcher; a probe of the carve gives `token-glob.c` 9.13 (from 8.70, 7.91 after the extraction) and the header 8.59 (bar 8.42, the file before its first carve) | mandate (2026-10-24) |
+| 2026-12-04 | AMEND | S | *Ratio-finding chain form*: the recipe may also be used when the original has no *Lines of Code in a Single File* finding and its findings are file-level ratio findings (*String Heavy Function Arguments*, *Primitive Obsession*), alone or with *Excess Number of Function Arguments* on `MagickExport` functions; families move into new files one per commit, under a stub probe of the whole chain showing the original at 10.0 at its end and every product at or above the original's score before it; flat steps allowed, the argument-count family may be one step before the kept file reaches 10.0; evidence adds an ordered moved-line comparison and a per-function object comparison (only lost cross-file inlining or cold-path outlining may differ) | `string.c` (campaign B, M147 lane d; 9.38, *String Heavy Function Arguments* 59 % and `FormatMagickSize`'s five arguments): BF then six family splits (`d21d00ddb` to `7d8ef2b35`), 9.38 to 10.0, products 10.0 but `string-format.c` and `string-list.c` at 9.68; kept, not reverted, under the owner's 2026-12-04 ruling | owner |
+| 2026-12-04 | AMEND | BF | *Use when*: the recipe may also be taken before *Code Duplication* is reported, as the first step of a stub-probed Recipe S chain whose probe shows that without it a later state of the chain reports banner *Code Duplication* in the kept file and with it does not; the step is flat and names the probe | `string.c` (campaign B, M147 lane d), `8962ce0cf`: 9.38 flat, no duplication finding yet; without it the shrunken kept file showed *Code Duplication* (`DestroyString`/`DestroyStringList`, `IsStringTrue`/`IsStringFalse`, probe 8.81), with it the chain ends at 10.0; object identical; kept, not reverted, under the owner's 2026-12-04 ruling | owner |
+| 2026-12-04 | AMEND | OH | *Mid-file form, carved in its middle*: a header that the mid-file form produced, whose items all stand inside one `#if` block of its own (between its include guard and its `#endif`), may be carved in its middle as a header of the mid-file conditional form is (a run inside the block, from its opener or a kept item to a kept item, named on its first line; ratio findings on the same probe condition); proof `HDRS=1` `pp_identical.sh` and `obj_identical.sh` `IDENTICAL` in the builds that compile the `.c` file, plus the oracle on the root's cases | `log-load-private.h` (campaign B, M147 lane d; 9.38, *Primitive Obsession* and *String Heavy Function Arguments* 57 %): a stub probe moving `IsIncludeElementOpen` to `IsIncludeFileAttribute` and `SetLogString` to `ReadLogAttributeValue` into two headers gives 10.0 for all three; the leading- and trailing-run forms would split the header's `#if !MAGICKCORE_ZERO_CONFIGURATION_SUPPORT` pair | mandate (2026-10-24) |
+| 2026-12-04 | AMEND | OH | *Nested placement of a trailing or middle run*: a carved-again mid-file header's trailing run, or a run ending directly before an `#include` an earlier nested step wrote, may be named by the carved header on the run's own first line when the `.c` file's include would lower the `.c` file's score; the trailing-run form and this placement also take *Primitive Obsession* and *String Heavy Function Arguments* on a stub-probed chain ending at 10.0 for every product; proof `HDRS=1` object and preprocessed unit identical but for a moved `assert`'s `__FILE_NAME__`, plus the oracle | `utility-expand-private.h` (campaign B, M147 lane d; 9.38, both ratio findings): probe r1 (keep `FormatExpandedPath` to `getcwd_utf8`, carve `IsTextMagick` to `FindNonDirectory`, `ParseExpandableArgument` to `ListArgumentFiles`, `HasFileListFiles` to `FinishArgumentVector`) gives 10.0 for all four; a third include in `utility.c` makes `ExpandFilenames` a *Large Method* (8.81 -> 8.47), nested it stays 8.81 | mandate (2026-10-24) |
+| 2026-12-04 | AMEND | LF | *Advancing form*: the skip blocks of a `while` loop may each be `{ <advance>; continue; }` with one and the same advance statement, the run becoming one test of the predicate with that block; two loops of one file sharing the run share the predicate under Recipe P's *Several sites* conditions; `--calls` fingerprint and `obj_identical.sh` when inlined | `type.c`'s `GetExactTypeInfo` and `GetBestFamilyTypeInfo` (campaign B, M147 lane d): both open with `if (p->family == NULL) { p=GetNext...; continue; }` and `if (IsFamilyMismatch(p->family,family) != MagickFalse) { p=GetNext...; continue; }`; with `IsFamilyCandidate` type.c stays 9.68 (flat chain step) and the stub-probed Recipe S argument-count product `type-family.c` goes 9.09 to 9.68 with the later E step, clearing *Overall Code Complexity* | owner |
+| 2026-12-04 | AMEND | E | Step 7, *fallback form*: a run of first-non-null lookups `v=F1(...); if (v != N) return(v); ... v=Fk(...);` followed by the same test may move into a function of `v`'s type returning `Fk(...)` last, the run becoming `v=Helper(...);` with the caller's test kept; `--calls` `+2` | `type.c`'s `GetTypeInfoByFamily` (campaign B, M147 lane d): its exact and same-family lookups as `GetFamilyTypeInfo`; type.c flat at 9.68, a chain step whose stub-probed Recipe S product goes 9.09 to 9.68 (clears *Overall Code Complexity*); object identical | owner |
+| 2026-12-04 | AMEND | LL | Step 5, *table form*: a ladder of descending returns (with step 3's inner function) may become one scan of a function-local `static const` table of `{ limit, value }` pairs in descending order, then the default; taken when the two functions read as *Code Duplication* (now or in a stub-probed chain state); guard `WARN` with the loop's `0`s only, `--calls` the inner function gone | `type.c`'s `GetFontConfigWeight` and `GetFontConfigHeavyWeight` (campaign B, M147 lane d): once the Recipe S argument-count split takes `GetTypeInfoByFamily` out, the kept type.c reports them as *Code Duplication* (probe kA, 9.38); with the table the kept file is 10.0 (probe kept-w.c); type.c flat at 9.68 | owner |
+| 2026-12-04 | AMEND | S | Argument-count form: a `static` function only the family reaches may carry the same *Excess Number of Function Arguments* and moves with it; accessors of shared file-scope variables may be declared in a new declaration-only private header included after the original's own; on a Mac the `-fno-inline` per-function object comparison is done by hand and quoted | `type.c` (campaign B, M147 lane d), `a4beddad7`: `GetTypeInfoByFamily` (MagickExport, 5) and `GetSubstituteTypeInfo` (static, 5) to `type-family.c` with `TypeCacheReference`/`TypeSemaphoreReference` in `type-cache-private.h`; type.c 9.68 to 10.0, product 9.68 | owner |
