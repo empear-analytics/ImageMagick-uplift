@@ -236,9 +236,14 @@ typedef struct _EntityTextScan
     state;
 } EntityTextScan;
 
-static inline MagickBooleanType IsEntityTextChar(const char *xml,
-  const int state)
+static inline MagickBooleanType IsEntityTextChar(const EntityTextScan *scan)
 {
+  const char
+    *const xml = *scan->xml;
+
+  const int
+    state = scan->state;
+
   return(((*xml != '\0') && (*xml != '&') && ((*xml != '%') ||
     (state != '%')) &&
     (isspace((int) ((unsigned char) *xml)) == 0)) ? MagickTrue : MagickFalse);
@@ -464,10 +469,7 @@ static MagickBooleanType SkipEntityText(const EntityTextScan *scan)
   char
     **const xml = scan->xml;
 
-  const int
-    state = scan->state;
-
-  while (IsEntityTextChar(*xml,state) != MagickFalse)
+  while (IsEntityTextChar(scan) != MagickFalse)
     (*xml)++;
   if (**xml == '\0')
     return(MagickFalse);
