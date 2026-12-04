@@ -22140,6 +22140,7 @@ and you do not add one, record it here: the file, its score, and the smells left
 | `MagickCore/color-name.c` | 9.68 | Excess Number of Function Arguments only, on the public `QueryColorname` (5 arguments, `MagickExport`, declared in `color.h`; its `image` argument is unused but part of the API), whose signature AGENTS.md forbids changing. The file is the product of a Recipe S argument-count split of `color.c` (`c320d11c0`, owner's ruling of 2026-12-04 afternoon), which the form records as a plateau held by the signature. Stub probe (M148 lane e, 2026-12-04, `build-oracle/lane-tmp/m148e-color`): the same file with a four-argument signature scores 10.0, so nothing else holds it. Folding it into `color-equivalent.c` (the other 9.68 product) gives 9.09 (Overall Code Complexity). | 2026-12-04, Mac (M148) |
 | `MagickCore/profile.c` | 9.68 | Excess Number of Function Arguments only (10 functions): the public `ProfileImage` (5 arguments, `MagickExport`) and the `MagickPrivate` `AppendImageProfileProperty` (5 arguments, called from campaign A's `resize-image.c`, `shear-rotate.c` and `transform-crop.c`) keep the category on whatever the statics do (stub probe of M147: every static at four arguments, flat). No in-place recipe remains. Stub probe (M148 lane e, 2026-12-04, `build-oracle/lane-tmp/pr148`): the `ProfileImage` family (the LCMS transform and the sRGB table) in a new file scores 9.68, but the kept file without it and without `AppendImageProfileProperty` scores 9.09 (*Code Duplication* over the assert/trace prologues of the public `DestroyImageProfiles`, `GetImageProfile`, `GetNextImageProfile` and `RemoveImageProfile`, which the shrunken file now shows; 3 statics still over four arguments), and no owner ruling names `profile.c` for a Recipe S argument-count split. | 2026-12-04, Mac (M148) |
 | `MagickCore/color-equivalent.c` | 9.68 | Excess Number of Function Arguments only, on the public `IsEquivalentImage` (5 arguments, `MagickExport`, declared in `color.h`), whose signature AGENTS.md forbids changing. Product of the second step of the same chain (`ec16ebd6f`), which brought `color.c` to 10.0; `66f0d5203` had folded it back into `color.c` while `color.c` still carried `QueryColorname`'s finding. Stub probe (M148 lane e, 2026-12-04): a four-argument signature gives 10.0, so nothing else holds it. | 2026-12-04, Mac (M148) |
+| `MagickCore/pixel-accessor.h` | 9.68 | Excess Number of Function Arguments only, on `GetPixelInfoRGBA` (5 arguments: `red`, `green`, `blue`, `alpha`, `pixel`), a `static inline` function of this installed header, whose signature is part of the public API and stays (owner, 2026-12-04, q11 and q12: installed inline signatures stay; only new non-`MagickExport` `static inline` helpers may be added). Moving it to another header would change what an installed header declares, so no argument-count split applies. Stub probe (`build-oracle/lane-tmp/m149e`): the same file with a four-argument `GetPixelInfoRGBA` scores 10.0, so nothing else holds it. From 9.17 in M149 lane e: Recipe E step 7 moved `GetPixelInfoChannel`'s black and alpha cases into `GetPixelInfoChannelBlack` and `GetPixelInfoChannelAlpha` (`d5b0b5cc2`, `36f837bc9`, 9.20 and 9.38), Recipe P named the transparency test of `IsPixelEquivalent` and `IsPixelInfoEquivalent` `IsEitherPixelAlphaTransparent` (`78676aa8e`, 9.68). | 2026-12-04 |
 
 ### Tool notes
 
@@ -31656,6 +31657,84 @@ position.
    the row functions, the same out-of-line functions as the base). The object code is not
    identical, so the step is per-pixel and carries `Timing: pending` until it is timed.
 
+*One-type form* (amendment, 2026-12-04, owner: "we amend rules when broken, we don't
+revert"; M149 lane e, `pixel-export-char-private.h`). The family may be the row functions
+of a single storage type, and they may return the advanced pointer (Recipe RW's row
+method, `void *F(const RowInfo *,const Quantum *magick_restrict,void *)`, ending
+`return(q);`), with a loop bound `E` read through a member the copies bind from the row
+struct (`roi->width`). Then no sample or zero writer is written (step 2 is skipped): the
+loop function keeps the copies' local `T *magick_restrict q = (T *) pixels;` and their
+`*q++=W_T(...);` stores, each getter pair the selector swaps written inside the one
+conversion (`*q++=W_T(order->bgr != MagickFalse ? G_a : G_b);`), the padding position
+`*q++=Z_T;` verbatim, and it ends with the copies' `return(q);`; each copy's body becomes
+its `static const` order and `return(F_loop(row,p,pixels,&order));`. A map whose copy has
+no twin in the family (the intensity map of one type) stays as it is. Step 7's script
+rebuilds each old body by substituting the order's constants into the loop function; step
+6's fingerprint has no writer rows. Step 8 is read under the timing ruling of 2026-12-04:
+when the including file's object code is `IDENTICAL` (`HDRS=1 tools/obj_modulo.sh`) the
+forced inline and the constant order folded back to the base's loops, and the step carries
+no `Timing: pending`.
+
+*Setter form* (amendment, 2026-12-04, owner: "we amend rules when broken, we don't
+revert"; M149 lane e, `pixel-import-char-private.h`). The one-type form applies to the
+import direction: copies that read the type's elements through a local
+`const T *magick_restrict p = (const T *) pixels;` and store each value into the pixel
+with a setter, `S_i(image,R_T(*p++),q);` (`SetPixelBlue(image,ScaleCharToQuantum(*p++),q)`),
+advancing `q+=S`, and ending `return(p);` (Recipe RW's import row method,
+`const void *F(const RowInfo *,Quantum *magick_restrict,const void *)`). A padding position
+is the bare skip `p++;`. Because a setter, not a value, is what the selector swaps, the
+loop function writes each swapped position as `if (order->bgr != MagickFalse) S_a(...);
+else S_b(...);` with the copies' argument text verbatim in both arms, and the extra position
+as `if (order->extra == Alpha...) S_alpha(...); else if (order->extra == Skip...) p++;`.
+Two maps whose copies have the same body (`BGRA` and `BGRO`, read as alpha) each keep their
+row function with the same order initialiser: the lookup table that names them is a
+`static const` data table and is not edited. Step 7's script substitutes each order's
+constants into the loop function (keeping the arm the constant selects) and compares the
+result with the base's body. Step 8: clang `-O2` code that differs from the base only in
+register allocation (the base computed `p+k` into a spare register and moved it back; the
+new loop advances `p` in place) is code generation under the timing ruling of 2026-12-04,
+stated in the body and not marked `Timing: pending`; the loads, stores and branches per
+pixel must be the base's.
+
+*Expression conversions* (amendment, 2026-12-04, owner: "we amend rules when broken, we
+don't revert"; M149 lane e, the storage-type headers carved off
+`pixel-export-storage-private.h`). In the one-type form the type's conversion `W_T` may be
+an expression rather than a call: one ending in a cast of the getter
+(`QuantumScale*(double) G`, `(float) (QuantumScale*(double) G)`) takes the selection in
+parentheses at the getter's place, `*q++=QuantumScale*(double) (order->bgr != MagickFalse ?
+G_a : G_b);`, so the cast and the scaling apply to the selected `Quantum` exactly as they
+applied to each getter (both arms have the getters' type, so the conditional's type is that
+`Quantum`); the identity conversion (`Quantum` storage, `*q++=G;`) writes the selection bare,
+`*q++=order->bgr != MagickFalse ? G_a : G_b;`. The text at the extra position is the
+copies' own line verbatim, even where it differs from `W_T` (the `Quantum` copies' alpha
+store `*q++=(Quantum) (GetPixelAlpha(image,p));`), provided every copy with that extra
+writes the same line; step 7's script compares each rebuilt body with the base after
+dropping the parentheses around the one selected getter call. A text comparison does not
+see precedence: `(float) (QuantumScale*(double) order->bgr != MagickFalse ? G_a : G_b)`
+rebuilds to the base's text yet scales and casts the selector, not the getter (11 of 21
+oracle cases diverged on that draft). So the script also requires every selection that
+stands inside a larger expression to be parenthesised, and drops only those parentheses
+(not a call's own, `ScaleQuantumToLong(G)`).
+
+*Separate advance* (amendment, 2026-12-04, owner: "we amend rules when broken, we don't
+revert"; M149 lane e, the `DoublePixel` and `FloatPixel` importers of
+`pixel-import-storage-private.h` and its carve `pixel-import-float-private.h`). In the
+setter form the copies may read the element without advancing, `S_i(image,R_T(*p),q);`
+(`ClampToQuantum((double) QuantumRange*(*p))`, a setter call that may wrap over two
+lines), with the advance as its own statement `p++;` after each setter, and a padding
+position written as one more bare `p++;`. The loop function keeps those statements
+verbatim: each swapped position is `if (order->bgr != MagickFalse) S_a(...); else
+S_b(...);` followed by the copies' `p++;` outside the `if`; the alpha arm holds two
+statements in braces, `if (order->extra == Alpha...) { S_alpha(...); p++; } else if
+(order->extra == Skip...) p++;`. A copy for a padded map that skips no padding sample (its
+body equal, text for text, to the unpadded map's copy of the same order) takes the
+unpadded map's initialiser, `NoImportExtra`, as the setter form already allows for two
+maps whose copies have the same body: the loop function reproduces that copy's body,
+padding skip absent, and the row function, its name and the map that selects it do not
+change. Step 7's script substitutes the constants and compares as before (an arm in
+braces counts as its statements), so the equality of the two base copies is checked by
+the script, not assumed.
+
 **Before:**
 
 ```c
@@ -33107,3 +33186,7 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | AMEND | TL | Step 1, *Breaking form*: a chain whose groups leave the `switch` through `break;` (the `default:` group too), writing one variable `v` read after the `switch`, an advanced pointer nothing after it reads and a per-group scratch local; head and tail end with `return(v);`, the scratch local is declared in each helper, and the `switch` becomes `v=Head(args);`. Step 6, *Sibling conversion*: a `default:` group reading a local bound by another pointer conversion of the parameter a helper parameter was bound from reads that parameter cast to the local's type, keeping the helpers at four parameters | `blob-raw-write.c`'s `WriteBlobFile` (cc 13, putc chain 4 to 1 with `if (c == EOF) break;`, then the `ferror` test) and the zlib case of `WriteBlob` (gzputc chain, then the `gzerror` test; `q` read only by the `WriteBlobGzip` default). The per-byte chains stay straight-line (the getc loop of `blob-raw-read.c` was reverted for 2-3 %). Probe of the lane's end state: 10.0 | mandate (2026-12-04) |
 | 2026-12-04 | AMEND | ST | Step 3, *Bound-inputs form*: locals the moved groups read that the caller binds once from its parameters before the `switch` (`blob_info=image->blob;`, the `p`/`q` conversions of `data`) are bound by the same statements at the top of the new function, which takes the parameters instead (Recipe E step 7's bound-inputs form) | `blob-raw-write.c`'s `WriteBlob`: the Fifo, Blob and Custom groups and the added `default:` read `blob_info`, `p`, `q`, `image`, `data`, `length` and `count` (seven parameters); bound, four. Probe: `WriteBlob` cc 10 to 8 | mandate (2026-12-04) |
 | 2026-12-04 | AMEND | S | Argument-count form, *Chain-cleared root*: the precondition may be reached by a stub-probed chain of in-place steps on the root to be moved; *Overall Code Complexity* that the root's new helpers switch on (seventh function) counts as part of it when the probe shows the kept file at 10.0 and the product at or above the original's pre-chain score, each under seven functions; a static shared with a kept function moves first to a shared private header (step 2); dropping steps `--no-verify` under the 2026-11-25 ruling | `blob-file.c` (campaign B, M149 lane d): W and N on `InjectImageBlob` (9.16 -> 8.65 -> 9.09), `GetFileBufferQuantum` to `blob-file-private.h`, split to `blob-inject.c`; probe blob-file.c 10.0, product 9.68, header 10.0 | mandate (2026-12-04) |
+| 2026-12-04 | AMEND | OW | *One-type form*: the family may be one storage type's row functions returning the advanced pointer (Recipe RW's row method); no sample or zero writers, the loop function keeps the copies' `*q++=W_T(...)` stores with the selector inside the conversion, the padding store verbatim and `return(q);`; each copy returns the loop function's call; a map with no twin stays; step 8 without `Timing: pending` when the including object is `IDENTICAL` | `pixel-export-char-private.h`'s six `ExportChar<Map>Pixels` for BGR, BGRA, BGRP, RGB, RGBA, RGBP (campaign B, M149 lane e): *Code Duplication* over 7 functions, 8.81; probe 10.0, `pixel-export.o` byte-identical (clang -O2), gcc-16 -O2 assembly identical but for static-local suffixes | mandate (2026-12-04) |
+| 2026-12-04 | AMEND | OW | *Setter form*: the one-type form in the import direction: copies storing `S_i(image,R_T(*p++),q)` through setters and returning the advanced source pointer; each swapped position is an `if`/`else` on the order's selector with the setter calls verbatim in both arms, the padding skip `p++;` the extra arm; twin maps with the same body (`BGRA`/`BGRO`) keep their own row function and order, the `static const` lookup table unchanged; clang object differing only in register allocation is code generation, no `Timing: pending` | `pixel-import-char-private.h`'s eight `ImportChar<Map>Pixels` for BGR, BGRA, BGRO, BGRP, RGB, RGBA, RGBO, RGBP (campaign B, M149 lane e): *Code Duplication* over 9 functions, 8.54; probe 10.0, clang -O2 differs in `ImportCharBGRPixels` and `ImportCharRGBPixels` only by one `mov` fewer per pixel (register allocation), gcc-16 -O2 assembly identical but for static-local suffixes | mandate (2026-12-04) |
+| 2026-12-04 | AMEND | OW | *Expression conversions*: in the one-type form a conversion that ends in a cast of the getter takes the selection in parentheses at the getter's place; the identity conversion writes it bare; the extra position keeps the copies' own line verbatim even where it differs from `W_T`, when every copy with that extra writes the same line; step 7 drops the parentheses around the selected call before comparing | the six storage-type headers carved off `pixel-export-storage-private.h` (campaign B, M149 lane e): each family alone 8.81, *Code Duplication* over its six fixed-map row functions; probes 10.0 each; `QuantumScale*(double) G` (double), `(float) (QuantumScale*(double) G)` (float), identity with a `(Quantum) (...)` alpha store (Quantum) | mandate (2026-12-04) |
+| 2026-12-04 | WORDING | OW | *Expression conversions*: step 7's text comparison does not see precedence; the script also requires each selection inside a larger expression to be parenthesised and drops only those parentheses | `pixel-export-float-private.h` (campaign B, M149 lane e): a draft without the parentheses rebuilt to the base's text and diverged in 11 of 21 oracle cases; discarded before commit | mandate (2026-12-04) |

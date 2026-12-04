@@ -602,9 +602,19 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/pixel-interpolate-info-private.h \
   MagickCore/pixel-export-char-private.h \
   MagickCore/pixel-export-storage-private.h \
+  MagickCore/pixel-export-float-private.h \
+  MagickCore/pixel-export-long-private.h \
+  MagickCore/pixel-export-longlong-private.h \
+  MagickCore/pixel-export-quantum-private.h \
+  MagickCore/pixel-export-short-private.h \
   MagickCore/pixel-export-private.h \
   MagickCore/pixel-import-char-private.h \
   MagickCore/pixel-import-storage-private.h \
+  MagickCore/pixel-import-float-private.h \
+  MagickCore/pixel-import-long-private.h \
+  MagickCore/pixel-import-longlong-private.h \
+  MagickCore/pixel-import-quantum-private.h \
+  MagickCore/pixel-import-short-private.h \
   MagickCore/pixel-import-private.h \
   MagickCore/policy.c \
   MagickCore/policy-path.c \
@@ -1321,9 +1331,19 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/pixel-interpolate-info-private.h \
   MagickCore/pixel-export-char-private.h \
   MagickCore/pixel-export-storage-private.h \
+  MagickCore/pixel-export-float-private.h \
+  MagickCore/pixel-export-long-private.h \
+  MagickCore/pixel-export-longlong-private.h \
+  MagickCore/pixel-export-quantum-private.h \
+  MagickCore/pixel-export-short-private.h \
   MagickCore/pixel-export-private.h \
   MagickCore/pixel-import-char-private.h \
   MagickCore/pixel-import-storage-private.h \
+  MagickCore/pixel-import-float-private.h \
+  MagickCore/pixel-import-long-private.h \
+  MagickCore/pixel-import-longlong-private.h \
+  MagickCore/pixel-import-quantum-private.h \
+  MagickCore/pixel-import-short-private.h \
   MagickCore/pixel-import-private.h \
   MagickCore/policy-path-component-private.h \
   MagickCore/policy-path-walk-private.h \
