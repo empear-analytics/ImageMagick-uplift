@@ -221,9 +221,20 @@ typedef struct _ExifTagInfo
 } ExifTagInfo;
 
 static inline MagickBooleanType IsExifDirectoryOffset(
-  const unsigned short tag_value,const ssize_t format,const int components,
-  const size_t number_bytes)
+  const ExifTagInfo *exif_tag)
 {
+  const unsigned short
+    tag_value = exif_tag->tag_value;
+
+  const ssize_t
+    format = exif_tag->format;
+
+  const int
+    components = exif_tag->components;
+
+  const size_t
+    number_bytes = exif_tag->number_bytes;
+
   return((((tag_value == TAG_EXIF_OFFSET) ||
     (tag_value == TAG_INTEROP_OFFSET)) && (format == 4) &&
     (components == 1) && (number_bytes == 4)) ? MagickTrue : MagickFalse);
@@ -708,15 +719,6 @@ static MagickBooleanType PushExifDirectory(const ExifWalkInfo *walk,
   const unsigned short
     tag_value = exif_tag->tag_value;
 
-  const ssize_t
-    format = exif_tag->format;
-
-  const int
-    components = exif_tag->components;
-
-  const size_t
-    number_bytes = exif_tag->number_bytes;
-
   unsigned char
     *const p = exif_tag->p;
 
@@ -735,8 +737,7 @@ static MagickBooleanType PushExifDirectory(const ExifWalkInfo *walk,
   ssize_t
     offset;
 
-  if (IsExifDirectoryOffset(tag_value,format,components,number_bytes) ==
-      MagickFalse)
+  if (IsExifDirectoryOffset(exif_tag) == MagickFalse)
     return(MagickFalse);
   offset=(ssize_t) ReadProfileLong(endian,p);
   if (IsUnpushableExifDirectory(offset,length,level) != MagickFalse)
