@@ -223,14 +223,36 @@ static inline MagickBooleanType IsUnseekableBlobFile(const int file,
     MagickFalse);
 }
 
+static MagickBooleanType OpenBlobFile(const char *filename,int *file,
+  ExceptionInfo *exception)
+{
+  MagickBooleanType
+    status;
+
+  struct stat
+    attributes;
+
+  if (LocaleCompare(filename,"-") != 0)
+    {
+      int
+        flags = O_RDONLY | O_CLOEXEC | O_BINARY;
+
+      status=GetPathAttributes(filename,&attributes);
+      if ((status == MagickFalse) || (S_ISDIR(attributes.st_mode) != 0))
+        {
+          ThrowFileException(exception,BlobError,"UnableToReadBlob",filename);
+          return(MagickFalse);
+        }
+      (*file)=open_utf8(filename,flags,0);
+    }
+  return(MagickTrue);
+}
+
 MagickExport void *FileToBlob(const char *filename,const size_t extent,
   size_t *length,ExceptionInfo *exception)
 {
   int
     file;
-
-  MagickBooleanType
-    status;
 
   MagickOffsetType
     offset;
@@ -240,9 +262,6 @@ MagickExport void *FileToBlob(const char *filename,const size_t extent,
 
   ssize_t
     count;
-
-  struct stat
-    attributes;
 
   unsigned char
     *blob;
@@ -259,19 +278,8 @@ MagickExport void *FileToBlob(const char *filename,const size_t extent,
   if (IsPathAuthorized(ReadPolicyRights,filename) == MagickFalse)
     ThrowPolicyException(filename,NULL);
   file=fileno(stdin);
-  if (LocaleCompare(filename,"-") != 0)
-    {
-      int
-        flags = O_RDONLY | O_CLOEXEC | O_BINARY;
-
-      status=GetPathAttributes(filename,&attributes);
-      if ((status == MagickFalse) || (S_ISDIR(attributes.st_mode) != 0))
-        {
-          ThrowFileException(exception,BlobError,"UnableToReadBlob",filename);
-          return(NULL);
-        }
-      file=open_utf8(filename,flags,0);
-    }
+  if (OpenBlobFile(filename,&file,exception) == MagickFalse)
+    return(NULL);
   if (file == -1)
     {
       ThrowFileException(exception,BlobError,"UnableToOpenFile",filename);
