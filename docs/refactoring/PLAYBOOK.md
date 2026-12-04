@@ -11279,6 +11279,16 @@ that clones the first (the *Code Duplication* cliff, W14).
    `ReadSceneImages` beside `PingSceneImages`), and the new function's body takes the
    form with the clause: C11 6.8.5.3 evaluates the first clause once, before the first
    test, exactly where the statement ran, and `v` stays the variable the copy declared.
+   *One differing enumeration constant* (2026-12-04, campaign B, M149 lane c). The copies
+   may also differ at one further position, where each holds an enumeration constant of
+   one enumerated type `E` as a whole argument of a call or macro (`blob-to-blob.c`'s
+   `ThrowFileException(temporary->exception,BlobError,...)` beside `FileOpenError`):
+   the script replaces it by the parameter's name as it replaces the callee by `method`.
+   The new function takes `const E v` for it, counted in step 4's four parameters, and
+   each call of step 5 passes its copy's constant. Why the behaviour is the same: the
+   parameter holds the constant's value (an enumeration constant converts to `E`
+   unchanged, C11 6.7.2.2p3 and 6.3.1.3p1), and the call or macro receives it where it
+   received the constant, as Recipe SV's value parameter does; nothing else differs.
 2. The method type. Every function a copy calls at the role is a function of the file,
    or a function that a header the file includes declares (`static inline` in a private
    header, or exported), and all have the same type: the same return type and the same
@@ -32843,3 +32853,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | AMEND | IC | Step 5, *Several reads of a struct nothing can write*: the member form may replace bindings read several times, with calls between, when `p` points to a struct every caller defines `const` and `F` passes no address derived from `p` to a callee (C11 6.7.3p6: nothing can modify it); proof `obj_identical.sh` IDENTICAL | `blob-to-blob.c`'s `WriteImageBlobFile` (campaign B, M149 lane c): its four bindings, against `WriteImagesBlobFile`'s, are the *Code Duplication* that the chain toward a shared temporary-file helper exposes; stub probe of the chain (IC, N twice, TY, CF, E) 8.98 to 10.0 | owner |
 | 2026-12-04 | AMEND | N | Step 8, function-body form, *Selection-arm form*: the later block may be a whole `if`/`else` arm that writes one caller variable read after it (returned, passed by value when some path leaves it unwritten); the earlier sibling's FB initialiser moves to the top of the arm; a variable the block only reads may become a new last member filled in every initialiser of the type | `blob-to-blob.c`'s `ImageToBlob` and `ImagesToBlob` (campaign B, M149 lane c): their temporary-file arms hold the `WriteImage(s)BlobFile` call with its fill inside an inner `if`; the chain stub-probed 8.98 to 10.0 | owner |
 | 2026-12-04 | NEW | TY | Fold a Twin Input-Struct Typedef into Its Twin: two file-scope struct typedefs with the same member types in the same order, the second used only as `const B *` parameters of statics and `const B` positionally initialised locals, become one; differing member names are rewritten at each `name->m`; proof `obj_identical.sh` IDENTICAL | `blob-to-blob.c`'s `TemporaryBlobWrite` beside `TemporaryImageBlobWrite` (campaign B, M149 lane c), needed for the CF merge of the temporary-file helpers; chain probe 8.98 to 10.0 | owner |
+| 2026-12-04 | AMEND | CF | Step 1, *One differing enumeration constant*: the copies may also differ at one position holding an enumeration constant of one type as a whole call or macro argument, which becomes a `const E` parameter counted in step 4's four, each call passing its copy's constant (Recipe SV's value) | `blob-to-blob.c`'s `WriteImageTemporaryBlob` and `WriteImagesTemporaryBlob` (campaign B, M149 lane c): the same text but for `WriteImageBlobFile`/`WriteImagesBlobFile` and `BlobError`/`FileOpenError`; the chain stub-probed 8.98 to 10.0 | owner |
