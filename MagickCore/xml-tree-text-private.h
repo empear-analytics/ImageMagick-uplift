@@ -201,8 +201,12 @@ typedef struct _EntityReference
     **xml;
 } EntityReference;
 
-static char *ResizeEntityBuffer(char *p,const char *q,const size_t extent)
+static char *ResizeEntityBuffer(char *p,const EntityReference *reference,
+  const size_t extent)
 {
+  const char
+    *const q = reference->q;
+
   if (p != q)
     {
       p=(char *) ResizeQuantumMemory(p,extent+1,sizeof(*p));
@@ -306,7 +310,6 @@ static void DecodeEntityReference(const EntityReference *reference)
 {
   char
     **const entities = reference->entities,
-    *const q = reference->q,
     **const p = reference->p,
     **const xml = reference->xml;
 
@@ -340,7 +343,7 @@ static void DecodeEntityReference(const EntityReference *reference)
           {
             offset=(ssize_t) (*xml-*p);
             extent=((size_t) offset+length+strlen(entity));
-            *p=ResizeEntityBuffer(*p,q,extent);
+            *p=ResizeEntityBuffer(*p,reference,extent);
             if (*p == (char *) NULL)
               ThrowFatalException(ResourceLimitFatalError,
                 "MemoryAllocationFailed");
