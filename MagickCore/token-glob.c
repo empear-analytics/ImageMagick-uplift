@@ -173,22 +173,10 @@ static MagickBooleanType GlobExpressionTail(
           (GetUTFCode(pattern) == 0)) ? MagickTrue : MagickFalse);
 }
 
-static MagickBooleanType GlobExpression_(const char *magick_restrict expression,
-  const char *magick_restrict pattern,const MagickBooleanType case_insensitive,
-  const size_t depth)
+static MagickBooleanType MatchGlobPattern(
+  const char *magick_restrict expression,const char *magick_restrict pattern,
+  const MagickBooleanType case_insensitive,const size_t depth)
 {
-  if (depth >= MagickMaxRecursionDepth)
-    {
-      errno=EOVERFLOW;
-      return(MagickFalse);
-    }
-  /*
-    Empty pattern or single '*' always matches.
-  */
-  if (IsGlobPatternMatchingAll(pattern) != MagickFalse)
-    return(MagickTrue);
-  if (CheckGlobSubimagePath(pattern) == MagickFalse)
-    return(MagickFalse);
   while (GetUTFCode(pattern) != 0)
   {
     int
@@ -237,6 +225,25 @@ static MagickBooleanType GlobExpression_(const char *magick_restrict expression,
     }
   }
   return(GlobExpressionTail(expression,pattern));
+}
+
+static MagickBooleanType GlobExpression_(const char *magick_restrict expression,
+  const char *magick_restrict pattern,const MagickBooleanType case_insensitive,
+  const size_t depth)
+{
+  if (depth >= MagickMaxRecursionDepth)
+    {
+      errno=EOVERFLOW;
+      return(MagickFalse);
+    }
+  /*
+    Empty pattern or single '*' always matches.
+  */
+  if (IsGlobPatternMatchingAll(pattern) != MagickFalse)
+    return(MagickTrue);
+  if (CheckGlobSubimagePath(pattern) == MagickFalse)
+    return(MagickFalse);
+  return(MatchGlobPattern(expression,pattern,case_insensitive,depth));
 }
 
 MagickExport MagickBooleanType GlobExpression(
