@@ -25479,6 +25479,16 @@ run that documents a function outside the run (a kept external definition, or a 
 of a later run) moves, unchanged, to directly above that function, as step 1 moves an
 external function's banner. Step 4's proof is `WIDE=1` `pp_identical.sh` and
 `obj_identical.sh` (the `.c` file changes, so both tools see the change), both `IDENTICAL`.
+Any `.c` file (amendment, 2026-12-04, owner: "we amend rules when broken, we don't
+revert"; the 2026-11-20 ruling allows mid-file includes in any file): the mid-file form
+also applies outside the X11 files, and the kept item the run follows may be a `static`
+function that stays because it is not part of the family being carved (`draw-primitive.c`'s
+`DrawStrokePolygon`, followed by the stroke-outline helpers). The run ends at a top-level
+boundary chosen so that each product scores at least the original's score before; when a
+probe of a longer run reports *Code Duplication* in the new header on a pair the original
+did not report, end the run before the second copy (`SetStrokeStartBoxes`, kept in the
+`.c` file). Without X11 the proof needs no `WIDE=1`: `pp_identical.sh` and `HDRS=1
+obj_identical.sh` on the `.c` file, both `IDENTICAL`.
 Mid-file form in an OpenCL file, for *Code Duplication* (mandate (2026-11-19), added 2026-11-28
 for `accelerate-unsharp.c`; please confirm). Under the owner's 2026-11-20 ruling that mid-file
 includes are allowed in any file, the kept opener of the form may also be the
@@ -30803,3 +30813,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | AMEND | S | Argument-count form, *shared renderer*: a root that shares a static with a kept root may split when that static and all it reaches stand in OH headers named from the original's include block (OH shared-core form); the helpers stay plain `static` when both units call every one (no `-Wunused-function`), and `static const` function-pointer tables are one per unit; object comparison: moved functions identical, other differences inlining or outlining only; Lane: b | `draw.c` (M147 lane b): `DrawPatternPath` and `ClonePatternDrawInfo` to `draw-pattern.c`; draw.c 9.68 -> 10.0, draw-pattern.c 9.68; oracle 474 cases 0 diverged (e30b5ca1d) | owner |
 | 2026-12-04 | AMEND | MC | *Returning-exit form*: a macro whose only exit is a cleanup and a throw followed by `return(c);` becomes a function holding the cleanup and throw that returns `MagickFalse`, the `#define` returning `c`; twin halves of the body may share one `static void` helper; an `int`/`size_t` macro parameter becomes `size_t` where every use already converted; step 6 also serves a whole-loop move (U/N) with `DisableMSCWarning` pairs kept; Lane: b | `draw-primitive.c` (M147 lane b): `CheckPathExtent` in `TraceStrokePolygon`'s vertex loop blocked every move of the loop; 46c59bb47 (MC, 9.0 to 8.98), bbc7f2fa8 (loop into `TraceStrokeJoins`, 8.23), then c2c29bd1e, 1665c5209, d9eb1b87a, 51ed09ce0 to 10.0 | owner |
 | 2026-12-04 | AMEND | RC | *Dispatch form*: in a loop body, an `if (c) switch ... else switch ...` run whose groups `break;` or `return(F);`, followed by statements that stay, moves into a dispatcher taking a Recipe N input struct and returning one helper per `switch`, each returning group in a function of its own; the loop returns `F` when the dispatcher returns `MagickFalse`; Lane: b | `draw-primitive.c` (M147 lane b): `TraceStrokeJoins`' two linejoin switches, whose RoundJoin groups hold the extent check written out under Recipe MC step 6; c2c29bd1e, 8.23 to 9.47, oracle 47 cases 0 diverged, obj_modulo MODULO-IDENTICAL | owner |
+| 2026-12-04 | AMEND | OH | *Mid-file form* in any `.c` file: outside the X11 files too, the run may follow a kept `static` function; end the run before a second copy that a probe shows as new *Code Duplication* in the header; proof `pp_identical.sh` and `HDRS=1 obj_identical.sh` IDENTICAL; Lane: b | `draw-primitive.c` (M147 lane b): the stroke-outline helpers after `DrawStrokePolygon` to `draw-primitive-stroke-private.h` (9aabad863, .c 9.0 flat, header 10.0), first step of the chain to 10.0; a run including `SetStrokeStartBoxes` probed 9.38 (Code Duplication with `SetStrokeSegmentBoxes`) | owner |
