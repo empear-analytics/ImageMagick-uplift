@@ -374,6 +374,13 @@ static void *WriteImagesTemporaryBlob(const TemporaryImageBlobWrite *temporary,
   return(WriteTemporaryBlob(temporary,FileOpenError,WriteImagesBlobFile,blob));
 }
 
+static void LogImagesToBlob(const ImageInfo *image_info)
+{
+  if (IsEventLogging() != MagickFalse)
+    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",
+      image_info->filename);
+}
+
 MagickExport void *ImagesToBlob(const ImageInfo *image_info,Image *images,
   size_t *length,ExceptionInfo *exception)
 {
@@ -394,9 +401,7 @@ MagickExport void *ImagesToBlob(const ImageInfo *image_info,Image *images,
   assert(images != (Image *) NULL);
   assert(images->signature == MagickCoreSignature);
   assert(exception != (ExceptionInfo *) NULL);
-  if (IsEventLogging() != MagickFalse)
-    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",
-      image_info->filename);
+  LogImagesToBlob(image_info);
   *length=0;
   blob=(unsigned char *) NULL;
   blob_info=CloneImageInfo(image_info);
