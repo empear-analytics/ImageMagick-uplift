@@ -371,6 +371,19 @@ static inline MagickBooleanType IsStreamBlobReadFailed(const ssize_t count,
   return(((count < 0) || (file == -1)) ? MagickTrue : MagickFalse);
 }
 
+static MagickBooleanType OpenReadableBlobFile(const char *filename,
+  int *file,ExceptionInfo *exception)
+{
+  if (OpenBlobFile(filename,file,exception) == MagickFalse)
+    return(MagickFalse);
+  if ((*file) == -1)
+    {
+      ThrowFileException(exception,BlobError,"UnableToOpenFile",filename);
+      return(MagickFalse);
+    }
+  return(MagickTrue);
+}
+
 MagickExport void *FileToBlob(const char *filename,const size_t extent,
   size_t *length,ExceptionInfo *exception)
 {
@@ -401,13 +414,8 @@ MagickExport void *FileToBlob(const char *filename,const size_t extent,
   if (IsPathAuthorized(ReadPolicyRights,filename) == MagickFalse)
     ThrowPolicyException(filename,NULL);
   file=fileno(stdin);
-  if (OpenBlobFile(filename,&file,exception) == MagickFalse)
+  if (OpenReadableBlobFile(filename,&file,exception) == MagickFalse)
     return(NULL);
-  if (file == -1)
-    {
-      ThrowFileException(exception,BlobError,"UnableToOpenFile",filename);
-      return(NULL);
-    }
   if (IsPathAuthorized(ReadPolicyRights,filename) == MagickFalse)
     {
       file=close_utf8(file)-1;
