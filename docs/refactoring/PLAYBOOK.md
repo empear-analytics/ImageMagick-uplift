@@ -1802,6 +1802,25 @@ is worth it.
    `GetGeometry`, which `ParseMetaGeometry` calls, carries the same finding; both call
    `CastDoubleToSizeT` once per call, every function of both objects stays
    instruction-identical, geometry-get.c holds 9.68 and the 9.68 file is gone.
+   Several public functions, per-pixel destination (mandate, 2026-11-19; owner,
+   2026-12-04, "we amend rules when broken"; campaign B M147 lane e): the whole-original
+   form may move more than one public function when the original's every public function
+   goes, so that none is left behind on a `static` it shares with a moved one; each public
+   function keeps its signature and its `%` banner, and the text moves verbatim in the
+   original's order. The sibling destination's inline-helper relaxation also covers a
+   destination whose own functions run per pixel, per row or in an OpenMP region when every
+   function of `HEAD:destination` and every moved function (each `.omp_outlined` region
+   included) is instruction-identical to its `HEAD` counterpart in both the oracle build and
+   an OpenMP build of the three objects (`HEAD:destination`, `HEAD:original`, the new
+   destination); only the machine outliner's cold stubs (an `assert` failure's
+   `__assert_rtn` call) may be shared differently, which is code generation and takes no
+   timing. The case is `image-clone.c` (9.68, *Excess Number of Function Arguments* on
+   `CloneImage` and `CopyImagePixels`; `CloneImageInfo` shares `CloneStringIfSet` with
+   `CloneImage`, so no public function could go alone and leave a 10.0 file), split off
+   `image.c` (now 10.0): all of it goes to the end of `image-fill.c` (split off `image.c`,
+   `NewMagickImage` 5 arguments, per-row OpenMP regions calling `GetPixelChannels`, as
+   `CopyImagePixels`' row does); every function and region of both objects stays
+   instruction-identical, image-fill.c holds 9.68 and the 9.68 file is gone.
    Argument-count form (mandate, 2026-11-19; campaign A round 38): the recipe may also be
    used when the original has no *Lines of Code in a Single File* finding and its only
    findings are *Excess Number of Function Arguments* on `MagickExport` functions, which no
@@ -30409,3 +30428,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | AMEND | S | Step 4, existing-file form, whole original: when the family is everything the original defines, the emptied original is deleted in the same commit and every build-list line naming it removed (Makefile.am, Makefile.in, Make.com, format_c_api_docs); the form's other conditions and evidence unchanged, the moved functions compared against `HEAD:original` | `color-equivalent.c`'s `IsEquivalentImage` (campaign B, M147 lane e): its only finding is the public *Excess Number of Function Arguments*; appended to `color.c` (its parent, `QueryColorname` 5 arguments), stub probe color.c 9.68 held, the 9.68 file removed | mandate (2026-11-19) |
 | 2026-12-04 | AMEND | IP | Step 2 (a), third reading: the caller may pass the member expression `name->member` of its own `const Name *name` parameter directly, with no bound local; the callee's binding reads the same member of the same object, and nothing runs between | `color-parse-private.h` (campaign B, M147 lane e, *Primitive Obsession* 39 %): `ParseColorConfigureToken` passes `input->keyword`, `input->extent` and `input->token` to `SkipMarkupElement`; a stub probe of ten IP/BP steps gives 9.68 to 10.0 | mandate (2026-10-24) |
 | 2026-12-04 | AMEND | S | Step 4, existing-file form, sibling destination: when the parent no longer carries the finding, the destination may be another split product of the same parent (directly or through a product of a product) that carries the same finding on a public function of its own and keeps its score (stub probe); the inline-helper refusal does not apply when no destination function runs per pixel, per row or in an OpenMP region and every function of `HEAD:destination` stays instruction-identical; other conditions and evidence of the existing-file and whole-original forms unchanged | `geometry-meta.c`'s `ParseMetaGeometry` (campaign B, M147 lane e): its only finding is the public *Excess Number of Function Arguments*; geometry.c, its parent, is 10.0; appended to `geometry-get.c` (`GetGeometry` 5 arguments; both call `CastDoubleToSizeT` once per call), stub probe geometry-get.c 9.68 held, the 9.68 file removed | mandate (2026-11-19) |
+| 2026-12-04 | AMEND | S | Step 4, existing-file form, several public functions and per-pixel destination: the whole-original form may move every public function of the original together (none can go alone, a `static` being shared); the sibling destination's inline-helper relaxation covers a destination with per-pixel, per-row or OpenMP functions when every function and region of `HEAD:destination` and of the moved text is instruction-identical in the oracle and an OpenMP build, cold outliner stubs aside; other conditions and evidence unchanged | `image-clone.c`'s `CloneImage`, `CloneImageInfo` and `CopyImagePixels` (campaign B, M147 lane e): its only finding is the public *Excess Number of Function Arguments* (`CloneImage`, `CopyImagePixels`); image.c, its parent, is 10.0; appended to `image-fill.c` (`NewMagickImage` 5 arguments; per-row regions calling `GetPixelChannels`), stub probe image-fill.c 9.68 held, the 9.68 file removed | mandate (2026-11-19) |
