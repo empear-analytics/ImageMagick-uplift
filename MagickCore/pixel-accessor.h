@@ -548,8 +548,7 @@ static inline MagickBooleanType IsPixelEquivalent(
   color=(MagickRealType) p[image->channel_map[AlphaPixelChannel].offset];
   alpha=image->alpha_trait == UndefinedPixelTrait ? (MagickRealType)
     OpaqueAlpha : color;
-  beta=q->alpha_trait == UndefinedPixelTrait ? (MagickRealType) OpaqueAlpha :
-    q->alpha;
+  beta=GetPixelInfoChannel(q,AlphaPixelChannel);
   if (AbsolutePixelValue(alpha-beta) >= MagickEpsilon)
     return(MagickFalse);
   if ((AbsolutePixelValue(alpha-(MagickRealType) TransparentAlpha) < MagickEpsilon) ||
