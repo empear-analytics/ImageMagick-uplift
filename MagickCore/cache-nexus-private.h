@@ -165,19 +165,96 @@ static inline MagickBooleanType IsValidNexusRegion(
   return(MagickTrue);
 }
 
-static Quantum *SetPixelCacheNexusPixels(const NexusRequest *request,
-  const MagickBooleanType buffered,NexusInfo *magick_restrict nexus_info,
-  ExceptionInfo *exception)
+static inline Quantum *SetNexusRegion(const NexusRequest *request,
+  const MagickBooleanType authentic,NexusInfo *magick_restrict nexus_info)
 {
-  const CacheInfo
-    *magick_restrict cache_info = request->cache_info;
-
   const MapMode
     mode = request->mode;
 
   const ssize_t
     x = request->x,
     y = request->y;
+
+  const size_t
+    width = request->width,
+    height = request->height;
+
+  nexus_info->region.width=width;
+  nexus_info->region.height=height;
+  nexus_info->region.x=x;
+  nexus_info->region.y=y;
+  nexus_info->authentic_pixel_cache=authentic;
+  PrefetchPixelCacheNexusPixels(nexus_info,mode);
+  return(nexus_info->pixels);
+}
+
+static inline Quantum *SetDirectNexusPixels(const NexusRequest *request,
+  NexusInfo *magick_restrict nexus_info)
+{
+  const CacheInfo
+    *magick_restrict cache_info = request->cache_info;
+
+  const ssize_t
+    x = request->x,
+    y = request->y;
+
+  MagickOffsetType
+    offset;
+
+  /*
+    Pixels are accessed directly from memory.
+  */
+  if (IsValidPixelOffset(y,cache_info->columns) == MagickFalse)
+    return((Quantum *) NULL);
+  offset=y*(MagickOffsetType) cache_info->columns+x;
+  nexus_info->pixels=cache_info->pixels+(MagickOffsetType)
+    cache_info->number_channels*offset;
+  nexus_info->metacontent=(void *) NULL;
+  if (cache_info->metacontent_extent != 0)
+    nexus_info->metacontent=(unsigned char *) cache_info->metacontent+
+      offset*(MagickOffsetType) cache_info->metacontent_extent;
+  return(SetNexusRegion(request,MagickTrue,nexus_info));
+}
+
+static inline MagickBooleanType ReserveCacheNexusPixels(
+  const CacheInfo *magick_restrict cache_info,const MagickSizeType length,
+  NexusInfo *magick_restrict nexus_info,ExceptionInfo *exception)
+{
+  MagickBooleanType
+    status;
+
+  status=MagickTrue;
+  if (nexus_info->cache == (Quantum *) NULL)
+    status=AcquireCacheNexusPixels(cache_info,length,nexus_info,exception);
+  else
+    if (nexus_info->length < length)
+      {
+        RelinquishCacheNexusPixels(nexus_info);
+        status=AcquireCacheNexusPixels(cache_info,length,nexus_info,exception);
+      }
+  return(status);
+}
+
+static inline Quantum *SetStagedNexusPixels(const NexusRequest *request,
+  const MagickSizeType number_pixels,NexusInfo *magick_restrict nexus_info)
+{
+  const CacheInfo
+    *magick_restrict cache_info = request->cache_info;
+
+  nexus_info->pixels=nexus_info->cache;
+  nexus_info->metacontent=(void *) NULL;
+  if (cache_info->metacontent_extent != 0)
+    nexus_info->metacontent=(void *) (nexus_info->pixels+
+      cache_info->number_channels*number_pixels);
+  return(SetNexusRegion(request,cache_info->type == PingCache ?
+    MagickTrue : MagickFalse,nexus_info));
+}
+
+static inline Quantum *StageNexusPixels(const NexusRequest *request,
+  NexusInfo *magick_restrict nexus_info,ExceptionInfo *exception)
+{
+  const CacheInfo
+    *magick_restrict cache_info = request->cache_info;
 
   const size_t
     width = request->width,
@@ -190,42 +267,6 @@ static Quantum *SetPixelCacheNexusPixels(const NexusRequest *request,
     length,
     number_pixels;
 
-  assert(cache_info != (const CacheInfo *) NULL);
-  assert(cache_info->signature == MagickCoreSignature);
-  if (cache_info->type == UndefinedCache)
-    return((Quantum *) NULL);
-  assert(nexus_info->signature == MagickCoreSignature);
-  (void) memset(&nexus_info->region,0,sizeof(nexus_info->region));
-  if (IsValidNexusRegion(request,exception) == MagickFalse)
-    return((Quantum *) NULL);
-  if (IsUnbufferedMemoryCache(cache_info,buffered) != MagickFalse)
-    {
-      if (IsDirectCacheRegion(request) != MagickFalse)
-        {
-          MagickOffsetType
-            offset;
-
-          /*
-            Pixels are accessed directly from memory.
-          */
-          if (IsValidPixelOffset(y,cache_info->columns) == MagickFalse)
-            return((Quantum *) NULL);
-          offset=y*(MagickOffsetType) cache_info->columns+x;
-          nexus_info->pixels=cache_info->pixels+(MagickOffsetType)
-            cache_info->number_channels*offset;
-          nexus_info->metacontent=(void *) NULL;
-          if (cache_info->metacontent_extent != 0)
-            nexus_info->metacontent=(unsigned char *) cache_info->metacontent+
-              offset*(MagickOffsetType) cache_info->metacontent_extent;
-          nexus_info->region.width=width;
-          nexus_info->region.height=height;
-          nexus_info->region.x=x;
-          nexus_info->region.y=y;
-          nexus_info->authentic_pixel_cache=MagickTrue;
-          PrefetchPixelCacheNexusPixels(nexus_info,mode);
-          return(nexus_info->pixels);
-        }
-    }
   /*
     Pixels are stored in a staging region until they are synced to the cache.
   */
@@ -264,30 +305,33 @@ static Quantum *SetPixelCacheNexusPixels(const NexusRequest *request,
         length+=extent;
       }
    }
-  status=MagickTrue;
-  if (nexus_info->cache == (Quantum *) NULL)
-    status=AcquireCacheNexusPixels(cache_info,length,nexus_info,exception);
-  else
-    if (nexus_info->length < length)
-      {
-        RelinquishCacheNexusPixels(nexus_info);
-        status=AcquireCacheNexusPixels(cache_info,length,nexus_info,exception);
-      }
+  status=ReserveCacheNexusPixels(cache_info,length,nexus_info,exception);
   if (status == MagickFalse)
     return((Quantum *) NULL);
-  nexus_info->pixels=nexus_info->cache;
-  nexus_info->metacontent=(void *) NULL;
-  if (cache_info->metacontent_extent != 0)
-    nexus_info->metacontent=(void *) (nexus_info->pixels+
-      cache_info->number_channels*number_pixels);
-  nexus_info->region.width=width;
-  nexus_info->region.height=height;
-  nexus_info->region.x=x;
-  nexus_info->region.y=y;
-  nexus_info->authentic_pixel_cache=cache_info->type == PingCache ?
-    MagickTrue : MagickFalse;
-  PrefetchPixelCacheNexusPixels(nexus_info,mode);
-  return(nexus_info->pixels);
+  return(SetStagedNexusPixels(request,number_pixels,nexus_info));
+}
+
+static Quantum *SetPixelCacheNexusPixels(const NexusRequest *request,
+  const MagickBooleanType buffered,NexusInfo *magick_restrict nexus_info,
+  ExceptionInfo *exception)
+{
+  const CacheInfo
+    *magick_restrict cache_info = request->cache_info;
+
+  assert(cache_info != (const CacheInfo *) NULL);
+  assert(cache_info->signature == MagickCoreSignature);
+  if (cache_info->type == UndefinedCache)
+    return((Quantum *) NULL);
+  assert(nexus_info->signature == MagickCoreSignature);
+  (void) memset(&nexus_info->region,0,sizeof(nexus_info->region));
+  if (IsValidNexusRegion(request,exception) == MagickFalse)
+    return((Quantum *) NULL);
+  if (IsUnbufferedMemoryCache(cache_info,buffered) != MagickFalse)
+    {
+      if (IsDirectCacheRegion(request) != MagickFalse)
+        return(SetDirectNexusPixels(request,nexus_info));
+    }
+  return(StageNexusPixels(request,nexus_info,exception));
 }
 
 #endif
