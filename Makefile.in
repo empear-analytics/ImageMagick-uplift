@@ -528,7 +528,7 @@ am__MagickCore_libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la_SOURC
 	MagickCore/static.c MagickCore/static.h MagickCore/statistic.c MagickCore/statistic-polynomial.c MagickCore/statistic-measure.c MagickCore/statistic-function.c MagickCore/statistic-moments.c MagickCore/statistic-image.c \
 	MagickCore/statistic.h MagickCore/statistic-evaluate-private.h MagickCore/statistic-private.h \
 	MagickCore/stream.c MagickCore/stream-read.c MagickCore/stream.h \
-	MagickCore/stream-private.h MagickCore/stream-read-private.h MagickCore/stream-read-handlers-private.h MagickCore/stream-row-private.h MagickCore/stream-quantum-private.h MagickCore/stream-map-private.h MagickCore/stream-pixels-private.h MagickCore/string.c MagickCore/string-list.c MagickCore/string-value.c MagickCore/string-format.c MagickCore/string-escape.c MagickCore/string-doubles.c MagickCore/string-strip.c MagickCore/string-copy.c MagickCore/string-info.c MagickCore/string-argv.c MagickCore/string-si.c \
+	MagickCore/stream-private.h MagickCore/stream-read-private.h MagickCore/stream-read-handlers-private.h MagickCore/stream-row-private.h MagickCore/stream-quantum-private.h MagickCore/stream-quantum-short-private.h MagickCore/stream-map-private.h MagickCore/stream-pixels-private.h MagickCore/string.c MagickCore/string-list.c MagickCore/string-value.c MagickCore/string-format.c MagickCore/string-escape.c MagickCore/string-doubles.c MagickCore/string-strip.c MagickCore/string-copy.c MagickCore/string-info.c MagickCore/string-argv.c MagickCore/string-si.c \
 	MagickCore/string_.h MagickCore/string-private.h MagickCore/string-interpret-private.h \
 	MagickCore/studio.h MagickCore/thread.c MagickCore/thread_.h \
 	MagickCore/thread-private.h MagickCore/timer.c \
@@ -6421,6 +6421,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/stream-read-handlers-private.h \
   MagickCore/stream-row-private.h \
   MagickCore/stream-quantum-private.h \
+  MagickCore/stream-quantum-short-private.h \
   MagickCore/stream-map-private.h \
   MagickCore/stream-pixels-private.h \
   MagickCore/string.c \
@@ -7038,6 +7039,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/stream-read-handlers-private.h \
   MagickCore/stream-row-private.h \
   MagickCore/stream-quantum-private.h \
+  MagickCore/stream-quantum-short-private.h \
   MagickCore/stream-map-private.h \
   MagickCore/stream-pixels-private.h \
   MagickCore/string-private.h \
