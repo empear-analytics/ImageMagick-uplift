@@ -196,6 +196,20 @@ typedef struct _VirtualPixelTargets
     *magick_restrict *s;
 } VirtualPixelTargets;
 
+static inline void SelectConstantVirtualPixel(
+  const VirtualPixelRows *virtual_rows,const Quantum *magick_restrict *p,
+  const void *magick_restrict *r)
+{
+  Quantum
+    *const virtual_pixel = virtual_rows->virtual_pixel;
+
+  void
+    *const virtual_metacontent = virtual_rows->virtual_metacontent;
+
+  (*p)=virtual_pixel;
+  (*r)=virtual_metacontent;
+}
+
 static void SelectVirtualPixelEdge(const VirtualPixelRows *virtual_rows,
   const VirtualPixelOffsets *offsets,const Quantum *magick_restrict *p,
   const void *magick_restrict *r)
@@ -413,12 +427,6 @@ static void SelectVirtualPixelTile(const VirtualPixelRows *virtual_rows,
   NexusInfo
     *const virtual_nexus = virtual_rows->virtual_nexus;
 
-  Quantum
-    *const virtual_pixel = virtual_rows->virtual_pixel;
-
-  void
-    *const virtual_metacontent = virtual_rows->virtual_metacontent;
-
   ExceptionInfo
     *const exception = virtual_rows->exception;
 
@@ -437,8 +445,7 @@ static void SelectVirtualPixelTile(const VirtualPixelRows *virtual_rows,
     {
       if ((y_offset < 0) || (y_offset >= (ssize_t) cache_info->rows))
         {
-          (*p)=virtual_pixel;
-          (*r)=virtual_metacontent;
+          SelectConstantVirtualPixel(virtual_rows,p,r);
           break;
         }
       x_modulo=VirtualPixelModulo(x_offset,cache_info->columns);
@@ -453,8 +460,7 @@ static void SelectVirtualPixelTile(const VirtualPixelRows *virtual_rows,
     {
       if ((x_offset < 0) || (x_offset >= (ssize_t) cache_info->columns))
         {
-          (*p)=virtual_pixel;
-          (*r)=virtual_metacontent;
+          SelectConstantVirtualPixel(virtual_rows,p,r);
           break;
         }
       x_modulo=VirtualPixelModulo(x_offset,cache_info->columns);
