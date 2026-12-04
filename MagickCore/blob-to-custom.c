@@ -156,6 +156,14 @@ static void WriteFileToCustomStream(const ImageInfo *image_info,
   }
 }
 
+static MagickBooleanType WriteImageCustomStreamFile(ImageInfo *clone_info,
+  Image *image,const char *unique,ExceptionInfo *exception)
+{
+  (void) FormatLocaleString(image->filename,MagickPathExtent,"%s:%s",
+    image->magick,unique);
+  return(WriteImage(clone_info,image,exception));
+}
+
 MagickExport void ImageToCustomStream(const ImageInfo *image_info,Image *image,
   ExceptionInfo *exception)
 {
@@ -241,9 +249,7 @@ MagickExport void ImageToCustomStream(const ImageInfo *image_info,Image *image,
       clone_info->file=fdopen(file,"wb+");
       if (clone_info->file != (FILE *) NULL)
         {
-          (void) FormatLocaleString(image->filename,MagickPathExtent,"%s:%s",
-            image->magick,unique);
-          status=WriteImage(clone_info,image,exception);
+          status=WriteImageCustomStreamFile(clone_info,image,unique,exception);
           if (status != MagickFalse)
             WriteFileToCustomStream(image_info,clone_info,blob);
           (void) fclose(clone_info->file);
