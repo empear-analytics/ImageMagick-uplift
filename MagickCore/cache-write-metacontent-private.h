@@ -61,6 +61,39 @@ static ssize_t WriteMemoryCacheMetacontent(
   return(y);
 }
 
+static ssize_t WriteDiskCacheMetacontent(
+  const CacheInfo *magick_restrict cache_info,
+  const NexusInfo *magick_restrict nexus_info,CacheMetacontentWriteSpan *span,
+  const unsigned char *magick_restrict p)
+{
+  MagickOffsetType
+    count;
+
+  ssize_t
+    y;
+
+  if (IsDiskRegionContiguous(cache_info,nexus_info,span->extent) != MagickFalse)
+    {
+      span->length=span->extent;
+      span->rows=1UL;
+    }
+  span->extent=(MagickSizeType) cache_info->columns*cache_info->rows;
+  for (y=0; y < (ssize_t) span->rows; y++)
+  {
+    count=WritePixelCacheRegion(cache_info,cache_info->offset+
+      (MagickOffsetType) span->extent*(MagickOffsetType)
+      cache_info->number_channels*(MagickOffsetType) sizeof(Quantum)+
+      span->offset*(MagickOffsetType) cache_info->metacontent_extent,
+      span->length,(const unsigned char *) p);
+    if (count != (MagickOffsetType) span->length)
+      break;
+    p+=(ptrdiff_t) (cache_info->metacontent_extent*
+      nexus_info->region.width);
+    span->offset+=(MagickOffsetType) cache_info->columns;
+  }
+  return(y);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 +   W r i t e P i x e l C a c h e M e t a c o n t e n t                       %
@@ -132,27 +165,7 @@ static MagickBooleanType WritePixelCacheMetacontent(CacheInfo *cache_info,
       */
       if (LockPixelCacheOnDisk(cache_info,exception) == MagickFalse)
         return(MagickFalse);
-      if (IsDiskRegionContiguous(cache_info,nexus_info,span.extent) !=
-          MagickFalse)
-        {
-          span.length=span.extent;
-          span.rows=1UL;
-        }
-      span.extent=(MagickSizeType) cache_info->columns*cache_info->rows;
-      for (y=0; y < (ssize_t) span.rows; y++)
-      {
-        count=WritePixelCacheRegion(cache_info,cache_info->offset+
-          (MagickOffsetType) span.extent*(MagickOffsetType)
-          cache_info->number_channels*(MagickOffsetType) sizeof(Quantum)+
-          span.offset*(MagickOffsetType) cache_info->metacontent_extent,
-          span.length,
-          (const unsigned char *) p);
-        if (count != (MagickOffsetType) span.length)
-          break;
-        p+=(ptrdiff_t) (cache_info->metacontent_extent*
-          nexus_info->region.width);
-        span.offset+=(MagickOffsetType) cache_info->columns;
-      }
+      y=WriteDiskCacheMetacontent(cache_info,nexus_info,&span,p);
       UnlockPixelCacheOnDisk(cache_info);
       break;
     }
