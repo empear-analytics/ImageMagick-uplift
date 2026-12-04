@@ -414,8 +414,8 @@ static ssize_t WriteBlobZipStream(BlobInfo *magick_restrict blob_info,
 }
 #endif
 
-MagickExport ssize_t WriteBlob(Image *image,const size_t length,
-  const void *data)
+static ssize_t WriteBlobOtherStream(Image *image,const size_t length,
+  const void *data,ssize_t count)
 {
   BlobInfo
     *magick_restrict blob_info;
@@ -425,6 +425,38 @@ MagickExport ssize_t WriteBlob(Image *image,const size_t length,
 
   unsigned char
     *q;
+
+  blob_info=image->blob;
+  p=(const unsigned char *) data;
+  q=(unsigned char *) data;
+  switch (blob_info->type)
+  {
+    case FifoStream:
+    {
+      count=(ssize_t) blob_info->stream(image,data,length);
+      break;
+    }
+    case BlobStream:
+    {
+      count=WriteBlobMemory(image,length,p,q);
+      break;
+    }
+    case CustomStream:
+    {
+      count=WriteBlobCustom(blob_info,length,data,count);
+      break;
+    }
+    default:
+      break;
+  }
+  return(count);
+}
+
+MagickExport ssize_t WriteBlob(Image *image,const size_t length,
+  const void *data)
+{
+  BlobInfo
+    *magick_restrict blob_info;
 
   ssize_t
     count;
@@ -438,8 +470,6 @@ MagickExport ssize_t WriteBlob(Image *image,const size_t length,
   assert(data != (const void *) NULL);
   blob_info=image->blob;
   count=0;
-  p=(const unsigned char *) data;
-  q=(unsigned char *) data;
   switch (blob_info->type)
   {
     case StandardStream:
@@ -463,23 +493,8 @@ MagickExport ssize_t WriteBlob(Image *image,const size_t length,
 #endif
       break;
     }
-    case FifoStream:
-    {
-      count=(ssize_t) blob_info->stream(image,data,length);
-      break;
-    }
-    case BlobStream:
-    {
-      count=WriteBlobMemory(image,length,p,q);
-      break;
-    }
-    case CustomStream:
-    {
-      count=WriteBlobCustom(blob_info,length,data,count);
-      break;
-    }
     default:
-      break;
+      return(WriteBlobOtherStream(image,length,data,count));
   }
   return(count);
 }
