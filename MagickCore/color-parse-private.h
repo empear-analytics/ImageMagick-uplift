@@ -116,9 +116,16 @@ static void GetIncludePath(const ColorConfigureInput *input,char *path)
     (void) ConcatenateMagickString(path,token,MagickPathExtent);
 }
 
-static void SetColorInfoAttribute(ColorInfo *color_info,const char *keyword,
-  const char *token,ExceptionInfo *exception)
+static void SetColorInfoAttribute(ColorInfo *color_info,
+  const ColorConfigureInput *input)
 {
+  const char
+    *const keyword = input->keyword,
+    *const token = input->token;
+
+  ExceptionInfo
+    *const exception = input->exception;
+
   if (LocaleCompare((char *) keyword,"color") == 0)
     (void) QueryColorCompliance(token,AllCompliance,&color_info->color,
       exception);
@@ -268,24 +275,18 @@ static const char *SkipCommentElement(const char *q,const size_t extent,
 static const char *ReadColorInfoAttribute(ColorInfo *color_info,
   const ColorConfigureInput *input,const char *q)
 {
-  const char
-    *const keyword = input->keyword;
-
   const size_t
     extent = input->extent;
 
   char
     *const token = input->token;
 
-  ExceptionInfo
-    *const exception = input->exception;
-
   (void) GetNextToken(q,(const char **) NULL,extent,token);
   if (*token != '=')
     return(q);
   (void) GetNextToken(q,&q,extent,token);
   (void) GetNextToken(q,&q,extent,token);
-  SetColorInfoAttribute(color_info,keyword,token,exception);
+  SetColorInfoAttribute(color_info,input);
   return(q);
 }
 
