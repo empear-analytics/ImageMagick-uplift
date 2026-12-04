@@ -614,11 +614,9 @@ static inline MagickBooleanType IsPixelInfoEquivalent(
     return(MagickFalse);
   if (AbsolutePixelValue(p->blue-q->blue) >= MagickEpsilon)
     return(MagickFalse);
-  if (p->colorspace == CMYKColorspace)
-    {
-      if (AbsolutePixelValue(p->black-q->black) >= MagickEpsilon)
-        return(MagickFalse);
-    }
+  if ((p->colorspace == CMYKColorspace) &&
+      (AbsolutePixelValue(p->black-q->black) >= MagickEpsilon))
+    return(MagickFalse);
   return(MagickTrue);
 }
 
