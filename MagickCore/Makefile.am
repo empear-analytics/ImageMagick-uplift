@@ -594,6 +594,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/pixel-interpolate-info-private.h \
   MagickCore/pixel-export-char-private.h \
   MagickCore/pixel-export-storage-private.h \
+  MagickCore/pixel-export-short-private.h \
   MagickCore/pixel-export-private.h \
   MagickCore/pixel-import-char-private.h \
   MagickCore/pixel-import-storage-private.h \
@@ -1306,6 +1307,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/pixel-interpolate-info-private.h \
   MagickCore/pixel-export-char-private.h \
   MagickCore/pixel-export-storage-private.h \
+  MagickCore/pixel-export-short-private.h \
   MagickCore/pixel-export-private.h \
   MagickCore/pixel-import-char-private.h \
   MagickCore/pixel-import-storage-private.h \

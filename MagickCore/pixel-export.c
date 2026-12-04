@@ -79,6 +79,7 @@
 #include "MagickCore/utility.h"
 #include "MagickCore/pixel-export-char-private.h"
 #include "MagickCore/pixel-export-storage-private.h"
+#include "MagickCore/pixel-export-short-private.h"
 #include "MagickCore/pixel-export-private.h"
 
 /*
