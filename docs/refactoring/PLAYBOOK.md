@@ -2003,6 +2003,32 @@ is worth it.
    header (so the new file's copy of the include block has it); on a Mac, where
    `split_branch_check.py` does not run, the per-function object comparison with
    `-fno-inline` is done by hand and quoted. Lane: d
+   *Widened lookup* (amendment, 2026-12-04, owner's ruling of that afternoon in `AGENTS.md`
+   naming `log.c`'s `LogMagickEventList`; "we amend rules when broken"): a `static` of the
+   kept part that the family calls and that an owner ruling names may become
+   `MagickPrivate`, its name, parameters and body unchanged (`static LogInfo *GetLogInfo(`
+   to `MagickPrivate LogInfo *GetLogInfo(`), its forward declaration dropped and an
+   `extern MagickPrivate` declaration put in a new non-installed private header
+   (`log-info-private.h`, registered as step 4 registers headers). The types both parts
+   name (an `enum` typedef and a `struct` that an installed header completes into a type
+   name: `LogHandlerType` and `struct _LogInfo`) move verbatim from the original's
+   *Typedef declarations* into that header, before the declaration, so each unit has one
+   definition from one text; the original includes the header after its own private
+   header. `nm -m` shows the function `private external` in the original's object and `U`
+   in the new one's. The object comparison (per function, `-fno-inline` and the oracle
+   flags) may then differ only as a `static` that became external differs: its callers
+   pass the argument that interprocedural constant propagation had dropped (every caller
+   passed `"*"`), the function tests it, and a kept public function the moved text called
+   is no longer inlined across files (`GetLogName`); outside hot paths no timing. When
+   `split_source.py` refuses because a private header included mid-file makes it read the
+   original's macros as part of the include block, the new file is assembled by hand: the
+   banner the tool generates, the original's top include block (the new header in it), the
+   family-only typedefs, then the moved text with the `#include` lines that stood above it;
+   the commit shows the moved lines verbatim by a sorted-line comparison. Such an `#include`
+   may name a header that holds `#if defined(MAGICKCORE_WINDOWS_SUPPORT)` arms when the new
+   file keeps the original's whole include block (every declaration the arms name stays
+   visible in the new unit), the arms are not edited, and the MSVC object comparison of the
+   step is queued in `docs/refactoring/WINDOWS-MSVC-CHECK.md`. Lane: d
    Ratio-finding chain form (amendment, 2026-12-04, owner: "we amend rules when broken, we
    don't revert"): the recipe may also be used when the original has no *Lines of Code in
    a Single File* finding and its findings are file-level ratio findings (*String Heavy
@@ -32181,3 +32207,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | AMEND | S | Step 4, existing-file form, sibling destination: when the parent no longer carries the finding, the destination may be another split product of the same parent (directly or through a product of a product) that carries the same finding on a public function of its own and keeps its score (stub probe); the inline-helper refusal does not apply when no destination function runs per pixel, per row or in an OpenMP region and every function of `HEAD:destination` stays instruction-identical; other conditions and evidence of the existing-file and whole-original forms unchanged | `geometry-meta.c`'s `ParseMetaGeometry` (campaign B, M147 lane e): its only finding is the public *Excess Number of Function Arguments*; geometry.c, its parent, is 10.0; appended to `geometry-get.c` (`GetGeometry` 5 arguments; both call `CastDoubleToSizeT` once per call), stub probe geometry-get.c 9.68 held, the 9.68 file removed | mandate (2026-11-19) |
 | 2026-12-04 | AMEND | S | Step 4, existing-file form, several public functions and per-pixel destination: the whole-original form may move every public function of the original together (none can go alone, a `static` being shared); the sibling destination's inline-helper relaxation covers a destination with per-pixel, per-row or OpenMP functions when every function and region of `HEAD:destination` and of the moved text is instruction-identical in the oracle and an OpenMP build, cold outliner stubs aside; other conditions and evidence unchanged | `image-clone.c`'s `CloneImage`, `CloneImageInfo` and `CopyImagePixels` (campaign B, M147 lane e): its only finding is the public *Excess Number of Function Arguments* (`CloneImage`, `CopyImagePixels`); image.c, its parent, is 10.0; appended to `image-fill.c` (`NewMagickImage` 5 arguments; per-row regions calling `GetPixelChannels`), stub probe image-fill.c 9.68 held, the 9.68 file removed | mandate (2026-11-19) |
 | 2026-12-04 | AMEND | BP | Step 1, dereferenced plain identifiers: a member may be filled from `*v` of a plain pointer local or parameter of the caller; step 2, a stub-probed chain's typedef may stand above a later step's function that comes first in the file; step 4, existing block: the declaration may join the declarations of a compound statement the call (or its testing `if`) already stands in | `xml-tree-markup-private.h` (campaign B, M147 lane e, *Primitive Obsession* 42 % -> 29 %): `ParseCDataContent(root,*tag,*p,ignore_depth)`, `CommentCursor` above `IsUnclosedComment`, `SkipComment` and `ParseInternalDoctypeDeclarations` in existing blocks; objects identical, oracle 0 diverged | mandate (2026-11-19) |
+| 2026-12-04 | AMEND | S | Argument-count form, *widened lookup*: a kept `static` the family calls, named by an owner ruling, becomes `MagickPrivate` (declared in a new non-installed private header that also takes the enum and struct both parts name, verbatim); object differences limited to the dropped-argument propagation and lost cross-file inlining of a kept public function; a by-hand assembly when `split_source.py` misreads a mid-file include; a moved `#include` of a header with Windows-only arms when the full include block is kept, MSVC check queued | `log.c`'s `LogMagickEventList` (campaign B, M148 lane d) to `log-event.c` with `GetLogInfo` `MagickPrivate` in `log-info-private.h`: log.c 9.68 to 10.0, log-event.c 9.68 | owner |
