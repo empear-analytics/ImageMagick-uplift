@@ -515,6 +515,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/matrix-private.h \
   MagickCore/memory.c \
   MagickCore/memory-quantum.c \
+  MagickCore/memory-copy.c \
   MagickCore/memory_.h \
   MagickCore/memory-private.h \
   MagickCore/memory-anonymous-acquire-private.h \
@@ -704,6 +705,8 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/stream-read-handlers-private.h \
   MagickCore/stream-row-private.h \
   MagickCore/stream-quantum-private.h \
+  MagickCore/stream-quantum-long-private.h \
+  MagickCore/stream-quantum-short-private.h \
   MagickCore/stream-map-private.h \
   MagickCore/stream-pixels-private.h \
   MagickCore/string.c \
@@ -1331,6 +1334,8 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/stream-read-handlers-private.h \
   MagickCore/stream-row-private.h \
   MagickCore/stream-quantum-private.h \
+  MagickCore/stream-quantum-long-private.h \
+  MagickCore/stream-quantum-short-private.h \
   MagickCore/stream-map-private.h \
   MagickCore/stream-pixels-private.h \
   MagickCore/string-private.h \

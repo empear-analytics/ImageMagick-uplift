@@ -581,6 +581,8 @@ MagickExport Image *StreamImage(const ImageInfo *image_info,
 
 #include "MagickCore/stream-row-private.h"
 #include "MagickCore/stream-quantum-private.h"
+#include "MagickCore/stream-quantum-long-private.h"
+#include "MagickCore/stream-quantum-short-private.h"
 
 #include "MagickCore/stream-map-private.h"
 #include "MagickCore/stream-pixels-private.h"

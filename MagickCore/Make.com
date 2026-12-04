@@ -177,6 +177,7 @@ $call Make matrix.c
 $call Make matrix-gauss.c
 $call Make memory.c
 $call Make memory-quantum.c
+$call Make memory-copy.c
 $call Make mime.c
 $call Make module.c
 $call Make monitor.c

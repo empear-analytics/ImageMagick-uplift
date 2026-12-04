@@ -195,7 +195,7 @@ start new runs (`mutate.py`, Mull builds, `night3.sh`) to gate a step.
 be refactored, as an earlier campaign refactored a program with no tests at all, but only with the
 recipes whose guard fingerprint is exact: **E, G and P** (and B, N and I with the
 checks of *Unreached functions: B and N* and *Unreached functions: Recipe I* below, SD with
-*Unreached functions: Recipe SD* and BC with *Unreached functions: Recipe BC*, and WP's step 8 for a wrapper no code calls, and W with *Unreached functions: Recipe W*, and AP with its step 6, and PC with *Unreached functions: Recipe PC*, and GR with its step 7, and V with *Unreached functions: Recipe V*, and the recipes of
+*Unreached functions: Recipe SD* and BC with *Unreached functions: Recipe BC*, and WP's step 8 for a wrapper no code calls, and W with *Unreached functions: Recipe W*, and AP with its step 6, and PC with *Unreached functions: Recipe PC*, and GR with its step 7, and V with *Unreached functions: Recipe V*, and TL with its steps 7 and 8, and the recipes of
 *Unreached functions: the worker of a wrapper no code calls* in such a worker). The proof is the build
 and `refactor_guard.py` reporting `OK` with `--calls`; a `WARN` stops the commit.
 For E and P, which add a function, `OK` means the exact fingerprint the guard names as
@@ -21870,7 +21870,6 @@ and you do not add one, record it here: the file, its score, and the smells left
 | `MagickCore/opencl.c` | 10.0 | Wide build only (WIDE=1). W16 lane a (2026-11-10): 35 steps (E, P, D, H, O, SD, new Recipe EC, TB amended for character labels), 2.85 to 5.03; out of Overall Code Complexity, Number of Functions now shown instead of Lines of Code. Left: `LoadOpenCLDeviceBenchmark` (cc 25; its DOCTYPE scan needs an LB `S break;` form, owner question), `GetOpenCLCacheDirectory` (pinned by an uncompiled `#if defined(MAGICKCORE_WINDOWS_SUPPORT)` block), `LoadOpenCLDevices` (cleanup returns; the device loop would need six parameters), `HasOpenCLDevices` (lock, `continue` and `break` in one loop), `RecordProfileData` (70 lines), argument counts of `CompileOpenCLKernel` and MagickPrivate `EnqueueOpenCLKernel`, three clone pairs (different struct types; public Get/SetOpenCLEnabled; Platform/Device strings calling library pointers of different types, CF step 3 covers only file functions). W34 round twenty-six lane a (2026-11-16): two splits (`opencl-enqueue.c` 9.68, `opencl-environment.c` 9.38) with the external globals declared in `opencl-private.h`. W38 round twenty-seven: `opencl-environment.c` 10.0 by moving `InitializeOpenCL` to `opencl-initialize.c` (9.38). | 2026-11-10, WSL (W16) |
 | `MagickCore/widget.c` | 8.28 | Wide build only (WIDE=1). W16 lane a (2026-11-10): P (`IsUnusableSelection` at five sites, `FontCompare`) and E (`XProgressMonitorWidget`, `XDrawMatteText`), 1.19 to 1.28, object code IDENTICAL each step. Not a plateau: the 700-990-line browser widgets (cc 160-180, depth 6) need long chains; next is `XScreenEvent`'s Expose case (CN or P, then E and MA). W16 lane a, second pass (2026-11-10): CN and E on `XScreenEvent`, `XEditText`, `XDrawTriangleEast` and `XDrawMatteText`; 1.28 to 1.44 (file leaves Overall Function Size). Stub ceilings: any one widget at most 1.56, the four browsers 1.81, the seven mid-size widgets 2.12, all eleven 6.76, everything 8.03; the score moves only when nearly all eleven 250-990-line widgets are peeled. Next: a leaf-first chain per widget, starting with `XListBrowserWidget`. W16 lane a, pass 4 (2026-11-10): leaf-first chains (CN, E, N, Z, SD, D, I and new Recipe CT) take ListBrowser, Dialog, TextView, Menu, Command and Notice out of Brain Method / Deep, Nested Complexity; 1.44 to 2.26. They keep Bumpy Road (4-6), Complex and Large Method and public argument counts. Stub ceilings from 2.21: each of Color, File, Font browser +0.16, all three 2.68; Confirm and Preferences +0.06 each. Blockers: Font (likely Color, File) leaves its event loop by `break` from depth 5 on unreached lines (LB has no unreached level); Confirm's three release blocks differ in a whole button struct and the `confirm` value. W34 round twenty-three lane c (2026-11-16): the long chains are gone; held only by Number of Functions (368) and five `MagickPrivate` argument counts (`XEditText`'s 5 alone is flat). The file-scope variables `selection_info`, `submenu_info`, `toggle_info` and `monitor_info` fix the families; the only cut they allow shares 34 helpers (876 lines) and its new file scores 7.32 (*Code Duplication* in 19 functions), below the original: no legal step. W34 round twenty-four lane b (2026-11-16): two splits (`widget-dialog.c` 9.09, `widget-confirm.c` 9.38) through `widget-core-private.h` (9.68), `BorderOffset`/`DoubleClick` through read-only accessors: 7.78 to 8.28. Held by Number of Functions and four `MagickPrivate` argument counts; the stub-probed full carve leaves products with Lines of Code findings and no further split raises the kept file. W34 round twenty-five lane b (2026-11-16): `widget-confirm.c` 10.0 and `widget-dialog.c` 9.68 after small E steps; `widget.c` itself unchanged. | 2026-11-10, WSL (W16) |
 | `MagickCore/xwindow.c` | 1.57 | Wide build only (WIDE=1). W16 lane b (2026-11-10): P (many sites), L, B (incl. unreached form) and E on the colormap, window-image, annotate and resource functions; 1.10 to 1.57; Complex Conditional leaves the file, Brain Methods 6 to 2. Not a plateau. Left: Lines of Code (6,629) caps the score; `XMakeImage` pinned by `#if defined(MAGICKCORE_HAVE_SHARED_MEMORY)` blocks; `XMakeStandardColormap` (depth 5, 434 lines, `GetMagickModule` log blocks); LSBFirst/MSBFirst (cc 92/94; column loops then N row helpers; MSBFirst unreached); `XMakeMagnifyImage` (depth 8, 13 cases); `DestroyXResources` (depth inside a shared-memory `#if`); Large Methods in `XDrawImage`, `XBestVisualInfo`, `XMakeWindow`. | 2026-11-10, WSL (W16) |
-| `MagickCore/memory-quantum.c` | 9.63 | Complex Method (cc 13) in `CopyMagickMemory`, which no case reaches (`casemap.py` 0; its one caller is `coders/png.c`'s raw eXIf chunk path): nine `case` labels of one fall-through chain (`case 8:` to `case 0:`, each copying a byte into the next) plus a returning `default:`. SD, SW and SR refuse a chain whose groups return; E step 7 moves the `switch` whole into a helper of cc 11 and five arguments (probe 9.38); P on the overlap test saves one. Splitting the chain needs a remaining-count re-dispatch or a loop, a rewrite that `Recipe: none` allows only on executed code, and a probe of the loop form compiles DIFFERENT (`obj_identical.sh`). An oracle case reaching it (a PNG with an eXIf chunk lacking the `Exif\0\0` header) would open the oracle-level rewrite. | 2026-12-04, Mac (M147 lane c) |
 | `MagickCore/pixel-export.c` | 9.68 | Excess Number of Function Arguments only: the file is the public `ExportImagePixels` (9 arguments, `MagickExport`, declared in `pixel.h`), whose signature AGENTS.md forbids changing. Its body already hands the work to `ExportMapQuantums`, `ExportCharPixel` and `ExportPixelsOfType` (Recipe B structs `ExportMapParse`, `ExportPixelBuffer`, `ExportTypeRequest`). Stub probe (M147 lane c, 2026-12-04): the same file with a four-argument signature scores 10.0, so nothing else holds it; the same plateau as `colorspace-generic-rgb.c`. | 2026-12-04, Mac (M147) |
 | `MagickCore/pixel-import.c` | 9.68 | Excess Number of Function Arguments only: the file is the public `ImportImagePixels` (9 arguments, `MagickExport`, declared in `pixel.h`), whose signature AGENTS.md forbids changing. Its body already hands the work to `ImportMapQuantums`, `ImportCharPixel` and `ImportPixelsOfType` (Recipe B structs `ImportMapParse`, `ImportPixelBuffer`, `ImportTypeRequest`). Stub probe (M147 lane c, 2026-12-04): the same file with a four-argument signature scores 10.0, so nothing else holds it; the twin of `pixel-export.c`'s plateau. | 2026-12-04, Mac (M147) |
 | `MagickCore/quantum-export.c` | 9.68 | Excess Number of Function Arguments only: the file is the public `ExportQuantumPixels` (6 arguments, `MagickExport`, declared in `quantum.h`) and the inline `GetExportPixels`; AGENTS.md forbids changing the public signature. Its body already hands the work to `ExportAlphaQuantum` and `ExportIndexFamilyQuantum` in `quantum-export-private.h` (struct `QuantumPixelSpan`, `QuantumExporter`). Stub probe (M147 lane c, 2026-12-04): the same file with a four-argument signature scores 10.0, so nothing else holds it; a Recipe S split would only move the finding. Same plateau as `pixel-export.c`. | 2026-12-04, Mac (M147) |
@@ -31658,6 +31657,173 @@ Lane: b
 
 ---
 
+## Recipe TL - Split a Returning Fall-Through Chain into a Head Calling Its Tail
+
+**Use when:** CodeScene reports *Complex Method* on a function whose decisions are mostly
+the labels of one `switch` whose groups form a single fall-through chain that ends in a
+`return`, every other group (the `default:` one) returning too, so that each path through
+the `switch` leaves the function: `memory-copy.c`'s `CopyMagickMemory`, whose nine labels
+`case 8:` to `case 0:` each copy one byte and fall into the next, `case 0:` returning
+`destination`, beside `default: return(memcpy(destination,source,size));` (cc 13).
+
+**Not covered by:** Recipe SD, SW and SR, which move whole groups and refuse a chain whose
+groups return (SD moves a chain only whole, so the helper keeps every label); Recipe E
+step 7, which moves the `switch` whole into one helper of cc 11; Recipe FT, which needs the
+fall-through to enter a case whose whole body is one call; Recipe RT, which rolls copies
+into a loop and rewrites the dispatch. Splitting a chain needs the lower part entered at
+the label the upper part fell into, which no recipe writes.
+
+**How:**
+
+1. The `switch` lies outside every OpenMP region and holds no `#` line. Its controlling
+   expression `e` is a parameter or local that no statement inside the `switch` writes.
+   Every label is `case K:` with `K` an integer literal, or `default:`. Every path through
+   the `switch` ends in a `return`: the groups form one chain, each group but the last
+   ending in `magick_fallthrough;` and the last in `return(...)`, and the `default:` group
+   (if any) stands alone, ends in `return(...)`, and is not fallen into. The `switch` is
+   the last statement its enclosing statement runs (the body of an `if` whose other path
+   goes on to the rest of the function is fine), so nothing after it runs on its paths.
+2. Choose the cut: a chain group `G` whose next group `H` carries exactly one label,
+   `case K:`. The *head* is the chain groups from the first to `G`; the *tail* is `H` and
+   the groups after it, with the `default:` group.
+3. Above the function, write the tail function `static T Tail(...)`, `T` the function's
+   return type, whose body is `switch (e) { ... }` with the same text of `e`, holding the
+   `default:` group and the tail's groups, in their order, text unchanged. Its parameters
+   are the variables the groups read or write that are declared in the function (locals
+   and parameters), in the order they are first named, each under its declared type
+   without a block-scope qualifier the parameter cannot carry (`magick_restrict` stays
+   off a copied local's type); at most four.
+4. Below it, the head function `static T Head(...)` with the same parameters: its body is
+   `switch (e) { default: return(Tail(args)); ...head groups... }`, the head groups in
+   their order, text unchanged, except that `G`'s `magick_fallthrough;` becomes
+   `return(Tail(args'));`, `args'` being `args` with the parameter that `e` names
+   replaced by the literal `K` of `H`'s label. `args` passes each parameter by its own
+   name, in order.
+5. In the function, replace the `switch` by `return(Head(args));`. A local the function
+   no longer reads after this keeps its declaration while something else reads it; one
+   that nothing reads leaves (Recipe E step 4).
+6. A parameter read in the `default:` group. When the `default:` group reads a parameter
+   `s` of the function that the helpers do not take, and a helper parameter `v` was
+   initialised from it by a pointer conversion, `v=(U *) s;`, with nothing on the path
+   from that assignment into the `switch` writing `v` (on the `default:` path no group
+   ran), the group reads `v` in place of `s`: converting `v` back to `s`'s pointer type
+   gives the same pointer (C11 6.3.2.3p7). The commit names the replaced argument.
+7. A function no case reaches. The step applies at the guard level: `casemap.py` prints 0;
+   `refactor_guard.py` reports the literals `OK` but for the label value `K` counted
+   once more (a `WARN` listing that one addition and nothing else), and `--calls` moves
+   nothing but `+2` for `Head` (definition, call) and `+3` for `Tail` (definition, the
+   `default:` call, the cut call) before its `PASS` line; any other movement stops the
+   step. `tools/obj_modulo.sh` (or `obj_identical.sh` on a file that keeps other
+   functions) shows every other function unchanged.
+8. Differential run (always, both levels). Compile the function as committed at `HEAD`
+   (its exported name renamed by `-D`) and as it is now, with the oracle build's flags,
+   into one driver that calls both on the same inputs over every label value, values
+   just beyond them, and the other branch of the enclosing `if`, and compares the results
+   and every byte the calls write; it must report 0 mismatches, and a planted change of
+   `K` must be caught. The commit quotes the counts and reads the function's object
+   difference: what it computes is unchanged, code generation (a tail duplicated per
+   entry, merged loads) aside.
+
+**Before:**
+
+```c
+  if (((q+size) < p) || (q > (p+size)))
+    switch (size)
+    {
+      default: return(memcpy(destination,source,size));
+      case 8: *q++=(*p++); magick_fallthrough;
+      case 7: *q++=(*p++); magick_fallthrough;
+      case 6: *q++=(*p++); magick_fallthrough;
+      case 5: *q++=(*p++); magick_fallthrough;
+      case 4: *q++=(*p++); magick_fallthrough;
+      case 3: *q++=(*p++); magick_fallthrough;
+      case 2: *q++=(*p++); magick_fallthrough;
+      case 1: *q++=(*p++); magick_fallthrough;
+      case 0: return(destination);
+    }
+  return(memmove(destination,source,size));
+```
+
+**After:**
+
+```c
+static void *CopyMagickMemoryTail(void *destination,unsigned char *q,
+  const unsigned char *p,const size_t size)
+{
+  switch (size)
+  {
+    default: return(memcpy(destination,p,size));
+    case 4: *q++=(*p++); magick_fallthrough;
+    case 3: *q++=(*p++); magick_fallthrough;
+    case 2: *q++=(*p++); magick_fallthrough;
+    case 1: *q++=(*p++); magick_fallthrough;
+    case 0: return(destination);
+  }
+}
+
+static void *CopyMagickMemoryHead(void *destination,unsigned char *q,
+  const unsigned char *p,const size_t size)
+{
+  switch (size)
+  {
+    default: return(CopyMagickMemoryTail(destination,q,p,size));
+    case 8: *q++=(*p++); magick_fallthrough;
+    case 7: *q++=(*p++); magick_fallthrough;
+    case 6: *q++=(*p++); magick_fallthrough;
+    case 5: *q++=(*p++); return(CopyMagickMemoryTail(destination,q,p,4));
+  }
+}
+...
+  if (((q+size) < p) || (q > (p+size)))
+    return(CopyMagickMemoryHead(destination,q,p,size));
+  return(memmove(destination,source,size));
+```
+
+**Careful:**
+
+- Why the behaviour is the same. A value of `e` that a head label names enters the same
+  head group with the same variable values (the helpers' parameters are copies made
+  where the `switch` stood) and runs the same groups down to `G`. In the original `G`
+  then fell into `H`; now `Tail` is called with the values the variables hold at that
+  point and with `e` equal to `K`, so `Tail`'s `switch` enters `H`, the only group
+  labelled `K`, and runs `H` and the groups after it as the fall-through did, returning
+  the same value, which `Head` and the function return. Any other value reaches `Head`'s
+  `default:`, whose call gives `Tail` the unchanged values, where it meets the tail label
+  that named it in the original, or the original `default:` group. Every path returned
+  in the original (step 1), so the writes the groups make to the copies are never read
+  by the function after the `switch`; nothing is lost by writing copies.
+- Step 2 needs `H` to carry one label so that the literal passed selects exactly `H`. A
+  label value is an integer constant of `e`'s promoted type; the literal passed converts
+  to the parameter's type with the same value (`4` to `size_t`).
+- Step 6 is the only text in a moved group that changes; on its path no group ran, so `v`
+  still holds the converted parameter.
+- Object code. The compiler inlines both helpers back into the function; the cut entry
+  `K` becomes a constant, so the head's path past `G` gets its own copy of the tail's
+  remaining statements (in `CopyMagickMemory` clang merged the last four byte copies of
+  that copy into one 32-bit load and store, legal because `restrict` parameters keep the
+  buffers disjoint). That is code generation; the timing rule of 2026-12-04 asks for
+  timing only when a hot path does more work per iteration.
+- Duplication: the head and the tail have the same shape. Where they stay in a file with
+  other functions, CodeScene may pair them (*Code Duplication*) and count the extra
+  functions in *Overall Code Complexity*; probe the file first (in `memory-quantum.c` the
+  step scored 8.81 in place, 10.0 once `CopyMagickMemory` stood alone in `memory-copy.c`).
+
+**Evidence level:** oracle where a case reaches the function; guard on step 7's terms
+where none does; at both levels with step 8's differential run.
+
+**Provenance:** 2026-12-04, from `memory-quantum.c`'s `CopyMagickMemory` (campaign B,
+M148 lane c), recorded as a plateau in M147 (cc 13, no case reaches it; SD, SW and SR
+refuse a returning chain and E step 7 leaves cc 11 in one helper). The owner's ruling of
+2026-12-04 afternoon sends it through ruling (a) of 2026-11-30 on guard-level evidence with
+no new oracle cases; under the 2026-12-04 rule "we amend rules when broken" the recipe
+names its own guard fingerprint and adds the differential run. Probes (stub first:
+`memory-quantum.c` without the function 10.0): cut at 5/4 in place 8.81, three and four
+parts 8.54 to 9.09; in `memory-copy.c` alone 10.0 at every cut. Added by Claude Code
+(Claude Opus 5.5) under the mandate of 2026-10-24.
+Lane: c
+
+---
+
 ## Catalogue changes
 
 | Date | Type | Recipe | Change | Evidence | Decided by |
@@ -32386,3 +32552,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | AMEND | B | Step 8, *Library type*: (a) step 2 may take a type the library already declares (`OffsetInfo`) whose members are exactly the group's, instead of a new typedef; (b) step 5's `const` declaration may read a member through a pointer-to-`const` parameter as the last declaration of a block whose first statement is the call; (c) it may read a member of a `const` local struct object, shared by several calls with statements between | `draw-private.h`'s `GetFillColor`/`GetStrokeColor` (campaign B, M148 lane b, *Excess Number of Function Arguments* 2 functions, stub probe 10.0): callers in `paint-floodfill.c` (`tile->y`), `draw-primitive-point-private.h` and `draw-primitive-fill-private.h` (`poly_extent.x1` of a `const ExtentInfo` local) | owner |
 | 2026-12-04 | AMEND | HF | Step 6, *Switch form*: the same declaration and fill of a struct local in every arm of one `switch`, from values nothing writes after their declarations, with nothing before it in an arm reading the local or writing what the fill reads, moves once above the `switch` and the other copies go | `draw-gradient-private.h`'s `GetSpreadGradientColor` (campaign B, M148 lane b): one `GradientOffsetInfo offset_info` fill in each of the pad, reflect and repeat arms, first step of the chain that folds `GetReflectGradientColor` into `GetPadGradientColor` with one call site (stub probe 10.0) | mandate (2026-11-19) |
 | 2026-12-04 | NEW | FR | Fold a Twin into the One Whose Extra Tests Are False on Its Range: of two `static` twins called once each from arms of one `switch`, where one is the other with tests of a disjunction removed and its arm passes only values that make those tests false (a range argument, NaN included), the shorter twin goes and the longer is called once after the `switch`, the other arms returning and an added `default: return;`; no call added in the OpenMP or oracle build | `draw-gradient-private.h`'s `GetPadGradientColor`/`GetReflectGradientColor` (campaign B, M148 lane b, *Code Duplication*, 9.38 -> 10.0 by probe; M147's Recipe D route reverted for a per-pixel out-of-line call) | mandate (2026-10-24) |
+| 2026-12-04 | NEW | TL | Split a Returning Fall-Through Chain into a Head Calling Its Tail: a `switch` whose groups form one chain ending in a `return`, beside a returning `default:`, is cut at a single-label group `H`; the tail (from `H`, with `default:`) becomes `static T Tail(...)`, the head `static T Head(...)` whose `default:` calls `Tail` and whose last group returns `Tail` called with `H`'s label value; guard-level fingerprint (`K` once more, `+2`/`+3` calls) and a differential run of old against new | `memory-quantum.c`'s `CopyMagickMemory` (cc 13, no case reaches it), the M147 plateau row removed: in `memory-copy.c` 9.63 to 10.0 in a probe | mandate (2026-10-24) |
