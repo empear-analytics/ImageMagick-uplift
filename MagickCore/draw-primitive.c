@@ -509,46 +509,8 @@ static void AssembleStrokePolygon(const StrokePolygonInput *assembly,
 #define MaxStrokePad  (6*BezierQuantum+360)
 #define CheckPathExtent(pad_p,pad_q) \
 {   \
-  if ((pad_p) > MaxBezierCoordinates) \
-    stroke_p=(PointInfo *) RelinquishMagickMemory(stroke_p); \
-  else \
-    if ((p+(ptrdiff_t) (pad_p)) >= (ssize_t) extent_p) \
-      { \
-        if (~extent_p < (pad_p)) \
-          stroke_p=(PointInfo *) RelinquishMagickMemory(stroke_p); \
-        else \
-          { \
-            extent_p+=(pad_p); \
-            stroke_p=(PointInfo *) ResizeQuantumMemory(stroke_p,extent_p+ \
-              MaxStrokePad,sizeof(*stroke_p)); \
-          } \
-      } \
-  if ((pad_q) > MaxBezierCoordinates) \
-    stroke_q=(PointInfo *) RelinquishMagickMemory(stroke_q); \
-  else \
-    if ((q+(ptrdiff_t) (pad_q)) >= (ssize_t) extent_q) \
-      { \
-        if (~extent_q < (pad_q)) \
-          stroke_q=(PointInfo *) RelinquishMagickMemory(stroke_q); \
-        else \
-          { \
-            extent_q+=(pad_q); \
-            stroke_q=(PointInfo *) ResizeQuantumMemory(stroke_q,extent_q+ \
-              MaxStrokePad,sizeof(*stroke_q)); \
-          } \
-      } \
-  if ((stroke_p == (PointInfo *) NULL) || (stroke_q == (PointInfo *) NULL)) \
-    { \
-      if (stroke_p != (PointInfo *) NULL) \
-        stroke_p=(PointInfo *) RelinquishMagickMemory(stroke_p); \
-      if (stroke_q != (PointInfo *) NULL) \
-        stroke_q=(PointInfo *) RelinquishMagickMemory(stroke_q); \
-      polygon_primitive=(PrimitiveInfo *) \
-        RelinquishMagickMemory(polygon_primitive); \
-      (void) ThrowMagickException(exception,GetMagickModule(), \
-        ResourceLimitError,"MemoryAllocationFailed","`%s'",""); \
-      return((PrimitiveInfo *) NULL); \
-    } \
+  if (ExtendStrokePaths(&paths,(pad_p),(pad_q)) == MagickFalse) \
+    return((PrimitiveInfo *) NULL); \
 }
 
 
@@ -905,6 +867,69 @@ static void ComputeRoundJoinArcQ(const StrokeVertexState *state)
   (*state->arc_segments)=arc_segments;
 }
 
+typedef struct _StrokePathExtent
+{
+  PointInfo
+    **stroke_p,
+    **stroke_q;
+
+  ssize_t
+    *p,
+    *q;
+
+  size_t
+    *extent_p,
+    *extent_q;
+
+  PrimitiveInfo
+    **polygon_primitive;
+
+  ExceptionInfo
+    *exception;
+} StrokePathExtent;
+
+static void ExtendStrokePath(PointInfo **stroke,size_t *extent,
+  const ssize_t n,const size_t pad)
+{
+  if ((pad) > MaxBezierCoordinates)
+    (*stroke)=(PointInfo *) RelinquishMagickMemory((*stroke));
+  else
+    if ((n+(ptrdiff_t) (pad)) >= (ssize_t) (*extent))
+      {
+        if (~(*extent) < (pad))
+          (*stroke)=(PointInfo *) RelinquishMagickMemory((*stroke));
+        else
+          {
+            (*extent)+=(pad);
+            (*stroke)=(PointInfo *) ResizeQuantumMemory((*stroke),(*extent)+
+              MaxStrokePad,sizeof(*(*stroke)));
+          }
+      }
+}
+
+static MagickBooleanType ExtendStrokePaths(const StrokePathExtent *paths,
+  const size_t pad_p,const size_t pad_q)
+{
+  ExtendStrokePath(paths->stroke_p,paths->extent_p,(*paths->p),pad_p);
+  ExtendStrokePath(paths->stroke_q,paths->extent_q,(*paths->q),pad_q);
+  if (((*paths->stroke_p) == (PointInfo *) NULL) ||
+      ((*paths->stroke_q) == (PointInfo *) NULL))
+    {
+      if ((*paths->stroke_p) != (PointInfo *) NULL)
+        (*paths->stroke_p)=(PointInfo *) RelinquishMagickMemory(
+          (*paths->stroke_p));
+      if ((*paths->stroke_q) != (PointInfo *) NULL)
+        (*paths->stroke_q)=(PointInfo *) RelinquishMagickMemory(
+          (*paths->stroke_q));
+      (*paths->polygon_primitive)=(PrimitiveInfo *)
+        RelinquishMagickMemory((*paths->polygon_primitive));
+      (void) ThrowMagickException(paths->exception,GetMagickModule(),
+        ResourceLimitError,"MemoryAllocationFailed","`%s'","");
+      return(MagickFalse);
+    }
+  return(MagickTrue);
+}
+
 static PrimitiveInfo *TraceStrokePolygon(const DrawInfo *draw_info,
   const PrimitiveInfo *primitive_info,ExceptionInfo *exception)
 {
@@ -961,6 +986,10 @@ static PrimitiveInfo *TraceStrokePolygon(const DrawInfo *draw_info,
   const StrokeVertexState
     vertex_state = { &dx, &dy, &inverse_slope, &slope, &mid, &boxes,
       &polygon_primitive, &i, &n, &center, &theta, &arc_segments };
+
+  const StrokePathExtent
+    paths = { &stroke_p, &stroke_q, &p, &q, &extent_p, &extent_q,
+      &polygon_primitive, exception };
 
   /*
     Allocate paths.
