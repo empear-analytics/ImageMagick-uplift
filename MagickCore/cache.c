@@ -313,6 +313,7 @@ MagickPrivate void CacheComponentTerminus(void)
   RelinquishSemaphoreInfo(&cache_semaphore);
 }
 
+#include "MagickCore/cache-clip-private.h"
 #include "MagickCore/cache-clone-private.h"
 
 /*
