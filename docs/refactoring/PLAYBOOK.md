@@ -841,6 +841,23 @@ blocks of nested logic). Each bump is a missing function.
    block's text is unchanged, and a binding the caller no longer reads leaves the caller.
    Each binding reads the member the caller's read, from a struct nothing writes, so each
    use sees the caller's value.
+   *Shared-tail form* (2026-12-04, campaign B, M149 lane c; `blob-to-custom.c`'s
+   `ImageToCustomStream` and `ImagesToCustomStream`). In a `void` function whose
+   outermost block ends in a run `T` of statements with no `return`, label, `goto` or
+   `#if` (`clone_info=DestroyImageInfo(clone_info);`), a block that `T` directly follows
+   (or the last arm of the `if`/`else` that `T` directly follows) may contain exits written
+   as a copy of `T`, token for token, directly followed by `return;`. The block moves to a
+   `void` function with each such exit written `return;`, its copy of `T` dropped; the
+   call stands where the block stood and `T` stays after it in the caller. The block
+   writes none of the variables `T` names, except in the dropped copies (`clone_info`
+   goes by value and the block assigns only members through it). Why the behaviour is
+   the same: on a path that took such an exit the caller ran `T` and returned; now the
+   helper returns, the caller runs `T`, on the same values since nothing between wrote
+   what it reads, and reaches its closing brace, which returns: the same statements in
+   the same order. A path with no exit runs what it ran. Recipe CF's copies (its step 1)
+   may use this form. `refactor_guard.py` gives `WARN` (the dropped copies' counts fall,
+   every value still present) and `--calls` shows `T`'s callees down by one per dropped
+   copy, besides the helper.
 8. Whole parallel loops (2026-11-13). A block that lies outside every OpenMP region may
    hold whole parallel loops on Recipe N step 1's terms, when its inputs fit this
    recipe's parameters and N's *Use when* (five or more inputs) does not take it: each
@@ -3547,6 +3564,22 @@ which pass the block's *written* variables by pointer and leave its inputs as pa
    3's input, as the shared-struct form below admits (2026-11-14), within the same limit
    of four parameters: the parameter holds the variable's value at the call, which nothing
    in the block changes.
+   *Selection-arm form* (2026-12-04, campaign B, M149 lane c). The later block may also be
+   the whole compound statement of an `if` or `else` arm that does not run to the
+   function's end, when it writes one caller variable that the caller reads after it:
+   Recipe E steps 3 and 4 then hold, the new function returning that variable and taking
+   it by value after `name` when some path through the block leaves it unwritten
+   (`blob=WriteImageBlobFile(&temporary,unique,blob);` under an `if`). The earlier
+   sibling's fill, a `const Name name = { ... };` initialiser in a block inside the arm
+   (Recipe FB's form), moves unchanged to the top of the arm, followed by the call; the
+   arm becomes that declaration and `v=F(&name,v);`. A variable the later block only
+   reads that is not a member (here `image_info`, through `image_info->filename`) may
+   instead become a new last member of the typedef, of its exact type, filled in that
+   initialiser from the variable of its name and read as `name->m` (step 4's member form):
+   the typedef's every initialiser in the file gains the same value. The condition on the
+   statements before the inner call stands: a call that writes through a member's pointer
+   (`fdopen`'s result stored in `blob_info->file`) writes the object it points to, not
+   the member's variable.
    The same holds in a parallel loop body when the earlier sibling is a nested loop's
    whole body moved under Recipe PS step 7, its struct declared `const` with its
    initialiser among the body's declarations (PS step 6), and the later block is the
@@ -11293,6 +11326,16 @@ that clones the first (the *Code Duplication* cliff, W14).
    `ReadSceneImages` beside `PingSceneImages`), and the new function's body takes the
    form with the clause: C11 6.8.5.3 evaluates the first clause once, before the first
    test, exactly where the statement ran, and `v` stays the variable the copy declared.
+   *One differing enumeration constant* (2026-12-04, campaign B, M149 lane c). The copies
+   may also differ at one further position, where each holds an enumeration constant of
+   one enumerated type `E` as a whole argument of a call or macro (`blob-to-blob.c`'s
+   `ThrowFileException(temporary->exception,BlobError,...)` beside `FileOpenError`):
+   the script replaces it by the parameter's name as it replaces the callee by `method`.
+   The new function takes `const E v` for it, counted in step 4's four parameters, and
+   each call of step 5 passes its copy's constant. Why the behaviour is the same: the
+   parameter holds the constant's value (an enumeration constant converts to `E`
+   unchanged, C11 6.7.2.2p3 and 6.3.1.3p1), and the call or macro receives it where it
+   received the constant, as Recipe SV's value parameter does; nothing else differs.
 2. The method type. Every function a copy calls at the role is a function of the file,
    or a function that a header the file includes declares (`static inline` in a private
    header, or exported), and all have the same type: the same return type and the same
@@ -18859,6 +18902,21 @@ MagickExport int CompareSplayTreeString(const void *target,const void *source)
    holds. The pointer `v` held is `p->m`'s value, read with nothing called or written
    between the binding and the read, so `*p->m` reads the same pointer and dereferences
    it at the point where `*v` did, once.
+   *Several reads of a struct nothing can write* (2026-12-04, campaign B, M149 lane c).
+   The one-read and no-call conditions of this step may be dropped for the member
+   bindings of a function `F` when (a) `p` is `F`'s parameter of type pointer to a
+   `const`-qualified struct type that nothing in `F` assigns, (b) every call of `F` passes
+   the address of a struct object that its caller defines `const` (a `const T name = {
+   ... };` local, the form Recipes FB and N fill), and (c) `F` passes neither `p` nor any
+   address derived from it to a callee: then every member binding `T v = p->m;` of `F`
+   may go, each read of `v` written `p->m` character for character, in one commit
+   (`blob-to-blob.c`'s `WriteImageBlobFile`, whose bindings of `image`, `blob_info`,
+   `length` and `exception` are read up to three times across `FormatLocaleString`,
+   `WriteImage` and `fclose`). Why the behaviour is the same: an object defined `const`
+   cannot be modified by any program with defined behaviour (C11 6.7.3p6), so each member
+   keeps, for all of `F`'s run, the value it had at `F`'s entry, which is the value the
+   binding read; each `p->m` therefore reads the value `v` held, at the point `v` was
+   read, whatever `F` calls in between. Step 4's `IDENTICAL` is the proof for this build.
 
 **Evidence level:** guard, with `tools/obj_identical.sh` printing `IDENTICAL` against
 `HEAD` and `tools/ci_warnings.sh` and `tools/cxx_warnings.sh` printing `OK`.
@@ -23163,6 +23221,30 @@ returns; Recipe G, which keeps every test in the wrapper.
    Kind,__func__,exception),...));`, the worker's other arguments as before, with `(const char
    *) NULL` in place of `__func__` for a wrapper that did not log. Its signature does not
    change.
+   *Shared-worker form* (2026-12-04, campaign B, M149 lane c, under the owner's ruling of
+   that day, "we amend rules when broken"). Two wrappers of one file whose bodies are, in
+   this order: the same asserts; the same trace log; the same precondition test returning
+   `F`, written out in one wrapper and as the call of an existing `static` test helper of the
+   file in the other (the helper's body is the written-out test, its `return(F);` read as
+   `return(MagickFalse);`); `r=Clone(p);` and the same writes of parameters to members of
+   `r`, one wrapper writing one further member of `r` to a constant; and a `const` request
+   struct, initialised from parameters and a function designator only, passed with `r` to
+   one shared `static` worker, `return(Worker(&request,r,exception));`, the designator
+   being the one difference in the requests. Both wrappers move in one commit, into one
+   `static` prologue `P(const Request *request,const MagickBooleanType flag,const char
+   *trace_function,ExceptionInfo *exception)` that binds the wrappers' parameter from the
+   request as a `const` local of its name and holds the asserts verbatim, the log as step 4
+   writes it, the test as the helper's call, the clone and the member writes, the further
+   write under `if (flag != MagickFalse)`, and the worker's call; each wrapper's body
+   becomes its request's declaration and `return(P(&request,flag,__func__,exception));`,
+   `MagickTrue` for the wrapper that wrote the further member. Why the behaviour is the
+   same: the request's initialiser reads parameter values only, dereferencing none, so
+   evaluating it before the asserts changes nothing; the prologue then runs the wrapper's
+   statements in the wrapper's order on the same values, the further member written for
+   exactly the wrapper that wrote it, and the log names the wrapper's function (step 4).
+   Only failure-time locations move: a moved `assert` that fails reports the prologue's
+   name and line, as under Recipe GR, and the precondition throw that one wrapper wrote out
+   now names the helper (the 2026-11-12 ruling), which the oracle normalises.
 6. One wrapper per commit; the first also adds steps 3 and 4. Stop at the commit after which
    the file has no *Code Duplication* finding: converting a wrapper that no longer carries the
    finding is a flat step that removes nothing (rule 2). *Latent clones*: a wrapper that meets
@@ -30587,6 +30669,11 @@ selecting function (the arms then clone each other through the helpers, a probe 
    token, but for the order of declarations without initialisers and for integer constants
    in `return` statements that convert to the same value of the return type (`0U` and `0UL`
    for `unsigned int`). Check by script.
+   *Unused-declaration allowance* (2026-12-04, campaign B, M149 lane c). A twin may also
+   lack a declaration without initialiser of `P` whose object no statement of `P` and no
+   statement of the twin's own arm names (`blob-write.c`'s `WriteBlobLSBLong` lacks
+   `WriteBlobLong`'s `unsigned char buffer[4];`, which only the MSB-first arm writes and
+   passes on); step 6's script compares the twin with `P` less those declarations.
 2. `v` holds one value through `P`: nothing in `P` writes the object `v` designates (by
    reading: `P`'s calls receive the object `v` is read through, but none writes that member;
    `ReadBlobStream` writes only the blob's state).
@@ -30671,7 +30758,10 @@ MagickExport unsigned int ReadBlobLSBLong(Image *image)
   `v` is read, as it stopped at `P`'s assert before; the other asserts of `P` now report
   `G`.
 - A twin: `G` with a constant selector runs `P`, which is the twin's own `P`, then the arm
-  the constant selects, which is the twin's own arm. Declarations without initialisers
+  the constant selects, which is the twin's own arm. A declaration that step 1's unused-declaration
+  allowance lets `G` hold beyond the twin's own gives an object that nothing on the twin's
+  path writes, reads or takes the address of: it holds no value and is never read, so it
+  changes the stack frame at most, not what the twin computes. Declarations without initialisers
   hold no value before their first write, so their order changes nothing; a `return`
   constant converts to the return type, so `0UL` and `0U` both return `0`.
 - Speed: `G` is `static inline` and the twins pass constants, so an inlined `G` folds the
@@ -32107,6 +32197,108 @@ Lane: c
 
 ---
 
+## Recipe TY - Fold a Twin Input-Struct Typedef into Its Twin
+
+**Use when:** CodeScene reports *Code Duplication* between helpers of one file that take
+two different input-struct types whose members have the same types in the same order and
+differ only in a member's name, and the merge that would remove the duplication (Recipe CF,
+whose callees must have one type) needs one type: `blob-to-blob.c`'s
+`TemporaryImageBlobWrite` (`blob_info`, `image`, `length`, `exception`, `image_info`) and
+`TemporaryBlobWrite` (the same, with `images` for `image`), taken by the twin helpers
+`WriteImageTemporaryBlob` and `WriteImagesTemporaryBlob` and by `WriteImageBlobFile` and
+`WriteImagesBlobFile`.
+
+**Not covered by:** Recipe N's second-function form, which lets a new helper reuse an
+earlier typedef only when its variables carry the members' names, at the extraction;
+Recipe L, which hoists a function-local type and keeps it; Recipe S, which copies a struct
+definition into another file; Recipe CF step 3, which turns the callees' parameter into
+`const void *`, after which the merged copy can no longer read the members it needs.
+
+**How:**
+
+1. Two typedefs `A` and `B` stand at file scope in one `.c` file, each `typedef struct
+   _A { ... } A;` with no preprocessor line inside, with the same number of members and,
+   at each position, the same declared type, qualifiers included (check by script: the
+   two member lists are equal once member names are removed). `git grep` finds neither
+   `B` nor `_B` outside the file.
+2. `B` is named only as the pointed-to type of a parameter `const B *name` of `static`
+   functions, and as the type of `const B` locals initialised by a positional brace
+   initialiser (no designators) whose address is passed to such a parameter. No
+   `sizeof`, cast, `struct _B` or other declarator names it.
+3. Write `A` for `B` at each of those places. For each position where `B`'s member name
+   differs from `A`'s, write `A`'s name at every `name->m` of the functions that now take
+   `const A *` (a `const` binding's initialiser `= name->m;` included); the local the
+   binding declares keeps its own name. Nothing else changes.
+4. Delete `B`'s typedef and the blank line after it.
+5. Run `sh tools/obj_identical.sh <file>`: it must print `IDENTICAL`; otherwise revert.
+   Run `python3 tools/refactor_guard.py <file>` and `--calls` (no change),
+   `tools/ci_warnings.sh` and `tools/cxx_warnings.sh` (C++ checks the pointer types).
+6. One pair of typedefs per commit.
+
+**Before:**
+
+```c
+typedef struct _TemporaryBlobWrite
+{
+  ImageInfo
+    *blob_info;
+
+  Image
+    *images;
+  ...
+} TemporaryBlobWrite;
+
+static void *WriteImagesBlobFile(const TemporaryBlobWrite *temporary,
+  const char *unique,void *blob)
+{
+  ...
+  Image
+    *const images = temporary->images;
+  ...
+      const TemporaryBlobWrite
+        temporary = { blob_info, images, length, exception, image_info };
+```
+
+**After:**
+
+```c
+static void *WriteImagesBlobFile(const TemporaryImageBlobWrite *temporary,
+  const char *unique,void *blob)
+{
+  ...
+  Image
+    *const images = temporary->image;
+  ...
+      const TemporaryImageBlobWrite
+        temporary = { blob_info, images, length, exception, image_info };
+```
+
+**Careful:**
+
+- Why the behaviour is the same. A structure's layout follows from its members' types and
+  their order (C11 6.7.2.1p15 and the platform ABI); member names appear in no object
+  code. `A` and `B` have the same types in the same order (step 1), so each member sits at
+  the same offset with the same size. A positional initialiser fills member `i` from its
+  `i`-th value in either type, and each rewritten `name->m` names the member at the same
+  position, so every store and load touches the same bytes with the same type.
+  `IDENTICAL` object code (step 5) proves it for this build.
+- A designated initialiser, `sizeof` on a type with other padding, or a use outside the
+  file would make the two types' names matter; step 2 refuses them.
+- The `const` binding keeps its local's name (`images`), so the function's text below the
+  bindings is unchanged.
+
+**Evidence level:** guard, with `tools/obj_identical.sh` printing `IDENTICAL` against
+`HEAD`; `refactor_guard.py` and `--calls` see no change.
+
+**Provenance:** 2026-12-04, from `blob-to-blob.c` (campaign B, M149 lane c): after Recipe N
+moved `ImageToBlob`'s and `ImagesToBlob`'s temporary-file arms into twin helpers, the two
+differ in the input-struct type, the severity constant and the file writer they call; one
+type lets Recipe CF merge them. A probe of the chain: 8.98 to 10.0. Added by Claude Code
+(Claude Opus 5.5) under the owner's ruling of 2026-12-04 ("we amend rules when broken").
+Lane: c
+
+---
+
 ## Catalogue changes
 
 | Date | Type | Recipe | Change | Evidence | Decided by |
@@ -32846,3 +33038,10 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | AMEND | rule 2 | A step that lowers the score may be kept when it is the precondition of the next step on the same function, committed directly after it, and a probe shows that next step lifting the file above the score before the lowering step; both probes quoted; the lowering step is reverted with the next one if that one fails its checks | `cache-read-private.h`'s `ReadPixelCachePixels`: Recipe HL alone 9.68 to 9.66 (the hoisted `&&`), the Recipe E dispatch helper it enables 10.0 | mandate (2026-12-04) |
 | 2026-12-04 | AMEND | D | *Copies without a Code Duplication finding*, form (a) for *Overall Code Complexity*: two or more copies in one function may become one new `static` helper as a step of a stub-probed chain against the file's mean cyclomatic complexity, flat inside the chain, the chain's last step raising the file; form (a)'s other conditions stand | `cache.c` (campaign B, M149 lane b): `PersistPixelCache`'s twin offset update (f03b71e0f, flat, taken before this row was written) and `SetVirtualPixelColor`'s twin zeroing loops (the chain's last step, 8.81 to 9.38); stub probe: 11 one-branch functions clear the finding. Written under the owner's 2026-12-04 ruling to amend a recipe a behaviour-preserving step goes beyond instead of reverting it | owner |
 | 2026-12-04 | AMEND | DL | *Use when*: the recipe may also serve *Overall Code Complexity*, each dropped label lowering the file's total cyclomatic complexity by one with no function added; a step may be flat inside a stub-probed chain whose last step raises the file, the message stating the probe | `cache-virtual-private.h` (campaign B, M149 lane b): `SelectVirtualPixelEdge`'s `case EdgeVirtualPixelMethod:` directly above `default:`, one of four steps (DT x3, D (b) on `EdgeY`, DL, a D (a)/(b) helper) whose end state scored 10.0 on a stub probe and each three-step subset 9.38. Written under the owner's 2026-12-04 ruling to amend a recipe a behaviour-preserving step goes beyond | owner |
+| 2026-12-04 | AMEND | SX | Step 1, *Unused-declaration allowance*: a twin may lack a declaration without initialiser of `P` whose object no statement of `P` or of the twin's arm names; step 6 compares against `P` less those declarations | `blob-write.c`'s `WriteBlobLSBLong` (and `WriteBlobLSBSignedLong`) beside `WriteBlobLong`'s (`WriteBlobSignedLong`'s) `buffer[4]`, used only by the MSB-first arm (campaign B, M149 lane c); the file's typed-writer chain, stub-probed 8.81 to 10.0 | owner |
+| 2026-12-04 | AMEND | IC | Step 5, *Several reads of a struct nothing can write*: the member form may replace bindings read several times, with calls between, when `p` points to a struct every caller defines `const` and `F` passes no address derived from `p` to a callee (C11 6.7.3p6: nothing can modify it); proof `obj_identical.sh` IDENTICAL | `blob-to-blob.c`'s `WriteImageBlobFile` (campaign B, M149 lane c): its four bindings, against `WriteImagesBlobFile`'s, are the *Code Duplication* that the chain toward a shared temporary-file helper exposes; stub probe of the chain (IC, N twice, TY, CF, E) 8.98 to 10.0 | owner |
+| 2026-12-04 | AMEND | N | Step 8, function-body form, *Selection-arm form*: the later block may be a whole `if`/`else` arm that writes one caller variable read after it (returned, passed by value when some path leaves it unwritten); the earlier sibling's FB initialiser moves to the top of the arm; a variable the block only reads may become a new last member filled in every initialiser of the type | `blob-to-blob.c`'s `ImageToBlob` and `ImagesToBlob` (campaign B, M149 lane c): their temporary-file arms hold the `WriteImage(s)BlobFile` call with its fill inside an inner `if`; the chain stub-probed 8.98 to 10.0 | owner |
+| 2026-12-04 | NEW | TY | Fold a Twin Input-Struct Typedef into Its Twin: two file-scope struct typedefs with the same member types in the same order, the second used only as `const B *` parameters of statics and `const B` positionally initialised locals, become one; differing member names are rewritten at each `name->m`; proof `obj_identical.sh` IDENTICAL | `blob-to-blob.c`'s `TemporaryBlobWrite` beside `TemporaryImageBlobWrite` (campaign B, M149 lane c), needed for the CF merge of the temporary-file helpers; chain probe 8.98 to 10.0 | owner |
+| 2026-12-04 | AMEND | CF | Step 1, *One differing enumeration constant*: the copies may also differ at one position holding an enumeration constant of one type as a whole call or macro argument, which becomes a `const E` parameter counted in step 4's four, each call passing its copy's constant (Recipe SV's value) | `blob-to-blob.c`'s `WriteImageTemporaryBlob` and `WriteImagesTemporaryBlob` (campaign B, M149 lane c): the same text but for `WriteImageBlobFile`/`WriteImagesBlobFile` and `BlobError`/`FileOpenError`; the chain stub-probed 8.98 to 10.0 | owner |
+| 2026-12-04 | AMEND | E | Step 7, *Shared-tail form*: in a `void` function ending in a run `T` without `return`, label, `goto` or `#if`, a block that `T` directly follows may hold exits `T return;`; it moves with each such exit written `return;` and `T` stays after the call; the block writes nothing `T` names but in the dropped copies | `blob-to-custom.c`'s `ImageToCustomStream` and `ImagesToCustomStream` (campaign B, M149 lane c): their temporary-file arms end two failure paths with `clone_info=DestroyImageInfo(clone_info); return;`, the very tail that follows the arm, so neither E step 7 (the arm does not end the function) nor W (`return;` after a cleanup) takes them; stub probe of the chain (E twice, CF, E) 8.93 to 10.0 | owner |
+| 2026-12-04 | AMEND | WP | Step 5, *Shared-worker form*: two wrappers running the same asserts, trace log, precondition test (written out in one, an existing helper's call in the other), clone and member writes (one further constant write in one) before one shared `static` worker, with request structs differing only in a method designator, move in one commit into one prologue taking the request, a flag for the further write and the trace function name; each wrapper becomes its request and one `return`; only failure-time locations (moved asserts, the written-out throw) move | `blob-image.c`'s `BlobToImage` and `PingBlob` (campaign B, M149 lane c): after CF's adapter merged their tails into `ReadBlobImage` (M144) the file held at 9.38 on their *Code Duplication*; stub probes keeping the asserts, or the log, in the wrappers stay 9.38, wrappers holding only the request and one `return` give 10.0 | mandate (2026-12-04) |
