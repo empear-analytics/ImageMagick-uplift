@@ -292,9 +292,15 @@ static void DecodeAttributeValue(XMLTreeRoot *root,char **attribute,
     ' ');
 }
 
-static size_t OpenOrIgnoreXMLTag(XMLTreeRoot *root,char *tag,
-  char **attributes,size_t ignore_depth)
+static size_t OpenOrIgnoreXMLTag(XMLTreeRoot *root,const OpenTag *opening,
+  size_t ignore_depth)
 {
+  char
+    *const tag = opening->tag;
+
+  char
+    **const attributes = opening->attributes;
+
   if ((ignore_depth == 0) && (IsSkipTag(tag) == MagickFalse))
     {
       const OpenTag
@@ -858,8 +864,12 @@ static MagickBooleanType EndStartTag(const StartTagInfo *start_tag,
       if (IsTagClosed(*p,terminal) != MagickFalse)
         {
           **p='\0';
-          *ignore_depth=OpenOrIgnoreXMLTag(root,tag,attributes,
-            *ignore_depth);
+          {
+            const OpenTag
+              opening = { tag, attributes };
+
+            *ignore_depth=OpenOrIgnoreXMLTag(root,&opening,*ignore_depth);
+          }
           **p=(char) c;
         }
       else
