@@ -120,6 +120,15 @@ static void SkipPolicyPathSeparator(const char **p)
     (*p)++;
 }
 
+static void CopyPolicyPathComponent(char *component,const size_t extent,
+  const char **p,ssize_t *i)
+{
+  while ((IsPolicyPathComponentCharacter(*(*p)) != MagickFalse) &&
+         (((*i)+1) < (ssize_t) extent))
+    component[(*i)++]=(*(*p)++);
+  component[(*i)]='\0';
+}
+
 static inline MagickBooleanType IsPathContainsSymlink(const char *path)
 {
   char
@@ -148,10 +157,7 @@ static inline MagickBooleanType IsPathContainsSymlink(const char *path)
     /*
       Copy next component into a temporary buffer.
     */
-    while ((IsPolicyPathComponentCharacter(*p) != MagickFalse) &&
-           ((i+1) < (ssize_t) sizeof(component)))
-      component[i++]=(*p++);
-    component[i]='\0';
+    CopyPolicyPathComponent(component,sizeof(component),&p,&i);
     if (i == 0)
       {
         /*
