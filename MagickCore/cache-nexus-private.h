@@ -48,6 +48,15 @@
 %
 */
 
+static inline void AcquireAlignedNexusCache(const MagickSizeType length,
+  NexusInfo *magick_restrict nexus_info)
+{
+  nexus_info->cache=(Quantum *) MagickAssumeAligned(AcquireAlignedMemory(1,
+    (size_t) length));
+  if (nexus_info->cache != (Quantum *) NULL)
+    (void) memset(nexus_info->cache,0,(size_t) length);
+}
+
 static inline MagickBooleanType AcquireCacheNexusPixels(
   const CacheInfo *magick_restrict cache_info,const MagickSizeType length,
   NexusInfo *magick_restrict nexus_info,ExceptionInfo *exception)
@@ -62,12 +71,7 @@ static inline MagickBooleanType AcquireCacheNexusPixels(
   nexus_info->length=0;
   nexus_info->mapped=MagickFalse;
   if (cache_anonymous_memory <= 0)
-    {
-      nexus_info->cache=(Quantum *) MagickAssumeAligned(AcquireAlignedMemory(1,
-        (size_t) length));
-      if (nexus_info->cache != (Quantum *) NULL)
-        (void) memset(nexus_info->cache,0,(size_t) length);
-    }
+    AcquireAlignedNexusCache(length,nexus_info);
   else
     {
       nexus_info->cache=(Quantum *) MapBlob(-1,IOMode,0,(size_t) length);
