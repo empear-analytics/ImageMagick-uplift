@@ -89,20 +89,20 @@ typedef enum
   NoImportExtra,
   AlphaImportExtra,
   SkipImportExtra
-} ImportCharExtra;
+} ImportRowExtra;
 
-typedef struct _ImportCharOrder
+typedef struct _ImportRowOrder
 {
   MagickBooleanType
     bgr;
 
-  ImportCharExtra
+  ImportRowExtra
     extra;
-} ImportCharOrder;
+} ImportRowOrder;
 
 static magick_attribute((__always_inline__)) inline const void
   *ImportCharOrderPixels(const ImportRowInfo *row,Quantum *magick_restrict q,
-  const void *pixels,const ImportCharOrder *order)
+  const void *pixels,const ImportRowOrder *order)
 {
   Image
     *image = row->image;
@@ -139,7 +139,7 @@ static magick_attribute((__always_inline__)) inline const void
 static const void *ImportCharBGRPixels(const ImportRowInfo *row,
   Quantum *magick_restrict q,const void *pixels)
 {
-  static const ImportCharOrder
+  static const ImportRowOrder
     order = { MagickTrue, NoImportExtra };
 
   return(ImportCharOrderPixels(row,q,pixels,&order));
@@ -148,7 +148,7 @@ static const void *ImportCharBGRPixels(const ImportRowInfo *row,
 static const void *ImportCharBGRAPixels(const ImportRowInfo *row,
   Quantum *magick_restrict q,const void *pixels)
 {
-  static const ImportCharOrder
+  static const ImportRowOrder
     order = { MagickTrue, AlphaImportExtra };
 
   return(ImportCharOrderPixels(row,q,pixels,&order));
@@ -157,7 +157,7 @@ static const void *ImportCharBGRAPixels(const ImportRowInfo *row,
 static const void *ImportCharBGROPixels(const ImportRowInfo *row,
   Quantum *magick_restrict q,const void *pixels)
 {
-  static const ImportCharOrder
+  static const ImportRowOrder
     order = { MagickTrue, AlphaImportExtra };
 
   return(ImportCharOrderPixels(row,q,pixels,&order));
@@ -166,7 +166,7 @@ static const void *ImportCharBGROPixels(const ImportRowInfo *row,
 static const void *ImportCharBGRPPixels(const ImportRowInfo *row,
   Quantum *magick_restrict q,const void *pixels)
 {
-  static const ImportCharOrder
+  static const ImportRowOrder
     order = { MagickTrue, SkipImportExtra };
 
   return(ImportCharOrderPixels(row,q,pixels,&order));
@@ -198,7 +198,7 @@ static const void *ImportCharIPixels(const ImportRowInfo *row,
 static const void *ImportCharRGBPixels(const ImportRowInfo *row,
   Quantum *magick_restrict q,const void *pixels)
 {
-  static const ImportCharOrder
+  static const ImportRowOrder
     order = { MagickFalse, NoImportExtra };
 
   return(ImportCharOrderPixels(row,q,pixels,&order));
@@ -207,7 +207,7 @@ static const void *ImportCharRGBPixels(const ImportRowInfo *row,
 static const void *ImportCharRGBAPixels(const ImportRowInfo *row,
   Quantum *magick_restrict q,const void *pixels)
 {
-  static const ImportCharOrder
+  static const ImportRowOrder
     order = { MagickFalse, AlphaImportExtra };
 
   return(ImportCharOrderPixels(row,q,pixels,&order));
@@ -216,7 +216,7 @@ static const void *ImportCharRGBAPixels(const ImportRowInfo *row,
 static const void *ImportCharRGBOPixels(const ImportRowInfo *row,
   Quantum *magick_restrict q,const void *pixels)
 {
-  static const ImportCharOrder
+  static const ImportRowOrder
     order = { MagickFalse, AlphaImportExtra };
 
   return(ImportCharOrderPixels(row,q,pixels,&order));
@@ -225,7 +225,7 @@ static const void *ImportCharRGBOPixels(const ImportRowInfo *row,
 static const void *ImportCharRGBPPixels(const ImportRowInfo *row,
   Quantum *magick_restrict q,const void *pixels)
 {
-  static const ImportCharOrder
+  static const ImportRowOrder
     order = { MagickFalse, SkipImportExtra };
 
   return(ImportCharOrderPixels(row,q,pixels,&order));
