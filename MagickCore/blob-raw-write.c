@@ -169,6 +169,15 @@ static ssize_t WriteBlobBZip(BlobInfo *magick_restrict blob_info,
 }
 #endif
 
+static ssize_t WriteBlobCustom(BlobInfo *magick_restrict blob_info,
+  const size_t length,const void *data,ssize_t count)
+{
+  if (blob_info->custom_stream->writer != (CustomStreamHandler) NULL)
+    count=blob_info->custom_stream->writer((unsigned char *) data,
+      length,blob_info->custom_stream->data);
+  return(count);
+}
+
 static ssize_t WriteBlobFile(BlobInfo *magick_restrict blob_info,
   const size_t length,const void *data)
 {
@@ -386,9 +395,7 @@ MagickExport ssize_t WriteBlob(Image *image,const size_t length,
     }
     case CustomStream:
     {
-      if (blob_info->custom_stream->writer != (CustomStreamHandler) NULL)
-        count=blob_info->custom_stream->writer((unsigned char *) data,
-          length,blob_info->custom_stream->data);
+      count=WriteBlobCustom(blob_info,length,data,count);
       break;
     }
   }
