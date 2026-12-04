@@ -82,8 +82,25 @@ static MagickBooleanType ExportPixelRows(const ExportRowInfo *row,
   return(y < (ssize_t) roi->height ? MagickFalse : MagickTrue);
 }
 
-static void *ExportCharBGRPixels(const ExportRowInfo *row,
-  const Quantum *magick_restrict p,void *pixels)
+typedef enum
+{
+  NoExportExtra,
+  AlphaExportExtra,
+  ZeroExportExtra
+} ExportCharExtra;
+
+typedef struct _ExportCharOrder
+{
+  MagickBooleanType
+    bgr;
+
+  ExportCharExtra
+    extra;
+} ExportCharOrder;
+
+static magick_attribute((__always_inline__)) inline void
+  *ExportCharOrderPixels(const ExportRowInfo *row,
+  const Quantum *magick_restrict p,void *pixels,const ExportCharOrder *order)
 {
   const Image
     *image = row->image;
@@ -99,64 +116,45 @@ static void *ExportCharBGRPixels(const ExportRowInfo *row,
 
   for (x=0; x < (ssize_t) roi->width; x++)
   {
-    *q++=ScaleQuantumToChar(GetPixelBlue(image,p));
+    *q++=ScaleQuantumToChar(order->bgr != MagickFalse ? GetPixelBlue(image,p) :
+      GetPixelRed(image,p));
     *q++=ScaleQuantumToChar(GetPixelGreen(image,p));
-    *q++=ScaleQuantumToChar(GetPixelRed(image,p));
+    *q++=ScaleQuantumToChar(order->bgr != MagickFalse ? GetPixelRed(image,p) :
+      GetPixelBlue(image,p));
+    if (order->extra == AlphaExportExtra)
+      *q++=ScaleQuantumToChar(GetPixelAlpha(image,p));
+    else if (order->extra == ZeroExportExtra)
+      *q++=ScaleQuantumToChar((Quantum) 0);
     p+=(ptrdiff_t) GetPixelChannels(image);
   }
   return(q);
+}
+
+static void *ExportCharBGRPixels(const ExportRowInfo *row,
+  const Quantum *magick_restrict p,void *pixels)
+{
+  static const ExportCharOrder
+    order = { MagickTrue, NoExportExtra };
+
+  return(ExportCharOrderPixels(row,p,pixels,&order));
 }
 
 static void *ExportCharBGRAPixels(const ExportRowInfo *row,
   const Quantum *magick_restrict p,void *pixels)
 {
-  const Image
-    *image = row->image;
+  static const ExportCharOrder
+    order = { MagickTrue, AlphaExportExtra };
 
-  const RectangleInfo
-    *roi = row->roi;
-
-  unsigned char
-    *magick_restrict q = (unsigned char *) pixels;
-
-  ssize_t
-    x;
-
-  for (x=0; x < (ssize_t) roi->width; x++)
-  {
-    *q++=ScaleQuantumToChar(GetPixelBlue(image,p));
-    *q++=ScaleQuantumToChar(GetPixelGreen(image,p));
-    *q++=ScaleQuantumToChar(GetPixelRed(image,p));
-    *q++=ScaleQuantumToChar(GetPixelAlpha(image,p));
-    p+=(ptrdiff_t) GetPixelChannels(image);
-  }
-  return(q);
+  return(ExportCharOrderPixels(row,p,pixels,&order));
 }
 
 static void *ExportCharBGRPPixels(const ExportRowInfo *row,
   const Quantum *magick_restrict p,void *pixels)
 {
-  const Image
-    *image = row->image;
+  static const ExportCharOrder
+    order = { MagickTrue, ZeroExportExtra };
 
-  const RectangleInfo
-    *roi = row->roi;
-
-  unsigned char
-    *magick_restrict q = (unsigned char *) pixels;
-
-  ssize_t
-    x;
-
-  for (x=0; x < (ssize_t) roi->width; x++)
-  {
-    *q++=ScaleQuantumToChar(GetPixelBlue(image,p));
-    *q++=ScaleQuantumToChar(GetPixelGreen(image,p));
-    *q++=ScaleQuantumToChar(GetPixelRed(image,p));
-    *q++=ScaleQuantumToChar((Quantum) 0);
-    p+=(ptrdiff_t) GetPixelChannels(image);
-  }
-  return(q);
+  return(ExportCharOrderPixels(row,p,pixels,&order));
 }
 
 static void *ExportCharIPixels(const ExportRowInfo *row,
@@ -185,78 +183,28 @@ static void *ExportCharIPixels(const ExportRowInfo *row,
 static void *ExportCharRGBPixels(const ExportRowInfo *row,
   const Quantum *magick_restrict p,void *pixels)
 {
-  const Image
-    *image = row->image;
+  static const ExportCharOrder
+    order = { MagickFalse, NoExportExtra };
 
-  const RectangleInfo
-    *roi = row->roi;
-
-  unsigned char
-    *magick_restrict q = (unsigned char *) pixels;
-
-  ssize_t
-    x;
-
-  for (x=0; x < (ssize_t) roi->width; x++)
-  {
-    *q++=ScaleQuantumToChar(GetPixelRed(image,p));
-    *q++=ScaleQuantumToChar(GetPixelGreen(image,p));
-    *q++=ScaleQuantumToChar(GetPixelBlue(image,p));
-    p+=(ptrdiff_t) GetPixelChannels(image);
-  }
-  return(q);
+  return(ExportCharOrderPixels(row,p,pixels,&order));
 }
 
 static void *ExportCharRGBAPixels(const ExportRowInfo *row,
   const Quantum *magick_restrict p,void *pixels)
 {
-  const Image
-    *image = row->image;
+  static const ExportCharOrder
+    order = { MagickFalse, AlphaExportExtra };
 
-  const RectangleInfo
-    *roi = row->roi;
-
-  unsigned char
-    *magick_restrict q = (unsigned char *) pixels;
-
-  ssize_t
-    x;
-
-  for (x=0; x < (ssize_t) roi->width; x++)
-  {
-    *q++=ScaleQuantumToChar(GetPixelRed(image,p));
-    *q++=ScaleQuantumToChar(GetPixelGreen(image,p));
-    *q++=ScaleQuantumToChar(GetPixelBlue(image,p));
-    *q++=ScaleQuantumToChar(GetPixelAlpha(image,p));
-    p+=(ptrdiff_t) GetPixelChannels(image);
-  }
-  return(q);
+  return(ExportCharOrderPixels(row,p,pixels,&order));
 }
 
 static void *ExportCharRGBPPixels(const ExportRowInfo *row,
   const Quantum *magick_restrict p,void *pixels)
 {
-  const Image
-    *image = row->image;
+  static const ExportCharOrder
+    order = { MagickFalse, ZeroExportExtra };
 
-  const RectangleInfo
-    *roi = row->roi;
-
-  unsigned char
-    *magick_restrict q = (unsigned char *) pixels;
-
-  ssize_t
-    x;
-
-  for (x=0; x < (ssize_t) roi->width; x++)
-  {
-    *q++=ScaleQuantumToChar(GetPixelRed(image,p));
-    *q++=ScaleQuantumToChar(GetPixelGreen(image,p));
-    *q++=ScaleQuantumToChar(GetPixelBlue(image,p));
-    *q++=ScaleQuantumToChar((Quantum) 0);
-    p+=(ptrdiff_t) GetPixelChannels(image);
-  }
-  return(q);
+  return(ExportCharOrderPixels(row,p,pixels,&order));
 }
 
 static void ExportCharAlphaIndexQuantum(const Image *image,
