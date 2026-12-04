@@ -916,6 +916,14 @@ MagickPrivate const Quantum *GetVirtualPixelCacheNexus(const Image *image,
 %    o exception: return any errors or warnings in this structure.
 %
 */
+static void AdvancePersistentCacheOffset(
+  const CacheInfo *magick_restrict cache_info,const ssize_t page_size,
+  MagickOffsetType *offset)
+{
+  *offset=(*offset+(MagickOffsetType) cache_info->length+page_size-
+    ((MagickOffsetType) cache_info->length % page_size));
+}
+
 MagickExport MagickBooleanType PersistPixelCache(Image *image,
   const char *filename,const MagickBooleanType attach,MagickOffsetType *offset,
   ExceptionInfo *exception)
@@ -957,8 +965,7 @@ MagickExport MagickBooleanType PersistPixelCache(Image *image,
       cache_info->offset=(*offset);
       if (OpenPixelCache(image,ReadMode,exception) == MagickFalse)
         return(MagickFalse);
-      *offset=(*offset+(MagickOffsetType) cache_info->length+page_size-
-        ((MagickOffsetType) cache_info->length % page_size));
+      AdvancePersistentCacheOffset(cache_info,page_size,offset);
       return(MagickTrue);
     }
   /*
@@ -978,8 +985,7 @@ MagickExport MagickBooleanType PersistPixelCache(Image *image,
   status=OpenPixelCacheOnDisk(clone_info,WriteMode);
   if (status != MagickFalse)
     status=ClonePixelCacheRepository(clone_info,cache_info,exception);
-  *offset=(*offset+(MagickOffsetType) cache_info->length+page_size-
-    ((MagickOffsetType) cache_info->length % page_size));
+  AdvancePersistentCacheOffset(cache_info,page_size,offset);
   clone_info=(CacheInfo *) DestroyPixelCache(clone_info);
   return(status);
 }
