@@ -24,8 +24,9 @@
 extern "C" {
 #endif
 
-static const void *ImportDoubleBGRPixels(const ImportRowInfo *row,
-  Quantum *magick_restrict q,const void *pixels)
+static magick_attribute((__always_inline__)) inline const void
+  *ImportDoubleOrderPixels(const ImportRowInfo *row,Quantum *magick_restrict q,
+  const void *pixels,const ImportRowOrder *order)
 {
   Image
     *image = row->image;
@@ -41,74 +42,55 @@ static const void *ImportDoubleBGRPixels(const ImportRowInfo *row,
 
   for (x=0; x < (ssize_t) roi->width; x++)
   {
-    SetPixelBlue(image,ClampToQuantum((double) QuantumRange*(*p)),q);
+    if (order->bgr != MagickFalse)
+      SetPixelBlue(image,ClampToQuantum((double) QuantumRange*(*p)),q);
+    else
+      SetPixelRed(image,ClampToQuantum((double) QuantumRange*(*p)),q);
     p++;
     SetPixelGreen(image,ClampToQuantum((double) QuantumRange*(*p)),q);
     p++;
-    SetPixelRed(image,ClampToQuantum((double) QuantumRange*(*p)),q);
+    if (order->bgr != MagickFalse)
+      SetPixelRed(image,ClampToQuantum((double) QuantumRange*(*p)),q);
+    else
+      SetPixelBlue(image,ClampToQuantum((double) QuantumRange*(*p)),q);
     p++;
+    if (order->extra == AlphaImportExtra)
+      {
+        SetPixelAlpha(image,ClampToQuantum((double) QuantumRange*(*p)),q);
+        p++;
+      }
+    else if (order->extra == SkipImportExtra)
+      p++;
     q+=(ptrdiff_t) GetPixelChannels(image);
   }
   return(p);
+}
+
+static const void *ImportDoubleBGRPixels(const ImportRowInfo *row,
+  Quantum *magick_restrict q,const void *pixels)
+{
+  static const ImportRowOrder
+    order = { MagickTrue, NoImportExtra };
+
+  return(ImportDoubleOrderPixels(row,q,pixels,&order));
 }
 
 static const void *ImportDoubleBGRAPixels(const ImportRowInfo *row,
   Quantum *magick_restrict q,const void *pixels)
 {
-  Image
-    *image = row->image;
+  static const ImportRowOrder
+    order = { MagickTrue, AlphaImportExtra };
 
-  const RectangleInfo
-    *roi = row->roi;
-
-  const double
-    *magick_restrict p = (const double *) pixels;
-
-  ssize_t
-    x;
-
-  for (x=0; x < (ssize_t) roi->width; x++)
-  {
-    SetPixelBlue(image,ClampToQuantum((double) QuantumRange*(*p)),q);
-    p++;
-    SetPixelGreen(image,ClampToQuantum((double) QuantumRange*(*p)),q);
-    p++;
-    SetPixelRed(image,ClampToQuantum((double) QuantumRange*(*p)),q);
-    p++;
-    SetPixelAlpha(image,ClampToQuantum((double) QuantumRange*(*p)),q);
-    p++;
-    q+=(ptrdiff_t) GetPixelChannels(image);
-  }
-  return(p);
+  return(ImportDoubleOrderPixels(row,q,pixels,&order));
 }
 
 static const void *ImportDoubleBGRPPixels(const ImportRowInfo *row,
   Quantum *magick_restrict q,const void *pixels)
 {
-  Image
-    *image = row->image;
+  static const ImportRowOrder
+    order = { MagickTrue, SkipImportExtra };
 
-  const RectangleInfo
-    *roi = row->roi;
-
-  const double
-    *magick_restrict p = (const double *) pixels;
-
-  ssize_t
-    x;
-
-  for (x=0; x < (ssize_t) roi->width; x++)
-  {
-    SetPixelBlue(image,ClampToQuantum((double) QuantumRange*(*p)),q);
-    p++;
-    SetPixelGreen(image,ClampToQuantum((double) QuantumRange*(*p)),q);
-    p++;
-    SetPixelRed(image,ClampToQuantum((double) QuantumRange*(*p)),q);
-    p++;
-    p++;
-    q+=(ptrdiff_t) GetPixelChannels(image);
-  }
-  return(p);
+  return(ImportDoubleOrderPixels(row,q,pixels,&order));
 }
 
 static const void *ImportDoubleIPixels(const ImportRowInfo *row,
@@ -138,87 +120,28 @@ static const void *ImportDoubleIPixels(const ImportRowInfo *row,
 static const void *ImportDoubleRGBPixels(const ImportRowInfo *row,
   Quantum *magick_restrict q,const void *pixels)
 {
-  Image
-    *image = row->image;
+  static const ImportRowOrder
+    order = { MagickFalse, NoImportExtra };
 
-  const RectangleInfo
-    *roi = row->roi;
-
-  const double
-    *magick_restrict p = (const double *) pixels;
-
-  ssize_t
-    x;
-
-  for (x=0; x < (ssize_t) roi->width; x++)
-  {
-    SetPixelRed(image,ClampToQuantum((double) QuantumRange*(*p)),q);
-    p++;
-    SetPixelGreen(image,ClampToQuantum((double) QuantumRange*(*p)),q);
-    p++;
-    SetPixelBlue(image,ClampToQuantum((double) QuantumRange*(*p)),q);
-    p++;
-    q+=(ptrdiff_t) GetPixelChannels(image);
-  }
-  return(p);
+  return(ImportDoubleOrderPixels(row,q,pixels,&order));
 }
 
 static const void *ImportDoubleRGBAPixels(const ImportRowInfo *row,
   Quantum *magick_restrict q,const void *pixels)
 {
-  Image
-    *image = row->image;
+  static const ImportRowOrder
+    order = { MagickFalse, AlphaImportExtra };
 
-  const RectangleInfo
-    *roi = row->roi;
-
-  const double
-    *magick_restrict p = (const double *) pixels;
-
-  ssize_t
-    x;
-
-  for (x=0; x < (ssize_t) roi->width; x++)
-  {
-    SetPixelRed(image,ClampToQuantum((double) QuantumRange*(*p)),q);
-    p++;
-    SetPixelGreen(image,ClampToQuantum((double) QuantumRange*(*p)),q);
-    p++;
-    SetPixelBlue(image,ClampToQuantum((double) QuantumRange*(*p)),q);
-    p++;
-    SetPixelAlpha(image,ClampToQuantum((double) QuantumRange*(*p)),q);
-    p++;
-    q+=(ptrdiff_t) GetPixelChannels(image);
-  }
-  return(p);
+  return(ImportDoubleOrderPixels(row,q,pixels,&order));
 }
 
 static const void *ImportDoubleRGBPPixels(const ImportRowInfo *row,
   Quantum *magick_restrict q,const void *pixels)
 {
-  Image
-    *image = row->image;
+  static const ImportRowOrder
+    order = { MagickFalse, NoImportExtra };
 
-  const RectangleInfo
-    *roi = row->roi;
-
-  const double
-    *magick_restrict p = (const double *) pixels;
-
-  ssize_t
-    x;
-
-  for (x=0; x < (ssize_t) roi->width; x++)
-  {
-    SetPixelRed(image,ClampToQuantum((double) QuantumRange*(*p)),q);
-    p++;
-    SetPixelGreen(image,ClampToQuantum((double) QuantumRange*(*p)),q);
-    p++;
-    SetPixelBlue(image,ClampToQuantum((double) QuantumRange*(*p)),q);
-    p++;
-    q+=(ptrdiff_t) GetPixelChannels(image);
-  }
-  return(p);
+  return(ImportDoubleOrderPixels(row,q,pixels,&order));
 }
 
 static void ImportDoubleAlphaIndexQuantum(const Image *image,
