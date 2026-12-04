@@ -509,8 +509,23 @@ static MagickBooleanType ParseEntityDeclarationHead(
   return(MagickTrue);
 }
 
-static void TerminateEntityValue(char **xml,char *v,const char q)
+typedef struct _EntityValueEnd
 {
+  char
+    **xml,
+    *v,
+    q;
+} EntityValueEnd;
+
+static void TerminateEntityValue(const EntityValueEnd *end)
+{
+  char
+    **const xml = end->xml,
+    *const v = end->v;
+
+  const char
+    q = end->q;
+
   (*xml)++;
   **xml='\0';
   *xml=strchr(v,q);
@@ -605,7 +620,12 @@ static MagickBooleanType AddEntityDeclaration(const EntityValueInput *input,
     (*predefined_entities)=entities;
   else
     root->entities=entities;
-  TerminateEntityValue(xml,v,q);
+  {
+    const EntityValueEnd
+      end = { xml, v, q };
+
+    TerminateEntityValue(&end);
+  }
   entities[i+1]=ParseEntities(v,(*predefined_entities),'%');
   entities[i+2]=(char *) NULL;
   if (IsNonCircularEntity(n,entities[i+1],entities) != MagickFalse)
