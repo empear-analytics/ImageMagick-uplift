@@ -169,6 +169,41 @@ static ssize_t WriteBlobBZip(BlobInfo *magick_restrict blob_info,
 }
 #endif
 
+static ssize_t WriteBlobMemory(Image *image,const size_t length,
+  const unsigned char *p,unsigned char *q)
+{
+  BlobInfo
+    *magick_restrict blob_info;
+
+  MagickSizeType
+    extent;
+
+  ssize_t
+    count;
+
+  blob_info=image->blob;
+  if (blob_info->offset > (MagickOffsetType) (MAGICK_SSIZE_MAX-length))
+    {
+      errno=EOVERFLOW;
+      return(0);
+    }
+  extent=(MagickSizeType) (blob_info->offset+(MagickOffsetType) length);
+  if (extent >= blob_info->extent)
+    {
+      extent+=blob_info->quantum+length;
+      blob_info->quantum<<=1;
+      if (SetBlobExtent(image,extent) == MagickFalse)
+        return(0);
+    }
+  q=blob_info->data+blob_info->offset;
+  (void) memcpy(q,p,length);
+  blob_info->offset+=(MagickOffsetType) length;
+  if (blob_info->offset >= (MagickOffsetType) blob_info->length)
+    blob_info->length=(size_t) blob_info->offset;
+  count=(ssize_t) length;
+  return(count);
+}
+
 MagickExport ssize_t WriteBlob(Image *image,const size_t length,
   const void *data)
 {
@@ -330,28 +365,7 @@ MagickExport ssize_t WriteBlob(Image *image,const size_t length,
     }
     case BlobStream:
     {
-      MagickSizeType
-        extent;
-
-      if (blob_info->offset > (MagickOffsetType) (MAGICK_SSIZE_MAX-length))
-        {
-          errno=EOVERFLOW;
-          return(0);
-        }
-      extent=(MagickSizeType) (blob_info->offset+(MagickOffsetType) length);
-      if (extent >= blob_info->extent)
-        {
-          extent+=blob_info->quantum+length;
-          blob_info->quantum<<=1;
-          if (SetBlobExtent(image,extent) == MagickFalse)
-            return(0);
-        }
-      q=blob_info->data+blob_info->offset;
-      (void) memcpy(q,p,length);
-      blob_info->offset+=(MagickOffsetType) length;
-      if (blob_info->offset >= (MagickOffsetType) blob_info->length)
-        blob_info->length=(size_t) blob_info->offset;
-      count=(ssize_t) length;
+      count=WriteBlobMemory(image,length,p,q);
       break;
     }
     case CustomStream:
