@@ -344,24 +344,8 @@ MagickExport unsigned int ReadBlobLong(Image *image)
   return(ReadBlobLongInOrder(image,image->endian));
 }
 
-/*
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-+  R e a d B l o b L o n g L o n g                                            %
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%
-%  ReadBlobLongLong() reads a long long value as a 64-bit quantity in the
-%  byte-order specified by the endian member of the image structure.
-%
-%  The format of the ReadBlobLongLong method is:
-%
-%      MagickSizeType ReadBlobLongLong(Image *image)
-%
-%  A description of each parameter follows.
-%
-%    o image: the image.
-%
-*/
-MagickExport MagickSizeType ReadBlobLongLong(Image *image)
+static inline MagickSizeType ReadBlobLongLongInOrder(Image *image,
+  const EndianType endian)
 {
   MagickSizeType
     value;
@@ -381,7 +365,7 @@ MagickExport MagickSizeType ReadBlobLongLong(Image *image)
   p=(const unsigned char *) ReadBlobStream(image,8,buffer,&count);
   if (count != 8)
     return(MagickULLConstant(0));
-  if (image->endian == LSBEndian)
+  if (endian == LSBEndian)
     {
       value=(MagickSizeType) (*p++);
       value|=(MagickSizeType) (*p++) << 8;
@@ -402,6 +386,29 @@ MagickExport MagickSizeType ReadBlobLongLong(Image *image)
   value|=(MagickSizeType) (*p++) << 8;
   value|=(MagickSizeType) (*p++);
   return(value);
+}
+
+/*
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
++  R e a d B l o b L o n g L o n g                                            %
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+%  ReadBlobLongLong() reads a long long value as a 64-bit quantity in the
+%  byte-order specified by the endian member of the image structure.
+%
+%  The format of the ReadBlobLongLong method is:
+%
+%      MagickSizeType ReadBlobLongLong(Image *image)
+%
+%  A description of each parameter follows.
+%
+%    o image: the image.
+%
+*/
+MagickExport MagickSizeType ReadBlobLongLong(Image *image)
+{
+  assert(image != (Image *) NULL);
+  return(ReadBlobLongLongInOrder(image,image->endian));
 }
 
 /*
