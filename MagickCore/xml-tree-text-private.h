@@ -21,8 +21,23 @@
 #ifndef MAGICKCORE_XML_TREE_TEXT_PRIVATE_H
 #define MAGICKCORE_XML_TREE_TEXT_PRIVATE_H
 
-static ssize_t WriteUTF8Bytes(char *utf8,ssize_t j,const int c)
+typedef struct _UTF8Bytes
 {
+  char
+    *utf8;
+
+  int
+    c;
+} UTF8Bytes;
+
+static ssize_t WriteUTF8Bytes(const UTF8Bytes *bytes,ssize_t j)
+{
+  char
+    *const utf8 = bytes->utf8;
+
+  const int
+    c = bytes->c;
+
   int
     bits,
     byte;
@@ -73,7 +88,12 @@ static void AppendUTF8Character(const UTF8Append *append)
   /*
     Multi-byte UTF-8 sequence.
   */
-  *j=WriteUTF8Bytes(utf8,*j,c);
+  {
+    const UTF8Bytes
+      bytes = { utf8, c };
+
+    *j=WriteUTF8Bytes(&bytes,*j);
+  }
 }
 
 typedef struct _UTF16Cursor
@@ -412,10 +432,13 @@ static void DecodeCharacterReference(char **xml)
     *((*xml)++)=(char) c;
   else
     {
+      const UTF8Bytes
+        bytes = { *xml, c };
+
       /*
         Multi-byte UTF-8 sequence.
       */
-      *xml+=WriteUTF8Bytes(*xml,0,c);
+      *xml+=WriteUTF8Bytes(&bytes,0);
     }
   (void) memmove(*xml,strchr(*xml,';')+1,strlen(strchr(*xml,';')));
 }
