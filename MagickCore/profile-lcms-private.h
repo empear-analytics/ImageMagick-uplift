@@ -312,9 +312,15 @@ static void StoreTargetQuantumPixels(const int id,const Image* image,
 }
 
 static void TransformQuantumPixels(const int id,const Image* image,
-  const LCMSInfo *source_info,const LCMSInfo *target_info,
-  const cmsHTRANSFORM *transform,Quantum *q)
+  const ProfileTransformInputs *in,Quantum *q)
 {
+  const LCMSInfo
+    *source_info = &in->source_info,
+    *target_info = &in->target_info;
+
+  const cmsHTRANSFORM
+    *transform = in->transform;
+
   Quantum
     *p;
 

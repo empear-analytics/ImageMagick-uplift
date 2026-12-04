@@ -745,13 +745,6 @@ static MagickBooleanType TransformProfileImage(Image *image,
   const MagickBooleanType
     highres = in->highres;
 
-  const LCMSInfo
-    source_info = in->source_info,
-    target_info = in->target_info;
-
-  cmsHTRANSFORM
-    *const transform = in->transform;
-
   CacheView
     *image_view;
 
@@ -791,8 +784,7 @@ static MagickBooleanType TransformProfileImage(Image *image,
     if (highres != MagickFalse)
       TransformDoublePixels(id,image,in,q);
     else
-      TransformQuantumPixels(id,image,&source_info,&target_info,
-        transform,q);
+      TransformQuantumPixels(id,image,in,q);
     SyncProfileView(image_view,exception,&status);
     if (image->progress_monitor != (MagickProgressMonitor) NULL)
       {
