@@ -47,6 +47,19 @@ typedef struct _LCMSInfo
     **magick_restrict pixels;
 } LCMSInfo;
 
+typedef struct _ProfileTransformInputs
+{
+  MagickBooleanType
+    highres;
+
+  LCMSInfo
+    source_info,
+    target_info;
+
+  cmsHTRANSFORM
+    *transform;
+} ProfileTransformInputs;
+
 #if LCMS_VERSION < 2060
 static void* cmsGetContextUserData(cmsContext ContextID)
 {
@@ -233,12 +246,18 @@ static void StoreTargetDoublePixels(const int id,const Image* image,
 }
 
 static void TransformDoublePixels(const int id,const Image* image,
-  const LCMSInfo *source_info,const LCMSInfo *target_info,
-  const cmsHTRANSFORM *transform,Quantum *q)
+  const ProfileTransformInputs *in,Quantum *q)
 {
 #define GetLCMSPixel(source_info,pixel,index) \
   (source_info->scale[index]*(((double) QuantumScale*(double) pixel)+ \
   source_info->translate[index]))
+
+  const LCMSInfo
+    *source_info = &in->source_info,
+    *target_info = &in->target_info;
+
+  const cmsHTRANSFORM
+    *transform = in->transform;
 
   double
     *p;

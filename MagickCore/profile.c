@@ -739,19 +739,6 @@ static void SetProfileProgress(Image *image,const MagickOffsetType progress,
     (*status)=MagickFalse;
 }
 
-typedef struct _ProfileTransformInputs
-{
-  MagickBooleanType
-    highres;
-
-  LCMSInfo
-    source_info,
-    target_info;
-
-  cmsHTRANSFORM
-    *transform;
-} ProfileTransformInputs;
-
 static MagickBooleanType TransformProfileImage(Image *image,
   const ProfileTransformInputs *in,ExceptionInfo *exception)
 {
@@ -802,8 +789,7 @@ static MagickBooleanType TransformProfileImage(Image *image,
         continue;
       }
     if (highres != MagickFalse)
-      TransformDoublePixels(id,image,&source_info,&target_info,
-        transform,q);
+      TransformDoublePixels(id,image,in,q);
     else
       TransformQuantumPixels(id,image,&source_info,&target_info,
         transform,q);
