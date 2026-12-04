@@ -88,95 +88,7 @@
 #include "MagickCore/transform-private.h"
 #include "MagickCore/utility.h"
 #include "MagickCore/draw-core-private.h"
-
-/*
-  Define declarations.
-*/
-#define PrimitiveExtentPad  4296.0
-#define MacroExpansionLimit  262144
-#define ThrowPointExpectedException(token,exception) \
-{ \
-  (void) ThrowMagickException(exception,GetMagickModule(),DrawError, \
-    "NonconformingDrawingPrimitiveDefinition","`%s'",token); \
-  status=MagickFalse; \
-  break; \
-}
-
-typedef struct _ElementInfo
-{
-  double
-    cx,
-    cy,
-    major,
-    minor,
-    angle;
-} ElementInfo;
-
-typedef struct _MVGInfo
-{
-  PrimitiveInfo
-    **primitive_info;
-
-  size_t
-    *extent;
-
-  ssize_t
-    offset;
-
-  PointInfo
-    point;
-
-  ExceptionInfo
-    *exception;
-} MVGInfo;
-
-typedef struct _ArcPathShape
-{
-  PointInfo
-    arc;
-
-  double
-    angle;
-
-  MagickBooleanType
-    large_arc,
-    sweep;
-} ArcPathShape;
-
-typedef struct _CompositeMaskPath
-{
-  const char
-    *id,
-    *mask_path;
-} CompositeMaskPath;
-
-typedef struct _ClippingMaskPath
-{
-  const char
-    *id,
-    *clip_path;
-} ClippingMaskPath;
-
-
-/*
-  Forward declarations.
-*/
-static Image
-  *DrawClippingMask(Image *,const DrawInfo *,const ClippingMaskPath *,
-    ExceptionInfo *);
-
-static MagickBooleanType
-  RenderMVGContent(Image *,const DrawInfo *,const size_t,ExceptionInfo *),
-  TraceArc(MVGInfo *,const PointInfo,const PointInfo,const PointInfo),
-  TraceArcPath(MVGInfo *,const PointInfo,const PointInfo,const ArcPathShape *),
-  TraceBezier(MVGInfo *,const size_t),
-  TraceCircle(MVGInfo *,const PointInfo,const PointInfo),
-  TraceEllipse(MVGInfo *,const PointInfo,const PointInfo,const PointInfo),
-  TraceLine(PrimitiveInfo *,const PointInfo,const PointInfo),
-  TraceRoundRectangle(MVGInfo *,const PointInfo,const PointInfo,PointInfo);
-
-static ssize_t
-  TracePath(MVGInfo *,const char *,ExceptionInfo *);
+#include "MagickCore/draw-mvg-private.h"
 
 
 
@@ -237,16 +149,6 @@ MagickExport MagickBooleanType DrawClipPath(Image *image,
   return(status);
 }
 
-#include "MagickCore/draw-mvg-prepare-private.h"
-#include "MagickCore/draw-mvg-trace-private.h"
-
-#include "MagickCore/draw-mvg-push-private.h"
-
-#include "MagickCore/draw-mvg-attribute-private.h"
-#include "MagickCore/draw-mvg-keyword-private.h"
-
-#include "MagickCore/draw-mvg-render-private.h"
-
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -293,119 +195,3 @@ MagickExport MagickBooleanType DrawImage(Image *image,const DrawInfo *draw_info,
   return(status);
 }
 
-static DrawInfo *ClonePatternDrawInfo(const Image *image,
-  const DrawInfo *draw_info,const char *name)
-{
-  char
-    property[MagickPathExtent];
-
-  const char
-    *type;
-
-  DrawInfo
-    *clone_info;
-
-  clone_info=CloneDrawInfo((ImageInfo *) NULL,draw_info);
-  if (clone_info->fill_pattern != (Image *) NULL)
-    clone_info->fill_pattern=DestroyImage(clone_info->fill_pattern);
-  if (clone_info->stroke_pattern != (Image *) NULL)
-    clone_info->stroke_pattern=DestroyImage(clone_info->stroke_pattern);
-  (void) FormatLocaleString(property,MagickPathExtent,"%s-type",name);
-  type=GetImageArtifact(image,property);
-  if (type != (const char *) NULL)
-    clone_info->gradient.type=(GradientType) ParseCommandOption(
-      MagickGradientOptions,MagickFalse,type);
-  return(clone_info);
-}
-
-/*
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%   D r a w P a t t e r n P a t h                                             %
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%
-%  DrawPatternPath() draws a pattern.
-%
-%  The format of the DrawPatternPath method is:
-%
-%      MagickBooleanType DrawPatternPath(Image *image,const DrawInfo *draw_info,
-%        const char *name,Image **pattern,ExceptionInfo *exception)
-%
-%  A description of each parameter follows:
-%
-%    o image: the image.
-%
-%    o draw_info: the draw info.
-%
-%    o name: the pattern name.
-%
-%    o image: the image.
-%
-%    o exception: return any errors or warnings in this structure.
-%
-*/
-MagickExport MagickBooleanType DrawPatternPath(Image *image,
-  const DrawInfo *draw_info,const char *name,Image **pattern,
-  ExceptionInfo *exception)
-{
-  char
-    property[MagickPathExtent];
-
-  const char
-    *geometry,
-    *path;
-
-  DrawInfo
-    *clone_info;
-
-  ImageInfo
-    *image_info;
-
-  MagickBooleanType
-    status;
-
-  assert(image != (Image *) NULL);
-  assert(image->signature == MagickCoreSignature);
-  assert(draw_info != (const DrawInfo *) NULL);
-  assert(name != (const char *) NULL);
-  if (IsEventLogging() != MagickFalse)
-    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",image->filename);
-  (void) FormatLocaleString(property,MagickPathExtent,"%s",name);
-  path=GetImageArtifact(image,property);
-  if (path == (const char *) NULL)
-    return(MagickFalse);
-  (void) FormatLocaleString(property,MagickPathExtent,"%s-geometry",name);
-  geometry=GetImageArtifact(image,property);
-  if (geometry == (const char *) NULL)
-    return(MagickFalse);
-  if ((*pattern) != (Image *) NULL)
-    *pattern=DestroyImage(*pattern);
-  image_info=AcquireImageInfo();
-  image_info->size=AcquireString(geometry);
-  *pattern=AcquireImage(image_info,exception);
-  image_info=DestroyImageInfo(image_info);
-  (void) QueryColorCompliance("#00000000",AllCompliance,
-    &(*pattern)->background_color,exception);
-  (void) SetImageBackgroundColor(*pattern,exception);
-  if (draw_info->debug != MagickFalse)
-    (void) LogMagickEvent(DrawEvent,GetMagickModule(),
-      "begin pattern-path %s %s",name,geometry);
-  clone_info=ClonePatternDrawInfo(image,draw_info,name);
-  (void) CloneString(&clone_info->primitive,path);
-  status=RenderMVGContent(*pattern,clone_info,0,exception);
-  clone_info=DestroyDrawInfo(clone_info);
-  if (draw_info->debug != MagickFalse)
-    (void) LogMagickEvent(DrawEvent,GetMagickModule(),"end pattern-path");
-  return(status);
-}
-
-
-
-#include "MagickCore/draw-arc-trace-private.h"
-#include "MagickCore/draw-path-trace-private.h"
-

@@ -303,8 +303,8 @@ static inline MagickBooleanType IsDashSegmentPending(
     n = input->n,
     j = input->j;
 
-  return(((status != MagickFalse) && (total_length < maximum_length) &&
-    ((n & 0x01) == 0) && (j > 1)) ? MagickTrue : MagickFalse);
+  return((MagickBooleanType) ((status != MagickFalse) &&
+    (total_length < maximum_length) && ((n & 0x01) == 0) && (j > 1)));
 }
 
 static ssize_t GetNextDashIndex(const DrawInfo *draw_info,ssize_t n)
@@ -493,15 +493,241 @@ static MagickBooleanType AcquireDashPolygon(
   return(MagickTrue);
 }
 
+typedef struct _DashPolygonState
+{
+  const PrimitiveInfo
+    *primitive_info;
+
+  Image
+    *image;
+
+  ExceptionInfo
+    *exception;
+
+  double
+    *maximum_length,
+    *total_length;
+
+  DrawInfo
+    **clone_info;
+
+  MagickStatusType
+    *status;
+
+  PrimitiveInfo
+    **dash_polygon;
+
+  ssize_t
+    *i,
+    *j,
+    *n;
+
+  const DrawInfo
+    *draw_info;
+
+  double
+    *length;
+
+  const DashSegmentTargets
+    *targets;
+} DashPolygonState;
+
+static void DrawPendingDashSegment(const DashPolygonState *state)
+{
+  const PrimitiveInfo
+    *primitive_info = state->primitive_info;
+
+  Image
+    *image = state->image;
+
+  ExceptionInfo
+    *exception = state->exception;
+
+  const double
+    maximum_length = (*state->maximum_length),
+    total_length = (*state->total_length);
+
+  DrawInfo
+    *const clone_info = (*state->clone_info);
+
+  MagickStatusType
+    status = (*state->status);
+
+  PrimitiveInfo
+    *const dash_polygon = (*state->dash_polygon);
+
+  const ssize_t
+    i = (*state->i),
+    n = (*state->n);
+
+  ssize_t
+    j = (*state->j);
+
+  {
+    const DashSegmentPendingInput
+      pending = { status, total_length, maximum_length, n, j };
+
+    if (IsDashSegmentPending(&pending) != MagickFalse)
+      {
+        dash_polygon[j]=primitive_info[i-1];
+        dash_polygon[j].closed_subpath=MagickFalse;
+        dash_polygon[j].point.x+=MagickEpsilon;
+        dash_polygon[j].point.y+=MagickEpsilon;
+        dash_polygon[j].coordinates=1;
+        j++;
+        dash_polygon[0].coordinates=(size_t) j;
+        dash_polygon[j].primitive=UndefinedPrimitive;
+        status&=(MagickStatusType) DrawStrokePolygon(image,clone_info,
+          dash_polygon,exception);
+      }
+  }
+  (*state->status)=status;
+  (*state->j)=j;
+}
+
+static MagickBooleanType DrawDashPolygonVertex(const DashPolygonState *state,
+  const size_t number_vertices,const double scale)
+{
+  const PrimitiveInfo
+    *primitive_info = state->primitive_info;
+
+  Image
+    *image = state->image;
+
+  ExceptionInfo
+    *exception = state->exception;
+
+  double
+    dx,
+    dy,
+    *const maximum_length = state->maximum_length,
+    *const total_length = state->total_length;
+
+  DrawInfo
+    **const clone_info = state->clone_info;
+
+  PrimitiveInfo
+    **const dash_polygon = state->dash_polygon;
+
+  ssize_t
+    *const i = state->i,
+    *const j = state->j,
+    *const n = state->n;
+
+  const DrawInfo
+    *draw_info = state->draw_info;
+
+  double
+    *const length = state->length;
+
+  const DashSegmentTargets
+    *const targets = state->targets;
+
+  dx=primitive_info[(*i)].point.x-primitive_info[(*i)-1].point.x;
+  dy=primitive_info[(*i)].point.y-primitive_info[(*i)-1].point.y;
+  (*maximum_length)=hypot(dx,dy);
+  if ((*maximum_length) > (double) (MaxBezierCoordinates >> 2))
+    return(MagickTrue);
+  if (fabs((*length)) < MagickEpsilon)
+    {
+      (*n)=GetNextDashIndex(draw_info,(*n));
+      (*length)=scale*draw_info->dash_pattern[(*n)];
+    }
+  for ((*total_length)=0.0; ((*length) >= 0.0) &&
+       ((*maximum_length) >= ((*total_length)+(*length))); )
+  {
+    DashSegmentInfo
+      segment;
+
+    (*total_length)+=(*length);
+    segment.number_vertices=number_vertices;
+    segment.dash_polygon=(*dash_polygon);
+    segment.primitive_info=primitive_info;
+    segment.i=(*i);
+    segment.n=(*n);
+    segment.dx=dx;
+    segment.dy=dy;
+    segment.total_length=(*total_length);
+    segment.maximum_length=(*maximum_length);
+    segment.image=image;
+    segment.clone_info=(*clone_info);
+    segment.exception=exception;
+    if (DrawDashSegment(&segment,targets) == MagickFalse)
+      break;
+    (*n)=GetNextDashIndex(draw_info,(*n));
+    (*length)=scale*draw_info->dash_pattern[(*n)];
+  }
+  (*length)-=((*maximum_length)-(*total_length));
+  if (((*n) & 0x01) != 0)
+    return(MagickTrue);
+  (*dash_polygon)[(*j)]=primitive_info[(*i)];
+  (*dash_polygon)[(*j)].coordinates=1;
+  (*j)++;
+  return(MagickTrue);
+}
+
+static MagickBooleanType InitializeDashPolygon(const DashPolygonState *state,
+  size_t *number_vertices,double *scale)
+{
+  const PrimitiveInfo
+    *primitive_info = state->primitive_info;
+
+  ExceptionInfo
+    *exception = state->exception;
+
+  double
+    offset,
+    *const maximum_length = state->maximum_length,
+    *const total_length = state->total_length;
+
+  DrawInfo
+    **const clone_info = state->clone_info;
+
+  MagickStatusType
+    *const status = state->status;
+
+  PrimitiveInfo
+    **const dash_polygon = state->dash_polygon;
+
+  ssize_t
+    *const j = state->j,
+    *const n = state->n;
+
+  const DrawInfo
+    *draw_info = state->draw_info;
+
+  double
+    *const length = state->length;
+
+  if (AcquireDashPolygon(primitive_info,number_vertices,dash_polygon,
+      exception) == MagickFalse)
+    return(MagickFalse);
+  (*clone_info)=CloneDrawInfo((ImageInfo *) NULL,draw_info);
+  (*clone_info)->miterlimit=0;
+  (*dash_polygon)[0]=primitive_info[0];
+  (*dash_polygon)[0].closed_subpath=MagickFalse;
+  (*scale)=ExpandAffine(&draw_info->affine);
+  (*length)=(*scale)*draw_info->dash_pattern[0];
+  offset=fabs(draw_info->dash_offset) >= MagickEpsilon ?
+    (*scale)*draw_info->dash_offset : 0.0;
+  {
+    const DashOffsetInput
+      dash = { draw_info, (*scale), offset };
+
+    SkipDashOffset(&dash,length,n,j);
+  }
+  (*status)=MagickTrue;
+  (*maximum_length)=0.0;
+  (*total_length)=0.0;
+  return(MagickTrue);
+}
+
 static MagickBooleanType DrawDashPolygon(const DrawInfo *draw_info,
   const PrimitiveInfo *primitive_info,Image *image,ExceptionInfo *exception)
 {
   double
-    dx,
-    dy,
     length,
     maximum_length,
-    offset,
     scale,
     total_length;
 
@@ -527,89 +753,22 @@ static MagickBooleanType DrawDashPolygon(const DrawInfo *draw_info,
   const DashSegmentTargets
     targets = { (&j), (&status) };
 
+  const DashPolygonState
+    dash_state = { primitive_info, image, exception, (&maximum_length),
+      (&total_length), (&clone_info), (&status), (&dash_polygon), (&i), (&j),
+      (&n), draw_info, (&length), (&targets) };
+
   assert(draw_info != (const DrawInfo *) NULL);
   if (draw_info->debug != MagickFalse)
     (void) LogMagickEvent(DrawEvent,GetMagickModule(),"    begin draw-dash");
-  if (AcquireDashPolygon(primitive_info,&number_vertices,&dash_polygon,
-      exception) == MagickFalse)
+  if (InitializeDashPolygon(&dash_state,&number_vertices,&scale) == MagickFalse)
     return(MagickFalse);
-  clone_info=CloneDrawInfo((ImageInfo *) NULL,draw_info);
-  clone_info->miterlimit=0;
-  dash_polygon[0]=primitive_info[0];
-  dash_polygon[0].closed_subpath=MagickFalse;
-  scale=ExpandAffine(&draw_info->affine);
-  length=scale*draw_info->dash_pattern[0];
-  offset=fabs(draw_info->dash_offset) >= MagickEpsilon ?
-    scale*draw_info->dash_offset : 0.0;
-  {
-    const DashOffsetInput
-      dash = { draw_info, scale, offset };
-
-    SkipDashOffset(&dash,&length,&n,&j);
-  }
-  status=MagickTrue;
-  maximum_length=0.0;
-  total_length=0.0;
   for (i=1; (i < (ssize_t) number_vertices) && (length >= 0.0); i++)
   {
-    dx=primitive_info[i].point.x-primitive_info[i-1].point.x;
-    dy=primitive_info[i].point.y-primitive_info[i-1].point.y;
-    maximum_length=hypot(dx,dy);
-    if (maximum_length > (double) (MaxBezierCoordinates >> 2))
-      continue;
-    if (fabs(length) < MagickEpsilon)
-      {
-        n=GetNextDashIndex(draw_info,n);
-        length=scale*draw_info->dash_pattern[n];
-      }
-    for (total_length=0.0; (length >= 0.0) && (maximum_length >= (total_length+length)); )
-    {
-      DashSegmentInfo
-        segment;
-
-      total_length+=length;
-      segment.number_vertices=number_vertices;
-      segment.dash_polygon=dash_polygon;
-      segment.primitive_info=primitive_info;
-      segment.i=i;
-      segment.n=n;
-      segment.dx=dx;
-      segment.dy=dy;
-      segment.total_length=total_length;
-      segment.maximum_length=maximum_length;
-      segment.image=image;
-      segment.clone_info=clone_info;
-      segment.exception=exception;
-      if (DrawDashSegment(&segment,&targets) == MagickFalse)
-        break;
-      n=GetNextDashIndex(draw_info,n);
-      length=scale*draw_info->dash_pattern[n];
-    }
-    length-=(maximum_length-total_length);
-    if ((n & 0x01) != 0)
-      continue;
-    dash_polygon[j]=primitive_info[i];
-    dash_polygon[j].coordinates=1;
-    j++;
+    if (DrawDashPolygonVertex(&dash_state,number_vertices,scale) == MagickFalse)
+      break;
   }
-  {
-    const DashSegmentPendingInput
-      pending = { status, total_length, maximum_length, n, j };
-
-    if (IsDashSegmentPending(&pending) != MagickFalse)
-      {
-        dash_polygon[j]=primitive_info[i-1];
-        dash_polygon[j].closed_subpath=MagickFalse;
-        dash_polygon[j].point.x+=MagickEpsilon;
-        dash_polygon[j].point.y+=MagickEpsilon;
-        dash_polygon[j].coordinates=1;
-        j++;
-        dash_polygon[0].coordinates=(size_t) j;
-        dash_polygon[j].primitive=UndefinedPrimitive;
-        status&=(MagickStatusType) DrawStrokePolygon(image,clone_info,
-          dash_polygon,exception);
-      }
-  }
+  DrawPendingDashSegment(&dash_state);
   dash_polygon=(PrimitiveInfo *) RelinquishMagickMemory(dash_polygon);
   clone_info=DestroyDrawInfo(clone_info);
   if (draw_info->debug != MagickFalse)

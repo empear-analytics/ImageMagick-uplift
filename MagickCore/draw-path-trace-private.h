@@ -363,8 +363,23 @@ static void SkipPathSeparators(const char **p)
     (*p)++;
 }
 
-static MagickBooleanType SkipPathListSeparator(const char **p,char *token)
+typedef struct _PathCursor
 {
+  const char
+    **p;
+
+  char
+    *token;
+} PathCursor;
+
+static MagickBooleanType SkipPathListSeparator(const PathCursor *cursor)
+{
+  const char
+    **const p = cursor->p;
+
+  char
+    *const token = cursor->token;
+
   if (IsValidListChar((int) ((unsigned char) *token)) == MagickFalse)
     return(MagickFalse);
   if (*token == ',')
@@ -439,8 +454,13 @@ static MagickBooleanType GetPathArcShape(const char **p,char *token,
   if (SkipPathListToken(p,token) == MagickFalse)
     return(MagickFalse);
   shape->sweep=StringToLong(token) != 0 ? MagickTrue : MagickFalse;
-  if (SkipPathListSeparator(p,token) == MagickFalse)
-    return(MagickFalse);
+  {
+    const PathCursor
+      cursor = { p, token };
+
+    if (SkipPathListSeparator(&cursor) == MagickFalse)
+      return(MagickFalse);
+  }
   return(MagickTrue);
 }
 
