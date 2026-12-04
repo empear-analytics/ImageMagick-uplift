@@ -2053,6 +2053,28 @@ is worth it.
    `FormatMagickSize`'s five arguments): Recipe BF, then the strip, doubles, escape,
    format, value and list families, 9.38 to 10.0, products 10.0 but `string-format.c`
    and `string-list.c` at 9.68.
+   *Lane-ceiling end* (amendment, 2026-12-04, owner: "we amend rules when broken, we don't
+   revert"): the ratio-finding chain form may also be taken when the stub probe shows the
+   original below 10.0 at the chain's end only because the finding left there sits in code
+   the lane may not edit (a *Complex Method* whose branches are `MAGICKCORE_WINDOWS_SUPPORT`
+   blocks, left to the Windows lane), provided the probe shows every ratio finding gone and
+   the original's end score higher than its score before the chain; the commits name that
+   ceiling. In such a chain (i) a family's `#include` lines may name a private header that
+   holds a `#if !defined(MAGICKCORE_WINDOWS_SUPPORT)` / `#else` arm under the terms of the
+   widened-lookup form above (the original's whole include block kept in the new file, the
+   arm not edited, the MSVC object comparison queued in
+   `docs/refactoring/WINDOWS-MSVC-CHECK.md`); (ii) a non-inline `static` helper that two
+   products call (`IsPathDirectory`) moves verbatim, banner included, into a step 2 shared
+   header that the original names at the end of its include block, its forward declaration
+   becoming the header's prototype block; and (iii) a new file whose moved text calls none
+   of a shared header's non-inline `static` helpers leaves that header's `#include` line out
+   of its copy of the include block, since an uncalled non-inline `static` draws
+   `-Wunused-function` (step 2's condition that every including file calls it); the split
+   is refused when the moved text calls one. The case is `utility.c` (campaign B, M148 lane
+   d; 8.81, *String Heavy Function Arguments* 53 %, *Overall Code Complexity* and
+   `GetPathTemplate`'s Windows-only *Complex Method*): the Base64, census, path and
+   expansion families from `3e2fa5f2c` on, 8.81 to 9.68, products 9.09 to 10.0, then the
+   path components out of `utility-path.c`. Lane: d
 
 **Careful:**
 
@@ -32208,3 +32230,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | AMEND | S | Step 4, existing-file form, several public functions and per-pixel destination: the whole-original form may move every public function of the original together (none can go alone, a `static` being shared); the sibling destination's inline-helper relaxation covers a destination with per-pixel, per-row or OpenMP functions when every function and region of `HEAD:destination` and of the moved text is instruction-identical in the oracle and an OpenMP build, cold outliner stubs aside; other conditions and evidence unchanged | `image-clone.c`'s `CloneImage`, `CloneImageInfo` and `CopyImagePixels` (campaign B, M147 lane e): its only finding is the public *Excess Number of Function Arguments* (`CloneImage`, `CopyImagePixels`); image.c, its parent, is 10.0; appended to `image-fill.c` (`NewMagickImage` 5 arguments; per-row regions calling `GetPixelChannels`), stub probe image-fill.c 9.68 held, the 9.68 file removed | mandate (2026-11-19) |
 | 2026-12-04 | AMEND | BP | Step 1, dereferenced plain identifiers: a member may be filled from `*v` of a plain pointer local or parameter of the caller; step 2, a stub-probed chain's typedef may stand above a later step's function that comes first in the file; step 4, existing block: the declaration may join the declarations of a compound statement the call (or its testing `if`) already stands in | `xml-tree-markup-private.h` (campaign B, M147 lane e, *Primitive Obsession* 42 % -> 29 %): `ParseCDataContent(root,*tag,*p,ignore_depth)`, `CommentCursor` above `IsUnclosedComment`, `SkipComment` and `ParseInternalDoctypeDeclarations` in existing blocks; objects identical, oracle 0 diverged | mandate (2026-11-19) |
 | 2026-12-04 | AMEND | S | Argument-count form, *widened lookup*: a kept `static` the family calls, named by an owner ruling, becomes `MagickPrivate` (declared in a new non-installed private header that also takes the enum and struct both parts name, verbatim); object differences limited to the dropped-argument propagation and lost cross-file inlining of a kept public function; a by-hand assembly when `split_source.py` misreads a mid-file include; a moved `#include` of a header with Windows-only arms when the full include block is kept, MSVC check queued | `log.c`'s `LogMagickEventList` (campaign B, M148 lane d) to `log-event.c` with `GetLogInfo` `MagickPrivate` in `log-info-private.h`: log.c 9.68 to 10.0, log-event.c 9.68 | owner |
+| 2026-12-04 | AMEND | S | Ratio-finding chain form, *lane-ceiling end*: the chain may end below 10.0 when the probe shows every ratio finding gone and the only finding left sits in code the lane may not edit (Windows-only blocks); a family's `#include` of a header with a Windows-only arm moves under the widened-lookup terms (whole include block kept, MSVC check queued); a non-inline `static` two products call moves verbatim to a step 2 shared header; a new file that calls none of a shared header's non-inline statics leaves its `#include` out (no `-Wunused-function`) | `utility.c` (campaign B, M148 lane d): Base64, census, path and expansion families, 8.81 to 9.68 (`GetPathTemplate`'s Windows-only *Complex Method* left), `IsPathDirectory` in `utility-directory-private.h` | owner |
