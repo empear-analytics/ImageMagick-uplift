@@ -905,6 +905,20 @@ static void AddPathCurveCoordinates(char *token,double *coordinates)
       (*coordinates)+=(20.0*BezierQuantum)+360.0;
 }
 
+static SegmentInfo ExtendPrimitiveBounds(SegmentInfo bounds,
+  const PointInfo point)
+{
+  if (point.x < bounds.x1)
+    bounds.x1=point.x;
+  if (point.y < bounds.y1)
+    bounds.y1=point.y;
+  if (point.x > bounds.x2)
+    bounds.x2=point.x;
+  if (point.y > bounds.y2)
+    bounds.y2=point.y;
+  return(bounds);
+}
+
 static SegmentInfo GetPrimitiveBounds(const PrimitiveInfo *primitive_info,
   const ssize_t j)
 {
@@ -924,14 +938,7 @@ static SegmentInfo GetPrimitiveBounds(const PrimitiveInfo *primitive_info,
   for (k=1; k < (ssize_t) primitive_info[j].coordinates; k++)
   {
     point=primitive_info[j+k].point;
-    if (point.x < bounds.x1)
-      bounds.x1=point.x;
-    if (point.y < bounds.y1)
-      bounds.y1=point.y;
-    if (point.x > bounds.x2)
-      bounds.x2=point.x;
-    if (point.y > bounds.y2)
-      bounds.y2=point.y;
+    bounds=ExtendPrimitiveBounds(bounds,point);
   }
   return(bounds);
 }
