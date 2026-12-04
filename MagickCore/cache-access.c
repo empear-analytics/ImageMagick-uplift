@@ -363,7 +363,7 @@ MagickExport void *GetAuthenticMetacontent(const Image *image)
 %    o image: the image.
 %
 */
-static void *GetAuthenticMetacontentFromCache(const Image *image)
+static inline NexusInfo *GetImageThreadNexus(const Image *image)
 {
   CacheInfo
     *magick_restrict cache_info;
@@ -377,7 +377,12 @@ static void *GetAuthenticMetacontentFromCache(const Image *image)
   cache_info=(CacheInfo *) image->cache;
   assert(cache_info->signature == MagickCoreSignature);
   assert(id < (int) cache_info->number_threads);
-  return(cache_info->nexus_info[id]->metacontent);
+  return(cache_info->nexus_info[id]);
+}
+
+static void *GetAuthenticMetacontentFromCache(const Image *image)
+{
+  return(GetImageThreadNexus(image)->metacontent);
 }
 
 /*
