@@ -24,9 +24,9 @@
 static inline MagickBooleanType IsNonMemoryCachePair(const CacheInfo *source,
   const CacheInfo *destination)
 {
-  return((((source->type != MemoryCache) && (source->type != MapCache)) ||
-    ((destination->type != MemoryCache) &&
-    (destination->type != MapCache))) ? MagickTrue : MagickFalse);
+  return((MagickBooleanType) (((source->type != MemoryCache) &&
+    (source->type != MapCache)) || ((destination->type != MemoryCache) &&
+    (destination->type != MapCache))));
 }
 
 static inline int GetCacheNumberThreads(const CacheInfo *source,
@@ -55,32 +55,32 @@ static inline int GetCacheNumberThreads(const CacheInfo *source,
 static inline MagickBooleanType IsSameCacheGeometry(
   const CacheInfo *cache_info,const CacheInfo *clone_info)
 {
-  return(((cache_info->storage_class == clone_info->storage_class) &&
+  return((MagickBooleanType) ((cache_info->storage_class ==
+    clone_info->storage_class) &&
     (cache_info->colorspace == clone_info->colorspace) &&
     (cache_info->alpha_trait == clone_info->alpha_trait) &&
     (cache_info->channels == clone_info->channels) &&
     (cache_info->columns == clone_info->columns) &&
     (cache_info->rows == clone_info->rows) &&
-    (cache_info->number_channels == clone_info->number_channels)) ?
-    MagickTrue : MagickFalse);
+    (cache_info->number_channels == clone_info->number_channels)));
 }
 
 static inline MagickBooleanType IsSameCacheMorphology(
   const CacheInfo *cache_info,const CacheInfo *clone_info,const size_t length)
 {
-  return(((IsSameCacheGeometry(cache_info,clone_info) != MagickFalse) &&
+  return((MagickBooleanType) ((IsSameCacheGeometry(cache_info,clone_info) !=
+    MagickFalse) &&
     (memcmp(cache_info->channel_map,clone_info->channel_map,length) == 0) &&
-    (cache_info->metacontent_extent == clone_info->metacontent_extent)) ?
-    MagickTrue : MagickFalse);
+    (cache_info->metacontent_extent == clone_info->metacontent_extent)));
 }
 
 static inline MagickBooleanType IsMemoryCachePair(const CacheInfo *cache_info,
   const CacheInfo *clone_info)
 {
-  return((((cache_info->type == MemoryCache) ||
+  return((MagickBooleanType) (((cache_info->type == MemoryCache) ||
     (cache_info->type == MapCache)) &&
     ((clone_info->type == MemoryCache) ||
-    (clone_info->type == MapCache))) ? MagickTrue : MagickFalse);
+    (clone_info->type == MapCache))));
 }
 
 static Quantum *ClonePixelCacheChannel(
