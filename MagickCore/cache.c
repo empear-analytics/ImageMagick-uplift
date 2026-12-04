@@ -1231,16 +1231,33 @@ static void SetPixelCacheAuthenticFromMethods(
       cache_methods->get_authentic_metacontent_from_handler;
 }
 
-MagickPrivate void SetPixelCacheMethods(Cache cache,CacheMethods *cache_methods)
+static void SetPixelCacheGetOneMethods(CacheInfo *magick_restrict cache_info,
+  const CacheMethods *cache_methods)
 {
-  CacheInfo
-    *magick_restrict cache_info;
-
   GetOneAuthenticPixelFromHandler
     get_one_authentic_pixel_from_handler;
 
   GetOneVirtualPixelFromHandler
     get_one_virtual_pixel_from_handler;
+
+  get_one_virtual_pixel_from_handler=
+    cache_info->methods.get_one_virtual_pixel_from_handler;
+  if (get_one_virtual_pixel_from_handler !=
+      (GetOneVirtualPixelFromHandler) NULL)
+    cache_info->methods.get_one_virtual_pixel_from_handler=
+      cache_methods->get_one_virtual_pixel_from_handler;
+  get_one_authentic_pixel_from_handler=
+    cache_methods->get_one_authentic_pixel_from_handler;
+  if (get_one_authentic_pixel_from_handler !=
+      (GetOneAuthenticPixelFromHandler) NULL)
+    cache_info->methods.get_one_authentic_pixel_from_handler=
+      cache_methods->get_one_authentic_pixel_from_handler;
+}
+
+MagickPrivate void SetPixelCacheMethods(Cache cache,CacheMethods *cache_methods)
+{
+  CacheInfo
+    *magick_restrict cache_info;
 
   /*
     Set cache pixel methods.
@@ -1255,18 +1272,7 @@ MagickPrivate void SetPixelCacheMethods(Cache cache,CacheMethods *cache_methods)
   SetPixelCacheGetMethods(cache_info,cache_methods);
   SetPixelCacheQueueMethods(cache_info,cache_methods);
   SetPixelCacheAuthenticFromMethods(cache_info,cache_methods);
-  get_one_virtual_pixel_from_handler=
-    cache_info->methods.get_one_virtual_pixel_from_handler;
-  if (get_one_virtual_pixel_from_handler !=
-      (GetOneVirtualPixelFromHandler) NULL)
-    cache_info->methods.get_one_virtual_pixel_from_handler=
-      cache_methods->get_one_virtual_pixel_from_handler;
-  get_one_authentic_pixel_from_handler=
-    cache_methods->get_one_authentic_pixel_from_handler;
-  if (get_one_authentic_pixel_from_handler !=
-      (GetOneAuthenticPixelFromHandler) NULL)
-    cache_info->methods.get_one_authentic_pixel_from_handler=
-      cache_methods->get_one_authentic_pixel_from_handler;
+  SetPixelCacheGetOneMethods(cache_info,cache_methods);
 }
 
 #include "MagickCore/cache-nexus-private.h"
