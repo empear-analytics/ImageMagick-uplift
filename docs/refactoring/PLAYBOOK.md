@@ -2143,6 +2143,26 @@ is worth it.
    arguments each; both in one file 9.09): `QueryColorname` with `IsColorNameMatch` and
    `FindColorName` to `color-name.c` (9.68, color.c flat at 9.68), then `IsEquivalentImage`
    with its three statics to `color-equivalent.c` (9.68), color.c 10.0. Lane: e
+   *Chain-cleared root* (amendment, 2026-12-04, owner: "we amend rules when broken, we
+   don't revert"): the original may reach the form's precondition through a stub-probed
+   chain of in-place steps on the public root that the split will move (Recipes W, N and
+   the like on its *Complex Method* and *Large Method*), whose new helpers are statics
+   only that root reaches. When those helpers bring the original to seven functions,
+   CodeScene's *Overall Code Complexity* stands beside the public signature's *Excess
+   Number of Function Arguments* when the split is taken; it counts as part of the form's
+   precondition when the stub probe, made before the chain's first step, shows the kept
+   file at 10.0 and the product at or above the original's score before the chain, each
+   with fewer than seven functions, so the split itself clears it. A `static` that a
+   helper of the root and a kept function both call moves first into a new non-installed
+   `<stem>-private.h` by step 2's shared-header form (plain `static`, byte-identical,
+   when both units call it), named as the last line of the original's include block. The
+   chain's steps that lower the original go in with `--no-verify` under the owner's
+   2026-11-25 ruling, each naming the probe and its end scores. The case is `blob-file.c`
+   (9.16: *Complex Method* and *Large Method* on `InjectImageBlob`, 5 public arguments):
+   Recipe W (`AcquireInjectFile`, 8.65) and Recipe N (`InjectFileToBlob`, 9.09) leave
+   *Overall Code Complexity* and the arguments, `GetFileBufferQuantum` moves to
+   `blob-file-private.h`, and `InjectImageBlob` with its two helpers goes to
+   `blob-inject.c` (probe 9.68), `blob-file.c` 10.0. Lane: d
    Ratio-finding chain form (amendment, 2026-12-04, owner: "we amend rules when broken, we
    don't revert"): the recipe may also be used when the original has no *Lines of Code in
    a Single File* finding and its findings are file-level ratio findings (*String Heavy
@@ -32739,3 +32759,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | AMEND | AT | Step 6, *Return-tail run*: the tail after the `if` may be a run of statements ending in `return(R);`, copied whole after the moved arm; more than four parameters when the caller takes more than four (at most one more than the caller); a struct local set only partly before the `if` goes by value; a caller local only the arm uses is declared in the helper so a statement macro naming it still binds | `profile.c`'s `ApplyColorProfiles` (campaign B, M148 lane e): its `else` arm (cc 15, 113 lines) with the close/delete/return tail to `TransformImageColors`, 9.08 -> 9.17; the chain's next step (Recipe E step 7 in the helper) clears Complex and Large Method | owner |
 | 2026-12-04 | AMEND | TL | Step 1, *Breaking form*: a chain whose groups leave the `switch` through `break;` (the `default:` group too), writing one variable `v` read after the `switch`, an advanced pointer nothing after it reads and a per-group scratch local; head and tail end with `return(v);`, the scratch local is declared in each helper, and the `switch` becomes `v=Head(args);`. Step 6, *Sibling conversion*: a `default:` group reading a local bound by another pointer conversion of the parameter a helper parameter was bound from reads that parameter cast to the local's type, keeping the helpers at four parameters | `blob-raw-write.c`'s `WriteBlobFile` (cc 13, putc chain 4 to 1 with `if (c == EOF) break;`, then the `ferror` test) and the zlib case of `WriteBlob` (gzputc chain, then the `gzerror` test; `q` read only by the `WriteBlobGzip` default). The per-byte chains stay straight-line (the getc loop of `blob-raw-read.c` was reverted for 2-3 %). Probe of the lane's end state: 10.0 | mandate (2026-12-04) |
 | 2026-12-04 | AMEND | ST | Step 3, *Bound-inputs form*: locals the moved groups read that the caller binds once from its parameters before the `switch` (`blob_info=image->blob;`, the `p`/`q` conversions of `data`) are bound by the same statements at the top of the new function, which takes the parameters instead (Recipe E step 7's bound-inputs form) | `blob-raw-write.c`'s `WriteBlob`: the Fifo, Blob and Custom groups and the added `default:` read `blob_info`, `p`, `q`, `image`, `data`, `length` and `count` (seven parameters); bound, four. Probe: `WriteBlob` cc 10 to 8 | mandate (2026-12-04) |
+| 2026-12-04 | AMEND | S | Argument-count form, *Chain-cleared root*: the precondition may be reached by a stub-probed chain of in-place steps on the root to be moved; *Overall Code Complexity* that the root's new helpers switch on (seventh function) counts as part of it when the probe shows the kept file at 10.0 and the product at or above the original's pre-chain score, each under seven functions; a static shared with a kept function moves first to a shared private header (step 2); dropping steps `--no-verify` under the 2026-11-25 ruling | `blob-file.c` (campaign B, M149 lane d): W and N on `InjectImageBlob` (9.16 -> 8.65 -> 9.09), `GetFileBufferQuantum` to `blob-file-private.h`, split to `blob-inject.c`; probe blob-file.c 10.0, product 9.68, header 10.0 | mandate (2026-12-04) |
