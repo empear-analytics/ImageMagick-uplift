@@ -43,6 +43,18 @@ typedef struct _ChannelsInterpolation
     *exception;
 } ChannelsInterpolation;
 
+typedef struct _BlendChannelSource
+{
+  const Quantum
+    *magick_restrict p;
+
+  ssize_t
+    i;
+
+  PixelChannel
+    channel;
+} BlendChannelSource;
+
 static inline MagickBooleanType IsUndefinedChannelPair(
   const PixelTrait traits,const PixelTrait destination_traits)
 {
@@ -284,9 +296,17 @@ static void InterpolateCubicChannel(const ChannelsInterpolation *grid,
 }
 
 static void LoadBlendSamples(const ChannelsInterpolation *grid,
-  const Quantum *magick_restrict p,const ssize_t i,const PixelChannel channel,
-  double *alpha,double *pixels)
+  const BlendChannelSource *blend,double *alpha,double *pixels)
 {
+  const Quantum
+    *magick_restrict p = blend->p;
+
+  const ssize_t
+    i = blend->i;
+
+  const PixelChannel
+    channel = blend->channel;
+
   ssize_t
     j;
 
@@ -326,7 +346,12 @@ static void InterpolateBlendChannel(const ChannelsInterpolation *grid,
       pixels[j]=(double) p[j*(ssize_t) GetPixelChannels(grid->source)+i];
     }
   else
-    LoadBlendSamples(grid,p,i,channel,alpha,pixels);
+    {
+      const BlendChannelSource
+        blend = { p, i, channel };
+
+      LoadBlendSamples(grid,&blend,alpha,pixels);
+    }
   delta.x=grid->x-grid->x_offset;
   delta.y=grid->y-grid->y_offset;
   SetPixelChannel(grid->destination,channel,ClampToQuantum(
