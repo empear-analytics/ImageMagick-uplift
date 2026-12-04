@@ -14,8 +14,8 @@
   limitations under the License.
 
   MagickCore private methods of stream.c: StreamImagePixels, with the
-  per-storage-type dispatchers and the map and storage tables it uses;
-  included by that file only.
+  per-storage-type row-method tables and the map and storage tables it
+  uses; included by that file only.
 */
 #ifndef MAGICKCORE_STREAM_PIXELS_PRIVATE_H
 #define MAGICKCORE_STREAM_PIXELS_PRIVATE_H
@@ -86,19 +86,6 @@ static const StreamRowMethod
     StreamCharMapPixels
   };
 
-static void StreamCharPixels(const StreamInfo *stream_info,const Image *image,
-  QuantumType *quantum_map,size_t length)
-{
-  StreamRowInfo
-    row;
-
-  row.image=image;
-  row.quantum_map=quantum_map;
-  row.length=length;
-  StreamPixelQueue(&row,GetStreamRowMethod(stream_info->map,
-    StreamCharMethods),stream_info->pixels);
-}
-
 static const StreamRowMethod
   StreamDoubleMethods[] =
   {
@@ -111,24 +98,6 @@ static const StreamRowMethod
     StreamDoubleRGBPPixels,
     StreamDoubleMapPixels
   };
-
-static void StreamDoublePixels(const StreamInfo *stream_info,const Image *image,
-  QuantumType *quantum_map,size_t length)
-{
-  QuantumInfo
-    *quantum_info;
-
-  StreamRowInfo
-    row;
-
-  quantum_info=stream_info->quantum_info;
-  row.image=image;
-  row.quantum_info=quantum_info;
-  row.quantum_map=quantum_map;
-  row.length=length;
-  StreamPixelQueue(&row,GetStreamRowMethod(stream_info->map,
-    StreamDoubleMethods),stream_info->pixels);
-}
 
 static const StreamRowMethod
   StreamFloatMethods[] =
@@ -143,24 +112,6 @@ static const StreamRowMethod
     StreamFloatMapPixels
   };
 
-static void StreamFloatPixels(const StreamInfo *stream_info,const Image *image,
-  QuantumType *quantum_map,size_t length)
-{
-  QuantumInfo
-    *quantum_info;
-
-  StreamRowInfo
-    row;
-
-  quantum_info=stream_info->quantum_info;
-  row.image=image;
-  row.quantum_info=quantum_info;
-  row.quantum_map=quantum_map;
-  row.length=length;
-  StreamPixelQueue(&row,GetStreamRowMethod(stream_info->map,
-    StreamFloatMethods),stream_info->pixels);
-}
-
 static const StreamRowMethod
   StreamLongMethods[] =
   {
@@ -173,19 +124,6 @@ static const StreamRowMethod
     StreamLongRGBPPixels,
     StreamLongMapPixels
   };
-
-static void StreamLongPixels(const StreamInfo *stream_info,const Image *image,
-  QuantumType *quantum_map,size_t length)
-{
-  StreamRowInfo
-    row;
-
-  row.image=image;
-  row.quantum_map=quantum_map;
-  row.length=length;
-  StreamPixelQueue(&row,GetStreamRowMethod(stream_info->map,
-    StreamLongMethods),stream_info->pixels);
-}
 
 static const StreamRowMethod
   StreamLongLongMethods[] =
@@ -200,19 +138,6 @@ static const StreamRowMethod
     StreamLongLongMapPixels
   };
 
-static void StreamLongLongPixels(const StreamInfo *stream_info,
-  const Image *image,QuantumType *quantum_map,size_t length)
-{
-  StreamRowInfo
-    row;
-
-  row.image=image;
-  row.quantum_map=quantum_map;
-  row.length=length;
-  StreamPixelQueue(&row,GetStreamRowMethod(stream_info->map,
-    StreamLongLongMethods),stream_info->pixels);
-}
-
 static const StreamRowMethod
   StreamQuantumMethods[] =
   {
@@ -226,19 +151,6 @@ static const StreamRowMethod
     StreamQuantumMapPixels
   };
 
-static void StreamQuantumPixels(const StreamInfo *stream_info,
-  const Image *image,QuantumType *quantum_map,size_t length)
-{
-  StreamRowInfo
-    row;
-
-  row.image=image;
-  row.quantum_map=quantum_map;
-  row.length=length;
-  StreamPixelQueue(&row,GetStreamRowMethod(stream_info->map,
-    StreamQuantumMethods),stream_info->pixels);
-}
-
 static const StreamRowMethod
   StreamShortMethods[] =
   {
@@ -251,19 +163,6 @@ static const StreamRowMethod
     StreamShortRGBPPixels,
     StreamShortMapPixels
   };
-
-static void StreamShortPixels(const StreamInfo *stream_info,const Image *image,
-  QuantumType *quantum_map,size_t length)
-{
-  StreamRowInfo
-    row;
-
-  row.image=image;
-  row.quantum_map=quantum_map;
-  row.length=length;
-  StreamPixelQueue(&row,GetStreamRowMethod(stream_info->map,
-    StreamShortMethods),stream_info->pixels);
-}
 
 typedef struct _StreamMapInfo
 {
@@ -320,20 +219,20 @@ typedef struct _StreamStorageMethod
   StorageType
     storage_type;
 
-  void
-    (*stream_pixels)(const StreamInfo *,const Image *,QuantumType *,size_t);
+  const StreamRowMethod
+    *methods;
 } StreamStorageMethod;
 
 static const StreamStorageMethod
   StreamStorageMethods[] =
   {
-    { CharPixel, StreamCharPixels },
-    { DoublePixel, StreamDoublePixels },
-    { FloatPixel, StreamFloatPixels },
-    { LongPixel, StreamLongPixels },
-    { LongLongPixel, StreamLongLongPixels },
-    { QuantumPixel, StreamQuantumPixels },
-    { ShortPixel, StreamShortPixels }
+    { CharPixel, StreamCharMethods },
+    { DoublePixel, StreamDoubleMethods },
+    { FloatPixel, StreamFloatMethods },
+    { LongPixel, StreamLongMethods },
+    { LongLongPixel, StreamLongLongMethods },
+    { QuantumPixel, StreamQuantumMethods },
+    { ShortPixel, StreamShortMethods }
   };
 
 static const StreamStorageMethod *GetStreamStorageMethod(
@@ -374,6 +273,9 @@ static MagickBooleanType StreamImagePixels(const StreamInfo *stream_info,
   size_t
     length;
 
+  StreamRowInfo
+    row;
+
   assert(stream_info != (StreamInfo *) NULL);
   assert(stream_info->signature == MagickCoreSignature);
   assert(image != (Image *) NULL);
@@ -409,7 +311,14 @@ static MagickBooleanType StreamImagePixels(const StreamInfo *stream_info,
   }
   storage_method=GetStreamStorageMethod(stream_info->storage_type);
   if (storage_method != (const StreamStorageMethod *) NULL)
-    storage_method->stream_pixels(stream_info,image,quantum_map,length);
+    {
+      row.image=image;
+      row.quantum_info=stream_info->quantum_info;
+      row.quantum_map=quantum_map;
+      row.length=length;
+      StreamPixelQueue(&row,GetStreamRowMethod(stream_info->map,
+        storage_method->methods),stream_info->pixels);
+    }
   else
     {
       quantum_map=(QuantumType *) RelinquishMagickMemory(quantum_map);
