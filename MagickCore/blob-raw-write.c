@@ -169,6 +169,69 @@ static ssize_t WriteBlobBZip(BlobInfo *magick_restrict blob_info,
 }
 #endif
 
+static ssize_t WriteBlobFile(BlobInfo *magick_restrict blob_info,
+  const size_t length,const void *data)
+{
+  int
+    c;
+
+  const unsigned char
+    *p;
+
+  ssize_t
+    count;
+
+  count=0;
+  p=(const unsigned char *) data;
+  switch (length)
+  {
+    default:
+    {
+      count=(ssize_t) fwrite((const char *) data,1,length,
+        blob_info->file_info.file);
+      break;
+    }
+    case 4:
+    {
+      c=putc((int) *p++,blob_info->file_info.file);
+      if (c == EOF)
+        break;
+      count++;
+      magick_fallthrough;
+    }
+    case 3:
+    {
+      c=putc((int) *p++,blob_info->file_info.file);
+      if (c == EOF)
+        break;
+      count++;
+      magick_fallthrough;
+    }
+    case 2:
+    {
+      c=putc((int) *p++,blob_info->file_info.file);
+      if (c == EOF)
+        break;
+      count++;
+      magick_fallthrough;
+    }
+    case 1:
+    {
+      c=putc((int) *p++,blob_info->file_info.file);
+      if (c == EOF)
+        break;
+      count++;
+      magick_fallthrough;
+    }
+    case 0:
+      break;
+  }
+  if ((count != (ssize_t) length) &&
+      (ferror(blob_info->file_info.file) != 0))
+    ThrowBlobException(blob_info);
+  return(count);
+}
+
 static ssize_t WriteBlobMemory(Image *image,const size_t length,
   const unsigned char *p,unsigned char *q)
 {
@@ -210,9 +273,6 @@ MagickExport ssize_t WriteBlob(Image *image,const size_t length,
   BlobInfo
     *magick_restrict blob_info;
 
-  int
-    c;
-
   const unsigned char
     *p;
 
@@ -241,58 +301,14 @@ MagickExport ssize_t WriteBlob(Image *image,const size_t length,
     case FileStream:
     case PipeStream:
     {
-      switch (length)
-      {
-        default:
-        {
-          count=(ssize_t) fwrite((const char *) data,1,length,
-            blob_info->file_info.file);
-          break;
-        }
-        case 4:
-        {
-          c=putc((int) *p++,blob_info->file_info.file);
-          if (c == EOF)
-            break;
-          count++;
-          magick_fallthrough;
-        }
-        case 3:
-        {
-          c=putc((int) *p++,blob_info->file_info.file);
-          if (c == EOF)
-            break;
-          count++;
-          magick_fallthrough;
-        }
-        case 2:
-        {
-          c=putc((int) *p++,blob_info->file_info.file);
-          if (c == EOF)
-            break;
-          count++;
-          magick_fallthrough;
-        }
-        case 1:
-        {
-          c=putc((int) *p++,blob_info->file_info.file);
-          if (c == EOF)
-            break;
-          count++;
-          magick_fallthrough;
-        }
-        case 0:
-          break;
-      }
-      if ((count != (ssize_t) length) &&
-          (ferror(blob_info->file_info.file) != 0))
-        ThrowBlobException(blob_info);
+      count=WriteBlobFile(blob_info,length,data);
       break;
     }
     case ZipStream:
     {
 #if defined(MAGICKCORE_ZLIB_DELEGATE)
       int
+        c,
         status;
 
       switch (length)
