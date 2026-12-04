@@ -1207,6 +1207,68 @@ static void AcquireStrokePaths(size_t extent_p,size_t extent_q,
     sizeof(*(*stroke_q)));
 }
 
+typedef struct _StrokeVertexState
+{
+  StrokeSegment
+    *dx,
+    *dy,
+    *inverse_slope,
+    *slope;
+
+  double
+    *mid;
+
+  const StrokeBoxes
+    *boxes;
+
+  PrimitiveInfo
+    **polygon_primitive;
+
+  ssize_t
+    *i,
+    *n;
+} StrokeVertexState;
+
+static void ComputeStrokeSegment(const StrokeVertexState *state)
+{
+  const StrokeSegment
+    dx = (*state->dx),
+    dy = (*state->dy);
+
+  StrokeSegment
+    inverse_slope = (*state->inverse_slope),
+    slope = (*state->slope);
+
+  const double
+    mid = (*state->mid);
+
+  const StrokeBoxes
+    boxes = (*state->boxes);
+
+  PrimitiveInfo
+    *const polygon_primitive = (*state->polygon_primitive);
+
+  const ssize_t
+    i = (*state->i),
+    n = (*state->n);
+
+  PointInfo
+    offset;
+
+  GetStrokeSlope(dx.q,dy.q,&slope.q,&inverse_slope.q);
+  offset.x=sqrt((double) (mid*mid/(inverse_slope.q*inverse_slope.q+1.0)));
+  offset.y=(double) (offset.x*inverse_slope.q);
+  {
+    const StrokeSegmentInput
+      segment = { polygon_primitive, n, i, offset, dx, dy };
+
+    SetStrokeSegmentBoxes(&boxes,&segment);
+  }
+  SetStrokeIntersections(&boxes,slope);
+  (*state->inverse_slope)=inverse_slope;
+  (*state->slope)=slope;
+}
+
 static PrimitiveInfo *TraceStrokePolygon(const DrawInfo *draw_info,
   const PrimitiveInfo *primitive_info,ExceptionInfo *exception)
 {
@@ -1259,6 +1321,10 @@ static PrimitiveInfo *TraceStrokePolygon(const DrawInfo *draw_info,
 
   StrokeArc
     arc;
+
+  const StrokeVertexState
+    vertex_state = { &dx, &dy, &inverse_slope, &slope, &mid, &boxes,
+      &polygon_primitive, &i, &n };
 
   /*
     Allocate paths.
@@ -1323,16 +1389,7 @@ static PrimitiveInfo *TraceStrokePolygon(const DrawInfo *draw_info,
     dot_product=dx.q*dx.q+dy.q*dy.q;
     if (dot_product < 0.25)
       continue;
-    GetStrokeSlope(dx.q,dy.q,&slope.q,&inverse_slope.q);
-    offset.x=sqrt((double) (mid*mid/(inverse_slope.q*inverse_slope.q+1.0)));
-    offset.y=(double) (offset.x*inverse_slope.q);
-    {
-      const StrokeSegmentInput
-        segment = { polygon_primitive, n, i, offset, dx, dy };
-
-      SetStrokeSegmentBoxes(&boxes,&segment);
-    }
-    SetStrokeIntersections(&boxes,slope);
+    ComputeStrokeSegment(&vertex_state);
     DisableMSCWarning(4127)
     CheckPathExtent(MaxStrokePad,MaxStrokePad);
     RestoreMSCWarning
