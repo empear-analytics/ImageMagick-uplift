@@ -225,6 +225,27 @@ static inline MagickBooleanType IsMVGInfoMissing(const MVGInfo *mvg_info)
     (mvg_info->extent == (size_t *) NULL)) ? MagickTrue : MagickFalse);
 }
 
+static MagickBooleanType CommitPrimitiveExtent(MVGInfo *mvg_info,
+  PrimitiveInfo *primitive_info,const size_t extent)
+{
+  ssize_t
+    i;
+
+  primitive_info[extent].primitive=UndefinedPrimitive;
+  primitive_info[extent].text=(char *) NULL;
+  /*
+    Commit updated buffer.
+  */
+  for (i=(ssize_t) *mvg_info->extent; i < (ssize_t) extent; i++)
+  {
+    primitive_info[i].primitive=UndefinedPrimitive;
+    primitive_info[i].text=(char *) NULL;
+  }
+  *mvg_info->primitive_info=primitive_info;
+  *mvg_info->extent=extent;
+  return(MagickTrue);
+}
+
 static inline MagickBooleanType CheckPrimitiveExtent(MVGInfo *mvg_info,
   const double pad)
 {
@@ -236,9 +257,6 @@ static inline MagickBooleanType CheckPrimitiveExtent(MVGInfo *mvg_info,
 
   size_t
     extent;
-
-  ssize_t
-    i;
 
   if (IsMVGInfoMissing(mvg_info) != MagickFalse)
     return(MagickFalse);
@@ -268,19 +286,7 @@ static inline MagickBooleanType CheckPrimitiveExtent(MVGInfo *mvg_info,
         ResourceLimitError,"MemoryAllocationFailed","`%s'","");
       return(MagickFalse);
     }
-  primitive_info[extent].primitive=UndefinedPrimitive;
-  primitive_info[extent].text=(char *) NULL;
-  /*
-    Commit updated buffer.
-  */
-  for (i=(ssize_t) *mvg_info->extent; i < (ssize_t) extent; i++)
-  {
-    primitive_info[i].primitive=UndefinedPrimitive;
-    primitive_info[i].text=(char *) NULL;
-  }
-  *mvg_info->primitive_info=primitive_info;
-  *mvg_info->extent=extent;
-  return(MagickTrue);
+  return(CommitPrimitiveExtent(mvg_info,primitive_info,extent));
 }
 
 static int MVGMacroCompare(const void *target,const void *source)
