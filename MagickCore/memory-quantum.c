@@ -141,64 +141,6 @@ MagickExport void *AcquireQuantumMemory(const size_t count,const size_t quantum)
   return(AcquireMagickMemory(size));
 }
 
-/*
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%   C o p y M a g i c k M e m o r y                                           %
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%
-%  CopyMagickMemory() copies size bytes from memory area source to the
-%  destination.  Copying between objects that overlap will take place
-%  correctly.  It returns destination.
-%
-%  The format of the CopyMagickMemory method is:
-%
-%      void *CopyMagickMemory(void *magick_restrict destination,
-%        const void *magick_restrict source,const size_t size)
-%
-%  A description of each parameter follows:
-%
-%    o destination: the destination.
-%
-%    o source: the source.
-%
-%    o size: the size of the memory in bytes to allocate.
-%
-*/
-MagickExport void *CopyMagickMemory(void *magick_restrict destination,
-  const void *magick_restrict source,const size_t size)
-{
-  const unsigned char
-    *p;
-
-  unsigned char
-    *q;
-
-  assert(destination != (void *) NULL);
-  assert(source != (const void *) NULL);
-  p=(const unsigned char *) source;
-  q=(unsigned char *) destination;
-  if (((q+size) < p) || (q > (p+size)))
-    switch (size)
-    {
-      default: return(memcpy(destination,source,size));
-      case 8: *q++=(*p++); magick_fallthrough;
-      case 7: *q++=(*p++); magick_fallthrough;
-      case 6: *q++=(*p++); magick_fallthrough;
-      case 5: *q++=(*p++); magick_fallthrough;
-      case 4: *q++=(*p++); magick_fallthrough;
-      case 3: *q++=(*p++); magick_fallthrough;
-      case 2: *q++=(*p++); magick_fallthrough;
-      case 1: *q++=(*p++); magick_fallthrough;
-      case 0: return(destination);
-    }
-  return(memmove(destination,source,size));
-}
 
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

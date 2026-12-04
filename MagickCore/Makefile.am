@@ -509,6 +509,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/matrix-private.h \
   MagickCore/memory.c \
   MagickCore/memory-quantum.c \
+  MagickCore/memory-copy.c \
   MagickCore/memory_.h \
   MagickCore/memory-private.h \
   MagickCore/memory-anonymous-acquire-private.h \

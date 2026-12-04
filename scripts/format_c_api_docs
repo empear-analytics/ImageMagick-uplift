@@ -121,6 +121,7 @@ if ( ! GetOptions(
 	 'magick-wand.c',
 	 'memory.c',
 	 'memory-quantum.c',
+	 'memory-copy.c',
 	 'monitor.c',
 	 'montage.c',
 	 'montage-info.c',
