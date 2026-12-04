@@ -23078,6 +23078,30 @@ returns; Recipe G, which keeps every test in the wrapper.
    Kind,__func__,exception),...));`, the worker's other arguments as before, with `(const char
    *) NULL` in place of `__func__` for a wrapper that did not log. Its signature does not
    change.
+   *Shared-worker form* (2026-12-04, campaign B, M149 lane c, under the owner's ruling of
+   that day, "we amend rules when broken"). Two wrappers of one file whose bodies are, in
+   this order: the same asserts; the same trace log; the same precondition test returning
+   `F`, written out in one wrapper and as the call of an existing `static` test helper of the
+   file in the other (the helper's body is the written-out test, its `return(F);` read as
+   `return(MagickFalse);`); `r=Clone(p);` and the same writes of parameters to members of
+   `r`, one wrapper writing one further member of `r` to a constant; and a `const` request
+   struct, initialised from parameters and a function designator only, passed with `r` to
+   one shared `static` worker, `return(Worker(&request,r,exception));`, the designator
+   being the one difference in the requests. Both wrappers move in one commit, into one
+   `static` prologue `P(const Request *request,const MagickBooleanType flag,const char
+   *trace_function,ExceptionInfo *exception)` that binds the wrappers' parameter from the
+   request as a `const` local of its name and holds the asserts verbatim, the log as step 4
+   writes it, the test as the helper's call, the clone and the member writes, the further
+   write under `if (flag != MagickFalse)`, and the worker's call; each wrapper's body
+   becomes its request's declaration and `return(P(&request,flag,__func__,exception));`,
+   `MagickTrue` for the wrapper that wrote the further member. Why the behaviour is the
+   same: the request's initialiser reads parameter values only, dereferencing none, so
+   evaluating it before the asserts changes nothing; the prologue then runs the wrapper's
+   statements in the wrapper's order on the same values, the further member written for
+   exactly the wrapper that wrote it, and the log names the wrapper's function (step 4).
+   Only failure-time locations move: a moved `assert` that fails reports the prologue's
+   name and line, as under Recipe GR, and the precondition throw that one wrapper wrote out
+   now names the helper (the 2026-11-12 ruling), which the oracle normalises.
 6. One wrapper per commit; the first also adds steps 3 and 4. Stop at the commit after which
    the file has no *Code Duplication* finding: converting a wrapper that no longer carries the
    finding is a flat step that removes nothing (rule 2). *Latent clones*: a wrapper that meets
@@ -32872,3 +32896,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | NEW | TY | Fold a Twin Input-Struct Typedef into Its Twin: two file-scope struct typedefs with the same member types in the same order, the second used only as `const B *` parameters of statics and `const B` positionally initialised locals, become one; differing member names are rewritten at each `name->m`; proof `obj_identical.sh` IDENTICAL | `blob-to-blob.c`'s `TemporaryBlobWrite` beside `TemporaryImageBlobWrite` (campaign B, M149 lane c), needed for the CF merge of the temporary-file helpers; chain probe 8.98 to 10.0 | owner |
 | 2026-12-04 | AMEND | CF | Step 1, *One differing enumeration constant*: the copies may also differ at one position holding an enumeration constant of one type as a whole call or macro argument, which becomes a `const E` parameter counted in step 4's four, each call passing its copy's constant (Recipe SV's value) | `blob-to-blob.c`'s `WriteImageTemporaryBlob` and `WriteImagesTemporaryBlob` (campaign B, M149 lane c): the same text but for `WriteImageBlobFile`/`WriteImagesBlobFile` and `BlobError`/`FileOpenError`; the chain stub-probed 8.98 to 10.0 | owner |
 | 2026-12-04 | AMEND | E | Step 7, *Shared-tail form*: in a `void` function ending in a run `T` without `return`, label, `goto` or `#if`, a block that `T` directly follows may hold exits `T return;`; it moves with each such exit written `return;` and `T` stays after the call; the block writes nothing `T` names but in the dropped copies | `blob-to-custom.c`'s `ImageToCustomStream` and `ImagesToCustomStream` (campaign B, M149 lane c): their temporary-file arms end two failure paths with `clone_info=DestroyImageInfo(clone_info); return;`, the very tail that follows the arm, so neither E step 7 (the arm does not end the function) nor W (`return;` after a cleanup) takes them; stub probe of the chain (E twice, CF, E) 8.93 to 10.0 | owner |
+| 2026-12-04 | AMEND | WP | Step 5, *Shared-worker form*: two wrappers running the same asserts, trace log, precondition test (written out in one, an existing helper's call in the other), clone and member writes (one further constant write in one) before one shared `static` worker, with request structs differing only in a method designator, move in one commit into one prologue taking the request, a flag for the further write and the trace function name; each wrapper becomes its request and one `return`; only failure-time locations (moved asserts, the written-out throw) move | `blob-image.c`'s `BlobToImage` and `PingBlob` (campaign B, M149 lane c): after CF's adapter merged their tails into `ReadBlobImage` (M144) the file held at 9.38 on their *Code Duplication*; stub probes keeping the asserts, or the log, in the wrappers stay 9.38, wrappers holding only the request and one `return` give 10.0 | mandate (2026-12-04) |
