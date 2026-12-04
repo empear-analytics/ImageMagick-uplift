@@ -18824,6 +18824,21 @@ MagickExport int CompareSplayTreeString(const void *target,const void *source)
    holds. The pointer `v` held is `p->m`'s value, read with nothing called or written
    between the binding and the read, so `*p->m` reads the same pointer and dereferences
    it at the point where `*v` did, once.
+   *Several reads of a struct nothing can write* (2026-12-04, campaign B, M149 lane c).
+   The one-read and no-call conditions of this step may be dropped for the member
+   bindings of a function `F` when (a) `p` is `F`'s parameter of type pointer to a
+   `const`-qualified struct type that nothing in `F` assigns, (b) every call of `F` passes
+   the address of a struct object that its caller defines `const` (a `const T name = {
+   ... };` local, the form Recipes FB and N fill), and (c) `F` passes neither `p` nor any
+   address derived from it to a callee: then every member binding `T v = p->m;` of `F`
+   may go, each read of `v` written `p->m` character for character, in one commit
+   (`blob-to-blob.c`'s `WriteImageBlobFile`, whose bindings of `image`, `blob_info`,
+   `length` and `exception` are read up to three times across `FormatLocaleString`,
+   `WriteImage` and `fclose`). Why the behaviour is the same: an object defined `const`
+   cannot be modified by any program with defined behaviour (C11 6.7.3p6), so each member
+   keeps, for all of `F`'s run, the value it had at `F`'s entry, which is the value the
+   binding read; each `p->m` therefore reads the value `v` held, at the point `v` was
+   read, whatever `F` calls in between. Step 4's `IDENTICAL` is the proof for this build.
 
 **Evidence level:** guard, with `tools/obj_identical.sh` printing `IDENTICAL` against
 `HEAD` and `tools/ci_warnings.sh` and `tools/cxx_warnings.sh` printing `OK`.
@@ -32707,3 +32722,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | AMEND | S | Argument-count form, *Widened cache loader and one file per root*: a shared static that names the original's shared variables and a kept static loader may become `MagickPrivate` (definition line only, owner-named) and be declared in the accessors' private header; the new file's include block is the original's leading include run, a later Recipe OH private-header include the family does not name left out; when the roots together would put one new file below the original's score, each root goes to its own new file, one per commit, a stub-probed chain that may leave the original flat and may re-create a product folded back earlier | `color.c` (campaign B, M148 lane e): `QueryColorname` to `color-name.c` 9.68 with `ColorCacheReference`, `ColorSemaphoreReference` and `IsColorCacheInstantiated` `MagickPrivate` in `color-cache-private.h`; `IsEquivalentImage` to `color-equivalent.c` 9.68; color.c 9.68 to 10.0 (both roots in one file: 9.09) | owner |
 | 2026-12-04 | AMEND | AT | Step 6, *Return-tail run*: the tail after the `if` may be a run of statements ending in `return(R);`, copied whole after the moved arm; more than four parameters when the caller takes more than four (at most one more than the caller); a struct local set only partly before the `if` goes by value; a caller local only the arm uses is declared in the helper so a statement macro naming it still binds | `profile.c`'s `ApplyColorProfiles` (campaign B, M148 lane e): its `else` arm (cc 15, 113 lines) with the close/delete/return tail to `TransformImageColors`, 9.08 -> 9.17; the chain's next step (Recipe E step 7 in the helper) clears Complex and Large Method | owner |
 | 2026-12-04 | AMEND | SX | Step 1, *Unused-declaration allowance*: a twin may lack a declaration without initialiser of `P` whose object no statement of `P` or of the twin's arm names; step 6 compares against `P` less those declarations | `blob-write.c`'s `WriteBlobLSBLong` (and `WriteBlobLSBSignedLong`) beside `WriteBlobLong`'s (`WriteBlobSignedLong`'s) `buffer[4]`, used only by the MSB-first arm (campaign B, M149 lane c); the file's typed-writer chain, stub-probed 8.81 to 10.0 | owner |
+| 2026-12-04 | AMEND | IC | Step 5, *Several reads of a struct nothing can write*: the member form may replace bindings read several times, with calls between, when `p` points to a struct every caller defines `const` and `F` passes no address derived from `p` to a callee (C11 6.7.3p6: nothing can modify it); proof `obj_identical.sh` IDENTICAL | `blob-to-blob.c`'s `WriteImageBlobFile` (campaign B, M149 lane c): its four bindings, against `WriteImagesBlobFile`'s, are the *Code Duplication* that the chain toward a shared temporary-file helper exposes; stub probe of the chain (IC, N twice, TY, CF, E) 8.98 to 10.0 | owner |
