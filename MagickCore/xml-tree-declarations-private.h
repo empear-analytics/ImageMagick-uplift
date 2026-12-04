@@ -555,8 +555,29 @@ static MagickBooleanType IsNonCircularEntity(char *n,char *v,char **entities)
     MagickFalse);
 }
 
-static void DestroyParsedEntity(char **entities,const ssize_t i,char *v)
+typedef struct _ParsedEntity
 {
+  char
+    **entities;
+
+  ssize_t
+    i;
+
+  char
+    *v;
+} ParsedEntity;
+
+static void DestroyParsedEntity(const ParsedEntity *entity)
+{
+  char
+    **const entities = entity->entities;
+
+  const ssize_t
+    i = entity->i;
+
+  char
+    *const v = entity->v;
+
   if (entities[i+1] != v)
     entities[i+1]=DestroyString(entities[i+1]);
 }
@@ -632,7 +653,12 @@ static MagickBooleanType AddEntityDeclaration(const EntityValueInput *input,
     entities[i]=n;
   else
     {
-      DestroyParsedEntity(entities,i,v);
+      {
+        const ParsedEntity
+          entity = { entities, i, v };
+
+        DestroyParsedEntity(&entity);
+      }
       (void) ThrowMagickException(exception,GetMagickModule(),
         OptionWarning,"ParseError","circular entity declaration %s",n);
       return(MagickFalse);
