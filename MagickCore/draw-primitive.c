@@ -1194,6 +1194,13 @@ static MagickBooleanType TraceStrokeJoins(const StrokeJoinInput *joins)
   const StrokeJoinStep
     step = { draw_info, &vertex_state, targets, paths, miterlimit };
 
+  /*
+    Create strokes for the line join attribute: bevel, miter, round.
+  */
+  (*targets->p)=0;
+  (*targets->q)=0;
+  (*targets->stroke_q)[(*targets->p)++]=boxes->box_q[0];
+  (*targets->stroke_p)[(*targets->q)++]=boxes->box_p[0];
   for (i=(ssize_t) n+1; i < (ssize_t) number_vertices; i++)
   {
     /*
@@ -1213,6 +1220,8 @@ static MagickBooleanType TraceStrokeJoins(const StrokeJoinInput *joins)
       return(MagickFalse);
     ShiftStrokeSegment(&vertex_state);
   }
+  (*targets->stroke_p)[(*targets->p)++]=boxes->box_p[1];
+  (*targets->stroke_q)[(*targets->q)++]=boxes->box_q[1];
   return(MagickTrue);
 }
 
@@ -1317,13 +1326,6 @@ static PrimitiveInfo *TraceStrokeOutline(const StrokeOutlineInput *outline)
 
     SetStrokeStartBoxes(&boxes,&start);
   }
-  /*
-    Create strokes for the line join attribute: bevel, miter, round.
-  */
-  p=0;
-  q=0;
-  stroke_q[p++]=box_q[0];
-  stroke_p[q++]=box_p[0];
   {
     const StrokeJoinInput
       joins = { draw_info, &boxes, &targets, &paths, polygon_primitive,
@@ -1332,8 +1334,6 @@ static PrimitiveInfo *TraceStrokeOutline(const StrokeOutlineInput *outline)
     if (TraceStrokeJoins(&joins) == MagickFalse)
       return((PrimitiveInfo *) NULL);
   }
-  stroke_p[p++]=box_p[1];
-  stroke_q[q++]=box_q[1];
   {
     const StrokedPolygonInput
       stroked = { polygon_primitive, stroke_p, stroke_q, p, q, closed_path,
