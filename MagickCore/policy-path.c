@@ -114,6 +114,12 @@ static inline MagickBooleanType IsPolicyPathSeparator(const char c)
 
 #include "MagickCore/policy-path-component-private.h"
 
+static void SkipPolicyPathSeparator(const char **p)
+{
+  if (IsPolicyPathSeparator(*(*p)) != MagickFalse)
+    (*p)++;
+}
+
 static inline MagickBooleanType IsPathContainsSymlink(const char *path)
 {
   char
@@ -151,8 +157,7 @@ static inline MagickBooleanType IsPathContainsSymlink(const char *path)
         /*
           skip repeated separators.
         */
-        if (IsPolicyPathSeparator(*p) != MagickFalse)
-          p++;
+        SkipPolicyPathSeparator(&p);
         continue;
       }
     if (AppendPolicyPathSeparator(partial,sizeof(partial),&offset) == MagickFalse)
@@ -173,8 +178,7 @@ static inline MagickBooleanType IsPathContainsSymlink(const char *path)
     /*
       Skip separator.
     */
-    if (IsPolicyPathSeparator(*p) != MagickFalse)
-      p++;
+    SkipPolicyPathSeparator(&p);
   }
   return(MagickFalse);
 }
