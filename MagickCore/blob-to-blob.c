@@ -328,32 +328,14 @@ MagickExport void *ImageToBlob(const ImageInfo *image_info,
 %    o exception: return any errors or warnings in this structure.
 %
 */
-typedef struct _TemporaryBlobWrite
-{
-  ImageInfo
-    *blob_info;
-
-  Image
-    *images;
-
-  size_t
-    *length;
-
-  ExceptionInfo
-    *exception;
-
-  const ImageInfo
-    *image_info;
-} TemporaryBlobWrite;
-
-static void *WriteImagesBlobFile(const TemporaryBlobWrite *temporary,
+static void *WriteImagesBlobFile(const TemporaryImageBlobWrite *temporary,
   const char *unique,void *blob)
 {
   ImageInfo
     *const blob_info = temporary->blob_info;
 
   Image
-    *const images = temporary->images;
+    *const images = temporary->image;
 
   size_t
     *const length = temporary->length;
@@ -376,7 +358,7 @@ static void *WriteImagesBlobFile(const TemporaryBlobWrite *temporary,
   return(blob);
 }
 
-static void *WriteImagesTemporaryBlob(const TemporaryBlobWrite *temporary,
+static void *WriteImagesTemporaryBlob(const TemporaryImageBlobWrite *temporary,
   void *blob)
 {
   char
@@ -476,7 +458,7 @@ MagickExport void *ImagesToBlob(const ImageInfo *image_info,Image *images,
     }
   else
     {
-      const TemporaryBlobWrite
+      const TemporaryImageBlobWrite
         temporary = { blob_info, images, length, exception, image_info };
 
       blob=WriteImagesTemporaryBlob(&temporary,blob);
