@@ -470,19 +470,7 @@ MagickExport ssize_t WriteBlobLSBShort(Image *image,const unsigned short value)
 */
 MagickExport ssize_t WriteBlobLSBSignedLong(Image *image,const signed int value)
 {
-  union
-  {
-    unsigned int
-      unsigned_value;
-
-    signed int
-      signed_value;
-  } quantum;
-
-  assert(image != (Image *) NULL);
-  assert(image->signature == MagickCoreSignature);
-  quantum.signed_value=value;
-  return(WriteBlobLSBLongBytes(image,quantum.unsigned_value));
+  return(WriteBlobSignedLongInOrder(image,value,LSBEndian));
 }
 
 /*
