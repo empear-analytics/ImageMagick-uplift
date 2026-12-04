@@ -164,6 +164,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/cache.h \
   MagickCore/cache-private.h \
   MagickCore/cache-clip-private.h \
+  MagickCore/cache-clone-disk-private.h \
   MagickCore/cache-clone-private.h \
   MagickCore/cache-access-private.h \
   MagickCore/cache-image-private.h \
@@ -1054,6 +1055,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/cache-private.h \
   MagickCore/cache-private.h \
   MagickCore/cache-clip-private.h \
+  MagickCore/cache-clone-disk-private.h \
   MagickCore/cache-clone-private.h \
   MagickCore/cache-access-private.h \
   MagickCore/cache-view-private.h \

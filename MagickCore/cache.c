@@ -314,6 +314,7 @@ MagickPrivate void CacheComponentTerminus(void)
 }
 
 #include "MagickCore/cache-clip-private.h"
+#include "MagickCore/cache-clone-disk-private.h"
 #include "MagickCore/cache-clone-private.h"
 
 /*
