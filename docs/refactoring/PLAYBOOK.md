@@ -25475,6 +25475,27 @@ which one `.c` file includes; the translation unit has the same tokens in the sa
 Step 4's proof is the carved-again form's: the `.c` file compiled against the headers of
 `HEAD` and of the working tree, preprocessed unit and object both identical. Step 1's bar
 holds, scored with the new line in the carved header.
+Nested placement of a trailing or middle run (mandate (2026-10-24), added 2026-12-04 for
+`utility-expand-private.h`): the same placement serves a carved-again mid-file header's
+trailing run, and a run that ends directly before an `#include` line that an earlier step of
+this placement wrote in the carved header. When the `.c` file's `#include` of the new header
+would lower the `.c` file's score (`utility.c`'s third mid-file include in a row makes
+`ExpandFilenames` a *Large Method*, 8.81 -> 8.47), the carved header names the new header on
+the run's own first line, where the run stood; the blank lines at the run's edges stay in
+the carved header (above its include guard's `#endif`, or above the earlier `#include`). The
+run is one contiguous stretch between top-level items, outside every `#if` pair, with no
+`#include`, no definition with external linkage and no file-scope object; the new header has
+one includer, the carved header; the translation unit has the same tokens in the same order.
+On a carved-again mid-file header the trailing-run form and this placement also take the
+file-level ratio findings *Primitive Obsession* and *String Heavy Function Arguments*, on the
+middle carve's probe condition: a stub probe of the chain leaves the carved header and every
+new header at 10.0 at its end, each step's new header scores at least the carved header's
+score before the chain, and the carved header is flat only on the chain's earlier steps.
+Step 4's proof is the carved-again form's: the `.c` file compiled against `HEAD`'s and the
+working tree's headers (`HDRS=1` `tools/obj_identical.sh` and the preprocessed unit),
+`__LINE__`/`__FILE__` pinned, identical but for the `__FILE_NAME__` string of a moved
+`assert`, which now names the new header (as in `8529f7489`); plus the oracle on cases that
+reach the moved functions.
 Mid-file conditional form (mandate, 2026-11-19; campaign A round 36; owner 2026-11-20, "private
 headers may be ... included mid-file", read by the main session as covering mid-file includes
 in general, not only in X11 files, and flagged in the PR): Form A also applies to a `.c` file
@@ -30409,3 +30430,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | AMEND | S | *Ratio-finding chain form*: the recipe may also be used when the original has no *Lines of Code in a Single File* finding and its findings are file-level ratio findings (*String Heavy Function Arguments*, *Primitive Obsession*), alone or with *Excess Number of Function Arguments* on `MagickExport` functions; families move into new files one per commit, under a stub probe of the whole chain showing the original at 10.0 at its end and every product at or above the original's score before it; flat steps allowed, the argument-count family may be one step before the kept file reaches 10.0; evidence adds an ordered moved-line comparison and a per-function object comparison (only lost cross-file inlining or cold-path outlining may differ) | `string.c` (campaign B, M147 lane d; 9.38, *String Heavy Function Arguments* 59 % and `FormatMagickSize`'s five arguments): BF then six family splits (`d21d00ddb` to `7d8ef2b35`), 9.38 to 10.0, products 10.0 but `string-format.c` and `string-list.c` at 9.68; kept, not reverted, under the owner's 2026-12-04 ruling | owner |
 | 2026-12-04 | AMEND | BF | *Use when*: the recipe may also be taken before *Code Duplication* is reported, as the first step of a stub-probed Recipe S chain whose probe shows that without it a later state of the chain reports banner *Code Duplication* in the kept file and with it does not; the step is flat and names the probe | `string.c` (campaign B, M147 lane d), `8962ce0cf`: 9.38 flat, no duplication finding yet; without it the shrunken kept file showed *Code Duplication* (`DestroyString`/`DestroyStringList`, `IsStringTrue`/`IsStringFalse`, probe 8.81), with it the chain ends at 10.0; object identical; kept, not reverted, under the owner's 2026-12-04 ruling | owner |
 | 2026-12-04 | AMEND | OH | *Mid-file form, carved in its middle*: a header that the mid-file form produced, whose items all stand inside one `#if` block of its own (between its include guard and its `#endif`), may be carved in its middle as a header of the mid-file conditional form is (a run inside the block, from its opener or a kept item to a kept item, named on its first line; ratio findings on the same probe condition); proof `HDRS=1` `pp_identical.sh` and `obj_identical.sh` `IDENTICAL` in the builds that compile the `.c` file, plus the oracle on the root's cases | `log-load-private.h` (campaign B, M147 lane d; 9.38, *Primitive Obsession* and *String Heavy Function Arguments* 57 %): a stub probe moving `IsIncludeElementOpen` to `IsIncludeFileAttribute` and `SetLogString` to `ReadLogAttributeValue` into two headers gives 10.0 for all three; the leading- and trailing-run forms would split the header's `#if !MAGICKCORE_ZERO_CONFIGURATION_SUPPORT` pair | mandate (2026-10-24) |
+| 2026-12-04 | AMEND | OH | *Nested placement of a trailing or middle run*: a carved-again mid-file header's trailing run, or a run ending directly before an `#include` an earlier nested step wrote, may be named by the carved header on the run's own first line when the `.c` file's include would lower the `.c` file's score; the trailing-run form and this placement also take *Primitive Obsession* and *String Heavy Function Arguments* on a stub-probed chain ending at 10.0 for every product; proof `HDRS=1` object and preprocessed unit identical but for a moved `assert`'s `__FILE_NAME__`, plus the oracle | `utility-expand-private.h` (campaign B, M147 lane d; 9.38, both ratio findings): probe r1 (keep `FormatExpandedPath` to `getcwd_utf8`, carve `IsTextMagick` to `FindNonDirectory`, `ParseExpandableArgument` to `ListArgumentFiles`, `HasFileListFiles` to `FinishArgumentVector`) gives 10.0 for all four; a third include in `utility.c` makes `ExpandFilenames` a *Large Method* (8.81 -> 8.47), nested it stays 8.81 | mandate (2026-10-24) |
