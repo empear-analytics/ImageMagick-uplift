@@ -383,33 +383,25 @@ static void GetSpreadGradientColor(const GradientSpreadInput *spread,
     x = spread->x,
     y = spread->y;
 
+  GradientOffsetInfo
+    offset_info;
+
+  offset_info.gradient=gradient;
+  offset_info.gradient_vector=gradient_vector;
+  offset_info.length=length;
+  offset_info.x=x;
+  offset_info.y=y;
   switch (gradient->spread)
   {
     case UndefinedSpread:
     case PadSpread:
     {
-      GradientOffsetInfo
-        offset_info;
-
-      offset_info.gradient=gradient;
-      offset_info.gradient_vector=gradient_vector;
-      offset_info.length=length;
-      offset_info.x=x;
-      offset_info.y=y;
       (*offset)=GetPadSpreadOffset(&offset_info,(*offset));
       (*composite)=GetPadGradientColor(gradient,(*offset),(*composite));
       break;
     }
     case ReflectSpread:
     {
-      GradientOffsetInfo
-        offset_info;
-
-      offset_info.gradient=gradient;
-      offset_info.gradient_vector=gradient_vector;
-      offset_info.length=length;
-      offset_info.x=x;
-      offset_info.y=y;
       (*offset)=GetReflectSpreadOffset(&offset_info,(*offset));
       (*composite)=GetReflectGradientColor(gradient,(*offset),(*composite));
       break;
@@ -425,16 +417,8 @@ static void GetSpreadGradientColor(const GradientSpreadInput *spread,
       RepeatGradientInfo
         repeat_info;
 
-      GradientOffsetInfo
-        offset_info;
-
       antialias=MagickFalse;
       repeat=0.0;
-      offset_info.gradient=gradient;
-      offset_info.gradient_vector=gradient_vector;
-      offset_info.length=length;
-      offset_info.x=x;
-      offset_info.y=y;
       GetRepeatSpreadOffset(&offset_info,offset,&repeat,&antialias);
       repeat_info.gradient=gradient;
       repeat_info.length=length;
