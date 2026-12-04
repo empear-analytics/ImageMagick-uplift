@@ -767,6 +767,16 @@ static void ResetMVGPrimitivePoints(PrimitiveInfo *primitive_info,
   primitive_info[0].closed_subpath=MagickFalse;
 }
 
+static void StoreMVGPrimitivePoint(PrimitiveInfo *primitive_info,
+  const ssize_t i,const PrimitiveType primitive_type,const PointInfo point)
+{
+  primitive_info[i].primitive=primitive_type;
+  primitive_info[i].point=point;
+  primitive_info[i].coordinates=0;
+  primitive_info[i].method=FloodfillMethod;
+  primitive_info[i].closed_subpath=MagickFalse;
+}
+
 static void ParseMVGPrimitivePoints(const MVGRenderState *state)
 {
   char
@@ -819,11 +829,7 @@ static void ParseMVGPrimitivePoints(const MVGRenderState *state)
     (void) GetNextToken(q,(const char **) NULL,extent,token);
     if (*token == ',')
       (void) GetNextToken(q,&q,extent,token);
-    primitive_info[i].primitive=primitive_type;
-    primitive_info[i].point=point;
-    primitive_info[i].coordinates=0;
-    primitive_info[i].method=FloodfillMethod;
-    primitive_info[i].closed_subpath=MagickFalse;
+    StoreMVGPrimitivePoint(primitive_info,i,primitive_type,point);
     i++;
     mvg_info.offset=i;
     if (i < (ssize_t) (*number_points))
