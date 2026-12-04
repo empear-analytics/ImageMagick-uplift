@@ -13464,6 +13464,23 @@ whole groups and keeps their nesting in the new function.
    `break;`, the rewrite line for line with `break;` as `return;`, nothing else added).
    For a block with a nested loop's `break`, it prints `FAIL` on that line: check that
    line by reading instead and say so in the commit.
+9. *Existing-targets form* (amendment, 2026-12-04, owner: "we amend rules when broken,
+   we don't revert"). When the caller already fills a targets struct of this recipe's
+   kind for other helpers (`TraceStrokePolygon`'s `StrokeTargets`, `{ &stroke_p,
+   &stroke_q, &p, &q }`, used by `TraceMiterPoints` and Recipe SD's `TraceStrokeJoinQ`),
+   a case tail whose written variables are all among its members moves in this form
+   even when it writes only one of them (step 2's count of two does not apply). The
+   helper takes that struct as `const T *targets` and binds, as step 5
+   and `TraceStrokeJoinQ` do, every member its text names, a pointer member it only
+   stores through included (`PointInfo **const stroke_q = targets->stroke_q;`, each
+   `stroke_q[i]` written `(*stroke_q)[i]`, the same element); a member the block passes
+   on to a callee as `targets.m` is written `targets->m` (the same address). The block's
+   read-only inputs go in a `const` input struct filled by initialiser in a compound
+   block of its own where the tail stood (Recipe FB's form, `{ const In in = { a, b };`
+   blank line `Helper(&boxes,&in,&targets); }`). `case_tail_check.py` prints `FAIL` on
+   these forms: each line is checked by reading, and the step needs, besides the oracle,
+   `tools/obj_identical.sh` `IDENTICAL` or a body line saying why the object differs
+   (first used: `TraceRoundJoinArcQ`, M147 lane b, object identical).
 
 **Before:**
 
@@ -30683,3 +30700,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-03 | NEW | XT | Replace a Result-Code Dispatch Switch by a Chain of Tests: a `switch` on a Recipe EX helper's enum result whose cases each hold one leaving statement (`return(R);`, `continue;`) and whose default is `break;` becomes a store into a local of the enum type and one `if (v == E) S` per case, in order; object identity is the proof; Lane: b | `draw-primitive-convert-private.h`'s `ConvertPathToPolygon`: its two dispatches cost the `switch` and its default as branches; both as chains 8.99 to 9.04, object identical | mandate (2026-10-24) |
 | 2026-12-03 | AMEND | XT | Step 3, *tail form*: when the `switch` ends a loop's body, a case holding `continue;` of that loop gets no test (`continue` reaches the end of the body, as falling off does); object identity still required; Lane: b | `ConvertPathToPolygon`'s loop dispatch of `ConvertPathElement`: its `PolygonPathSkipped` case keeps the function at cc 9 (*Complex Method*); without that test the file scores 10.0, the object file identical | mandate (2026-10-24) |
 | 2026-12-04 | AMEND | CS | Step 1, outside-loop form: when the caller declares no state struct yet, the outside-loop step may create it as step 3 describes, every initialiser a parameter's value or a local's address (never a local's value); later Recipe CL and CW steps may use it; Lane: b | `DrawDashPolygon` (`DashPolygonState`, 86eeb0ebf, reapplied as 0be86802c): the chain CS, CL, CW took `draw-primitive-path-private.h` from 8.67 to 9.38, then DT to 10.0, the oracle 0 diverged on its 6 cases; amended in c7dfa9338, whose row this is; owner, 2026-12-04: "we amend rules when broken, we don't revert" | owner |
+| 2026-12-04 | AMEND | CT | Step 9, *existing-targets form*: a case tail whose written variables are all members of a targets struct the caller already fills may move writing one of them; read-only pointer members bound and written `(*v)`, `targets.m` passed on as `targets->m`, the read-only inputs in an FB-style input fill; object identity or an explained difference besides the oracle; Lane: b | `draw-primitive.c`'s `TraceStrokePolygon`: the q-side RoundJoin tail writes only `q` (directly and through `targets.q`) and stores through `stroke_q`, both members of `StrokeTargets`; taken as fe5dea7e7, 8.87 to 8.89, the oracle 0 diverged on 47 cases, object identical; owner, 2026-12-04: "we amend rules when broken, we don't revert" | owner |
