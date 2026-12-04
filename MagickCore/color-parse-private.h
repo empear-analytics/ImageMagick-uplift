@@ -264,9 +264,15 @@ static MagickStatusType AppendColorInfoToCache(LinkedListInfo *cache,
   return(status);
 }
 
-static const char *SkipCommentElement(const char *q,const size_t extent,
-  char *token)
+static const char *SkipCommentElement(const char *q,
+  const ColorConfigureInput *input)
 {
+  const size_t
+    extent = input->extent;
+
+  char
+    *const token = input->token;
+
   while ((LocaleNCompare(q,"->",2) != 0) && (*q != '\0'))
     (void) GetNextToken(q,&q,extent,token);
   return(q);
@@ -302,12 +308,6 @@ static MagickBooleanType SkipMarkupElement(const ColorConfigureInput *input,
   const char
     *const keyword = input->keyword;
 
-  const size_t
-    extent = input->extent;
-
-  char
-    *const token = input->token;
-
   if (LocaleNCompare(keyword,"<!DOCTYPE",9) == 0)
     {
       /*
@@ -321,7 +321,7 @@ static MagickBooleanType SkipMarkupElement(const ColorConfigureInput *input,
       /*
         Comment element.
       */
-      (*q)=SkipCommentElement((*q),extent,token);
+      (*q)=SkipCommentElement((*q),input);
       return(MagickTrue);
     }
   return(MagickFalse);
