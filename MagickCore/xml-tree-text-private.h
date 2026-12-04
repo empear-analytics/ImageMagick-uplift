@@ -266,9 +266,14 @@ static inline MagickBooleanType IsEntityReference(const char *xml,
     MagickFalse);
 }
 
-static inline MagickBooleanType IsCollapsibleSpace(const char *xml,
-  const int state)
+static inline MagickBooleanType IsCollapsibleSpace(const EntityTextChar *text)
 {
+  const char
+    *const xml = text->xml;
+
+  const int
+    state = text->state;
+
   return((((state == ' ') || (state == '*')) &&
     (isspace((int) ((unsigned char) *xml)) != 0)) ? MagickTrue : MagickFalse);
 }
@@ -490,10 +495,7 @@ static char *SkipEntityTextChar(const EntityTextChar *text)
   char
     *xml = text->xml;
 
-  const int
-    state = text->state;
-
-  if (IsCollapsibleSpace(xml,state) != MagickFalse)
+  if (IsCollapsibleSpace(text) != MagickFalse)
     *(xml++)=' ';
   else
     xml++;
