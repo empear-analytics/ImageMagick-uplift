@@ -95,42 +95,6 @@ static ssize_t ReadDiskCacheMetacontent(
   return(y);
 }
 
-static ssize_t ReadDistributedCacheMetacontent(
-  const CacheInfo *magick_restrict cache_info,
-  const NexusInfo *magick_restrict nexus_info,CacheMetacontentReadSpan *span,
-  unsigned char *magick_restrict q)
-{
-  MagickOffsetType
-    count;
-
-  RectangleInfo
-    region;
-
-  ssize_t
-    y;
-
-  region=nexus_info->region;
-  if ((cache_info->columns != nexus_info->region.width) ||
-      (span->extent > MagickMaxBufferExtent))
-    region.height=1UL;
-  else
-    {
-      span->length=span->extent;
-      span->rows=1UL;
-    }
-  for (y=0; y < (ssize_t) span->rows; y++)
-  {
-    count=ReadDistributePixelCacheMetacontent((DistributeCacheInfo *)
-      cache_info->server_info,&region,span->length,(unsigned char *) q);
-    if (count != (MagickOffsetType) span->length)
-      break;
-    q+=(ptrdiff_t) (cache_info->metacontent_extent*
-      nexus_info->region.width);
-    region.y++;
-  }
-  return(y);
-}
-
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 +   R e a d P i x e l C a c h e M e t a c o n t e n t                         %
@@ -160,6 +124,9 @@ static MagickBooleanType ReadPixelCacheMetacontent(
 {
   CacheMetacontentReadSpan
     span;
+
+  MagickOffsetType
+    count;
 
   ssize_t
     y;
@@ -207,11 +174,32 @@ static MagickBooleanType ReadPixelCacheMetacontent(
     }
     case DistributedCache:
     {
+      RectangleInfo
+        region;
+
       /*
         Read metacontent from distributed cache.
       */
       LockSemaphoreInfo(cache_info->file_semaphore);
-      y=ReadDistributedCacheMetacontent(cache_info,nexus_info,&span,q);
+      region=nexus_info->region;
+      if ((cache_info->columns != nexus_info->region.width) ||
+          (span.extent > MagickMaxBufferExtent))
+        region.height=1UL;
+      else
+        {
+          span.length=span.extent;
+          span.rows=1UL;
+        }
+      for (y=0; y < (ssize_t) span.rows; y++)
+      {
+        count=ReadDistributePixelCacheMetacontent((DistributeCacheInfo *)
+          cache_info->server_info,&region,span.length,(unsigned char *) q);
+        if (count != (MagickOffsetType) span.length)
+          break;
+        q+=(ptrdiff_t) (cache_info->metacontent_extent*
+          nexus_info->region.width);
+        region.y++;
+      }
       UnlockSemaphoreInfo(cache_info->file_semaphore);
       break;
     }
