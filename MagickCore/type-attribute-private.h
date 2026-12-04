@@ -20,6 +20,15 @@
 #ifndef MAGICKCORE_TYPE_ATTRIBUTE_PRIVATE_H
 #define MAGICKCORE_TYPE_ATTRIBUTE_PRIVATE_H
 
+typedef struct _TypeNodeSource
+{
+  const char
+    *filename;
+
+  char
+    *font_path;
+} TypeNodeSource;
+
 static size_t ParseTypeWeight(const char *token)
 {
   ssize_t
@@ -70,7 +79,7 @@ static MagickBooleanType SetTypeInfoStyle(TypeInfo *type_info,
 }
 
 static TypeInfo *SetTypeInfoAttribute(TypeInfo *type_info,const char *keyword,
-  const char *token,const char *filename,char *font_path)
+  const char *token,const TypeNodeSource *source)
 {
   if (SetTypeInfoText(type_info,keyword,token) != MagickFalse)
     return(type_info);
@@ -79,12 +88,12 @@ static TypeInfo *SetTypeInfoAttribute(TypeInfo *type_info,const char *keyword,
   if (LocaleCompare((char *) keyword,"face") == 0)
     type_info->face=StringToUnsignedLong(token);
   else if ((LocaleCompare((char *) keyword,"glyphs") == 0) &&
-           (SetTypeNodePath(filename,font_path,token,&type_info->glyphs) ==
-            MagickFalse))
+           (SetTypeNodePath(source->filename,source->font_path,token,
+            &type_info->glyphs) == MagickFalse))
     type_info=(TypeInfo *) DestroyTypeNode(type_info);
   else if ((LocaleCompare((char *) keyword,"metrics") == 0) &&
-           (SetTypeNodePath(filename,font_path,token,&type_info->metrics) ==
-            MagickFalse))
+           (SetTypeNodePath(source->filename,source->font_path,token,
+            &type_info->metrics) == MagickFalse))
     type_info=(TypeInfo *) DestroyTypeNode(type_info);
   return(type_info);
 }

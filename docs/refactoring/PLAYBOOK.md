@@ -3046,6 +3046,27 @@ merges code, not parameters.
    no statement can write a `const` object, so the member counts as an identifier that
    nothing assigns. The step's other conditions hold, and every changed call is listed
    in the message.
+   *Copied members* (mandate (2026-12-04), added for `profile-lcms-private.h`'s
+   `TransformDoublePixels` and `TransformQuantumPixels`, please confirm). (a) The *Recipe
+   B struct* form above also takes a caller that binds struct members by value, as
+   `const` copies (`const LCMSInfo source_info = in->source_info;`), and passes their
+   addresses (`&source_info`) for pointer parameters of the callee: the callee takes
+   `name` and binds each such parameter as `const T *old = &name->member;` (a parameter
+   whose argument was a pointer member, `transform`, as before: `= name->member`), with
+   the old parameter's type. The callee reads through the member the bytes the copy was
+   made from: the outermost caller filled the object once (step 5) and nothing writes it
+   until the call returns, and no statement compares, stores or frees the address the
+   callee now holds. (b) When the callee is a `static` function of a private header that
+   the caller's file includes above the typedef, the typedef moves verbatim, its text
+   unchanged, from the `.c` file into that header, directly after the typedefs its
+   members name and inside the same preprocessor conditional, and is deleted from the
+   `.c` file; `git grep -w` of the name lists no other declaration, and every file that
+   includes the header is built. (c) A struct reached by an OpenMP region through such a
+   member reads, for step 6, as the copy did: a member that points to per-thread storage
+   (`pixels`, written only in the slot `[id]` of the thread's own id) is not data that
+   two threads write through the struct. The caller's copies that nothing reads any more
+   leave with their bindings, as above. Every caller is in the step, and the message
+   quotes each old call beside the new one.
 
 **Before:**
 
@@ -22141,6 +22162,7 @@ and you do not add one, record it here: the file, its score, and the smells left
 | `MagickCore/profile.c` | 9.68 | Excess Number of Function Arguments only (10 functions): the public `ProfileImage` (5 arguments, `MagickExport`) and the `MagickPrivate` `AppendImageProfileProperty` (5 arguments, called from campaign A's `resize-image.c`, `shear-rotate.c` and `transform-crop.c`) keep the category on whatever the statics do (stub probe of M147: every static at four arguments, flat). No in-place recipe remains. Stub probe (M148 lane e, 2026-12-04, `build-oracle/lane-tmp/pr148`): the `ProfileImage` family (the LCMS transform and the sRGB table) in a new file scores 9.68, but the kept file without it and without `AppendImageProfileProperty` scores 9.09 (*Code Duplication* over the assert/trace prologues of the public `DestroyImageProfiles`, `GetImageProfile`, `GetNextImageProfile` and `RemoveImageProfile`, which the shrunken file now shows; 3 statics still over four arguments), and no owner ruling names `profile.c` for a Recipe S argument-count split. | 2026-12-04, Mac (M148) |
 | `MagickCore/color-equivalent.c` | 9.68 | Excess Number of Function Arguments only, on the public `IsEquivalentImage` (5 arguments, `MagickExport`, declared in `color.h`), whose signature AGENTS.md forbids changing. Product of the second step of the same chain (`ec16ebd6f`), which brought `color.c` to 10.0; `66f0d5203` had folded it back into `color.c` while `color.c` still carried `QueryColorname`'s finding. Stub probe (M148 lane e, 2026-12-04): a four-argument signature gives 10.0, so nothing else holds it. | 2026-12-04, Mac (M148) |
 | `MagickCore/pixel-accessor.h` | 9.68 | Excess Number of Function Arguments only, on `GetPixelInfoRGBA` (5 arguments: `red`, `green`, `blue`, `alpha`, `pixel`), a `static inline` function of this installed header, whose signature is part of the public API and stays (owner, 2026-12-04, q11 and q12: installed inline signatures stay; only new non-`MagickExport` `static inline` helpers may be added). Moving it to another header would change what an installed header declares, so no argument-count split applies. Stub probe (`build-oracle/lane-tmp/m149e`): the same file with a four-argument `GetPixelInfoRGBA` scores 10.0, so nothing else holds it. From 9.17 in M149 lane e: Recipe E step 7 moved `GetPixelInfoChannel`'s black and alpha cases into `GetPixelInfoChannelBlack` and `GetPixelInfoChannelAlpha` (`d5b0b5cc2`, `36f837bc9`, 9.20 and 9.38), Recipe P named the transparency test of `IsPixelEquivalent` and `IsPixelInfoEquivalent` `IsEitherPixelAlphaTransparent` (`78676aa8e`, 9.68). | 2026-12-04 |
+| `MagickCore/type-family.c` | 9.68 | Excess Number of Function Arguments only, on the public `GetTypeInfoByFamily` (5 arguments, `MagickExport`, declared in `type.h`), whose signature AGENTS.md forbids changing. The file is the product of the Recipe S argument-count split of `type.c` (`a4beddad7`); its other function over four arguments, the static `GetSubstituteTypeInfo`, took Recipe B (`a325a1a48`, `const TypeFaceRequest *face`), flat at 9.68. Every static of the file is reached only from `GetTypeInfoByFamily`, so no further split can leave this file without the signature. Stub probe (M149 lane f, 2026-12-04, `build-oracle/lane-tmp/m149f`): the same file with a four-argument `GetTypeInfoByFamily` scores 10.0, so nothing else holds it. | 2026-12-04, Mac (M149) |
 
 ### Tool notes
 
@@ -26263,6 +26285,27 @@ probe of a longer run reports *Code Duplication* in the new header on a pair the
 did not report, end the run before the second copy (`SetStrokeStartBoxes`, kept in the
 `.c` file). Without X11 the proof needs no `WIDE=1`: `pp_identical.sh` and `HDRS=1
 obj_identical.sh` on the `.c` file, both `IDENTICAL`.
+*Ratio findings on a `.c` file* (amendment, 2026-12-04, owner: "we amend rules when broken,
+we don't revert"; the owner's 2026-11-25 ruling that ratio findings are worked toward 10):
+the mid-file form in any `.c` file also takes the `.c` file's file-level ratio findings
+*String Heavy Function Arguments* and *Primitive Obsession*, when the `static` functions
+that carry the ratio are reached only from the file's own roots (a Recipe S split would
+move a root or widen a `static`) and a stub probe of the whole chain, made before its first
+step, leaves the `.c` file and every new header at 10.0 at its end. One run per commit,
+each a stretch of `static` items between two kept items (or ending before an `#include`
+an earlier step of the chain wrote) with no `#if`, no `#include`, no definition with
+external linkage and no file-scope object; the `.c` file names each new header on its
+run's own first line. Each new header scores at least the `.c` file's score before the
+chain; the `.c` file is flat on the chain's earlier steps and rises on its last. Where
+the probe shows two neighbouring runs drawing *Overall Code Complexity*, *Primitive
+Obsession* or the string ratio when joined in one header, they go to separate headers at
+the top-level boundaries the probe chose. Proof as the form's: `pp_identical.sh` and
+`HDRS=1 obj_identical.sh` on the `.c` file, both `IDENTICAL`, plus the oracle on the cases
+that reach the run's root. The case is `locale.c` (campaign B, M149 lane f; 9.68, *String
+Heavy Function Arguments* 52 %): the locale loader's helpers `ChopLocalePathComponents` to
+`LoadLocaleInclude`, `SkipQuotedText` to `ReadMessageText` and `AppendSubpathElement` to
+`SkipLocaleElement` in three headers give 10.0 for all four files (one header of the
+whole loader 9.38, two headers 8.81 to 9.38; `LoadLocaleCache` and its token handlers stay).
 The kept item may also be a `static` function that stays in the `.c` file because it holds
 a preprocessor branch the step may not move (mandate (2026-10-24), added 2026-12-03 for
 `token-glob.c`; please confirm): an `#if` arm that a lane rule leaves to another lane (the
@@ -27318,6 +27361,23 @@ block and creates its input struct.
    and the callee's binding (nothing runs there). A write through the member's pointer
    (`CopyMagickString(input->keyword,...)`) changes the pointee, not the member, and does
    not refuse the step.
+   *Dereferenced members, and the struct already passed* (mandate (2026-12-04), added for
+   `xml-tree-text-private.h`'s entity decoders, please confirm). (i) A group parameter may
+   receive `*v`, where `v` is a `const` local of the caller bound from a pointer member
+   `name->member` (or `*name->member` itself, as in the third reading), when the pointee
+   type converts to the parameter's type as in step 1 (`char *` to `const char *`); the
+   callee binds its local of the parameter's name and type from `*name->member`. Nothing
+   runs between the call's evaluation of its arguments and the callee's binding, so the
+   binding reads the object the argument read; a call in a loop's condition
+   (`while (IsEntityTextChar(*xml,state) != MagickFalse) (*xml)++;`) reads it afresh at
+   each test, as the argument did. (ii) When the callee already takes the caller's
+   `const Name *name` beside the group (`ResizeEntityBuffer(*p,reference,extent)` with
+   `p = reference->p`), the group's parameters are deleted and the callee binds them from
+   that parameter, which keeps its position (Recipe DV's transformation, here for the
+   ratio finding and with (i)'s dereference). (iii) A form (a) local bound from
+   `name->member` that is not `const` because the caller assigns it after the call
+   (`char *xml = text->xml;` advanced once the test has run) counts when no statement
+   assigns it between its binding and the call, checked by reading.
 3. Replace the group by one parameter `const Name *name` at the group's first position
    (the other parameters keep their order). At the top of the body declare, for each
    group parameter, a local of its old name and the parameter's type, initialised from
@@ -27469,6 +27529,18 @@ parameter the callee can read from another.
    steps: the typedef may stand directly above a function that a later step of the same
    chain makes take it, when that function comes first in the file (2026-12-04,
    `CommentCursor` above `IsUnclosedComment` for `SkipComment`, campaign B M147 lane e).
+   *Existing struct of the group* (mandate (2026-12-04), added for
+   `xml-tree-text-private.h`'s `IsEntityReference`, please confirm): when a typedef the
+   file already declares above the function has exactly one member per group parameter,
+   of the same names, in the group's order, each of a type that converts to the
+   parameter's type without a cast (Recipe IP step 1: `char *` to `const char *`), the
+   step reuses it instead of declaring a new one (`EntityTextChar` for `(xml,state)`); the
+   callee's locals keep the parameters' types. The caller's new local takes a name no
+   other local in scope has, so that it hides none and none hides it (the `else` branch
+   of the `if` it tests may already fill a local of the same type, `text`, which stays).
+   *Group apart*: the group's parameters need not be adjacent (`WriteUTF8Bytes(utf8,j,c)`
+   bundles `utf8` and `c`); the struct parameter takes the group's first position and the
+   other parameters keep their order, as in Recipe IP step 3.
    When every function and call that will name the typedef stands inside one `#if` block
    (a header's `#if defined(MAGICKCORE_OPENCL_SUPPORT)`), the typedef stands inside that
    block, directly above the first function (2026-11-19, `opencl-environment-private.h`'s
@@ -27490,6 +27562,17 @@ parameter the callee can read from another.
    statement whose statements before it are declarations only (or none), the new
    declaration joins them as the last declaration instead of opening a new brace pair;
    nothing runs between the fill and the call either way.
+   *Whole chain* (mandate (2026-12-04), added for `xml-tree-text-private.h`'s
+   `IsEntityReference`, please confirm): when the `if` that tests the call is the `else`
+   of an `if`/`else if` chain (`if (A) X; else if (F(xml,state) != MagickFalse) Y; else
+   Z;`), the compound statement may hold the whole chain after the declaration and the
+   blank line, instead of opening a block inside the `else` (a block there nests the test
+   one level deeper and CodeScene reports *Bumpy Road Ahead*). The fill then runs before
+   the chain's earlier tests: those tests must have no side effect (no assignment,
+   increment or decrement; a call in them, such as `strncmp`, writes no object), so every
+   member still holds, when the call runs, the value its argument would have read; the
+   earlier branches' bodies run only when the call does not, and the object is read by
+   nothing else. The callee's step 3 locals may be declared in any order.
 5. One function per commit. Run `refactor_guard.py --calls` on the file and every includer,
    `tools/ci_warnings.sh`, `tools/cxx_warnings.sh`, `tools/ci_linux_warnings.sh
    --campaign-a`, and the oracle on the function's cases; score the file and its
@@ -33190,3 +33273,8 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | AMEND | OW | *Setter form*: the one-type form in the import direction: copies storing `S_i(image,R_T(*p++),q)` through setters and returning the advanced source pointer; each swapped position is an `if`/`else` on the order's selector with the setter calls verbatim in both arms, the padding skip `p++;` the extra arm; twin maps with the same body (`BGRA`/`BGRO`) keep their own row function and order, the `static const` lookup table unchanged; clang object differing only in register allocation is code generation, no `Timing: pending` | `pixel-import-char-private.h`'s eight `ImportChar<Map>Pixels` for BGR, BGRA, BGRO, BGRP, RGB, RGBA, RGBO, RGBP (campaign B, M149 lane e): *Code Duplication* over 9 functions, 8.54; probe 10.0, clang -O2 differs in `ImportCharBGRPixels` and `ImportCharRGBPixels` only by one `mov` fewer per pixel (register allocation), gcc-16 -O2 assembly identical but for static-local suffixes | mandate (2026-12-04) |
 | 2026-12-04 | AMEND | OW | *Expression conversions*: in the one-type form a conversion that ends in a cast of the getter takes the selection in parentheses at the getter's place; the identity conversion writes it bare; the extra position keeps the copies' own line verbatim even where it differs from `W_T`, when every copy with that extra writes the same line; step 7 drops the parentheses around the selected call before comparing | the six storage-type headers carved off `pixel-export-storage-private.h` (campaign B, M149 lane e): each family alone 8.81, *Code Duplication* over its six fixed-map row functions; probes 10.0 each; `QuantumScale*(double) G` (double), `(float) (QuantumScale*(double) G)` (float), identity with a `(Quantum) (...)` alpha store (Quantum) | mandate (2026-12-04) |
 | 2026-12-04 | WORDING | OW | *Expression conversions*: step 7's text comparison does not see precedence; the script also requires each selection inside a larger expression to be parenthesised and drops only those parentheses | `pixel-export-float-private.h` (campaign B, M149 lane e): a draft without the parentheses rebuilt to the base's text and diverged in 11 of 21 oracle cases; discarded before commit | mandate (2026-12-04) |
+| 2026-12-04 | AMEND | B | Step 8, *Copied members*: the *Recipe B struct* form may take a caller that passes the addresses of `const` copies of the struct's members (the callee binds `&name->member`); a typedef the `.c` file declares below the include of the callee's private header moves verbatim into that header; per-thread storage a member points to is not shared data for step 6 | `profile-lcms-private.h`'s `TransformDoublePixels` and `TransformQuantumPixels` (campaign B, M149 lane f), 6 arguments each, called per row in `profile.c`'s `TransformProfileImage` with copies of `ProfileTransformInputs`' `source_info` and `target_info` | mandate (2026-12-04) |
+| 2026-12-04 | AMEND | IP | Step 2, *Dereferenced members, and the struct already passed*: a group parameter may receive `*v` of a `const` local bound from a pointer member (the callee binds `*name->member`), including a call in a loop's condition; when the callee already takes the caller's `const Name *name`, the group is deleted and bound from it (DV's transformation for the ratio finding); a non-`const` form (a) local that nothing assigns between its binding and the call counts | `xml-tree-text-private.h` (campaign B, M149 lane f; 9.68, *Primitive Obsession* 48 %): `IsEntityTextChar(*xml,state)` in `SkipEntityText`, `IsCollapsibleSpace(xml,state)` in `SkipEntityTextChar`, `ResizeEntityBuffer(*p,reference,extent)` and `FindEntityIndex(reference,*xml)` in `DecodeEntityReference`; a stub probe of the chain with `IsEntityReference` and `WriteUTF8Bytes` (Recipe BP) gives 10.0 (12 of 40 arguments primitive) | mandate (2026-12-04) |
+| 2026-12-04 | AMEND | BP | Step 2, *Existing struct of the group*: a typedef already above the function whose members are the group's names, in order, of types that convert to the parameters' types without a cast, is reused; the caller's new local takes a name that hides no other and is hidden by none; *Group apart*: the group's parameters need not be adjacent, the struct taking the group's first position | `xml-tree-text-private.h` (campaign B, M149 lane f; *Primitive Obsession* 38 % after four IP steps): `IsEntityReference(xml,state)` in `ParseEntities`, whose `else` branch already fills an `EntityTextChar text = { xml, state }`; `WriteUTF8Bytes(utf8,j,c)` in `AppendUTF8Character` and `DecodeCharacterReference`; the probe of the chain gives 10.0 | mandate (2026-12-04) |
+| 2026-12-04 | AMEND | BP | Step 4, *Whole chain*: when the tested `if` is the `else` of an `if`/`else if` chain, the block may hold the whole chain after the fill, when the chain's earlier tests have no side effect (no assignment, increment or decrement; no call that writes an object); the callee's step 3 locals may be declared in any order | `xml-tree-text-private.h`'s `IsEntityReference` in `ParseEntities` (campaign B, M149 lane f): a block inside the `else` gives *Bumpy Road Ahead* (2 bumps, 9.68 to 8.95 in the trial); the whole-chain block and the bindings in the order `state`, `xml` (the order `xml`, `state` of the two sibling predicates gives *Code Duplication* on all three) leave 9.68, and the chain's last step 10.0 | mandate (2026-12-04) |
+| 2026-12-04 | AMEND | OH | Mid-file form in any `.c` file, *Ratio findings on a `.c` file*: the form also takes a `.c` file's *String Heavy Function Arguments* and *Primitive Obsession* when the `static` functions carrying the ratio are reached only from the file's own roots and a stub probe of the whole chain leaves the `.c` file and every new header at 10.0; one run of `static` items per commit, each new header at least the file's score before the chain, the file flat until the last step; proof `pp_identical.sh` and `HDRS=1 obj_identical.sh` `IDENTICAL`, plus the oracle | `locale.c` (campaign B, M149 lane f; 9.68, *String Heavy Function Arguments* 52 %): `ChopLocalePathComponents` to `LoadLocaleInclude`, `SkipQuotedText` to `ReadMessageText` and `AppendSubpathElement` to `SkipLocaleElement` into three headers give 10.0 for all four files (stub probe, cs-mcp, `tools/ch.py`); the whole loader in one header 9.38 | mandate (2026-12-04) |
