@@ -40,6 +40,7 @@ if ( ! GetOptions(
 	 'blob-raw-write.c',
 	 'blob-raw-read.c',
 	 'blob-file.c',
+	 'blob-inject.c',
 	 'blob-open.c',
 	 'blob-query.c',
 	 'blob-seek.c',

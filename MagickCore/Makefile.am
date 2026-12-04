@@ -143,6 +143,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/blob-raw-write.c \
   MagickCore/blob-raw-read.c \
   MagickCore/blob-file.c \
+  MagickCore/blob-inject.c \
   MagickCore/blob-open.c \
   MagickCore/blob-query.c \
   MagickCore/blob-seek.c \
@@ -157,7 +158,10 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/blob-private.h \
   MagickCore/blob-info-private.h \
   MagickCore/blob-io-private.h \
+  MagickCore/blob-raw-write-stream-private.h \
+  MagickCore/blob-raw-write-memory-private.h \
   MagickCore/blob-sync-private.h \
+  MagickCore/blob-file-private.h \
   MagickCore/cache.c \
   MagickCore/cache-access.c \
   MagickCore/cache-methods.c \
@@ -1053,7 +1057,10 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/blob-private.h \
   MagickCore/blob-info-private.h \
   MagickCore/blob-io-private.h \
+  MagickCore/blob-raw-write-stream-private.h \
+  MagickCore/blob-raw-write-memory-private.h \
   MagickCore/blob-sync-private.h \
+  MagickCore/blob-file-private.h \
   MagickCore/cache-private.h \
   MagickCore/cache-private.h \
   MagickCore/cache-clip-private.h \

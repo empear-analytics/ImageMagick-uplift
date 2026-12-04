@@ -2190,6 +2190,26 @@ is worth it.
    arguments each; both in one file 9.09): `QueryColorname` with `IsColorNameMatch` and
    `FindColorName` to `color-name.c` (9.68, color.c flat at 9.68), then `IsEquivalentImage`
    with its three statics to `color-equivalent.c` (9.68), color.c 10.0. Lane: e
+   *Chain-cleared root* (amendment, 2026-12-04, owner: "we amend rules when broken, we
+   don't revert"): the original may reach the form's precondition through a stub-probed
+   chain of in-place steps on the public root that the split will move (Recipes W, N and
+   the like on its *Complex Method* and *Large Method*), whose new helpers are statics
+   only that root reaches. When those helpers bring the original to seven functions,
+   CodeScene's *Overall Code Complexity* stands beside the public signature's *Excess
+   Number of Function Arguments* when the split is taken; it counts as part of the form's
+   precondition when the stub probe, made before the chain's first step, shows the kept
+   file at 10.0 and the product at or above the original's score before the chain, each
+   with fewer than seven functions, so the split itself clears it. A `static` that a
+   helper of the root and a kept function both call moves first into a new non-installed
+   `<stem>-private.h` by step 2's shared-header form (plain `static`, byte-identical,
+   when both units call it), named as the last line of the original's include block. The
+   chain's steps that lower the original go in with `--no-verify` under the owner's
+   2026-11-25 ruling, each naming the probe and its end scores. The case is `blob-file.c`
+   (9.16: *Complex Method* and *Large Method* on `InjectImageBlob`, 5 public arguments):
+   Recipe W (`AcquireInjectFile`, 8.65) and Recipe N (`InjectFileToBlob`, 9.09) leave
+   *Overall Code Complexity* and the arguments, `GetFileBufferQuantum` moves to
+   `blob-file-private.h`, and `InjectImageBlob` with its two helpers goes to
+   `blob-inject.c` (probe 9.68), `blob-file.c` 10.0. Lane: d
    Ratio-finding chain form (amendment, 2026-12-04, owner: "we amend rules when broken, we
    don't revert"): the recipe may also be used when the original has no *Lines of Code in
    a Single File* finding and its findings are file-level ratio findings (*String Heavy
@@ -10555,6 +10575,16 @@ does work would receive the moved labels' values first); Recipe RV, whose block 
    `switch` by nothing but `R_T`; they go by value, like everything the groups and
    `R_T` read, as Recipe N steps 2 to 4 give the parameters (at most four, or an input
    struct). Writes through pointers the groups already use stay as they are.
+   *Bound-inputs form* (amendment, 2026-12-04, owner: "we amend rules when broken, we
+   don't revert"; `blob-raw-write.c`'s `WriteBlob`, as Recipe E step 7's bound-inputs
+   form): locals the moved groups read that the caller binds once before the `switch`,
+   each from its parameters (`blob_info=image->blob;`, `p=(const unsigned char *) data;`,
+   `q=(unsigned char *) data;`), with no statement between the binding and the `switch`
+   writing the local or what its binding reads, may be bound by the same statements, in
+   the caller's order, at the top of the new function, which takes the parameters they
+   read instead of the locals; their declarations are copied with the caller's text. The
+   `switch (e)` keeps its text when `e` reads such a local. Each holds on entry to the
+   moved groups the value it held in the caller, so each group reads what it read.
 4. Cut the moved groups, labels and bodies, in their order, into a new `static`
    function of the caller's return type directly above the caller, whose body is
    `switch (e) { <the groups> }` with the same text of `e`, followed by a copy of
@@ -32056,6 +32086,23 @@ the label the upper part fell into, which no recipe writes.
    (if any) stands alone, ends in `return(...)`, and is not fallen into. The `switch` is
    the last statement its enclosing statement runs (the body of an `if` whose other path
    goes on to the rest of the function is fine), so nothing after it runs on its paths.
+   *Breaking form* (amendment, 2026-12-04, owner: "we amend rules when broken, we don't
+   revert"; `blob-raw-write.c`'s `WriteBlobFile` and `WriteBlobZipStream`): the chain's
+   groups may instead leave the `switch` through `break;` (inside a selection, `if (c ==
+   EOF) break;`, or as a last group's `case 0: break;`) and the `default:` group may end
+   in `break;`, when the `switch` writes exactly one variable `v` that a statement after
+   it reads (`count`, then tested and returned), and every other variable it writes is
+   either read by nothing after it (the advanced pointer `p`) or a scratch local that each
+   group writes before it reads it and nothing after the `switch` reads (`c`). Then the
+   head and the tail each end with `return(v);` after their `switch` (a group's `break;`
+   leaves to it, as it left to the statements after the original `switch`), the scratch
+   local is declared in each helper with its declaration's text and is not a parameter
+   (Recipe E step 4), `v` and the advanced pointer go by value, and step 5 writes
+   `v=Head(args);` in place of the `switch`, the statements after it unchanged. A path that
+   broke out of the original `switch` with `v` holding some value now returns that value
+   from the helper it is in, through `Head`'s `return(v);` or `return(Tail(...));`, into
+   `v`: the statements after the call see the value they saw. A scratch local the function
+   no longer names leaves it.
 2. Choose the cut: a chain group `G` whose next group `H` carries exactly one label,
    `case K:`. The *head* is the chain groups from the first to `G`; the *tail* is `H` and
    the groups after it, with the `default:` group.
@@ -32081,6 +32128,18 @@ the label the upper part fell into, which no recipe writes.
    from that assignment into the `switch` writing `v` (on the `default:` path no group
    ran), the group reads `v` in place of `s`: converting `v` back to `s`'s pointer type
    gives the same pointer (C11 6.3.2.3p7). The commit names the replaced argument.
+   *Sibling conversion* (amendment, 2026-12-04, as the breaking form): when the `default:`
+   group reads a local `w` of the function that the chain groups do not read, bound
+   before the `switch` by a pointer conversion of the same parameter `s` that a helper
+   parameter `v` was bound from (`p=(const unsigned char *) data;` and `q=(unsigned char
+   *) data;`), with nothing between the bindings and the `switch` writing either, the
+   group reads `(W) v` in place of `w`, `W` being `w`'s declared type written as in `w`'s
+   binding cast (`(unsigned char *) p` for `q`), so that the helpers keep at most four
+   parameters. On the `default:` path no group ran, so `v` still holds the converted `s`,
+   and converting it to `W` gives the pointer `w` held (C11 6.3.2.3p2 and p7: a
+   conversion that adds or removes a qualifier keeps the address). `w`'s binding and
+   declaration leave the function when nothing else reads `w`. The commit names the
+   replaced argument.
 7. A function no case reaches. The step applies at the guard level: `casemap.py` prints 0;
    `refactor_guard.py` reports the literals `OK` but for the label value `K` counted
    once more (a `WARN` listing that one addition and nothing else), and `--calls` moves
@@ -33045,3 +33104,6 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | AMEND | CF | Step 1, *One differing enumeration constant*: the copies may also differ at one position holding an enumeration constant of one type as a whole call or macro argument, which becomes a `const E` parameter counted in step 4's four, each call passing its copy's constant (Recipe SV's value) | `blob-to-blob.c`'s `WriteImageTemporaryBlob` and `WriteImagesTemporaryBlob` (campaign B, M149 lane c): the same text but for `WriteImageBlobFile`/`WriteImagesBlobFile` and `BlobError`/`FileOpenError`; the chain stub-probed 8.98 to 10.0 | owner |
 | 2026-12-04 | AMEND | E | Step 7, *Shared-tail form*: in a `void` function ending in a run `T` without `return`, label, `goto` or `#if`, a block that `T` directly follows may hold exits `T return;`; it moves with each such exit written `return;` and `T` stays after the call; the block writes nothing `T` names but in the dropped copies | `blob-to-custom.c`'s `ImageToCustomStream` and `ImagesToCustomStream` (campaign B, M149 lane c): their temporary-file arms end two failure paths with `clone_info=DestroyImageInfo(clone_info); return;`, the very tail that follows the arm, so neither E step 7 (the arm does not end the function) nor W (`return;` after a cleanup) takes them; stub probe of the chain (E twice, CF, E) 8.93 to 10.0 | owner |
 | 2026-12-04 | AMEND | WP | Step 5, *Shared-worker form*: two wrappers running the same asserts, trace log, precondition test (written out in one, an existing helper's call in the other), clone and member writes (one further constant write in one) before one shared `static` worker, with request structs differing only in a method designator, move in one commit into one prologue taking the request, a flag for the further write and the trace function name; each wrapper becomes its request and one `return`; only failure-time locations (moved asserts, the written-out throw) move | `blob-image.c`'s `BlobToImage` and `PingBlob` (campaign B, M149 lane c): after CF's adapter merged their tails into `ReadBlobImage` (M144) the file held at 9.38 on their *Code Duplication*; stub probes keeping the asserts, or the log, in the wrappers stay 9.38, wrappers holding only the request and one `return` give 10.0 | mandate (2026-12-04) |
+| 2026-12-04 | AMEND | TL | Step 1, *Breaking form*: a chain whose groups leave the `switch` through `break;` (the `default:` group too), writing one variable `v` read after the `switch`, an advanced pointer nothing after it reads and a per-group scratch local; head and tail end with `return(v);`, the scratch local is declared in each helper, and the `switch` becomes `v=Head(args);`. Step 6, *Sibling conversion*: a `default:` group reading a local bound by another pointer conversion of the parameter a helper parameter was bound from reads that parameter cast to the local's type, keeping the helpers at four parameters | `blob-raw-write.c`'s `WriteBlobFile` (cc 13, putc chain 4 to 1 with `if (c == EOF) break;`, then the `ferror` test) and the zlib case of `WriteBlob` (gzputc chain, then the `gzerror` test; `q` read only by the `WriteBlobGzip` default). The per-byte chains stay straight-line (the getc loop of `blob-raw-read.c` was reverted for 2-3 %). Probe of the lane's end state: 10.0 | mandate (2026-12-04) |
+| 2026-12-04 | AMEND | ST | Step 3, *Bound-inputs form*: locals the moved groups read that the caller binds once from its parameters before the `switch` (`blob_info=image->blob;`, the `p`/`q` conversions of `data`) are bound by the same statements at the top of the new function, which takes the parameters instead (Recipe E step 7's bound-inputs form) | `blob-raw-write.c`'s `WriteBlob`: the Fifo, Blob and Custom groups and the added `default:` read `blob_info`, `p`, `q`, `image`, `data`, `length` and `count` (seven parameters); bound, four. Probe: `WriteBlob` cc 10 to 8 | mandate (2026-12-04) |
+| 2026-12-04 | AMEND | S | Argument-count form, *Chain-cleared root*: the precondition may be reached by a stub-probed chain of in-place steps on the root to be moved; *Overall Code Complexity* that the root's new helpers switch on (seventh function) counts as part of it when the probe shows the kept file at 10.0 and the product at or above the original's pre-chain score, each under seven functions; a static shared with a kept function moves first to a shared private header (step 2); dropping steps `--no-verify` under the 2026-11-25 ruling | `blob-file.c` (campaign B, M149 lane d): W and N on `InjectImageBlob` (9.16 -> 8.65 -> 9.09), `GetFileBufferQuantum` to `blob-file-private.h`, split to `blob-inject.c`; probe blob-file.c 10.0, product 9.68, header 10.0 | mandate (2026-12-04) |
