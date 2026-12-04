@@ -140,15 +140,6 @@ static int ReadUTF16Character(const UTF16Cursor *cursor)
   return(c);
 }
 
-static int GetUTF16Encoding(const char *content)
-{
-  int
-    encoding;
-
-  encoding=(*content == '\xFE') ? 1 : (*content == '\xFF') ? 0 : -1;
-  return(encoding);
-}
-
 typedef struct _UTF16Text
 {
   const char
@@ -157,6 +148,15 @@ typedef struct _UTF16Text
   size_t
     *length;
 } UTF16Text;
+
+static int GetUTF16Encoding(const char *content)
+{
+  int
+    encoding;
+
+  encoding=(*content == '\xFE') ? 1 : (*content == '\xFF') ? 0 : -1;
+  return(encoding);
+}
 
 static char *ConvertUTF16ToUTF8(const UTF16Text *text)
 {
