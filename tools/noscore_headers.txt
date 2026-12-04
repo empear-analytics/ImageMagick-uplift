@@ -71,3 +71,4 @@ MagickWand/operation-private.h 114065db51182b7afbd82de2a1c711a004599cb1  # decla
 MagickWand/pixel-wand-private.h bef846a1f23c571ab9cea2f1540bbfb332bfdf75  # declarations only
 MagickWand/wandcli-private.h 2d93f9f1e4476b673c7df7908673975ca9cda4ee  # CLIWandException* statement macros, an enum and structs
 coders/psd-private.h 686d846dd35e090fe8bc5914317abf76e1f9d623  # a struct and declarations
+MagickCore/draw-mvg-private.h a19ca626136a5b60f100f86094d4c6a6ea2a2689  # draw.c's define, typedef and prototype blocks and its renderer include lines; no function (its '{' lines open the five typedef structs and ThrowPointExpectedException's macro body)

@@ -356,6 +356,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/draw.h \
   MagickCore/draw-private.h \
   MagickCore/draw-core-private.h \
+  MagickCore/draw-mvg-private.h \
   MagickCore/draw-mvg-prepare-private.h \
   MagickCore/draw-mvg-trace-private.h \
   MagickCore/draw-mvg-push-private.h \
@@ -1120,6 +1121,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/distribute-cache-private.h \
   MagickCore/draw-private.h \
   MagickCore/draw-core-private.h \
+  MagickCore/draw-mvg-private.h \
   MagickCore/draw-mvg-prepare-private.h \
   MagickCore/draw-mvg-trace-private.h \
   MagickCore/draw-mvg-push-private.h \
