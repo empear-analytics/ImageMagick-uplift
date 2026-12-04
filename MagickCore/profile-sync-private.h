@@ -1136,10 +1136,29 @@ static MagickBooleanType GetXMPOffsets(const StringInfo *profile,
   return(MagickTrue);
 }
 
-static MagickBooleanType TryAccumulate(const double term,
-  const unsigned long previous,const unsigned long before_previous,
-  unsigned long *result)
+typedef struct _ContinuedFractionStep
 {
+  double
+    term;
+
+  unsigned long
+    previous,
+    before_previous,
+    *result;
+} ContinuedFractionStep;
+
+static MagickBooleanType TryAccumulate(const ContinuedFractionStep *step)
+{
+  const double
+    term = step->term;
+
+  const unsigned long
+    previous = step->previous,
+    before_previous = step->before_previous;
+
+  unsigned long
+    *const result = step->result;
+
   double
     accumulated;
 
@@ -1183,10 +1202,20 @@ static void GetXMPContinuedFraction(double value,
       term;
 
     term=floor(remainder);
-    if (TryAccumulate(term,num,prev_num,&new_num) == MagickFalse)
-      break;
-    if (TryAccumulate(term,den,prev_den,&new_den) == MagickFalse)
-      break;
+    {
+      const ContinuedFractionStep
+        step = { term, num, prev_num, &new_num };
+
+      if (TryAccumulate(&step) == MagickFalse)
+        break;
+    }
+    {
+      const ContinuedFractionStep
+        step = { term, den, prev_den, &new_den };
+
+      if (TryAccumulate(&step) == MagickFalse)
+        break;
+    }
     if (new_den == 0)
       break;
     prev_num=num;
