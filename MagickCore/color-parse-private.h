@@ -968,9 +968,24 @@ static MagickBooleanType QueryColorFunction(const ColorFunctionText *text,
   return(MagickTrue);
 }
 
-static MagickBooleanType ReadHexRGBDigits(const char *name,const size_t n,
+typedef struct _HexDigits
+{
+  const char
+    *name;
+
+  size_t
+    n;
+} HexDigits;
+
+static MagickBooleanType ReadHexRGBDigits(const HexDigits *digits,
   PixelPacket *pixel)
 {
+  const char
+    *name = digits->name;
+
+  const size_t
+    n = digits->n;
+
   char
     c;
 
@@ -1092,8 +1107,13 @@ static MagickBooleanType QueryHexColor(const char *name,PixelInfo *color,
   for (n=0; isxdigit((int) ((unsigned char) name[n])) != 0; n++) ;
   if (IsHexColorLength(n) != MagickFalse)
     {
-      if (ReadHexRGBDigits(name,n,&pixel) == MagickFalse)
-        return(MagickFalse);
+      {
+        const HexDigits
+          digits = { name, n };
+
+        if (ReadHexRGBDigits(&digits,&pixel) == MagickFalse)
+          return(MagickFalse);
+      }
       depth=4*(n/3);
     }
   else
