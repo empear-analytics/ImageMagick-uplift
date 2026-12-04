@@ -93,6 +93,18 @@ static int StopInfoCompare(const void *x,const void *y)
   return(-1);
 }
 
+static ssize_t FindGradientStop(const GradientInfo *gradient,
+  const double offset)
+{
+  ssize_t
+    i;
+
+  for (i=0; i < (ssize_t) gradient->number_stops; i++)
+    if (offset < gradient->stops[i].offset)
+      break;
+  return(i);
+}
+
 static PixelInfo BlendGradientStops(const GradientInfo *gradient,
   const double offset,ssize_t i,PixelInfo composite)
 {
@@ -117,9 +129,7 @@ static PixelInfo GetPadGradientColor(const GradientInfo *gradient,
   ssize_t
     i;
 
-  for (i=0; i < (ssize_t) gradient->number_stops; i++)
-    if (offset < gradient->stops[i].offset)
-      break;
+  i=FindGradientStop(gradient,offset);
   if ((offset < 0.0) || (i == 0))
     composite=gradient->stops[0].color;
   else
@@ -136,9 +146,7 @@ static PixelInfo GetReflectGradientColor(const GradientInfo *gradient,
   ssize_t
     i;
 
-  for (i=0; i < (ssize_t) gradient->number_stops; i++)
-    if (offset < gradient->stops[i].offset)
-      break;
+  i=FindGradientStop(gradient,offset);
   if (i == 0)
     composite=gradient->stops[0].color;
   else
@@ -226,9 +234,7 @@ static PixelInfo GetRepeatGradientColor(const RepeatGradientInfo *repeat_info,
   ssize_t
     i;
 
-  for (i=0; i < (ssize_t) gradient->number_stops; i++)
-    if (offset < gradient->stops[i].offset)
-      break;
+  i=FindGradientStop(gradient,offset);
   if (i == 0)
     composite=gradient->stops[0].color;
   else
