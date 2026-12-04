@@ -32,6 +32,35 @@ typedef struct _CacheMetacontentWriteSpan
     rows;
 } CacheMetacontentWriteSpan;
 
+static ssize_t WriteMemoryCacheMetacontent(
+  const CacheInfo *magick_restrict cache_info,
+  const NexusInfo *magick_restrict nexus_info,CacheMetacontentWriteSpan *span,
+  const unsigned char *magick_restrict p)
+{
+  unsigned char
+    *magick_restrict q;
+
+  ssize_t
+    y;
+
+  if (IsMemoryRegionContiguous(cache_info,nexus_info,span->extent) !=
+      MagickFalse)
+    {
+      span->length=span->extent;
+      span->rows=1UL;
+    }
+  q=(unsigned char *) cache_info->metacontent+span->offset*
+    (MagickOffsetType) cache_info->metacontent_extent;
+  for (y=0; y < (ssize_t) span->rows; y++)
+  {
+    (void) memcpy(q,p,(size_t) span->length);
+    p+=(ptrdiff_t) (nexus_info->region.width*
+      cache_info->metacontent_extent);
+    q+=(ptrdiff_t) (cache_info->columns*cache_info->metacontent_extent);
+  }
+  return(y);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 +   W r i t e P i x e l C a c h e M e t a c o n t e n t                       %
@@ -90,27 +119,10 @@ static MagickBooleanType WritePixelCacheMetacontent(CacheInfo *cache_info,
     case MemoryCache:
     case MapCache:
     {
-      unsigned char
-        *magick_restrict q;
-
       /*
         Write associated pixels to memory.
       */
-      if (IsMemoryRegionContiguous(cache_info,nexus_info,span.extent) !=
-          MagickFalse)
-        {
-          span.length=span.extent;
-          span.rows=1UL;
-        }
-      q=(unsigned char *) cache_info->metacontent+span.offset*
-        (MagickOffsetType) cache_info->metacontent_extent;
-      for (y=0; y < (ssize_t) span.rows; y++)
-      {
-        (void) memcpy(q,p,(size_t) span.length);
-        p+=(ptrdiff_t) (nexus_info->region.width*
-          cache_info->metacontent_extent);
-        q+=(ptrdiff_t) (cache_info->columns*cache_info->metacontent_extent);
-      }
+      y=WriteMemoryCacheMetacontent(cache_info,nexus_info,&span,p);
       break;
     }
     case DiskCache:
