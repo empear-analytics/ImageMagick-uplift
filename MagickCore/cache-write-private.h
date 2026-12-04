@@ -32,6 +32,34 @@ typedef struct _CacheWriteSpan
     rows;
 } CacheWriteSpan;
 
+static ssize_t WriteMemoryCachePixels(
+  const CacheInfo *magick_restrict cache_info,
+  const NexusInfo *magick_restrict nexus_info,CacheWriteSpan *span,
+  const Quantum *magick_restrict p)
+{
+  Quantum
+    *magick_restrict q;
+
+  ssize_t
+    y;
+
+  if (IsMemoryRegionContiguous(cache_info,nexus_info,span->extent) !=
+      MagickFalse)
+    {
+      span->length=span->extent;
+      span->rows=1UL;
+    }
+  q=cache_info->pixels+(MagickOffsetType) cache_info->number_channels*
+    span->offset;
+  for (y=0; y < (ssize_t) span->rows; y++)
+  {
+    (void) memcpy(q,p,(size_t) span->length);
+    p+=(ptrdiff_t) (cache_info->number_channels*nexus_info->region.width);
+    q+=(ptrdiff_t) (cache_info->number_channels*cache_info->columns);
+  }
+  return(y);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 +   W r i t e C a c h e P i x e l s                                           %
@@ -87,25 +115,10 @@ static MagickBooleanType WritePixelCachePixels(
     case MemoryCache:
     case MapCache:
     {
-      Quantum
-        *magick_restrict q;
-
       /*
         Write pixels to memory.
       */
-      if (IsMemoryRegionContiguous(cache_info,nexus_info,span.extent) != MagickFalse)
-        {
-          span.length=span.extent;
-          span.rows=1UL;
-        }
-      q=cache_info->pixels+(MagickOffsetType) cache_info->number_channels*
-        span.offset;
-      for (y=0; y < (ssize_t) span.rows; y++)
-      {
-        (void) memcpy(q,p,(size_t) span.length);
-        p+=(ptrdiff_t) (cache_info->number_channels*nexus_info->region.width);
-        q+=(ptrdiff_t) (cache_info->number_channels*cache_info->columns);
-      }
+      y=WriteMemoryCachePixels(cache_info,nexus_info,&span,p);
       break;
     }
     case DiskCache:
