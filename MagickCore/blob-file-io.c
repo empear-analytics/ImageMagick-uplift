@@ -248,14 +248,31 @@ static MagickBooleanType OpenBlobFile(const char *filename,int *file,
   return(MagickTrue);
 }
 
-static void *ReadSeekableFileToBlob(int file,const char *filename,
-  size_t *length,ExceptionInfo *exception)
+static size_t ReadFileBytes(int file,unsigned char *blob,
+  const size_t *length)
 {
   size_t
     i;
 
   ssize_t
     count;
+
+  (void) lseek(file,0,SEEK_SET);
+  for (i=0; i < *length; i+=(size_t) count)
+  {
+    count=MagickRead(file,blob+i,(size_t) MagickMin(*length-i,(size_t)
+      MagickMaxBufferExtent));
+    if (count <= 0)
+      break;
+  }
+  return(i);
+}
+
+static void *ReadSeekableFileToBlob(int file,const char *filename,
+  size_t *length,ExceptionInfo *exception)
+{
+  size_t
+    i;
 
   unsigned char
     *blob;
@@ -282,14 +299,7 @@ static void *ReadSeekableFileToBlob(int file,const char *filename,
     }
   else
     {
-      (void) lseek(file,0,SEEK_SET);
-      for (i=0; i < *length; i+=(size_t) count)
-      {
-        count=MagickRead(file,blob+i,(size_t) MagickMin(*length-i,(size_t)
-          MagickMaxBufferExtent));
-        if (count <= 0)
-          break;
-      }
+      i=ReadFileBytes(file,blob,length);
       if (i < *length)
         {
           file=close_utf8(file)-1;
