@@ -49,11 +49,7 @@ static inline ssize_t EdgeX(const ssize_t x,const size_t columns)
 
 static inline ssize_t EdgeY(const ssize_t y,const size_t rows)
 {
-  if (y < 0L)
-    return(0L);
-  if (y >= (ssize_t) rows)
-    return((ssize_t) (rows-1));
-  return(y);
+  return(EdgeX(y,rows));
 }
 
 static inline MagickBooleanType IsOffsetSumOverflow(const MagickOffsetType x,
