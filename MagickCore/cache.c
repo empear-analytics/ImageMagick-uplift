@@ -924,6 +924,15 @@ static void AdvancePersistentCacheOffset(
     ((MagickOffsetType) cache_info->length % page_size));
 }
 
+static void SetPersistentCacheFile(CacheInfo *magick_restrict cache_info,
+  const char *filename,const MagickOffsetType *offset)
+{
+  (void) CopyMagickString(cache_info->cache_filename,filename,
+    MagickPathExtent);
+  cache_info->type=MapCache;
+  cache_info->offset=(*offset);
+}
+
 MagickExport MagickBooleanType PersistPixelCache(Image *image,
   const char *filename,const MagickBooleanType attach,MagickOffsetType *offset,
   ExceptionInfo *exception)
@@ -959,10 +968,7 @@ MagickExport MagickBooleanType PersistPixelCache(Image *image,
       if (cache_info->debug != MagickFalse)
         (void) LogMagickEvent(CacheEvent,GetMagickModule(),
           "attach persistent cache");
-      (void) CopyMagickString(cache_info->cache_filename,filename,
-        MagickPathExtent);
-      cache_info->type=MapCache;
-      cache_info->offset=(*offset);
+      SetPersistentCacheFile(cache_info,filename,offset);
       if (OpenPixelCache(image,ReadMode,exception) == MagickFalse)
         return(MagickFalse);
       AdvancePersistentCacheOffset(cache_info,page_size,offset);
