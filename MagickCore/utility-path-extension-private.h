@@ -13,9 +13,9 @@
   See the License for the specific language governing permissions and
   limitations under the License.
 
-  MagickCore private methods of utility.c: the format prefix test and the
+  MagickCore private methods of utility-path.c: the format prefix test and the
   extension helpers of GetPathComponent, IsImageFormatPrefix to
-  GetExtensionComponent; included by utility.c only.
+  GetExtensionComponent; included by utility-path.c only.
 */
 #ifndef MAGICKCORE_UTILITY_PATH_EXTENSION_PRIVATE_H
 #define MAGICKCORE_UTILITY_PATH_EXTENSION_PRIVATE_H

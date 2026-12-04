@@ -758,6 +758,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/utility.c \
   MagickCore/utility-expand.c \
   MagickCore/utility-path.c \
+  MagickCore/utility-path-components.c \
   MagickCore/utility-census.c \
   MagickCore/utility-base64.c \
   MagickCore/utility-unique.c \

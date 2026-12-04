@@ -13,7 +13,7 @@
   See the License for the specific language governing permissions and
   limitations under the License.
 
-  MagickCore private methods of utility.c: the path component helpers of
+  MagickCore private methods of utility-path.c: the path component helpers of
   GetPathComponent, SelectPathHeadComponent to OpenPathComponent; included
   by that file only.
 */
