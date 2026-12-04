@@ -756,6 +756,17 @@ static MagickBooleanType GetMVGPoint(const char **q,const size_t extent,
   return(MagickTrue);
 }
 
+static void ResetMVGPrimitivePoints(PrimitiveInfo *primitive_info,
+  const PrimitiveType primitive_type)
+{
+  primitive_info[0].primitive=primitive_type;
+  primitive_info[0].point.x=0.0;
+  primitive_info[0].point.y=0.0;
+  primitive_info[0].coordinates=0;
+  primitive_info[0].method=FloodfillMethod;
+  primitive_info[0].closed_subpath=MagickFalse;
+}
+
 static void ParseMVGPrimitivePoints(const MVGRenderState *state)
 {
   char
@@ -795,12 +806,7 @@ static void ParseMVGPrimitivePoints(const MVGRenderState *state)
   i=0;
   mvg_info.offset=i;
   j=0;
-  primitive_info[0].primitive=primitive_type;
-  primitive_info[0].point.x=0.0;
-  primitive_info[0].point.y=0.0;
-  primitive_info[0].coordinates=0;
-  primitive_info[0].method=FloodfillMethod;
-  primitive_info[0].closed_subpath=MagickFalse;
+  ResetMVGPrimitivePoints(primitive_info,primitive_type);
   for (x=0; *q != '\0'; x++)
   {
     /*
