@@ -93,29 +93,15 @@ static int StopInfoCompare(const void *x,const void *y)
   return(-1);
 }
 
-static PixelInfo BlendGradientStops(const GradientInfo *gradient,
-  const double offset,ssize_t i,PixelInfo composite)
+static PixelInfo GetPadGradientColor(const GradientInfo *gradient,
+  const double offset,PixelInfo composite)
 {
   double
     alpha;
 
   ssize_t
+    i,
     j;
-
-  j=i;
-  i--;
-  alpha=(offset-gradient->stops[i].offset)/
-    (gradient->stops[j].offset-gradient->stops[i].offset);
-  CompositePixelInfoBlend(&gradient->stops[i].color,1.0-alpha,
-    &gradient->stops[j].color,alpha,&composite);
-  return(composite);
-}
-
-static PixelInfo GetPadGradientColor(const GradientInfo *gradient,
-  const double offset,PixelInfo composite)
-{
-  ssize_t
-    i;
 
   for (i=0; i < (ssize_t) gradient->number_stops; i++)
     if (offset < gradient->stops[i].offset)
@@ -126,15 +112,26 @@ static PixelInfo GetPadGradientColor(const GradientInfo *gradient,
     if ((offset > 1.0) || (i == (ssize_t) gradient->number_stops))
       composite=gradient->stops[gradient->number_stops-1].color;
     else
-      composite=BlendGradientStops(gradient,offset,i,composite);
+      {
+        j=i;
+        i--;
+        alpha=(offset-gradient->stops[i].offset)/
+          (gradient->stops[j].offset-gradient->stops[i].offset);
+        CompositePixelInfoBlend(&gradient->stops[i].color,1.0-alpha,
+          &gradient->stops[j].color,alpha,&composite);
+      }
   return(composite);
 }
 
 static PixelInfo GetReflectGradientColor(const GradientInfo *gradient,
   const double offset,PixelInfo composite)
 {
+  double
+    alpha;
+
   ssize_t
-    i;
+    i,
+    j;
 
   for (i=0; i < (ssize_t) gradient->number_stops; i++)
     if (offset < gradient->stops[i].offset)
@@ -145,7 +142,14 @@ static PixelInfo GetReflectGradientColor(const GradientInfo *gradient,
     if (i == (ssize_t) gradient->number_stops)
       composite=gradient->stops[gradient->number_stops-1].color;
     else
-      composite=BlendGradientStops(gradient,offset,i,composite);
+      {
+        j=i;
+        i--;
+        alpha=(offset-gradient->stops[i].offset)/
+          (gradient->stops[j].offset-gradient->stops[i].offset);
+        CompositePixelInfoBlend(&gradient->stops[i].color,1.0-alpha,
+          &gradient->stops[j].color,alpha,&composite);
+      }
   return(composite);
 }
 
