@@ -124,6 +124,53 @@ static ssize_t WriteDistributedCachePixels(
   return(y);
 }
 
+static ssize_t WriteCacheSpanPixels(CacheInfo *magick_restrict cache_info,
+  const NexusInfo *magick_restrict nexus_info,CacheWriteSpan *span)
+{
+  const Quantum
+    *magick_restrict p;
+
+  ssize_t
+    y;
+
+  y=0;
+  p=nexus_info->pixels;
+  switch (cache_info->type)
+  {
+    case MemoryCache:
+    case MapCache:
+    {
+      /*
+        Write pixels to memory.
+      */
+      y=WriteMemoryCachePixels(cache_info,nexus_info,span,p);
+      break;
+    }
+    case DiskCache:
+    {
+      /*
+        Write pixels to disk.
+      */
+      y=WriteDiskCachePixels(cache_info,nexus_info,span,p);
+      UnlockPixelCacheOnDisk(cache_info);
+      break;
+    }
+    case DistributedCache:
+    {
+      /*
+        Write pixels to distributed cache.
+      */
+      LockSemaphoreInfo(cache_info->file_semaphore);
+      y=WriteDistributedCachePixels(cache_info,nexus_info,span,p);
+      UnlockSemaphoreInfo(cache_info->file_semaphore);
+      break;
+    }
+    default:
+      break;
+  }
+  return(y);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 +   W r i t e C a c h e P i x e l s                                           %
@@ -153,9 +200,6 @@ static MagickBooleanType WritePixelCachePixels(
   CacheWriteSpan
     span;
 
-  const Quantum
-    *magick_restrict p;
-
   ssize_t
     y;
 
@@ -172,41 +216,7 @@ static MagickBooleanType WritePixelCachePixels(
   if ((cache_info->type == DiskCache) &&
       (LockPixelCacheOnDisk(cache_info,exception) == MagickFalse))
     return(MagickFalse);
-  y=0;
-  p=nexus_info->pixels;
-  switch (cache_info->type)
-  {
-    case MemoryCache:
-    case MapCache:
-    {
-      /*
-        Write pixels to memory.
-      */
-      y=WriteMemoryCachePixels(cache_info,nexus_info,&span,p);
-      break;
-    }
-    case DiskCache:
-    {
-      /*
-        Write pixels to disk.
-      */
-      y=WriteDiskCachePixels(cache_info,nexus_info,&span,p);
-      UnlockPixelCacheOnDisk(cache_info);
-      break;
-    }
-    case DistributedCache:
-    {
-      /*
-        Write pixels to distributed cache.
-      */
-      LockSemaphoreInfo(cache_info->file_semaphore);
-      y=WriteDistributedCachePixels(cache_info,nexus_info,&span,p);
-      UnlockSemaphoreInfo(cache_info->file_semaphore);
-      break;
-    }
-    default:
-      break;
-  }
+  y=WriteCacheSpanPixels(cache_info,nexus_info,&span);
   if (y < (ssize_t) span.rows)
     {
       ThrowFileException(exception,CacheError,"UnableToWritePixelCache",
