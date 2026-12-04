@@ -51,6 +51,7 @@ $call Make blob-stream.c
 $call Make blob-raw-write.c
 $call Make blob-raw-read.c
 $call Make blob-file.c
+$call Make blob-inject.c
 $call Make blob-open.c
 $call Make blob-query.c
 $call Make blob-seek.c

@@ -143,6 +143,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/blob-raw-write.c \
   MagickCore/blob-raw-read.c \
   MagickCore/blob-file.c \
+  MagickCore/blob-inject.c \
   MagickCore/blob-open.c \
   MagickCore/blob-query.c \
   MagickCore/blob-seek.c \
