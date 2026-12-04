@@ -14,7 +14,7 @@
   limitations under the License.
 
   MagickCore private methods of cache.c: the nexus pixel helpers,
-  AcquireCacheNexusPixels to SetCacheAlphaChannel; included by that file
+  AcquireCacheNexusPixels to SetPixelCacheNexusPixels; included by that file
   only.
 */
 #ifndef MAGICKCORE_CACHE_NEXUS_PRIVATE_H
@@ -30,19 +30,15 @@
 %
 %  The format of the SetPixelCacheNexusPixels() method is:
 %
-%      Quantum SetPixelCacheNexusPixels(
-%        const CacheInfo *magick_restrict cache_info,const MapMode mode,
-%        const ssize_t x,const ssize_t y,const size_t width,const size_t height,
+%      Quantum SetPixelCacheNexusPixels(const NexusRequest *request,
 %        const MagickBooleanType buffered,NexusInfo *magick_restrict nexus_info,
 %        ExceptionInfo *exception)
 %
 %  A description of each parameter follows:
 %
-%    o cache_info: the pixel cache.
-%
-%    o mode: ReadMode, WriteMode, or IOMode.
-%
-%    o x,y,width,height: define the region of this particular cache nexus.
+%    o request: the pixel cache (cache_info); the mode, ReadMode, WriteMode,
+%      or IOMode; and x,y,width,height, which define the region of this
+%      particular cache nexus.
 %
 %    o buffered: if true, nexus pixels are buffered.
 %
@@ -111,9 +107,20 @@ static inline MagickBooleanType IsUnbufferedMemoryCache(
     (buffered == MagickFalse)) ? MagickTrue : MagickFalse);
 }
 
-static inline MagickBooleanType IsDirectCacheRegion(const CacheInfo *cache_info,
-  const ssize_t x,const ssize_t y,const size_t width,const size_t height)
+static inline MagickBooleanType IsDirectCacheRegion(
+  const NexusRequest *request)
 {
+  const CacheInfo
+    *cache_info = request->cache_info;
+
+  const ssize_t
+    x = request->x,
+    y = request->y;
+
+  const size_t
+    width = request->width,
+    height = request->height;
+
   return((((x >= 0) && (y >= 0) &&
     (((ssize_t) height+y-1) < (ssize_t) cache_info->rows)) &&
     (((x == 0) && (width == cache_info->columns)) || ((height == 1) &&
@@ -121,12 +128,61 @@ static inline MagickBooleanType IsDirectCacheRegion(const CacheInfo *cache_info,
     MagickFalse);
 }
 
-static Quantum *SetPixelCacheNexusPixels(
-  const CacheInfo *magick_restrict cache_info,const MapMode mode,
-  const ssize_t x,const ssize_t y,const size_t width,const size_t height,
+static inline MagickBooleanType IsValidNexusRegion(
+  const NexusRequest *request,ExceptionInfo *exception)
+{
+  const CacheInfo
+    *magick_restrict cache_info = request->cache_info;
+
+  const ssize_t
+    x = request->x,
+    y = request->y;
+
+  const size_t
+    width = request->width,
+    height = request->height;
+
+  if ((width == 0) || (height == 0))
+    {
+      (void) ThrowMagickException(exception,GetMagickModule(),CacheError,
+        "NoPixelsDefinedInCache","`%s'",cache_info->filename);
+      return(MagickFalse);
+    }
+  if (((MagickSizeType) width > cache_info->width_limit) ||
+      ((MagickSizeType) height > cache_info->height_limit))
+    {
+      (void) ThrowMagickException(exception,GetMagickModule(),ImageError,
+        "WidthOrHeightExceedsLimit","`%s'",cache_info->filename);
+      return(MagickFalse);
+    }
+  if ((IsValidPixelOffset(x,width) == MagickFalse) ||
+      (IsValidPixelOffset(y,height) == MagickFalse))
+    {
+      (void) ThrowMagickException(exception,GetMagickModule(),CorruptImageError,
+        "InvalidPixel","`%s'",cache_info->filename);
+      return(MagickFalse);
+    }
+  return(MagickTrue);
+}
+
+static Quantum *SetPixelCacheNexusPixels(const NexusRequest *request,
   const MagickBooleanType buffered,NexusInfo *magick_restrict nexus_info,
   ExceptionInfo *exception)
 {
+  const CacheInfo
+    *magick_restrict cache_info = request->cache_info;
+
+  const MapMode
+    mode = request->mode;
+
+  const ssize_t
+    x = request->x,
+    y = request->y;
+
+  const size_t
+    width = request->width,
+    height = request->height;
+
   MagickBooleanType
     status;
 
@@ -140,29 +196,11 @@ static Quantum *SetPixelCacheNexusPixels(
     return((Quantum *) NULL);
   assert(nexus_info->signature == MagickCoreSignature);
   (void) memset(&nexus_info->region,0,sizeof(nexus_info->region));
-  if ((width == 0) || (height == 0))
-    {
-      (void) ThrowMagickException(exception,GetMagickModule(),CacheError,
-        "NoPixelsDefinedInCache","`%s'",cache_info->filename);
-      return((Quantum *) NULL);
-    }
-  if (((MagickSizeType) width > cache_info->width_limit) ||
-      ((MagickSizeType) height > cache_info->height_limit))
-    {
-      (void) ThrowMagickException(exception,GetMagickModule(),ImageError,
-        "WidthOrHeightExceedsLimit","`%s'",cache_info->filename);
-      return((Quantum *) NULL);
-    }
-  if ((IsValidPixelOffset(x,width) == MagickFalse) ||
-      (IsValidPixelOffset(y,height) == MagickFalse))
-    {
-      (void) ThrowMagickException(exception,GetMagickModule(),CorruptImageError,
-        "InvalidPixel","`%s'",cache_info->filename);
-      return((Quantum *) NULL);
-    }
+  if (IsValidNexusRegion(request,exception) == MagickFalse)
+    return((Quantum *) NULL);
   if (IsUnbufferedMemoryCache(cache_info,buffered) != MagickFalse)
     {
-      if (IsDirectCacheRegion(cache_info,x,y,width,height) != MagickFalse)
+      if (IsDirectCacheRegion(request) != MagickFalse)
         {
           MagickOffsetType
             offset;
@@ -252,55 +290,4 @@ static Quantum *SetPixelCacheNexusPixels(
   return(nexus_info->pixels);
 }
 
-static MagickBooleanType SetCacheAlphaChannel(Image *image,const Quantum alpha,
-  ExceptionInfo *exception)
-{
-  CacheView
-    *magick_restrict image_view;
-
-  MagickBooleanType
-    status;
-
-  ssize_t
-    y;
-
-  assert(image != (Image *) NULL);
-  assert(image->signature == MagickCoreSignature);
-  if (IsEventLogging() != MagickFalse)
-    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",image->filename);
-  assert(image->cache != (Cache) NULL);
-  image->alpha_trait=BlendPixelTrait;
-  status=MagickTrue;
-  image_view=AcquireVirtualCacheView(image,exception);  /* must be virtual */
-#if defined(MAGICKCORE_OPENMP_SUPPORT)
-  #pragma omp parallel for schedule(static) shared(status) \
-    magick_number_threads(image,image,image->rows,2)
-#endif
-  for (y=0; y < (ssize_t) image->rows; y++)
-  {
-    Quantum
-      *magick_restrict q;
-
-    ssize_t
-      x;
-
-    if (status == MagickFalse)
-      continue;
-    q=GetCacheViewAuthenticPixels(image_view,0,y,image->columns,1,exception);
-    if (q == (Quantum *) NULL)
-      {
-        status=MagickFalse;
-        continue;
-      }
-    for (x=0; x < (ssize_t) image->columns; x++)
-    {
-      SetPixelAlpha(image,alpha,q);
-      q+=(ptrdiff_t) GetPixelChannels(image);
-    }
-    status=SyncCacheViewAuthenticPixels(image_view,exception);
-  }
-  image_view=DestroyCacheView(image_view);
-  return(status);
-}
-
 #endif

@@ -743,6 +743,31 @@ blocks of nested logic). Each bump is a missing function.
    initialiser instead of taking it, as step 4 does for such a variable: the value it
    held on entry is never read, and the caller may not have set it. The block contains no `continue`, `return` or `goto`,
    and a `break` of a loop or `switch` nested inside it does not change.
+   Returning-case form (2026-12-04, `blob-raw-write.c`'s `WriteBlobMemory`): when the
+   caller runs nothing after the `switch` but `return(v);`, the block may also contain
+   `return(c);` with a constant `c`; it stays `return(c);` in the new function, which
+   returns the caller's type, and the case becomes `v=Helper(...);` and its `break;`. The
+   caller's old path returned `c` at once; the new one stores `c` in `v`, leaves the
+   `switch` and returns `v`, the same value after the same statements. A `v` the block
+   writes before it reads on every path is declared in the new function, its text
+   unchanged. In this form a pointer local the caller binds once from a member of a
+   parameter, before the `switch`, and never assigns again (`blob_info=image->blob;`) may
+   be bound the same way at the top of the new function instead of being passed, when
+   that parameter goes in: nothing between the two bindings assigns the member, so each
+   use sees the same pointer. And a local the block writes before it reads, which other
+   cases still use under `#if` branches (`q`, read only by the zlib and bzlib cases), may
+   go by value although the block overwrites it, so that a build with those branches off
+   still reads it (no `-Wunused-but-set-variable`, an error under CI's `-Werror`).
+   Bound-inputs form of the same (2026-12-04, `blob-raw-write.c`'s `WriteBlobFile`): locals
+   the caller binds before the `switch`, from a parameter (`p=(const unsigned char *)
+   data;`) or to a constant (`count=0;`), that no statement between the binding and the
+   case writes, may be bound by the same statements at the top of the new function
+   instead of being passed, when the parameter goes in; `v` among them is then declared
+   there. Each holds on entry to the block the value it held in the caller. A
+   declaration the caller keeps only for another case's `#if` branch (`int c;`, after
+   the move read only by the zlib case) moves into that branch's own declaration list,
+   so that a build without it declares no unused variable (`-Wunused-variable` under
+   `-Werror`); a declaration emits no code, so the object is unchanged by that move.
    A block of that kind with no `v`, which writes no variable of the caller that the
    caller reads after it (its writes go through pointers it already uses, `*pixel`,
    `resample_filter->average_pixel`, or into temporaries step 4 declares in the new
@@ -1202,6 +1227,27 @@ the run without it is quoted too. The helper is one definition included by every
 that names it, so the call runs the text the block held, on the objects the call binds,
 as for a helper of the file; a `static inline` function of a header has internal linkage
 in each including unit, exactly as a `static` function of the file has.
+
+**A helper in a sibling private header** (2026-12-04, under the owner's ruling of that day
+that a step shown to preserve behaviour amends its recipe rather than being reverted;
+`cache-write-private.h`, M147 lane a). When the copy stands in a private header that one
+`.c` file alone includes (a header carved out of that file), the existing helper may be a
+`static` or `static inline` function of another such header that the same `.c` file
+includes before it (`LockPixelCacheOnDisk`, `IsMemoryRegionContiguous` and
+`LogPixelCacheNexusRegion` of `cache-read-private.h`, called from
+`cache-write-private.h`, both included by `cache.c` only, the read header first). The
+helper is then defined above the call in the one translation unit, as a helper of the
+file would be. This covers a further copy under Recipe W step 7 and a further site under
+Recipe P's *Several sites* as well as the copies of this recipe. Conditions: the helper's
+header is unchanged by the step; `git grep` shows that both headers are included by that
+one `.c` file and nowhere else, the helper's first; the copy is the helper's body token
+for token (by script, under the renaming above). `refactor_guard.py` over the edited
+header alone blocks when the last copy of a callee or literal leaves it; the check is then
+`refactor_guard.py --combined` and `--combined --calls` over both headers, which must show
+no literal added or changed, and only the deduplicated callees one fewer per copy and the
+helper one more. A copy whose error or log call moves into the helper reports the
+helper's name through `GetMagickModule()` (the 2026-11-12 ruling). Evidence as the
+recipe the step applies asks: the oracle where a case reaches the copy.
 
 **A helper defined further down, or taking an input struct** (2026-11-11). Form (b),
 *Unreached functions* and *Object code that differs only in the caller* may call a
@@ -1796,6 +1842,21 @@ is worth it.
    `compare-image.c` (9.68), and `compare.c` keeps `IsImagesEqual` at 10.0. The W21
    round held the same split (`w21b-compare-split-held`) because *Use when* was not met;
    this form answers that hold.
+   Method-table roots (owner's 2026-12-04 ruling, amend rather than revert): the family's
+   roots may also be a `MagickPrivate` function that installs `static` handlers by address
+   in a method table, with those handlers as the statics only it reaches, when their
+   *Excess Number of Function Arguments* comes from signatures the table's typedefs fix.
+   The moved functions may then differ from IDENTICAL-MODULO-LAYOUT only by lost
+   cross-file inlining of a `MagickPrivate` function that stays in the kept file (owner,
+   2026-11-17); a moved function that runs per row then carries `Timing: pending`. Where
+   `tools/split_branch_check.py` cannot run (the Mac's arm64 Mach-O objects), the
+   comparison is per function on `objdump -dr` of the oracle build's flags, branch targets
+   taken relative to the function and page addresses and outlined or cold label numbers
+   normalised, every kept function identical. The kept file's forward-declaration block,
+   empty once its declarations moved, is dropped with its `extern "C"` pair. The case is
+   `cache-access.c` (campaign B, M147 lane a): `GetPixelCacheMethods`, its eleven cache-method
+   handlers and the six public accessors to `cache-methods.c` (9.68), cache-access.c 8.81
+   (9.68 before the shared helper's header move) to 10.0.
 
 **Careful:**
 
@@ -2343,6 +2404,13 @@ merges code, not parameters.
    call changes in the same commit (2026-11-19, `GetSimilarityForMetric` of
    `compare-similarity-private.h`, `964f4cd49`): it is still never used through a function
    pointer, and the build of each including file refuses a call left with the old arguments.
+   The same holds for a plain `static` function of a private header that one `.c` file
+   includes, whose forward declaration stands in that file and whose calls all stand in its
+   translation unit (2026-12-04, `cache-nexus-private.h`'s `SetPixelCacheNexusPixels`,
+   declared in `cache.c` and called there and in `cache-clone-private.h`, which `cache.c`
+   also includes): the typedef of step 2 then stands under that `.c` file's *Typedef
+   declarations*, above the forward declaration that names it, and the step changes the
+   forward declaration with the definition.
    *MagickPrivate form* (owner 2026-11-20, "I answer yes to that"; written under the
    mandate (2026-11-19), please confirm). A function declared `MagickPrivate` (internal,
    hidden, never `MagickExport` or `WandExport`, whose signatures stay) in a private header
@@ -5835,6 +5903,13 @@ Recipe D, whose copies are moved whole and so may not leave the caller.
 5. Pass what the block reads, at most four parameters. A side-effect-free expression the
    block only reads (`xml_info->tag`) may go as one value parameter, every occurrence of
    it in the text becoming that parameter.
+   Bound-struct form (2026-12-04, `cache-nexus-private.h`'s `IsValidNexusRegion`): when
+   locals the block reads are `const` locals the caller binds at the top of its body from
+   the members of its own `const Name *name` parameter (Recipe B step 3), and nothing
+   assigns them, the new function may take `const Name *name` in their place and bind the
+   same locals, with the same declarations and initialisers, at the top of its body; the
+   block's text is unchanged. Each binding reads the member the caller's read, from a
+   struct nothing writes, so each use sees the caller's value.
 6. Where the block stood, write `if (Helper(...) == MagickFalse) return(R);` with the
    block's own `R`, and check every argument against its parameter by reading.
 7. Another copy of the block, identical but for the expression of step 5 and its own `R`,
@@ -25253,6 +25328,17 @@ placed as at `HEAD` and as in the working tree, `__LINE__`/`__FILE__` pinned; ev
 including object of an OpenMP -O2 tree identical to the parent's, debug sections stripped.
 Step 1's bar holds: the new header scores at least the carved header's score before, and
 the carved header rises or, flat, stands in a stub-probed chain whose last step raises it.
+The trailing-run form also applies to a header of the mid-file form that one `.c` file
+includes (2026-12-04, `cache-nexus-private.h`, which `cache.c` names mid-file): the run is
+the header's last top-level items, up to its include guard's `#endif`, and may hold plain
+`static` functions with the `#if defined(MAGICKCORE_OPENMP_SUPPORT)` pragma pair of their
+parallel loop, moved as text with nothing in them edited (as the mid-file form's first carve
+moved `SetCacheAlphaChannel`); the `.c` file names the new header on the line directly below
+the carved header's `#include`, so the translation unit has the same tokens in the same order.
+Proof: the `.c` file's object identical with `HEAD`'s and the working tree's headers
+(`HDRS=1` `tools/obj_identical.sh`, `__LINE__`/`__FILE__` pinned; the moved asserts may name
+the new header), in the oracle build and in an OpenMP -O2 build, and the oracle on the moved
+functions. Step 1's bar holds.
 Declarations in the run (mandate, 2026-11-19; campaign A round 38): in the upstream shared
 form the run may also hold `extern MagickPrivate` declarations that stand among its items
 (declarations only: no definition with external linkage moves, each function stays defined
@@ -29683,6 +29769,140 @@ Code (Claude Opus 5.5) under the mandate of 2026-11-19.
 
 ---
 
+## Recipe SX - Share a Selecting Body with Its Fixed-Arm Twins Through the Selector as a Parameter
+
+**Use when:** CodeScene reports *Code Duplication* among functions of one file where one
+function selects between two arms on a value it reads from its parameters, and other
+functions of the file, with the same parameters and return type, are that function with the
+selection fixed to one arm: `blob-read.c`'s `ReadBlobLong(image)` reads four bytes and then
+assembles them least-significant first `if (image->endian == LSBEndian)`, most-significant
+first otherwise, while `ReadBlobLSBLong(image)` and `ReadBlobMSBLong(image)` are the same
+body with only the first or only the second assembly (likewise `ReadBlobLongLong` with
+`ReadBlobMSBLongLong`, `ReadBlobShort` with `ReadBlobLSBShort`).
+
+**Not covered by:** Recipe MT, MV and TI, which merge two copies into a new function with a
+selector or an order struct (here the selecting function already holds both copies, and its
+selector is read from a parameter, not a constant of each copy); Recipe FG, whose twin takes
+a derived argument at the places the other computes it (here the twins hold one arm, not the
+whole body); Recipe D, which moves a block both copies hold and leaves the selection in the
+selecting function (the arms then clone each other through the helpers, a probe of
+`blob-read.c` 8.54 to 8.28); Recipe CF, whose copies differ in the function called.
+
+**How:**
+
+1. Shape. `F(p1,...,pn)` (exported or `static`) has the body `P if (v == CA) { A } B`, where
+   `P` is a run of declarations and statements with no `#if` line and no OpenMP pragma, `A`
+   and `B` end in `return`, `CA` is an enumeration constant and `v` is an lvalue with no side
+   effect read through the parameters (`image->endian`). Each twin `FA` (or `FB`) of the file
+   has the same parameter list and return type, and its body is `P A` (or `P B`), token for
+   token, but for the order of declarations without initialisers and for integer constants
+   in `return` statements that convert to the same value of the return type (`0U` and `0UL`
+   for `unsigned int`). Check by script.
+2. `v` holds one value through `P`: nothing in `P` writes the object `v` designates (by
+   reading: `P`'s calls receive the object `v` is read through, but none writes that member;
+   `ReadBlobStream` writes only the blob's state).
+3. Write `static inline R G(p1,...,pn,const T selector)` directly above `F`'s banner, `T`
+   being `v`'s type: its body is `F`'s with `v` written `selector` in the test, nothing else
+   changed. Its asserts and error calls now name `G` (rulings of 2026-11-12 and of
+   2026-11-30 late night).
+4. `F`'s body becomes `return(G(p1,...,pn,v));`, preceded by the asserts of `P` that test
+   the pointer `v` is read through (`assert(image != (Image *) NULL);`), so that a null
+   pointer still stops at the same assert before `v` is read. One commit.
+5. Each twin's body then becomes `return(G(p1,...,pn,CA));` (or `CB`, an enumeration
+   constant of `T` other than `CA`; `FB` takes `B` exactly when its constant differs from
+   `CA`). One twin per commit (rule 1), after step 4's commit.
+6. Check by script that `G`'s body with the test folded to each constant gives that twin's
+   old body under step 1's allowances, and by reading that each argument fills its
+   parameter.
+7. `refactor_guard.py` (`WARN` for a `return` constant now written once, its value still
+   present) and `--calls` (the callees of `P` and the arms drop by one copy; `G` gains its
+   definition and one call per step). The object file differs (a call or an inlined body
+   with the test folded): a twin called per pixel or per row carries `Timing: pending`.
+
+**Before:**
+
+```c
+MagickExport unsigned int ReadBlobLong(Image *image)
+{
+  ...
+  p=(const unsigned char *) ReadBlobStream(image,4,buffer,&count);
+  if (count != 4)
+    return(0UL);
+  if (image->endian == LSBEndian)
+    {
+      value=(unsigned int) (*p++);
+      ...
+      return(value);
+    }
+  value=(unsigned int) (*p++) << 24;
+  ...
+  return(value);
+}
+...
+MagickExport unsigned int ReadBlobLSBLong(Image *image)
+{
+  ...
+  p=(const unsigned char *) ReadBlobStream(image,4,buffer,&count);
+  if (count != 4)
+    return(0U);
+  value=(unsigned int) (*p++);
+  ...
+  return(value);
+}
+```
+
+**After:**
+
+```c
+static inline unsigned int ReadBlobLongInOrder(Image *image,
+  const EndianType endian)
+{
+  ...
+  if (endian == LSBEndian)
+  ...
+}
+
+MagickExport unsigned int ReadBlobLong(Image *image)
+{
+  assert(image != (Image *) NULL);
+  return(ReadBlobLongInOrder(image,image->endian));
+}
+...
+MagickExport unsigned int ReadBlobLSBLong(Image *image)
+{
+  return(ReadBlobLongInOrder(image,LSBEndian));
+}
+```
+
+**Careful:**
+
+- `F`: `v` is read once, at the call, where `F` read it after `P`; step 2 makes the two
+  reads equal. `G` then runs `P` and the same test on the same value, so the same arm runs
+  with the same operands. A null pointer stops at the assert kept in `F` (step 4) before
+  `v` is read, as it stopped at `P`'s assert before; the other asserts of `P` now report
+  `G`.
+- A twin: `G` with a constant selector runs `P`, which is the twin's own `P`, then the arm
+  the constant selects, which is the twin's own arm. Declarations without initialisers
+  hold no value before their first write, so their order changes nothing; a `return`
+  constant converts to the return type, so `0UL` and `0U` both return `0`.
+- Speed: `G` is `static inline` and the twins pass constants, so an inlined `G` folds the
+  test; without inlining one call and one test are added per read. The object code
+  differs; time a hot caller (step 7).
+
+**Evidence level:** oracle (the cases that reach `F` and each twin), with step 1 and step 6
+checked by script and `refactor_guard.py --calls`.
+
+**Provenance:** 2026-12-04, from `blob-read.c`'s typed readers `ReadBlobLong`,
+`ReadBlobLSBLong`, `ReadBlobMSBLong`, `ReadBlobLongLong`, `ReadBlobMSBLongLong`,
+`ReadBlobShort` and `ReadBlobLSBShort` (campaign B, M147 lane a): *Code Duplication*
+across nine functions is the file's only finding (8.54). A stub probe of the seven steps:
+8.54 to 10.0 (tools/ch.py, cs-mcp); a probe of Recipe D's byte-assembly helpers instead:
+8.28. `ReadBlobMSBShort` writes its assembly differently from `ReadBlobShort`'s second
+arm (casts and a final `& 0xffff`) and is not a twin. Added by Claude Code (Claude Opus
+5.5) under the mandate of 2026-10-24.
+
+---
+
 ## Catalogue changes
 
 | Date | Type | Recipe | Change | Evidence | Decided by |
@@ -30352,3 +30572,11 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-01 | AMEND | MT | Step 3: a differing pair of whole expression statements that call two `void` functions is written `((side == NameA) ? runA : runB);` (step 1's VC form, also in the folding form), and a statement in one copy only may be the first statement after the declarations | `draw-primitive-render-private.h` (campaign B, M146 lane c): `ReplaceAlphaPixels`/`ReplaceColorPixels` and `ResetAlphaPixels`/`ResetColorPixels` differ only in the pixel write (`SetPixelAlpha` against `SetPixelViaPixelInfo`) and in a leading `GetPixelInfo` that one copy holds; probe of the Replace merge 8.03 -> 8.15, of the merged and row-extracted pair 8.54 | mandate (2026-11-19) |
 | 2026-11-30 | AMEND | SR | Step 2, adjacent moved groups: a moved group whose closing `break;` stands inside an `#if` arm, so that a build without the macro falls into the next group, may move when that next group moves too and stays directly after it in the new `switch`; checked in a build without the macro (`ci_gcc_mimic.sh`) | `blob-read.c`'s `ReadBlobString` (cc 11): its `ZipStream` group breaks only under `MAGICKCORE_ZLIB_DELEGATE` and falls into `default:` otherwise; moving StandardStream/FileStream, ZipStream and `default` together, a probe 8.28 to 8.54 (campaign B, M146 lane a) | mandate (2026-10-24) |
 | 2026-11-30 | AMEND | FU | Step 3, conditional groups in the tail: the tail may hold whole `#if` ... `#endif` groups opened and closed inside it, directives left at column 0; the added braces stand outside every group; the object comparison is made in a build that compiles each arm (or `ci_gcc_mimic.sh -D <macro>` for a CI-only arm). Closing at the function's end: when `B` is the function's body ending in a `return`, the compound statement may close after that `return` instead of after `L` | `blob-open.c`'s `OpenBlob`: the tail after the `request` fill holds the pipe (`MAGICKCORE_PIPES_SUPPORT`) and FIFO (`S_ISFIFO`) groups; FU there, then Recipe SM on the tail, a probe 8.94 to 10.0 with the file's DT steps (campaign B, M146 lane a) | mandate (2026-10-24) |
+| 2026-12-04 | AMEND | D | *A helper in a sibling private header*: the existing helper of a copy (also a further copy under Recipe W step 7 and a further site under Recipe P's *Several sites*) may be a `static` or `static inline` function of another private header that the one `.c` file including the copy's header includes before it; both headers included by that file only, the helper's header unchanged, the copy the helper's body by script; `refactor_guard.py --combined` and `--combined --calls` over both headers stand in for the single-file guard, which blocks when the last copy of a callee or literal leaves the header | `cache-write-private.h` (campaign B, M147 lane a): `IsMemoryRegionContiguous` (Recipe P, e1b12574a, abefeef78), `LockPixelCacheOnDisk` (Recipe W step 7, ced320edb, 523848183) and, earlier, `LogPixelCacheNexusRegion` (1b85c507d, bf9cae09d), all of `cache-read-private.h`, which `cache.c` alone includes before `cache-write-private.h`; oracle 0 diverged on every step, `--combined --calls` PASS on 523848183. Written under the owner's 2026-12-04 ruling to amend a recipe a behaviour-preserving step goes beyond instead of reverting it | owner |
+| 2026-12-04 | NEW | SX | Share a Selecting Body with Its Fixed-Arm Twins Through the Selector as a Parameter: a function selecting between two arms on a value read through its parameters moves whole into a `static inline` function taking that value as a `const` selector; the function and each twin that holds one arm become calls passing the value or the arm's enumeration constant | `blob-read.c`'s typed readers (campaign B, M147 lane a): `ReadBlobLong` with `ReadBlobLSBLong`/`ReadBlobMSBLong`, `ReadBlobLongLong` with `ReadBlobMSBLongLong`, `ReadBlobShort` with `ReadBlobLSBShort`; *Code Duplication* across nine functions, a probe 8.54 to 10.0; Recipe D's assembly helpers probed 8.28 | mandate (2026-10-24) |
+| 2026-12-04 | AMEND | S | Argument-count form, method-table roots: a `MagickPrivate` function installing `static` handlers by address may be a root, its handlers (signatures fixed by the table's typedefs) the statics only it reaches; moved functions may differ only by lost cross-file inlining of a kept `MagickPrivate` function (per-row ones `Timing: pending`); on the Mac a normalised per-function `objdump -dr` comparison stands in for `split_branch_check.py`; the kept file's emptied forward-declaration block is dropped | `cache-access.c` (campaign B, M147 lane a): `GetPixelCacheMethods`, eleven handlers and six public accessors to `cache-methods.c` (9.68), cache-access.c to 10.0. Written under the owner's 2026-12-04 ruling to amend a recipe a behaviour-preserving step goes beyond instead of reverting it | owner |
+| 2026-12-04 | AMEND | B | Step 1, header form: a plain `static` function of a private header that one `.c` file includes, forward-declared in that file, with every call in its translation unit, may be bundled; the typedef stands in that `.c` file's *Typedef declarations* above the forward declaration | `cache-nexus-private.h`'s `SetPixelCacheNexusPixels` (9 arguments, six calls in `cache.c` and `cache-clone-private.h`); oracle 0 diverged on its reaching cases | mandate (2026-12-04) |
+| 2026-12-04 | AMEND | OH | Trailing-run form on a mid-file-form header that one `.c` file includes: the run may hold plain `static` functions with their OpenMP pragma pair, moved as text; the `.c` file names the new header directly below the carved one; proof by `HDRS=1` object identity (oracle and OpenMP -O2 builds) and the oracle on the moved functions | `cache-nexus-private.h`'s `SetCacheAlphaChannel`, whose cc kept the header's mean complexity over the bar (probe: header 10.0 with it moved, 9.38 without) | mandate (2026-12-04) |
+| 2026-12-04 | AMEND | W | Step 5, bound-struct form: locals the block reads that the caller binds as `const` from the members of its `const Name *` parameter may be replaced by that parameter, the helper binding the same locals | `cache-nexus-private.h`'s `SetPixelCacheNexusPixels` validation block (six inputs, five of them bound from `NexusRequest`); oracle 0 diverged on its reaching cases | mandate (2026-12-04) |
+| 2026-12-04 | AMEND | E | Step 7, returning-case form: a `switch` case block may hold `return(c);` of a constant when the caller runs only `return(v);` after the `switch`; a pointer local bound once from a parameter's member may be rebound in the helper; a write-first local still used under `#if` branches elsewhere may go by value | `blob-raw-write.c`'s `WriteBlob` `BlobStream` case (overflow and `SetBlobExtent` failure return 0); object code byte-identical; oracle on `WriteBlob`'s reaching cases. Written under the owner's 2026-12-04 ruling to amend a recipe a behaviour-preserving step goes beyond | mandate (2026-12-04) |
+| 2026-12-04 | AMEND | E | Step 7, bound-inputs form: locals the caller binds before the `switch` from a parameter or to a constant, unwritten until the case, may be rebound at the top of the helper; a declaration left only for another case's `#if` branch moves into that branch | `blob-raw-write.c`'s `WriteBlob` file-stream case (`p`, `count`, `c`); WriteBlob object differs only in register allocation and block layout; oracle 0 diverged on its reaching cases | mandate (2026-12-04) |

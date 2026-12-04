@@ -52,6 +52,7 @@ if ( ! GetOptions(
 	 'blob-custom.c',
 	 'cache.c',
 	 'cache-access.c',
+	 'cache-methods.c',
 	 'cache-view.c',
 	 'color.c',
 	 'color-tuple.c',

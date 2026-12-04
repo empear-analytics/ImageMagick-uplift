@@ -20,6 +20,29 @@
 #ifndef MAGICKCORE_CACHE_WRITE_PRIVATE_H
 #define MAGICKCORE_CACHE_WRITE_PRIVATE_H
 
+static inline MagickBooleanType IsDiskRegionContiguous(
+  const CacheInfo *magick_restrict cache_info,
+  const NexusInfo *magick_restrict nexus_info,const MagickSizeType extent)
+{
+  return(((cache_info->columns == nexus_info->region.width) &&
+    (extent <= MagickMaxBufferExtent)) ? MagickTrue : MagickFalse);
+}
+
+static inline MagickBooleanType IsDistributedRegionSplit(
+  const CacheInfo *magick_restrict cache_info,
+  const NexusInfo *magick_restrict nexus_info,const MagickSizeType extent)
+{
+  return(((cache_info->columns != nexus_info->region.width) ||
+    (extent > MagickMaxBufferExtent)) ? MagickTrue : MagickFalse);
+}
+
+static void UnlockPixelCacheOnDisk(CacheInfo *cache_info)
+{
+  if (IsFileDescriptorLimitExceeded() != MagickFalse)
+    (void) ClosePixelCacheOnDisk(cache_info);
+  UnlockSemaphoreInfo(cache_info->file_semaphore);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 +   W r i t e P i x e l C a c h e M e t a c o n t e n t                       %
@@ -89,8 +112,7 @@ static MagickBooleanType WritePixelCacheMetacontent(CacheInfo *cache_info,
       /*
         Write associated pixels to memory.
       */
-      if ((cache_info->columns == nexus_info->region.width) &&
-          (extent == (MagickSizeType) ((size_t) extent)))
+      if (IsMemoryRegionContiguous(cache_info,nexus_info,extent) != MagickFalse)
         {
           length=extent;
           rows=1UL;
@@ -111,16 +133,9 @@ static MagickBooleanType WritePixelCacheMetacontent(CacheInfo *cache_info,
       /*
         Write associated pixels to disk.
       */
-      LockSemaphoreInfo(cache_info->file_semaphore);
-      if (OpenPixelCacheOnDisk(cache_info,IOMode) == MagickFalse)
-        {
-          ThrowFileException(exception,FileOpenError,"UnableToOpenFile",
-            cache_info->cache_filename);
-          UnlockSemaphoreInfo(cache_info->file_semaphore);
-          return(MagickFalse);
-        }
-      if ((cache_info->columns == nexus_info->region.width) &&
-          (extent <= MagickMaxBufferExtent))
+      if (LockPixelCacheOnDisk(cache_info,exception) == MagickFalse)
+        return(MagickFalse);
+      if (IsDiskRegionContiguous(cache_info,nexus_info,extent) != MagickFalse)
         {
           length=extent;
           rows=1UL;
@@ -139,9 +154,7 @@ static MagickBooleanType WritePixelCacheMetacontent(CacheInfo *cache_info,
           nexus_info->region.width);
         offset+=(MagickOffsetType) cache_info->columns;
       }
-      if (IsFileDescriptorLimitExceeded() != MagickFalse)
-        (void) ClosePixelCacheOnDisk(cache_info);
-      UnlockSemaphoreInfo(cache_info->file_semaphore);
+      UnlockPixelCacheOnDisk(cache_info);
       break;
     }
     case DistributedCache:
@@ -154,8 +167,7 @@ static MagickBooleanType WritePixelCacheMetacontent(CacheInfo *cache_info,
       */
       LockSemaphoreInfo(cache_info->file_semaphore);
       region=nexus_info->region;
-      if ((cache_info->columns != nexus_info->region.width) ||
-          (extent > MagickMaxBufferExtent))
+      if (IsDistributedRegionSplit(cache_info,nexus_info,extent) != MagickFalse)
         region.height=1UL;
       else
         {
@@ -254,8 +266,7 @@ static MagickBooleanType WritePixelCachePixels(
       /*
         Write pixels to memory.
       */
-      if ((cache_info->columns == nexus_info->region.width) &&
-          (extent == (MagickSizeType) ((size_t) extent)))
+      if (IsMemoryRegionContiguous(cache_info,nexus_info,extent) != MagickFalse)
         {
           length=extent;
           rows=1UL;
@@ -275,16 +286,9 @@ static MagickBooleanType WritePixelCachePixels(
       /*
         Write pixels to disk.
       */
-      LockSemaphoreInfo(cache_info->file_semaphore);
-      if (OpenPixelCacheOnDisk(cache_info,IOMode) == MagickFalse)
-        {
-          ThrowFileException(exception,FileOpenError,"UnableToOpenFile",
-            cache_info->cache_filename);
-          UnlockSemaphoreInfo(cache_info->file_semaphore);
-          return(MagickFalse);
-        }
-      if ((cache_info->columns == nexus_info->region.width) &&
-          (extent <= MagickMaxBufferExtent))
+      if (LockPixelCacheOnDisk(cache_info,exception) == MagickFalse)
+        return(MagickFalse);
+      if (IsDiskRegionContiguous(cache_info,nexus_info,extent) != MagickFalse)
         {
           length=extent;
           rows=1UL;
@@ -299,9 +303,7 @@ static MagickBooleanType WritePixelCachePixels(
         p+=(ptrdiff_t) (cache_info->number_channels*nexus_info->region.width);
         offset+=(MagickOffsetType) cache_info->columns;
       }
-      if (IsFileDescriptorLimitExceeded() != MagickFalse)
-        (void) ClosePixelCacheOnDisk(cache_info);
-      UnlockSemaphoreInfo(cache_info->file_semaphore);
+      UnlockPixelCacheOnDisk(cache_info);
       break;
     }
     case DistributedCache:
@@ -314,8 +316,7 @@ static MagickBooleanType WritePixelCachePixels(
       */
       LockSemaphoreInfo(cache_info->file_semaphore);
       region=nexus_info->region;
-      if ((cache_info->columns != nexus_info->region.width) ||
-          (extent > MagickMaxBufferExtent))
+      if (IsDistributedRegionSplit(cache_info,nexus_info,extent) != MagickFalse)
         region.height=1UL;
       else
         {
