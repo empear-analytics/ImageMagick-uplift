@@ -171,6 +171,20 @@ static inline MagickBooleanType IsOtherAttributeList(XMLTreeRoot *root,
     (strcmp(n,root->attributes[i][0]) != 0)) ? MagickTrue : MagickFalse);
 }
 
+static void GrowAttributeTags(XMLTreeRoot *root,const ssize_t i)
+{
+  if (i == 0)
+    root->attributes=(char ***) AcquireQuantumMemory(2,
+      sizeof(*root->attributes));
+  else
+    root->attributes=(char ***) ResizeQuantumMemory(
+      root->attributes,(size_t) (i+2),
+      sizeof(*root->attributes));
+  if (root->attributes == (char ***) NULL)
+    ThrowFatalException(ResourceLimitFatalError,
+      "MemoryAllocationFailed");
+}
+
 static void AddDefaultAttributeTag(XMLTreeRoot *root,const ssize_t i,
   const char *t)
 {
@@ -179,16 +193,7 @@ static void AddDefaultAttributeTag(XMLTreeRoot *root,const ssize_t i,
       /*
         New attribute tag.
       */
-      if (i == 0)
-        root->attributes=(char ***) AcquireQuantumMemory(2,
-          sizeof(*root->attributes));
-      else
-        root->attributes=(char ***) ResizeQuantumMemory(
-          root->attributes,(size_t) (i+2),
-          sizeof(*root->attributes));
-      if (root->attributes == (char ***) NULL)
-        ThrowFatalException(ResourceLimitFatalError,
-          "MemoryAllocationFailed");
+      GrowAttributeTags(root,i);
       root->attributes[i]=(char **) AcquireQuantumMemory(2,
         sizeof(**root->attributes));
       if (root->attributes[i] == (char **) NULL)
