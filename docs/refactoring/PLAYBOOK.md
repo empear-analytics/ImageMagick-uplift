@@ -1784,6 +1784,24 @@ is worth it.
    alone): with its three statics it goes back to the end of `color.c`, upstream's home of
    the function, where `QueryColorname` carries the same finding; color.c holds 9.68 and
    the 9.68 file is gone.
+   Sibling destination (mandate, 2026-11-19; owner, 2026-12-04, "we amend rules when
+   broken"; campaign B M147 lane e): when the parent no longer carries the finding (it has
+   reached 10.0, so it would drop), the destination may instead be another split product
+   of the same parent, directly or through a product of a product, that carries the same
+   finding on a public function of its own and keeps its score (stub probe). Every other
+   condition of the existing-file and whole-original forms holds, with one relaxation of
+   the inline-helper refusal: a destination that already calls a `static inline` helper
+   the moved code calls is not refused when no function of the destination runs per pixel,
+   per row or in an OpenMP region and the object comparison shows every function of
+   `HEAD:destination` instruction-identical in the new object (addresses and relocation
+   placeholders aside), so the second caller changed no inlining there. The moved
+   functions are compared against `HEAD:original` as in the whole-original form. The case
+   is `geometry-meta.c` (9.68, *Excess Number of Function Arguments* on `ParseMetaGeometry`
+   alone), split off `geometry.c` (now 10.0): with its four statics it goes to the end of
+   `geometry-get.c` (split off `geometry-parse.c`, itself split off `geometry.c`), where
+   `GetGeometry`, which `ParseMetaGeometry` calls, carries the same finding; both call
+   `CastDoubleToSizeT` once per call, every function of both objects stays
+   instruction-identical, geometry-get.c holds 9.68 and the 9.68 file is gone.
    Argument-count form (mandate, 2026-11-19; campaign A round 38): the recipe may also be
    used when the original has no *Lines of Code in a Single File* finding and its only
    findings are *Excess Number of Function Arguments* on `MagickExport` functions, which no
@@ -30390,3 +30408,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | AMEND | MV | Step 1, parameter names: the twins' parameter lists may differ in the names of parameters of one type and position that play one role in both bodies; step 2 aligns `B`'s body with each such parameter renamed to `A`'s name, `M` takes `A`'s names, each twin keeps its own | `geometry-parse.c`'s `ParseGeometryXOffset(p,flags,x)` and `ParseGeometryYOffset(p,flags,y)` (campaign B, M147 lane e): *Code Duplication* once `GetGeometry` and its helpers stand in a file of their own; the merge takes the split product from 8.54 to 9.68 (stub probe) | mandate (2026-11-19) |
 | 2026-12-04 | AMEND | S | Step 4, existing-file form, whole original: when the family is everything the original defines, the emptied original is deleted in the same commit and every build-list line naming it removed (Makefile.am, Makefile.in, Make.com, format_c_api_docs); the form's other conditions and evidence unchanged, the moved functions compared against `HEAD:original` | `color-equivalent.c`'s `IsEquivalentImage` (campaign B, M147 lane e): its only finding is the public *Excess Number of Function Arguments*; appended to `color.c` (its parent, `QueryColorname` 5 arguments), stub probe color.c 9.68 held, the 9.68 file removed | mandate (2026-11-19) |
 | 2026-12-04 | AMEND | IP | Step 2 (a), third reading: the caller may pass the member expression `name->member` of its own `const Name *name` parameter directly, with no bound local; the callee's binding reads the same member of the same object, and nothing runs between | `color-parse-private.h` (campaign B, M147 lane e, *Primitive Obsession* 39 %): `ParseColorConfigureToken` passes `input->keyword`, `input->extent` and `input->token` to `SkipMarkupElement`; a stub probe of ten IP/BP steps gives 9.68 to 10.0 | mandate (2026-10-24) |
+| 2026-12-04 | AMEND | S | Step 4, existing-file form, sibling destination: when the parent no longer carries the finding, the destination may be another split product of the same parent (directly or through a product of a product) that carries the same finding on a public function of its own and keeps its score (stub probe); the inline-helper refusal does not apply when no destination function runs per pixel, per row or in an OpenMP region and every function of `HEAD:destination` stays instruction-identical; other conditions and evidence of the existing-file and whole-original forms unchanged | `geometry-meta.c`'s `ParseMetaGeometry` (campaign B, M147 lane e): its only finding is the public *Excess Number of Function Arguments*; geometry.c, its parent, is 10.0; appended to `geometry-get.c` (`GetGeometry` 5 arguments; both call `CastDoubleToSizeT` once per call), stub probe geometry-get.c 9.68 held, the 9.68 file removed | mandate (2026-11-19) |
