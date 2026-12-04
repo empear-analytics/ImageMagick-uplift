@@ -1285,12 +1285,18 @@ static void SetBackgroundVirtualAlpha(Image *image,ExceptionInfo *exception)
     (void) SetCacheAlphaChannel(image,OpaqueAlpha,exception);
 }
 
-static void SetBackgroundVirtualPixels(Image *image,ExceptionInfo *exception)
+static void SetBackgroundVirtualColorspace(Image *image,
+  ExceptionInfo *exception)
 {
-  SetBackgroundVirtualAlpha(image,exception);
   if ((IsPixelInfoGray(&image->background_color) == MagickFalse) &&
       (IsGrayColorspace(image->colorspace) != MagickFalse))
     (void) SetImageColorspace(image,sRGBColorspace,exception);
+}
+
+static void SetBackgroundVirtualPixels(Image *image,ExceptionInfo *exception)
+{
+  SetBackgroundVirtualAlpha(image,exception);
+  SetBackgroundVirtualColorspace(image,exception);
 }
 
 /*
