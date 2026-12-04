@@ -269,26 +269,26 @@ static MagickBooleanType AcquireInjectFile(Image *image,char *filename,
   return(MagickTrue);
 }
 
-MagickExport MagickBooleanType InjectImageBlob(const ImageInfo *image_info,
-  Image *image,Image *inject_image,const char *format,ExceptionInfo *exception)
+typedef struct _InjectFileInputs
 {
+  const ImageInfo
+    *image_info;
+
   char
-    filename[MagickPathExtent];
+    *filename;
+} InjectFileInputs;
 
-  FILE
-    *unique_file;
+static MagickBooleanType InjectFileToBlob(const InjectFileInputs *inputs,
+  Image *image,MagickBooleanType status,ExceptionInfo *exception)
+{
+  const ImageInfo
+    *const image_info = inputs->image_info;
 
-  Image
-    *byte_image;
-
-  ImageInfo
-    *write_info;
+  char
+    *const filename = inputs->filename;
 
   int
     file;
-
-  MagickBooleanType
-    status;
 
   size_t
     quantum;
@@ -296,42 +296,6 @@ MagickExport MagickBooleanType InjectImageBlob(const ImageInfo *image_info,
   unsigned char
     *buffer;
 
-  /*
-    Write inject image to a temporary file.
-  */
-  assert(image_info != (ImageInfo *) NULL);
-  assert(image_info->signature == MagickCoreSignature);
-  assert(image != (Image *) NULL);
-  assert(image->signature == MagickCoreSignature);
-  assert(inject_image != (Image *) NULL);
-  assert(inject_image->signature == MagickCoreSignature);
-  assert(exception != (ExceptionInfo *) NULL);
-  if (IsEventLogging() != MagickFalse)
-    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",image->filename);
-  if (AcquireInjectFile(image,filename,&unique_file,exception) == MagickFalse)
-    return(MagickFalse);
-  byte_image=CloneImage(inject_image,0,0,MagickFalse,exception);
-  if (byte_image == (Image *) NULL)
-    {
-      (void) fclose(unique_file);
-      (void) RelinquishUniqueFileResource(filename);
-      return(MagickFalse);
-    }
-  (void) FormatLocaleString(byte_image->filename,MagickPathExtent,"%s:%s",
-    format,filename);
-  DestroyBlob(byte_image);
-  byte_image->blob=CloneBlobInfo((BlobInfo *) NULL);
-  write_info=CloneImageInfo(image_info);
-  SetImageInfoFile(write_info,unique_file);
-  status=WriteImage(write_info,byte_image,exception);
-  write_info=DestroyImageInfo(write_info);
-  byte_image=DestroyImage(byte_image);
-  (void) fclose(unique_file);
-  if (status == MagickFalse)
-    {
-      (void) RelinquishUniqueFileResource(filename);
-      return(MagickFalse);
-    }
   /*
     Inject into image stream.
   */
@@ -370,4 +334,66 @@ MagickExport MagickBooleanType InjectImageBlob(const ImageInfo *image_info,
   (void) RelinquishUniqueFileResource(filename);
   buffer=(unsigned char *) RelinquishMagickMemory(buffer);
   return(status);
+}
+
+MagickExport MagickBooleanType InjectImageBlob(const ImageInfo *image_info,
+  Image *image,Image *inject_image,const char *format,ExceptionInfo *exception)
+{
+  char
+    filename[MagickPathExtent];
+
+  FILE
+    *unique_file;
+
+  Image
+    *byte_image;
+
+  ImageInfo
+    *write_info;
+
+  InjectFileInputs
+    inputs;
+
+  MagickBooleanType
+    status;
+
+  /*
+    Write inject image to a temporary file.
+  */
+  assert(image_info != (ImageInfo *) NULL);
+  assert(image_info->signature == MagickCoreSignature);
+  assert(image != (Image *) NULL);
+  assert(image->signature == MagickCoreSignature);
+  assert(inject_image != (Image *) NULL);
+  assert(inject_image->signature == MagickCoreSignature);
+  assert(exception != (ExceptionInfo *) NULL);
+  if (IsEventLogging() != MagickFalse)
+    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",image->filename);
+  if (AcquireInjectFile(image,filename,&unique_file,exception) == MagickFalse)
+    return(MagickFalse);
+  byte_image=CloneImage(inject_image,0,0,MagickFalse,exception);
+  if (byte_image == (Image *) NULL)
+    {
+      (void) fclose(unique_file);
+      (void) RelinquishUniqueFileResource(filename);
+      return(MagickFalse);
+    }
+  (void) FormatLocaleString(byte_image->filename,MagickPathExtent,"%s:%s",
+    format,filename);
+  DestroyBlob(byte_image);
+  byte_image->blob=CloneBlobInfo((BlobInfo *) NULL);
+  write_info=CloneImageInfo(image_info);
+  SetImageInfoFile(write_info,unique_file);
+  status=WriteImage(write_info,byte_image,exception);
+  write_info=DestroyImageInfo(write_info);
+  byte_image=DestroyImage(byte_image);
+  (void) fclose(unique_file);
+  if (status == MagickFalse)
+    {
+      (void) RelinquishUniqueFileResource(filename);
+      return(MagickFalse);
+    }
+  inputs.image_info=image_info;
+  inputs.filename=filename;
+  return(InjectFileToBlob(&inputs,image,status,exception));
 }
