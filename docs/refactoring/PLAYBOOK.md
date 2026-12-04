@@ -25295,6 +25295,17 @@ placed as at `HEAD` and as in the working tree, `__LINE__`/`__FILE__` pinned; ev
 including object of an OpenMP -O2 tree identical to the parent's, debug sections stripped.
 Step 1's bar holds: the new header scores at least the carved header's score before, and
 the carved header rises or, flat, stands in a stub-probed chain whose last step raises it.
+The trailing-run form also applies to a header of the mid-file form that one `.c` file
+includes (2026-12-04, `cache-nexus-private.h`, which `cache.c` names mid-file): the run is
+the header's last top-level items, up to its include guard's `#endif`, and may hold plain
+`static` functions with the `#if defined(MAGICKCORE_OPENMP_SUPPORT)` pragma pair of their
+parallel loop, moved as text with nothing in them edited (as the mid-file form's first carve
+moved `SetCacheAlphaChannel`); the `.c` file names the new header on the line directly below
+the carved header's `#include`, so the translation unit has the same tokens in the same order.
+Proof: the `.c` file's object identical with `HEAD`'s and the working tree's headers
+(`HDRS=1` `tools/obj_identical.sh`, `__LINE__`/`__FILE__` pinned; the moved asserts may name
+the new header), in the oracle build and in an OpenMP -O2 build, and the oracle on the moved
+functions. Step 1's bar holds.
 Declarations in the run (mandate, 2026-11-19; campaign A round 38): in the upstream shared
 form the run may also hold `extern MagickPrivate` declarations that stand among its items
 (declarations only: no definition with external linkage moves, each function stays defined
@@ -30532,3 +30543,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | NEW | SX | Share a Selecting Body with Its Fixed-Arm Twins Through the Selector as a Parameter: a function selecting between two arms on a value read through its parameters moves whole into a `static inline` function taking that value as a `const` selector; the function and each twin that holds one arm become calls passing the value or the arm's enumeration constant | `blob-read.c`'s typed readers (campaign B, M147 lane a): `ReadBlobLong` with `ReadBlobLSBLong`/`ReadBlobMSBLong`, `ReadBlobLongLong` with `ReadBlobMSBLongLong`, `ReadBlobShort` with `ReadBlobLSBShort`; *Code Duplication* across nine functions, a probe 8.54 to 10.0; Recipe D's assembly helpers probed 8.28 | mandate (2026-10-24) |
 | 2026-12-04 | AMEND | S | Argument-count form, method-table roots: a `MagickPrivate` function installing `static` handlers by address may be a root, its handlers (signatures fixed by the table's typedefs) the statics only it reaches; moved functions may differ only by lost cross-file inlining of a kept `MagickPrivate` function (per-row ones `Timing: pending`); on the Mac a normalised per-function `objdump -dr` comparison stands in for `split_branch_check.py`; the kept file's emptied forward-declaration block is dropped | `cache-access.c` (campaign B, M147 lane a): `GetPixelCacheMethods`, eleven handlers and six public accessors to `cache-methods.c` (9.68), cache-access.c to 10.0. Written under the owner's 2026-12-04 ruling to amend a recipe a behaviour-preserving step goes beyond instead of reverting it | owner |
 | 2026-12-04 | AMEND | B | Step 1, header form: a plain `static` function of a private header that one `.c` file includes, forward-declared in that file, with every call in its translation unit, may be bundled; the typedef stands in that `.c` file's *Typedef declarations* above the forward declaration | `cache-nexus-private.h`'s `SetPixelCacheNexusPixels` (9 arguments, six calls in `cache.c` and `cache-clone-private.h`); oracle 0 diverged on its reaching cases | mandate (2026-12-04) |
+| 2026-12-04 | AMEND | OH | Trailing-run form on a mid-file-form header that one `.c` file includes: the run may hold plain `static` functions with their OpenMP pragma pair, moved as text; the `.c` file names the new header directly below the carved one; proof by `HDRS=1` object identity (oracle and OpenMP -O2 builds) and the oracle on the moved functions | `cache-nexus-private.h`'s `SetCacheAlphaChannel`, whose cc kept the header's mean complexity over the bar (probe: header 10.0 with it moved, 9.38 without) | mandate (2026-12-04) |
