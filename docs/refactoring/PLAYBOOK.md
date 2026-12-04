@@ -19700,6 +19700,17 @@ FI, which turns one fill into an initialiser; Recipe D, whose copies become call
    nothing written between the moved `F1` and `F2`; those of members whose expressions
    do change (`text`, `extent`) stay in `F2`, in order.
 5. Run the oracle for the function; `obj_identical.sh` may differ (the stores move).
+6. *Switch form* (2026-12-04). The same fill `F` of a struct local `s`, with `s`'s
+   declaration, stands in every arm of one `switch` (each arm a compound statement
+   declaring its own `s`; arms sharing labels count once), each `e` an identifier or a
+   member access of values nothing in the function writes after their declarations
+   (`const` locals bound from a `const` input struct), and nothing in an arm before
+   its fill reads `s` or writes what `F` reads (other locals' initial stores may come
+   first). Move one declaration and `F` to directly before the `switch` and delete
+   the others; steps 2 and 5 hold as written. A value the `switch` selects that no
+   arm names now runs the fill and nothing else, as before it ran nothing: stores to
+   a local no one reads. This form may also be a step of a stub-probed chain toward
+   another finding of the file.
 
 **Before:**
 
@@ -32200,3 +32211,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | AMEND | S | Step 4, existing-file form, several public functions and per-pixel destination: the whole-original form may move every public function of the original together (none can go alone, a `static` being shared); the sibling destination's inline-helper relaxation covers a destination with per-pixel, per-row or OpenMP functions when every function and region of `HEAD:destination` and of the moved text is instruction-identical in the oracle and an OpenMP build, cold outliner stubs aside; other conditions and evidence unchanged | `image-clone.c`'s `CloneImage`, `CloneImageInfo` and `CopyImagePixels` (campaign B, M147 lane e): its only finding is the public *Excess Number of Function Arguments* (`CloneImage`, `CopyImagePixels`); image.c, its parent, is 10.0; appended to `image-fill.c` (`NewMagickImage` 5 arguments; per-row regions calling `GetPixelChannels`), stub probe image-fill.c 9.68 held, the 9.68 file removed | mandate (2026-11-19) |
 | 2026-12-04 | AMEND | BP | Step 1, dereferenced plain identifiers: a member may be filled from `*v` of a plain pointer local or parameter of the caller; step 2, a stub-probed chain's typedef may stand above a later step's function that comes first in the file; step 4, existing block: the declaration may join the declarations of a compound statement the call (or its testing `if`) already stands in | `xml-tree-markup-private.h` (campaign B, M147 lane e, *Primitive Obsession* 42 % -> 29 %): `ParseCDataContent(root,*tag,*p,ignore_depth)`, `CommentCursor` above `IsUnclosedComment`, `SkipComment` and `ParseInternalDoctypeDeclarations` in existing blocks; objects identical, oracle 0 diverged | mandate (2026-11-19) |
 | 2026-12-04 | AMEND | B | Step 8, *Library type*: (a) step 2 may take a type the library already declares (`OffsetInfo`) whose members are exactly the group's, instead of a new typedef; (b) step 5's `const` declaration may read a member through a pointer-to-`const` parameter as the last declaration of a block whose first statement is the call; (c) it may read a member of a `const` local struct object, shared by several calls with statements between | `draw-private.h`'s `GetFillColor`/`GetStrokeColor` (campaign B, M148 lane b, *Excess Number of Function Arguments* 2 functions, stub probe 10.0): callers in `paint-floodfill.c` (`tile->y`), `draw-primitive-point-private.h` and `draw-primitive-fill-private.h` (`poly_extent.x1` of a `const ExtentInfo` local) | owner |
+| 2026-12-04 | AMEND | HF | Step 6, *Switch form*: the same declaration and fill of a struct local in every arm of one `switch`, from values nothing writes after their declarations, with nothing before it in an arm reading the local or writing what the fill reads, moves once above the `switch` and the other copies go | `draw-gradient-private.h`'s `GetSpreadGradientColor` (campaign B, M148 lane b): one `GradientOffsetInfo offset_info` fill in each of the pad, reflect and repeat arms, first step of the chain that folds `GetReflectGradientColor` into `GetPadGradientColor` with one call site (stub probe 10.0) | mandate (2026-11-19) |
