@@ -14,7 +14,7 @@
   limitations under the License.
 
   MagickCore private methods of utility.c: the argument expansion helpers of
-  ExpandFilenames, FormatExpandedPath to FinishArgumentVector; included by
+  ExpandFilenames, FormatExpandedPath to ListArgumentFiles; included by
   that file only.
 */
 #ifndef MAGICKCORE_UTILITY_EXPAND_PRIVATE_H
@@ -400,90 +400,6 @@ static MagickBooleanType ListArgumentFiles(const WildcardArgument *wildcard,
         return(MagickFalse);
     }
   return(MagickTrue);
-}
-
-static MagickBooleanType HasFileListFiles(char ***filelist,
-  const size_t number_files)
-{
-  ssize_t
-    j;
-
-  if ((*filelist) == (char **) NULL)
-    return(MagickFalse);
-  j=FindNonDirectory((*filelist),number_files);
-  if (j == (ssize_t) number_files)
-    {
-      (*filelist)=DestroyFileList((*filelist),number_files);
-      return(MagickFalse);
-    }
-  return(MagickTrue);
-}
-
-static void LogExpandedCommandLine(char **vector,const ssize_t count)
-{
-  if (IsEventLogging() != MagickFalse)
-    {
-      char
-        *command_line;
-
-      command_line=AcquireCommandLine(vector,count);
-      (void) LogMagickEvent(ConfigureEvent,GetMagickModule(),
-        "Command line: %s",command_line);
-      command_line=DestroyString(command_line);
-    }
-}
-
-static char **AcquireArgumentVector(const int *number_arguments,
-  char ***arguments)
-{
-  char
-    **vector;
-
-  magick_unreferenced(arguments);
-  /*
-    Allocate argument vector.
-  */
-  assert(number_arguments != (int *) NULL);
-  assert(arguments != (char ***) NULL);
-  if (IsEventLogging() != MagickFalse)
-    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"...");
-  vector=(char **) AcquireQuantumMemory((size_t) (*number_arguments+1),
-    sizeof(*vector));
-  if (vector == (char **) NULL)
-    ThrowFatalException(ResourceLimitFatalError,"MemoryAllocationFailed");
-  return(vector);
-}
-
-static MagickBooleanType CollectArgumentFiles(
-  const WildcardArgument *wildcard,char *magick,
-  const ArgumentFileTargets *targets)
-{
-  char
-    *const option = wildcard->option,
-    *const filename = wildcard->filename;
-
-  char
-    ***const filelist = targets->filelist;
-
-  size_t
-    *const number_files = targets->number_files;
-
-  if (ParseExpandableArgument(option,filename,magick) == MagickFalse)
-    return(MagickFalse);
-  if (ListArgumentFiles(wildcard,filelist,number_files) == MagickFalse)
-    return(MagickFalse);
-  if (HasFileListFiles(filelist,*number_files) == MagickFalse)
-    return(MagickFalse);
-  return(MagickTrue);
-}
-
-static void FinishArgumentVector(int *number_arguments,char ***arguments,
-  char **vector,const ssize_t count)
-{
-  vector[count]=(char *) NULL;
-  LogExpandedCommandLine(vector,count);
-  *number_arguments=(int) count;
-  *arguments=vector;
 }
 
 #endif

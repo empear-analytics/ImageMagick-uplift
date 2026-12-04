@@ -480,6 +480,7 @@ MagickPrivate void ExpandFilename(char *path)
 }
 
 #include "MagickCore/utility-expand-private.h"
+#include "MagickCore/utility-expand-vector-private.h"
 
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
