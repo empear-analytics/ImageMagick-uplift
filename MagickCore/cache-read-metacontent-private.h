@@ -179,9 +179,6 @@ static MagickBooleanType ReadPixelCacheMetacontent(
     cache_info->metacontent_extent;
   span.extent=span.length*nexus_info->region.height;
   span.rows=nexus_info->region.height;
-  if ((cache_info->type == DiskCache) &&
-      (LockPixelCacheOnDisk(cache_info,exception) == MagickFalse))
-    return(MagickFalse);
   y=0;
   q=(unsigned char *) nexus_info->metacontent;
   switch (cache_info->type)
@@ -200,6 +197,8 @@ static MagickBooleanType ReadPixelCacheMetacontent(
       /*
         Read meta content from disk.
       */
+      if (LockPixelCacheOnDisk(cache_info,exception) == MagickFalse)
+        return(MagickFalse);
       y=ReadDiskCacheMetacontent(cache_info,nexus_info,&span,q);
       if (IsFileDescriptorLimitExceeded() != MagickFalse)
         (void) ClosePixelCacheOnDisk(cache_info);
