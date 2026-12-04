@@ -178,6 +178,9 @@ static MagickBooleanType WritePixelCacheMetacontent(CacheInfo *cache_info,
     cache_info->metacontent_extent;
   span.extent=(MagickSizeType) span.length*nexus_info->region.height;
   span.rows=nexus_info->region.height;
+  if ((cache_info->type == DiskCache) &&
+      (LockPixelCacheOnDisk(cache_info,exception) == MagickFalse))
+    return(MagickFalse);
   y=0;
   p=(unsigned char *) nexus_info->metacontent;
   switch (cache_info->type)
@@ -196,8 +199,6 @@ static MagickBooleanType WritePixelCacheMetacontent(CacheInfo *cache_info,
       /*
         Write associated pixels to disk.
       */
-      if (LockPixelCacheOnDisk(cache_info,exception) == MagickFalse)
-        return(MagickFalse);
       y=WriteDiskCacheMetacontent(cache_info,nexus_info,&span,p);
       UnlockPixelCacheOnDisk(cache_info);
       break;
