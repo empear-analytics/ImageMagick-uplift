@@ -288,18 +288,11 @@ MagickExport Quantum *GetCacheViewAuthenticPixels(CacheView *cache_view,
   const ssize_t x,const ssize_t y,const size_t columns,const size_t rows,
   ExceptionInfo *exception)
 {
-  const int
-    id = GetOpenMPThreadId();
+  NexusInfo
+    *nexus_info = GetCacheViewNexus(cache_view);
 
-  Quantum
-    *magick_restrict pixels;
-
-  assert(cache_view != (CacheView *) NULL);
-  assert(cache_view->signature == MagickCoreSignature);
-  assert(id < (int) cache_view->number_threads);
-  pixels=GetAuthenticPixelCacheNexus(cache_view->image,x,y,columns,rows,
-    cache_view->nexus_info[id],exception);
-  return(pixels);
+  return(GetAuthenticPixelCacheNexus(cache_view->image,x,y,columns,rows,
+    nexus_info,exception));
 }
 
 /*
