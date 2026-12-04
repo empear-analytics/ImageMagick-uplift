@@ -79,6 +79,7 @@
 #include "MagickCore/utility.h"
 #include "MagickCore/pixel-import-char-private.h"
 #include "MagickCore/pixel-import-storage-private.h"
+#include "MagickCore/pixel-import-long-private.h"
 #include "MagickCore/pixel-import-longlong-private.h"
 #include "MagickCore/pixel-import-quantum-private.h"
 #include "MagickCore/pixel-import-short-private.h"
