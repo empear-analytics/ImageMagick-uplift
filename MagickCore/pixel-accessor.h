@@ -545,6 +545,9 @@ static inline MagickBooleanType IsPixelEquivalent(
     beta,
     color;
 
+  ssize_t
+    i;
+
   color=(MagickRealType) p[image->channel_map[AlphaPixelChannel].offset];
   alpha=image->alpha_trait == UndefinedPixelTrait ? (MagickRealType)
     OpaqueAlpha : color;
@@ -554,15 +557,13 @@ static inline MagickBooleanType IsPixelEquivalent(
   if ((AbsolutePixelValue(alpha-(MagickRealType) TransparentAlpha) < MagickEpsilon) ||
       (AbsolutePixelValue(beta-(MagickRealType) TransparentAlpha) < MagickEpsilon))
     return(MagickTrue);  /* no color component if pixel is transparent */
-  color=(MagickRealType) p[image->channel_map[RedPixelChannel].offset];
-  if (AbsolutePixelValue(color-q->red) >= MagickEpsilon)
-    return(MagickFalse);
-  color=(MagickRealType) p[image->channel_map[GreenPixelChannel].offset];
-  if (AbsolutePixelValue(color-q->green) >= MagickEpsilon)
-    return(MagickFalse);
-  color=(MagickRealType) p[image->channel_map[BluePixelChannel].offset];
-  if (AbsolutePixelValue(color-q->blue) >= MagickEpsilon)
-    return(MagickFalse);
+  for (i=(ssize_t) RedPixelChannel; i <= (ssize_t) BluePixelChannel; i++)
+  {
+    color=(MagickRealType) p[image->channel_map[i].offset];
+    if (AbsolutePixelValue(color-GetPixelInfoChannel(q,(PixelChannel) i)) >=
+        MagickEpsilon)
+      return(MagickFalse);
+  }
   if ((image->colorspace == CMYKColorspace) &&
       (AbsolutePixelValue((MagickRealType)
         p[image->channel_map[BlackPixelChannel].offset]-q->black) >=
