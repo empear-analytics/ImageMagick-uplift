@@ -926,65 +926,20 @@ static void InitializeTargetLCMSInfo(LCMSInfo *target_info)
   (*target_info).channels=3;
 }
 
-static MagickBooleanType TransformImageColors(Image *image,const char *name,
-  StringInfo *profile,const StringInfo *icc_profile,MagickBooleanType status,
-  cmsContext cms_context,LCMSInfo source_info,ExceptionInfo *exception)
+static MagickBooleanType ApplyProfileTransform(Image *image,const char *name,
+  StringInfo *profile,MagickBooleanType status,cmsContext cms_context,
+  LCMSInfo source_info,LCMSInfo target_info,MagickBooleanType highres,
+  cmsColorSpaceSignature signature,ExceptionInfo *exception)
 {
-  cmsColorSpaceSignature
-    signature;
-
   cmsHTRANSFORM
     *magick_restrict transform;
 
   cmsUInt32Number
     flags;
 
-  LCMSInfo
-    target_info;
-
-  MagickBooleanType
-    highres;
-
   ProfileTransformInputs
     transform_in;
 
-  target_info.profile=(cmsHPROFILE) NULL;
-  if (icc_profile != (StringInfo *) NULL)
-    {
-      target_info.profile=source_info.profile;
-      source_info.profile=cmsOpenProfileFromMemTHR(cms_context,
-        GetStringInfoDatum(icc_profile),(cmsUInt32Number)
-        GetStringInfoLength(icc_profile));
-      if (source_info.profile == (cmsHPROFILE) NULL)
-        ThrowProfileException(ResourceLimitError,
-          "ColorspaceColorProfileMismatch",name);
-    }
-  highres=MagickTrue;
-#if !defined(MAGICKCORE_HDRI_SUPPORT) || (MAGICKCORE_QUANTUM_DEPTH > 16)
-  highres=GetTransformResolution(image,highres);
-#endif
-  InitializeSourceLCMSInfo(&source_info);
-  {
-    const LCMSInfoScales
-      source_scales = { 100.0, 100.0, 255.0, (-0.5) };
-
-    if (SetLCMSInfoFromSignature(&source_info,cmsGetColorSpace(
-        source_info.profile),highres,&source_scales) == MagickFalse)
-      ThrowProfileException(ImageError,
-        "ColorspaceColorProfileMismatch",name);
-  }
-  signature=GetTargetSignature(&source_info,&target_info);
-  InitializeTargetLCMSInfo(&target_info);
-  {
-    const LCMSInfoScales
-      target_scales = { 0.01, 0.01, 1/255.0, 0.5 };
-
-    if (SetLCMSInfoFromSignature(&target_info,signature,highres,
-        &target_scales) == MagickFalse)
-      ThrowProfileException(ImageError,
-        "ColorspaceColorProfileMismatch",name);
-  }
-  SetLCMSInfoIntent(image,&target_info);
   flags=GetTransformFlags(image);
   transform=AcquireTransformTLS(&source_info,&target_info,flags,
     cms_context);
@@ -1032,6 +987,60 @@ static MagickBooleanType TransformImageColors(Image *image,const char *name,
   (void) cmsCloseProfile(source_info.profile);
   cmsDeleteContext(cms_context);
   return(status);
+}
+
+static MagickBooleanType TransformImageColors(Image *image,const char *name,
+  StringInfo *profile,const StringInfo *icc_profile,MagickBooleanType status,
+  cmsContext cms_context,LCMSInfo source_info,ExceptionInfo *exception)
+{
+  cmsColorSpaceSignature
+    signature;
+
+  LCMSInfo
+    target_info;
+
+  MagickBooleanType
+    highres;
+
+  target_info.profile=(cmsHPROFILE) NULL;
+  if (icc_profile != (StringInfo *) NULL)
+    {
+      target_info.profile=source_info.profile;
+      source_info.profile=cmsOpenProfileFromMemTHR(cms_context,
+        GetStringInfoDatum(icc_profile),(cmsUInt32Number)
+        GetStringInfoLength(icc_profile));
+      if (source_info.profile == (cmsHPROFILE) NULL)
+        ThrowProfileException(ResourceLimitError,
+          "ColorspaceColorProfileMismatch",name);
+    }
+  highres=MagickTrue;
+#if !defined(MAGICKCORE_HDRI_SUPPORT) || (MAGICKCORE_QUANTUM_DEPTH > 16)
+  highres=GetTransformResolution(image,highres);
+#endif
+  InitializeSourceLCMSInfo(&source_info);
+  {
+    const LCMSInfoScales
+      source_scales = { 100.0, 100.0, 255.0, (-0.5) };
+
+    if (SetLCMSInfoFromSignature(&source_info,cmsGetColorSpace(
+        source_info.profile),highres,&source_scales) == MagickFalse)
+      ThrowProfileException(ImageError,
+        "ColorspaceColorProfileMismatch",name);
+  }
+  signature=GetTargetSignature(&source_info,&target_info);
+  InitializeTargetLCMSInfo(&target_info);
+  {
+    const LCMSInfoScales
+      target_scales = { 0.01, 0.01, 1/255.0, 0.5 };
+
+    if (SetLCMSInfoFromSignature(&target_info,signature,highres,
+        &target_scales) == MagickFalse)
+      ThrowProfileException(ImageError,
+        "ColorspaceColorProfileMismatch",name);
+  }
+  SetLCMSInfoIntent(image,&target_info);
+  return(ApplyProfileTransform(image,name,profile,status,cms_context,
+    source_info,target_info,highres,signature,exception));
 }
 
 static MagickBooleanType ApplyColorProfiles(Image *image,const char *name,
