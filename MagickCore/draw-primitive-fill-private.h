@@ -212,6 +212,18 @@ static void RenderPolygonBoundingRectangles(Image *image,
     (void) DrawBoundingRectangles(image,draw_info,polygon_info[0],exception);
 }
 
+static SegmentInfo ExpandPolygonBounds(
+  PolygonInfo **magick_restrict polygon_info,SegmentInfo bounds,
+  const double mid)
+{
+  bounds=GetPolygonEdgesExtent(polygon_info,bounds);
+  bounds.x1-=(mid+1.0);
+  bounds.y1-=(mid+1.0);
+  bounds.x2+=(mid+1.0);
+  bounds.y2+=(mid+1.0);
+  return(bounds);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -289,11 +301,7 @@ static MagickBooleanType DrawPolygonPrimitive(Image *image,
   mid=ExpandAffine(&draw_info->affine)*draw_info->stroke_width/2.0;
   bounds=polygon_info[0]->edges[0].bounds;
   RenderPolygonBoundingRectangles(image,draw_info,polygon_info,exception);
-  bounds=GetPolygonEdgesExtent(polygon_info,bounds);
-  bounds.x1-=(mid+1.0);
-  bounds.y1-=(mid+1.0);
-  bounds.x2+=(mid+1.0);
-  bounds.y2+=(mid+1.0);
+  bounds=ExpandPolygonBounds(polygon_info,bounds,mid);
   if (IsBoundsOutsideImage(image,bounds) != MagickFalse)
     {
       polygon_info=DestroyPolygonTLS(polygon_info);
