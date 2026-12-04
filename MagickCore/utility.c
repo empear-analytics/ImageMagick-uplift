@@ -1133,50 +1133,6 @@ MagickExport void MagickDelay(const MagickSizeType milliseconds)
 #endif
 }
 
-static size_t CountLabelLines(const char *label)
-{
-  size_t
-    number_lines;
-
-  for (number_lines=1; *label != '\0'; label++)
-    if (*label == '\n')
-      number_lines++;
-  return(number_lines);
-}
-
-/*
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%  M u l t i l i n e C e n s u s                                              %
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%
-%  MultilineCensus() returns the number of lines within a label.  A line is
-%  represented by a \n character.
-%
-%  The format of the MultilineCensus method is:
-%
-%      size_t MultilineCensus(const char *label)
-%
-%  A description of each parameter follows.
-%
-%   o  label:  This character string is the label.
-%
-*/
-MagickExport size_t MultilineCensus(const char *label)
-{
-  /*
-    Determine the number of lines within this label.
-  */
-  if (label == (char *) NULL)
-    return(0);
-  return(CountLabelLines(label));
-}
-
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %

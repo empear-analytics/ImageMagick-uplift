@@ -279,6 +279,7 @@ $call Make type.c
 $call Make type-family.c
 $call Make type-list.c
 $call Make utility.c
+$call Make utility-census.c
 $call Make utility-base64.c
 $call Make utility-unique.c
 $call Make version.c
