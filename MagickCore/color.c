@@ -46,6 +46,7 @@
 #include "MagickCore/cache.h"
 #include "MagickCore/color.h"
 #include "MagickCore/color-private.h"
+#include "MagickCore/color-cache-private.h"
 #include "MagickCore/colorspace-private.h"
 #include "MagickCore/client.h"
 #include "MagickCore/configure.h"
@@ -801,13 +802,20 @@ static LinkedListInfo
 
 static SemaphoreInfo
   *color_semaphore = (SemaphoreInfo *) NULL;
+
+MagickPrivate LinkedListInfo **ColorCacheReference(void)
+{
+  return(&color_cache);
+}
+
+MagickPrivate SemaphoreInfo **ColorSemaphoreReference(void)
+{
+  return(&color_semaphore);
+}
 
 /*
   Forward declarations.
 */
-static MagickBooleanType
-  IsColorCacheInstantiated(ExceptionInfo *);
-
 #if !MAGICKCORE_ZERO_CONFIGURATION_SUPPORT
 static MagickBooleanType
   LoadColorCache(const ColorLoadTarget *,const char *,const char *,
@@ -1379,7 +1387,8 @@ MagickExport char **GetColorList(const char *pattern,
 %    o exception: return any errors or warnings in this structure.
 %
 */
-static MagickBooleanType IsColorCacheInstantiated(ExceptionInfo *exception)
+MagickPrivate MagickBooleanType IsColorCacheInstantiated(
+  ExceptionInfo *exception)
 {
   if (color_cache == (LinkedListInfo *) NULL)
     {
@@ -1664,111 +1673,6 @@ MagickExport MagickBooleanType QueryColorCompliance(const char *name,
   return(MagickTrue);
 }
 
-/*
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%  Q u e r y C o l o r n a m e                                                %
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%
-%  QueryColorname() returns a named color for the given color intensity.
-%  If an exact match is not found, a hex value is returned instead.  For
-%  example an intensity of rgb:(0,0,0) returns black whereas rgb:(223,223,223)
-%  returns #dfdfdf.
-%
-%  UPDATE: the 'image' argument is no longer needed as all information should
-%  have been preset using GetPixelInfo().
-%
-%  The format of the QueryColorname method is:
-%
-%      MagickBooleanType QueryColorname(const Image *image,
-%        const PixelInfo *color,const ComplianceType compliance,char *name,
-%        ExceptionInfo *exception)
-%
-%  A description of each parameter follows.
-%
-%    o image: the image. (not used! - color gets settings from GetPixelInfo()
-%
-%    o color: the color intensities.
-%
-%    o Compliance: Adhere to this color standard: SVG, X11, or XPM.
-%
-%    o name: Return the color name or hex value.
-%
-%    o exception: return any errors or warnings in this structure.
-%
-*/
-
-static inline MagickBooleanType IsColorNameMatch(const ColorInfo *value,
-  const PixelInfo *color,const double alpha,const ComplianceType compliance)
-{
-  return((((value->compliance & compliance) != 0) &&
-    ((fabs((double) (value->color.red-color->red)) < MagickEpsilon)) &&
-    (fabs((double) (value->color.green-color->green)) < MagickEpsilon) &&
-    (fabs((double) (value->color.blue-color->blue)) < MagickEpsilon) &&
-    (fabs((double) (value->color.alpha-alpha)) < MagickEpsilon)) ?
-    MagickTrue : MagickFalse);
-}
-
-static void FindColorName(const PixelInfo *color,const double alpha,
-  const ComplianceType compliance,char *name)
-{
-  ElementInfo
-    *p;
-
-  LockSemaphoreInfo(color_semaphore);
-  p=GetHeadElementInLinkedList(color_cache);
-  while (p != (ElementInfo *) NULL)
-  {
-    const ColorInfo
-      *value;
-
-    value=(const ColorInfo *) p->value;
-    if (IsColorNameMatch(value,color,alpha,compliance) != MagickFalse)
-      {
-        (void) CopyMagickString(name,value->name,MagickPathExtent);
-        break;
-      }
-    p=p->next;
-  }
-  UnlockSemaphoreInfo(color_semaphore);
-}
-
-MagickExport MagickBooleanType QueryColorname(
-  const Image *magick_unused(image),const PixelInfo *color,
-  const ComplianceType compliance,char *name,ExceptionInfo *exception)
-{
-  PixelInfo
-    pixel;
-
-  double
-    alpha;
-
-  magick_unreferenced(image);
-  *name='\0';
-  if (IsColorCacheInstantiated(exception) == MagickFalse)
-    return(MagickFalse);
-  pixel=(*color);
-  if (compliance == XPMCompliance)
-    {
-      pixel.alpha_trait=UndefinedPixelTrait;
-      if (pixel.depth > 16)
-        pixel.depth=16;
-    }
-  GetColorTuple(&pixel,compliance != SVGCompliance ? MagickTrue : MagickFalse,
-    name);
-  if (IssRGBColorspace(pixel.colorspace) == MagickFalse)
-    return(MagickFalse);
-  alpha=color->alpha_trait != UndefinedPixelTrait ? (double) color->alpha :
-    (double) OpaqueAlpha;
-  (void) GetColorInfo("*",exception);
-  FindColorName(color,alpha,compliance,name);
-  return(MagickTrue);
-}
 
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

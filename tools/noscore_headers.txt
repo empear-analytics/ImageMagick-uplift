@@ -75,3 +75,4 @@ MagickWand/wandcli-private.h 2d93f9f1e4476b673c7df7908673975ca9cda4ee  # CLIWand
 coders/psd-private.h 686d846dd35e090fe8bc5914317abf76e1f9d623  # a struct and declarations
 MagickCore/draw-mvg-private.h a19ca626136a5b60f100f86094d4c6a6ea2a2689  # draw.c's define, typedef and prototype blocks and its renderer include lines; no function (its '{' lines open the five typedef structs and ThrowPointExpectedException's macro body)
 MagickCore/module-filter-private.h 74d7fc84348197b6677dc470a429a325801c46dd  # module.c's ModuleHandle typedef block and the MagickPrivate FindImageFilterModule/TagToFilterModuleName declarations; no function
+MagickCore/color-cache-private.h bd5cbe695143287e5b42e31c1335d19baeb0c324  # color.c's MagickPrivate ColorCacheReference/ColorSemaphoreReference/IsColorCacheInstantiated declarations; no function

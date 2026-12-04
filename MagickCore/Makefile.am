@@ -187,10 +187,12 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/coder-list.c \
   MagickCore/coder.h \
   MagickCore/color.c \
+  MagickCore/color-name.c \
   MagickCore/color-tuple.c \
   MagickCore/color.h \
   MagickCore/color-private.h \
   MagickCore/color-parse-private.h \
+  MagickCore/color-cache-private.h \
   MagickCore/colormap.c \
   MagickCore/colormap.h \
   MagickCore/colormap-private.h \
@@ -1046,6 +1048,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/color-private.h \
   MagickCore/color-private.h \
   MagickCore/color-parse-private.h \
+  MagickCore/color-cache-private.h \
   MagickCore/colorspace-private.h \
   MagickCore/colorspace-rgb-predicates-private.h \
   MagickCore/colorspace-lab-compatible-private.h \
