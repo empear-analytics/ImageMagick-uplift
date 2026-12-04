@@ -561,19 +561,11 @@ MagickExport const Quantum *GetCacheViewVirtualPixels(
   const CacheView *cache_view,const ssize_t x,const ssize_t y,
   const size_t columns,const size_t rows,ExceptionInfo *exception)
 {
-  const int
-    id = GetOpenMPThreadId();
+  NexusInfo
+    *nexus_info = GetCacheViewNexus(cache_view);
 
-  const Quantum
-    *magick_restrict pixels;
-
-  assert(cache_view != (CacheView *) NULL);
-  assert(cache_view->signature == MagickCoreSignature);
-  assert(id < (int) cache_view->number_threads);
-  pixels=GetVirtualPixelCacheNexus(cache_view->image,
-    cache_view->virtual_pixel_method,x,y,columns,rows,
-    cache_view->nexus_info[id],exception);
-  return(pixels);
+  return(GetVirtualPixelCacheNexus(cache_view->image,
+    cache_view->virtual_pixel_method,x,y,columns,rows,nexus_info,exception));
 }
 
 static MagickBooleanType CopyOneCacheViewPixel(const CacheView *cache_view,
