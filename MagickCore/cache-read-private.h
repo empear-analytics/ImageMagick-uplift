@@ -85,6 +85,36 @@ static ssize_t ReadMemoryCachePixels(
   return(y);
 }
 
+static ssize_t ReadDiskCachePixels(
+  const CacheInfo *magick_restrict cache_info,
+  const NexusInfo *magick_restrict nexus_info,CacheReadSpan *span,
+  Quantum *magick_restrict q)
+{
+  MagickOffsetType
+    count;
+
+  ssize_t
+    y;
+
+  if ((cache_info->columns == nexus_info->region.width) &&
+      (span->extent <= MagickMaxBufferExtent))
+    {
+      span->length=span->extent;
+      span->rows=1UL;
+    }
+  for (y=0; y < (ssize_t) span->rows; y++)
+  {
+    count=ReadPixelCacheRegion(cache_info,cache_info->offset+span->offset*
+      (MagickOffsetType) cache_info->number_channels*(MagickOffsetType)
+      sizeof(*q),span->length,(unsigned char *) q);
+    if (count != (MagickOffsetType) span->length)
+      break;
+    span->offset+=(MagickOffsetType) cache_info->columns;
+    q+=(ptrdiff_t) (cache_info->number_channels*nexus_info->region.width);
+  }
+  return(y);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 +   R e a d P i x e l C a c h e P i x e l s                                   %
@@ -147,22 +177,7 @@ static MagickBooleanType ReadPixelCachePixels(
       */
       if (LockPixelCacheOnDisk(cache_info,exception) == MagickFalse)
         return(MagickFalse);
-      if ((cache_info->columns == nexus_info->region.width) &&
-          (span.extent <= MagickMaxBufferExtent))
-        {
-          span.length=span.extent;
-          span.rows=1UL;
-        }
-      for (y=0; y < (ssize_t) span.rows; y++)
-      {
-        count=ReadPixelCacheRegion(cache_info,cache_info->offset+span.offset*
-          (MagickOffsetType) cache_info->number_channels*(MagickOffsetType)
-          sizeof(*q),span.length,(unsigned char *) q);
-        if (count != (MagickOffsetType) span.length)
-          break;
-        span.offset+=(MagickOffsetType) cache_info->columns;
-        q+=(ptrdiff_t) (cache_info->number_channels*nexus_info->region.width);
-      }
+      y=ReadDiskCachePixels(cache_info,nexus_info,&span,q);
       if (IsFileDescriptorLimitExceeded() != MagickFalse)
         (void) ClosePixelCacheOnDisk(cache_info);
       UnlockSemaphoreInfo(cache_info->file_semaphore);
