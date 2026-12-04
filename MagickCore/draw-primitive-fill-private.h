@@ -192,6 +192,14 @@ static inline MagickBooleanType IsFloodPrimitive(
     (primitive_info->method == FloodfillMethod) ? MagickTrue : MagickFalse);
 }
 
+static inline MagickBooleanType IsPolygonPoint(
+  const PrimitiveInfo *primitive_info,
+  PolygonInfo **magick_restrict polygon_info)
+{
+  return(((primitive_info->coordinates == 1) ||
+    (polygon_info[0]->number_edges == 0)) ? MagickTrue : MagickFalse);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -298,8 +306,7 @@ static MagickBooleanType DrawPolygonPrimitive(Image *image,
       return(status);
     }
   image_view=AcquireAuthenticCacheView(image,exception);
-  if ((primitive_info->coordinates == 1) ||
-      (polygon_info[0]->number_edges == 0))
+  if (IsPolygonPoint(primitive_info,polygon_info) != MagickFalse)
     {
       const PolygonPointFill
         point_fill = { image, draw_info, primitive_info, poly_extent,
