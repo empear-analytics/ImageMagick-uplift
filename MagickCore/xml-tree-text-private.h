@@ -176,8 +176,23 @@ static inline MagickBooleanType IsCollapsibleSpace(const char *xml,
     (isspace((int) ((unsigned char) *xml)) != 0)) ? MagickTrue : MagickFalse);
 }
 
-static char *CopyEntityBuffer(const char *p,const size_t extent)
+typedef struct _EntityBufferCopy
 {
+  const char
+    *p;
+
+  size_t
+    extent;
+} EntityBufferCopy;
+
+static char *CopyEntityBuffer(const EntityBufferCopy *copy)
+{
+  const char
+    *const p = copy->p;
+
+  const size_t
+    extent = copy->extent;
+
   char
     *extent_xml;
 
@@ -214,7 +229,12 @@ static char *ResizeEntityBuffer(char *p,const EntityReference *reference,
         p[extent]='\0';
     }
   else
-    p=CopyEntityBuffer(p,extent);
+    {
+      const EntityBufferCopy
+        copy = { p, extent };
+
+      p=CopyEntityBuffer(&copy);
+    }
   return(p);
 }
 
