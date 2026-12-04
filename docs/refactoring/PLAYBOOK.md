@@ -26373,6 +26373,14 @@ block and creates its input struct.
    context->image` with `context = call->context`), the callee binding the same chain,
    when nothing writes that member (or the pointer member it is read through) between
    the caller's binding and the call, checked by reading.
+   A third reading of form (a) (2026-12-04, `color-parse-private.h`): the caller passes
+   the member expression itself, `name->member`, of its own `const Name *name` parameter,
+   with no local between (`SkipMarkupElement(input->keyword,q,input->extent,input->token)`
+   in `ParseColorConfigureToken`); the argument is then the very read the callee's binding
+   makes, and nothing may write the member between the call's evaluation of its arguments
+   and the callee's binding (nothing runs there). A write through the member's pointer
+   (`CopyMagickString(input->keyword,...)`) changes the pointee, not the member, and does
+   not refuse the step.
 3. Replace the group by one parameter `const Name *name` at the group's first position
    (the other parameters keep their order). At the top of the body declare, for each
    group parameter, a local of its old name and the parameter's type, initialised from
@@ -30381,3 +30389,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-03 | AMEND | SP | Step 7, an existing predicate: when a `static` predicate defined above already returns the leading run (its parameters standing for the split predicate's, by position), step 4 calls it and step 3 writes no twin (Recipe D on the twin, as SR step 3 allows), checked by script; Lane: e | `geometry-parse.c`'s `IsGeometryWidthTerminator`, `IsGeometryRhoTerminator` and `IsGeometrySigmaSeparator` (campaign B, M147 lane e), whose leading run (`c == 215` and the tests of `*q` against `'x'`, `'X'` and `':'`, joined by logical or) is `IsGeometryHeightSeparator`'s body; a probe of the chain (with four Recipe E helpers) 9.09 to 9.68, Overall Code Complexity gone; a new twin predicate would add a function and *Code Duplication* | mandate (2026-10-24) |
 | 2026-12-04 | AMEND | MV | Step 1, parameter names: the twins' parameter lists may differ in the names of parameters of one type and position that play one role in both bodies; step 2 aligns `B`'s body with each such parameter renamed to `A`'s name, `M` takes `A`'s names, each twin keeps its own | `geometry-parse.c`'s `ParseGeometryXOffset(p,flags,x)` and `ParseGeometryYOffset(p,flags,y)` (campaign B, M147 lane e): *Code Duplication* once `GetGeometry` and its helpers stand in a file of their own; the merge takes the split product from 8.54 to 9.68 (stub probe) | mandate (2026-11-19) |
 | 2026-12-04 | AMEND | S | Step 4, existing-file form, whole original: when the family is everything the original defines, the emptied original is deleted in the same commit and every build-list line naming it removed (Makefile.am, Makefile.in, Make.com, format_c_api_docs); the form's other conditions and evidence unchanged, the moved functions compared against `HEAD:original` | `color-equivalent.c`'s `IsEquivalentImage` (campaign B, M147 lane e): its only finding is the public *Excess Number of Function Arguments*; appended to `color.c` (its parent, `QueryColorname` 5 arguments), stub probe color.c 9.68 held, the 9.68 file removed | mandate (2026-11-19) |
+| 2026-12-04 | AMEND | IP | Step 2 (a), third reading: the caller may pass the member expression `name->member` of its own `const Name *name` parameter directly, with no bound local; the callee's binding reads the same member of the same object, and nothing runs between | `color-parse-private.h` (campaign B, M147 lane e, *Primitive Obsession* 39 %): `ParseColorConfigureToken` passes `input->keyword`, `input->extent` and `input->token` to `SkipMarkupElement`; a stub probe of ten IP/BP steps gives 9.68 to 10.0 | mandate (2026-10-24) |
