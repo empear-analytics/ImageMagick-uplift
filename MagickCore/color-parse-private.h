@@ -773,9 +773,15 @@ typedef struct _ColorspaceScaleTargets
     *icc_color;
 } ColorspaceScaleTargets;
 
-static void SetICCColorspace(const char *name,char *colorspace,ssize_t *i,
+static void SetICCColorspace(const ColorspaceName *names,ssize_t *i,
   const ColorspaceScaleTargets *targets)
 {
+  const char
+    *const name = names->name;
+
+  char
+    *const colorspace = names->colorspace;
+
   double
     *const scale = targets->scale;
 
@@ -906,7 +912,12 @@ static MagickBooleanType QueryColorFunction(const char *name,
       const ColorspaceScaleTargets
         targets = { &scale, &icc_color };
 
-      SetICCColorspace(name,colorspace,&i,&targets);
+      {
+        const ColorspaceName
+          names = { name, colorspace };
+
+        SetICCColorspace(&names,&i,&targets);
+      }
     }
   LocaleLower(colorspace);
   StripColorspaceAlphaSuffix(colorspace,i,color);
