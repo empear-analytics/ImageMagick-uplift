@@ -1147,6 +1147,57 @@ static void ShiftStrokeBoxes(const StrokeBoxes *boxes)
   box_q[1]=box_q[3];
 }
 
+typedef struct _StrokeArcInput
+{
+  PointInfo
+    center;
+
+  StrokeSegment
+    theta;
+
+  double
+    mid;
+
+  size_t
+    arc_segments;
+} StrokeArcInput;
+
+static void TraceRoundJoinArcQ(const StrokeBoxes *boxes,
+  const StrokeArcInput *round,const StrokeTargets *targets)
+{
+  PointInfo
+    *const box_q = boxes->box_q,
+    **const stroke_q = targets->stroke_q;
+
+  ssize_t
+    *const q = targets->q;
+
+  const PointInfo
+    center = round->center;
+
+  const StrokeSegment
+    theta = round->theta;
+
+  const double
+    mid = round->mid;
+
+  const size_t
+    arc_segments = round->arc_segments;
+
+  StrokeArc
+    arc;
+
+  (*stroke_q)[(*q)].x=box_q[1].x;
+  (*stroke_q)[(*q)].y=box_q[1].y;
+  (*q)++;
+  arc.center=center;
+  arc.theta=theta;
+  arc.mid=mid;
+  arc.arc_segments=arc_segments;
+  TraceArcPoints(&arc,targets->stroke_q,targets->q);
+  (*stroke_q)[(*q)++]=box_q[2];
+}
+
 static PrimitiveInfo *TraceStrokePolygon(const DrawInfo *draw_info,
   const PrimitiveInfo *primitive_info,ExceptionInfo *exception)
 {
@@ -1303,15 +1354,12 @@ static PrimitiveInfo *TraceStrokePolygon(const DrawInfo *draw_info,
           DisableMSCWarning(4127)
           CheckPathExtent(MaxStrokePad,arc_segments+MaxStrokePad);
           RestoreMSCWarning
-          stroke_q[q].x=box_q[1].x;
-          stroke_q[q].y=box_q[1].y;
-          q++;
-          arc.center=center;
-          arc.theta=theta;
-          arc.mid=mid;
-          arc.arc_segments=arc_segments;
-          TraceArcPoints(&arc,targets.stroke_q,targets.q);
-          stroke_q[q++]=box_q[2];
+          {
+            const StrokeArcInput
+              round = { center, theta, mid, arc_segments };
+
+            TraceRoundJoinArcQ(&boxes,&round,&targets);
+          }
           break;
         }
       }
