@@ -65,6 +65,7 @@ $call Make cache.c
 $call Make cache-access.c
 $call Make cache-methods.c
 $call Make cache-view.c
+$call Make cache-view-region.c
 $call Make channel.c
 $call Make channel-combine.c
 $call Make channel-alpha.c

@@ -173,6 +173,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/cache-alpha-private.h \
   MagickCore/cache-write-private.h \
   MagickCore/cache-view.c \
+  MagickCore/cache-view-region.c \
   MagickCore/cache-view.h \
   MagickCore/cache-view-private.h \
   MagickCore/channel.c \

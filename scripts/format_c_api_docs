@@ -54,6 +54,7 @@ if ( ! GetOptions(
 	 'cache-access.c',
 	 'cache-methods.c',
 	 'cache-view.c',
+	 'cache-view-region.c',
 	 'color.c',
 	 'color-tuple.c',
 	 'colorspace.c',
