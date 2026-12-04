@@ -100,9 +100,35 @@ static inline MagickBooleanType IsUTF16Surrogate(const int c)
   return(((c >= 0xd800) && (c <= 0xdfff)) ? MagickTrue : MagickFalse);
 }
 
-static int ReadUTF16Character(const char *content,const size_t *length,
-  const int encoding,ssize_t *i)
+typedef struct _UTF16Cursor
 {
+  const char
+    *content;
+
+  const size_t
+    *length;
+
+  int
+    encoding;
+
+  ssize_t
+    *i;
+} UTF16Cursor;
+
+static int ReadUTF16Character(const UTF16Cursor *cursor)
+{
+  const char
+    *const content = cursor->content;
+
+  const size_t
+    *const length = cursor->length;
+
+  const int
+    encoding = cursor->encoding;
+
+  ssize_t
+    *const i = cursor->i;
+
   int
     c;
 
@@ -157,7 +183,12 @@ static char *ConvertUTF16ToUTF8(const char *content,size_t *length)
   extent=(*length);
   for (i=2; i < (ssize_t) (*length-1); i+=2)
   {
-    c=ReadUTF16Character(content,length,encoding,&i);
+    {
+      const UTF16Cursor
+        cursor = { content, length, encoding, &i };
+
+      c=ReadUTF16Character(&cursor);
+    }
     if ((size_t) (j+MagickPathExtent) > extent)
       {
         extent=(size_t) j+MagickPathExtent;
