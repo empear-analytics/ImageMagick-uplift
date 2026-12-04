@@ -225,6 +225,14 @@ static inline MagickRealType GetPixelInfoChannelBlack(
   return(pixel_info->black);
 }
 
+static inline MagickRealType GetPixelInfoChannelAlpha(
+  const PixelInfo *magick_restrict pixel_info)
+{
+  if (pixel_info->alpha_trait == UndefinedPixelTrait)
+    return((MagickRealType) OpaqueAlpha);
+  return(pixel_info->alpha);
+}
+
 static inline MagickRealType GetPixelInfoChannel(
   const PixelInfo *magick_restrict pixel_info,const PixelChannel channel)
 {
@@ -234,12 +242,7 @@ static inline MagickRealType GetPixelInfoChannel(
     case GreenPixelChannel: return(pixel_info->green);
     case BluePixelChannel: return(pixel_info->blue);
     case BlackPixelChannel: return(GetPixelInfoChannelBlack(pixel_info));
-    case AlphaPixelChannel:
-    {
-      if (pixel_info->alpha_trait == UndefinedPixelTrait)
-        return((MagickRealType) OpaqueAlpha);
-      return(pixel_info->alpha);
-    }
+    case AlphaPixelChannel: return(GetPixelInfoChannelAlpha(pixel_info));
     case IndexPixelChannel: return(pixel_info->index);
     default: break;
   }
