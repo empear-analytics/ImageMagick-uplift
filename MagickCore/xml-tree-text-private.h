@@ -76,6 +76,21 @@ static void AppendUTF8Character(const UTF8Append *append)
   *j=WriteUTF8Bytes(utf8,*j,c);
 }
 
+typedef struct _UTF16Cursor
+{
+  const char
+    *content;
+
+  const size_t
+    *length;
+
+  int
+    encoding;
+
+  ssize_t
+    *i;
+} UTF16Cursor;
+
 static int ReadUTF16Unit(const char *content,const ssize_t i,
   const int encoding)
 {
@@ -99,21 +114,6 @@ static inline MagickBooleanType IsUTF16Surrogate(const int c)
 {
   return(((c >= 0xd800) && (c <= 0xdfff)) ? MagickTrue : MagickFalse);
 }
-
-typedef struct _UTF16Cursor
-{
-  const char
-    *content;
-
-  const size_t
-    *length;
-
-  int
-    encoding;
-
-  ssize_t
-    *i;
-} UTF16Cursor;
 
 static int ReadUTF16Character(const UTF16Cursor *cursor)
 {
