@@ -365,8 +365,23 @@ static MagickBooleanType SkipEntityText(char **xml,int state)
   return(MagickTrue);
 }
 
-static char *SkipEntityTextChar(char *xml,int state)
+typedef struct _EntityTextChar
 {
+  char
+    *xml;
+
+  int
+    state;
+} EntityTextChar;
+
+static char *SkipEntityTextChar(const EntityTextChar *text)
+{
+  char
+    *xml = text->xml;
+
+  const int
+    state = text->state;
+
   if (IsCollapsibleSpace(xml,state) != MagickFalse)
     *(xml++)=' ';
   else
@@ -409,7 +424,12 @@ static char *ParseEntities(char *xml,char **entities,int state)
           DecodeEntityReference(&reference);
         }
       else
-        xml=SkipEntityTextChar(xml,state);
+        {
+          const EntityTextChar
+            text = { xml, state };
+
+          xml=SkipEntityTextChar(&text);
+        }
   }
   if (state == '*')
     {
