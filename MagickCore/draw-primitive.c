@@ -1216,15 +1216,54 @@ static MagickBooleanType TraceStrokeJoins(const StrokeJoinInput *joins)
   return(MagickTrue);
 }
 
-static PrimitiveInfo *TraceStrokePolygon(const DrawInfo *draw_info,
-  const PrimitiveInfo *primitive_info,ExceptionInfo *exception)
+typedef struct _StrokeOutlineInput
 {
-  double
-    mid,
-    miterlimit;
+  const DrawInfo
+    *draw_info;
+
+  PrimitiveInfo
+    *polygon_primitive;
+
+  size_t
+    number_vertices;
 
   MagickBooleanType
     closed_path;
+
+  ssize_t
+    n;
+
+  StrokeSegment
+    dx,
+    dy;
+
+  ExceptionInfo
+    *exception;
+} StrokeOutlineInput;
+
+static PrimitiveInfo *TraceStrokeOutline(const StrokeOutlineInput *outline)
+{
+  const DrawInfo
+    *const draw_info = outline->draw_info;
+
+  PrimitiveInfo
+    *polygon_primitive = outline->polygon_primitive;
+
+  const size_t
+    number_vertices = outline->number_vertices;
+
+  const MagickBooleanType
+    closed_path = outline->closed_path;
+
+  ExceptionInfo
+    *const exception = outline->exception;
+
+  const ssize_t
+    n = outline->n;
+
+  double
+    mid,
+    miterlimit;
 
   PointInfo
     box_p[5],
@@ -1236,23 +1275,19 @@ static PrimitiveInfo *TraceStrokePolygon(const DrawInfo *draw_info,
   const StrokeBoxes
     boxes = { box_p, box_q };
 
-  PrimitiveInfo
-    *polygon_primitive,
-    *returned;
-
   size_t
     extent_p,
-    extent_q,
-    number_vertices;
+    extent_q;
 
   ssize_t
-    n,
     p,
     q;
 
+  const StrokeSegment
+    dx = outline->dx,
+    dy = outline->dy;
+
   StrokeSegment
-    dx = {0.0, 0.0},
-    dy = {0.0, 0.0},
     inverse_slope = {0.0, 0.0},
     slope = {0.0, 0.0};
 
@@ -1263,33 +1298,6 @@ static PrimitiveInfo *TraceStrokePolygon(const DrawInfo *draw_info,
     paths = { &stroke_p, &stroke_q, &p, &q, &extent_p, &extent_q,
       &polygon_primitive, exception };
 
-  /*
-    Allocate paths.
-  */
-  number_vertices=primitive_info->coordinates;
-  polygon_primitive=(PrimitiveInfo *) AcquireQuantumMemory((size_t)
-    number_vertices+2UL,sizeof(*polygon_primitive));
-  if (polygon_primitive == (PrimitiveInfo *) NULL)
-    return(ThrowStrokePathAllocationFailure(exception));
-  number_vertices=CopyStrokePath(draw_info,primitive_info,polygon_primitive,
-    number_vertices);
-  /*
-    Compute the slope for the first line segment, p.
-  */
-  closed_path=primitive_info[0].closed_subpath;
-  {
-    const StrokeFirstInput
-      first = { polygon_primitive, number_vertices };
-
-    FindStrokeFirstSegment(&first,&dx,&dy,&n);
-  }
-  {
-    const StrokeSubpathInput
-      subpath = { draw_info, polygon_primitive, number_vertices, closed_path };
-
-    if (TraceZeroLengthSubpath(&subpath,&n,&returned) != MagickFalse)
-      return(returned);
-  }
   extent_p=2*number_vertices;
   extent_q=2*number_vertices;
   AcquireStrokePaths(extent_p,extent_q,&stroke_p,&stroke_q);
@@ -1332,5 +1340,61 @@ static PrimitiveInfo *TraceStrokePolygon(const DrawInfo *draw_info,
         exception };
 
     return(TraceStrokedPolygon(&stroked));
+  }
+}
+
+static PrimitiveInfo *TraceStrokePolygon(const DrawInfo *draw_info,
+  const PrimitiveInfo *primitive_info,ExceptionInfo *exception)
+{
+  MagickBooleanType
+    closed_path;
+
+  PrimitiveInfo
+    *polygon_primitive,
+    *returned;
+
+  size_t
+    number_vertices;
+
+  ssize_t
+    n;
+
+  StrokeSegment
+    dx = {0.0, 0.0},
+    dy = {0.0, 0.0};
+
+  /*
+    Allocate paths.
+  */
+  number_vertices=primitive_info->coordinates;
+  polygon_primitive=(PrimitiveInfo *) AcquireQuantumMemory((size_t)
+    number_vertices+2UL,sizeof(*polygon_primitive));
+  if (polygon_primitive == (PrimitiveInfo *) NULL)
+    return(ThrowStrokePathAllocationFailure(exception));
+  number_vertices=CopyStrokePath(draw_info,primitive_info,polygon_primitive,
+    number_vertices);
+  /*
+    Compute the slope for the first line segment, p.
+  */
+  closed_path=primitive_info[0].closed_subpath;
+  {
+    const StrokeFirstInput
+      first = { polygon_primitive, number_vertices };
+
+    FindStrokeFirstSegment(&first,&dx,&dy,&n);
+  }
+  {
+    const StrokeSubpathInput
+      subpath = { draw_info, polygon_primitive, number_vertices, closed_path };
+
+    if (TraceZeroLengthSubpath(&subpath,&n,&returned) != MagickFalse)
+      return(returned);
+  }
+  {
+    const StrokeOutlineInput
+      outline = { draw_info, polygon_primitive, number_vertices, closed_path,
+        n, dx, dy, exception };
+
+    return(TraceStrokeOutline(&outline));
   }
 }
