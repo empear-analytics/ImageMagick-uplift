@@ -15,7 +15,7 @@
 
   MagickCore private methods of utility.c: the wildcard and file list
   helpers of ExpandFilenames, ParseExpandableArgument to ListArgumentFiles;
-  included by that file only.
+  included by utility-expand-private.h only.
 */
 #ifndef MAGICKCORE_UTILITY_EXPAND_WILDCARD_PRIVATE_H
 #define MAGICKCORE_UTILITY_EXPAND_WILDCARD_PRIVATE_H
