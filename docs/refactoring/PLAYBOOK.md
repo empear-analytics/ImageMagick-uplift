@@ -1816,6 +1816,21 @@ is worth it.
    `compare-image.c` (9.68), and `compare.c` keeps `IsImagesEqual` at 10.0. The W21
    round held the same split (`w21b-compare-split-held`) because *Use when* was not met;
    this form answers that hold.
+   Method-table roots (owner's 2026-12-04 ruling, amend rather than revert): the family's
+   roots may also be a `MagickPrivate` function that installs `static` handlers by address
+   in a method table, with those handlers as the statics only it reaches, when their
+   *Excess Number of Function Arguments* comes from signatures the table's typedefs fix.
+   The moved functions may then differ from IDENTICAL-MODULO-LAYOUT only by lost
+   cross-file inlining of a `MagickPrivate` function that stays in the kept file (owner,
+   2026-11-17); a moved function that runs per row then carries `Timing: pending`. Where
+   `tools/split_branch_check.py` cannot run (the Mac's arm64 Mach-O objects), the
+   comparison is per function on `objdump -dr` of the oracle build's flags, branch targets
+   taken relative to the function and page addresses and outlined or cold label numbers
+   normalised, every kept function identical. The kept file's forward-declaration block,
+   empty once its declarations moved, is dropped with its `extern "C"` pair. The case is
+   `cache-access.c` (campaign B, M147 lane a): `GetPixelCacheMethods`, its eleven cache-method
+   handlers and the six public accessors to `cache-methods.c` (9.68), cache-access.c 8.81
+   (9.68 before the shared helper's header move) to 10.0.
 
 **Careful:**
 
@@ -30508,3 +30523,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-30 | AMEND | FU | Step 3, conditional groups in the tail: the tail may hold whole `#if` ... `#endif` groups opened and closed inside it, directives left at column 0; the added braces stand outside every group; the object comparison is made in a build that compiles each arm (or `ci_gcc_mimic.sh -D <macro>` for a CI-only arm). Closing at the function's end: when `B` is the function's body ending in a `return`, the compound statement may close after that `return` instead of after `L` | `blob-open.c`'s `OpenBlob`: the tail after the `request` fill holds the pipe (`MAGICKCORE_PIPES_SUPPORT`) and FIFO (`S_ISFIFO`) groups; FU there, then Recipe SM on the tail, a probe 8.94 to 10.0 with the file's DT steps (campaign B, M146 lane a) | mandate (2026-10-24) |
 | 2026-12-04 | AMEND | D | *A helper in a sibling private header*: the existing helper of a copy (also a further copy under Recipe W step 7 and a further site under Recipe P's *Several sites*) may be a `static` or `static inline` function of another private header that the one `.c` file including the copy's header includes before it; both headers included by that file only, the helper's header unchanged, the copy the helper's body by script; `refactor_guard.py --combined` and `--combined --calls` over both headers stand in for the single-file guard, which blocks when the last copy of a callee or literal leaves the header | `cache-write-private.h` (campaign B, M147 lane a): `IsMemoryRegionContiguous` (Recipe P, e1b12574a, abefeef78), `LockPixelCacheOnDisk` (Recipe W step 7, ced320edb, 523848183) and, earlier, `LogPixelCacheNexusRegion` (1b85c507d, bf9cae09d), all of `cache-read-private.h`, which `cache.c` alone includes before `cache-write-private.h`; oracle 0 diverged on every step, `--combined --calls` PASS on 523848183. Written under the owner's 2026-12-04 ruling to amend a recipe a behaviour-preserving step goes beyond instead of reverting it | owner |
 | 2026-12-04 | NEW | SX | Share a Selecting Body with Its Fixed-Arm Twins Through the Selector as a Parameter: a function selecting between two arms on a value read through its parameters moves whole into a `static inline` function taking that value as a `const` selector; the function and each twin that holds one arm become calls passing the value or the arm's enumeration constant | `blob-read.c`'s typed readers (campaign B, M147 lane a): `ReadBlobLong` with `ReadBlobLSBLong`/`ReadBlobMSBLong`, `ReadBlobLongLong` with `ReadBlobMSBLongLong`, `ReadBlobShort` with `ReadBlobLSBShort`; *Code Duplication* across nine functions, a probe 8.54 to 10.0; Recipe D's assembly helpers probed 8.28 | mandate (2026-10-24) |
+| 2026-12-04 | AMEND | S | Argument-count form, method-table roots: a `MagickPrivate` function installing `static` handlers by address may be a root, its handlers (signatures fixed by the table's typedefs) the statics only it reaches; moved functions may differ only by lost cross-file inlining of a kept `MagickPrivate` function (per-row ones `Timing: pending`); on the Mac a normalised per-function `objdump -dr` comparison stands in for `split_branch_check.py`; the kept file's emptied forward-declaration block is dropped | `cache-access.c` (campaign B, M147 lane a): `GetPixelCacheMethods`, eleven handlers and six public accessors to `cache-methods.c` (9.68), cache-access.c to 10.0. Written under the owner's 2026-12-04 ruling to amend a recipe a behaviour-preserving step goes beyond instead of reverting it | owner |
