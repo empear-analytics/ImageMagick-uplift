@@ -31433,6 +31433,21 @@ new loop advances `p` in place) is code generation under the timing ruling of 20
 stated in the body and not marked `Timing: pending`; the loads, stores and branches per
 pixel must be the base's.
 
+*Expression conversions* (amendment, 2026-12-04, owner: "we amend rules when broken, we
+don't revert"; M149 lane e, the storage-type headers carved off
+`pixel-export-storage-private.h`). In the one-type form the type's conversion `W_T` may be
+an expression rather than a call: one ending in a cast of the getter
+(`QuantumScale*(double) G`, `(float) (QuantumScale*(double) G)`) takes the selection in
+parentheses at the getter's place, `*q++=QuantumScale*(double) (order->bgr != MagickFalse ?
+G_a : G_b);`, so the cast and the scaling apply to the selected `Quantum` exactly as they
+applied to each getter (both arms have the getters' type, so the conditional's type is that
+`Quantum`); the identity conversion (`Quantum` storage, `*q++=G;`) writes the selection bare,
+`*q++=order->bgr != MagickFalse ? G_a : G_b;`. The text at the extra position is the
+copies' own line verbatim, even where it differs from `W_T` (the `Quantum` copies' alpha
+store `*q++=(Quantum) (GetPixelAlpha(image,p));`), provided every copy with that extra
+writes the same line; step 7's script compares each rebuilt body with the base after
+dropping the parentheses around the one selected getter call.
+
 **Before:**
 
 ```c
@@ -32740,3 +32755,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | AMEND | AT | Step 6, *Return-tail run*: the tail after the `if` may be a run of statements ending in `return(R);`, copied whole after the moved arm; more than four parameters when the caller takes more than four (at most one more than the caller); a struct local set only partly before the `if` goes by value; a caller local only the arm uses is declared in the helper so a statement macro naming it still binds | `profile.c`'s `ApplyColorProfiles` (campaign B, M148 lane e): its `else` arm (cc 15, 113 lines) with the close/delete/return tail to `TransformImageColors`, 9.08 -> 9.17; the chain's next step (Recipe E step 7 in the helper) clears Complex and Large Method | owner |
 | 2026-12-04 | AMEND | OW | *One-type form*: the family may be one storage type's row functions returning the advanced pointer (Recipe RW's row method); no sample or zero writers, the loop function keeps the copies' `*q++=W_T(...)` stores with the selector inside the conversion, the padding store verbatim and `return(q);`; each copy returns the loop function's call; a map with no twin stays; step 8 without `Timing: pending` when the including object is `IDENTICAL` | `pixel-export-char-private.h`'s six `ExportChar<Map>Pixels` for BGR, BGRA, BGRP, RGB, RGBA, RGBP (campaign B, M149 lane e): *Code Duplication* over 7 functions, 8.81; probe 10.0, `pixel-export.o` byte-identical (clang -O2), gcc-16 -O2 assembly identical but for static-local suffixes | mandate (2026-12-04) |
 | 2026-12-04 | AMEND | OW | *Setter form*: the one-type form in the import direction: copies storing `S_i(image,R_T(*p++),q)` through setters and returning the advanced source pointer; each swapped position is an `if`/`else` on the order's selector with the setter calls verbatim in both arms, the padding skip `p++;` the extra arm; twin maps with the same body (`BGRA`/`BGRO`) keep their own row function and order, the `static const` lookup table unchanged; clang object differing only in register allocation is code generation, no `Timing: pending` | `pixel-import-char-private.h`'s eight `ImportChar<Map>Pixels` for BGR, BGRA, BGRO, BGRP, RGB, RGBA, RGBO, RGBP (campaign B, M149 lane e): *Code Duplication* over 9 functions, 8.54; probe 10.0, clang -O2 differs in `ImportCharBGRPixels` and `ImportCharRGBPixels` only by one `mov` fewer per pixel (register allocation), gcc-16 -O2 assembly identical but for static-local suffixes | mandate (2026-12-04) |
+| 2026-12-04 | AMEND | OW | *Expression conversions*: in the one-type form a conversion that ends in a cast of the getter takes the selection in parentheses at the getter's place; the identity conversion writes it bare; the extra position keeps the copies' own line verbatim even where it differs from `W_T`, when every copy with that extra writes the same line; step 7 drops the parentheses around the selected call before comparing | the six storage-type headers carved off `pixel-export-storage-private.h` (campaign B, M149 lane e): each family alone 8.81, *Code Duplication* over its six fixed-map row functions; probes 10.0 each; `QuantumScale*(double) G` (double), `(float) (QuantumScale*(double) G)` (float), identity with a `(Quantum) (...)` alpha store (Quantum) | mandate (2026-12-04) |
