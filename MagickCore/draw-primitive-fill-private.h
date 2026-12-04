@@ -200,6 +200,18 @@ static inline MagickBooleanType IsPolygonPoint(
     (polygon_info[0]->number_edges == 0)) ? MagickTrue : MagickFalse);
 }
 
+static void RenderPolygonBoundingRectangles(Image *image,
+  const DrawInfo *draw_info,PolygonInfo **magick_restrict polygon_info,
+  ExceptionInfo *exception)
+{
+  const char
+    *artifact;
+
+  artifact=GetImageArtifact(image,"draw:render-bounding-rectangles");
+  if (IsStringTrue(artifact) != MagickFalse)
+    (void) DrawBoundingRectangles(image,draw_info,polygon_info[0],exception);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -236,9 +248,6 @@ static MagickBooleanType DrawPolygonPrimitive(Image *image,
 {
   CacheView
     *image_view;
-
-  const char
-    *artifact;
 
   double
     mid;
@@ -279,9 +288,7 @@ static MagickBooleanType DrawPolygonPrimitive(Image *image,
   fill=IsFloodPrimitive(primitive_info);
   mid=ExpandAffine(&draw_info->affine)*draw_info->stroke_width/2.0;
   bounds=polygon_info[0]->edges[0].bounds;
-  artifact=GetImageArtifact(image,"draw:render-bounding-rectangles");
-  if (IsStringTrue(artifact) != MagickFalse)
-    (void) DrawBoundingRectangles(image,draw_info,polygon_info[0],exception);
+  RenderPolygonBoundingRectangles(image,draw_info,polygon_info,exception);
   bounds=GetPolygonEdgesExtent(polygon_info,bounds);
   bounds.x1-=(mid+1.0);
   bounds.y1-=(mid+1.0);
