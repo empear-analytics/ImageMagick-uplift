@@ -370,6 +370,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/draw-primitive-convert-private.h \
   MagickCore/draw-primitive-fill-private.h \
   MagickCore/draw-primitive-point-private.h \
+  MagickCore/draw-primitive-stroke-private.h \
   MagickCore/draw-primitive-alpha-private.h \
   MagickCore/draw-primitive-render-private.h \
   MagickCore/draw-primitive-log-private.h \
@@ -1135,6 +1136,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/draw-primitive-convert-private.h \
   MagickCore/draw-primitive-fill-private.h \
   MagickCore/draw-primitive-point-private.h \
+  MagickCore/draw-primitive-stroke-private.h \
   MagickCore/draw-primitive-alpha-private.h \
   MagickCore/draw-primitive-render-private.h \
   MagickCore/draw-primitive-log-private.h \
