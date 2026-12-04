@@ -76,6 +76,7 @@ if ( ! GetOptions(
 	 'decorate-raise.c',
    'deprecate.c',
 	 'draw.c',
+	 'draw-pattern.c',
 	 'draw-primitive.c',
 	 'draw-info.c',
 	 'draw-gradient.c',
