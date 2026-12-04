@@ -1261,15 +1261,6 @@ static PrimitiveInfo *TraceStrokeOutline(const StrokeOutlineInput *outline)
   const size_t
     number_vertices = outline->number_vertices;
 
-  const MagickBooleanType
-    closed_path = outline->closed_path;
-
-  ExceptionInfo
-    *const exception = outline->exception;
-
-  const ssize_t
-    n = outline->n;
-
   double
     mid,
     miterlimit;
@@ -1292,10 +1283,6 @@ static PrimitiveInfo *TraceStrokeOutline(const StrokeOutlineInput *outline)
     p,
     q;
 
-  const StrokeSegment
-    dx = outline->dx,
-    dy = outline->dy;
-
   StrokeSegment
     inverse_slope = {0.0, 0.0},
     slope = {0.0, 0.0};
@@ -1305,39 +1292,42 @@ static PrimitiveInfo *TraceStrokeOutline(const StrokeOutlineInput *outline)
 
   const StrokePathExtent
     paths = { &stroke_p, &stroke_q, &p, &q, &extent_p, &extent_q,
-      &polygon_primitive, exception };
+      &polygon_primitive, outline->exception };
 
   extent_p=2*number_vertices;
   extent_q=2*number_vertices;
   AcquireStrokePaths(extent_p,extent_q,&stroke_p,&stroke_q);
   if ((stroke_p == (PointInfo *) NULL) || (stroke_q == (PointInfo *) NULL))
     return(ThrowStrokeAllocationFailure(stroke_p,stroke_q,polygon_primitive,
-      exception));
-  GetStrokeSlope(dx.p,dy.p,&slope.p,&inverse_slope.p);
+      outline->exception));
+  GetStrokeSlope(outline->dx.p,outline->dy.p,&slope.p,&inverse_slope.p);
   mid=ExpandAffine(&draw_info->affine)*draw_info->stroke_width/2.0;
   miterlimit=(double) (draw_info->miterlimit*draw_info->miterlimit*mid*mid);
-  if ((draw_info->linecap == SquareCap) && (closed_path == MagickFalse))
+  if ((draw_info->linecap == SquareCap) &&
+      (outline->closed_path == MagickFalse))
     (void) TraceSquareLinecap(polygon_primitive,number_vertices,mid);
   offset.x=sqrt((double) (mid*mid/(inverse_slope.p*inverse_slope.p+1.0)));
   offset.y=(double) (offset.x*inverse_slope.p);
   {
     const StrokeStartInput
-      start = { polygon_primitive, n, offset, dx, dy, inverse_slope };
+      start = { polygon_primitive, outline->n, offset, outline->dx,
+        outline->dy, inverse_slope };
 
     SetStrokeStartBoxes(&boxes,&start);
   }
   {
     const StrokeJoinInput
       joins = { draw_info, &boxes, &targets, &paths, polygon_primitive,
-        number_vertices, n, dx, dy, inverse_slope, slope, mid, miterlimit };
+        number_vertices, outline->n, outline->dx, outline->dy, inverse_slope,
+        slope, mid, miterlimit };
 
     if (TraceStrokeJoins(&joins) == MagickFalse)
       return((PrimitiveInfo *) NULL);
   }
   {
     const StrokedPolygonInput
-      stroked = { polygon_primitive, stroke_p, stroke_q, p, q, closed_path,
-        exception };
+      stroked = { polygon_primitive, stroke_p, stroke_q, p, q,
+        outline->closed_path, outline->exception };
 
     return(TraceStrokedPolygon(&stroked));
   }
