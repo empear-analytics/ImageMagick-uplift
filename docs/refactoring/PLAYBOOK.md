@@ -5877,6 +5877,13 @@ Recipe D, whose copies are moved whole and so may not leave the caller.
 5. Pass what the block reads, at most four parameters. A side-effect-free expression the
    block only reads (`xml_info->tag`) may go as one value parameter, every occurrence of
    it in the text becoming that parameter.
+   Bound-struct form (2026-12-04, `cache-nexus-private.h`'s `IsValidNexusRegion`): when
+   locals the block reads are `const` locals the caller binds at the top of its body from
+   the members of its own `const Name *name` parameter (Recipe B step 3), and nothing
+   assigns them, the new function may take `const Name *name` in their place and bind the
+   same locals, with the same declarations and initialisers, at the top of its body; the
+   block's text is unchanged. Each binding reads the member the caller's read, from a
+   struct nothing writes, so each use sees the caller's value.
 6. Where the block stood, write `if (Helper(...) == MagickFalse) return(R);` with the
    block's own `R`, and check every argument against its parameter by reading.
 7. Another copy of the block, identical but for the expression of step 5 and its own `R`,
@@ -30544,3 +30551,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | AMEND | S | Argument-count form, method-table roots: a `MagickPrivate` function installing `static` handlers by address may be a root, its handlers (signatures fixed by the table's typedefs) the statics only it reaches; moved functions may differ only by lost cross-file inlining of a kept `MagickPrivate` function (per-row ones `Timing: pending`); on the Mac a normalised per-function `objdump -dr` comparison stands in for `split_branch_check.py`; the kept file's emptied forward-declaration block is dropped | `cache-access.c` (campaign B, M147 lane a): `GetPixelCacheMethods`, eleven handlers and six public accessors to `cache-methods.c` (9.68), cache-access.c to 10.0. Written under the owner's 2026-12-04 ruling to amend a recipe a behaviour-preserving step goes beyond instead of reverting it | owner |
 | 2026-12-04 | AMEND | B | Step 1, header form: a plain `static` function of a private header that one `.c` file includes, forward-declared in that file, with every call in its translation unit, may be bundled; the typedef stands in that `.c` file's *Typedef declarations* above the forward declaration | `cache-nexus-private.h`'s `SetPixelCacheNexusPixels` (9 arguments, six calls in `cache.c` and `cache-clone-private.h`); oracle 0 diverged on its reaching cases | mandate (2026-12-04) |
 | 2026-12-04 | AMEND | OH | Trailing-run form on a mid-file-form header that one `.c` file includes: the run may hold plain `static` functions with their OpenMP pragma pair, moved as text; the `.c` file names the new header directly below the carved one; proof by `HDRS=1` object identity (oracle and OpenMP -O2 builds) and the oracle on the moved functions | `cache-nexus-private.h`'s `SetCacheAlphaChannel`, whose cc kept the header's mean complexity over the bar (probe: header 10.0 with it moved, 9.38 without) | mandate (2026-12-04) |
+| 2026-12-04 | AMEND | W | Step 5, bound-struct form: locals the block reads that the caller binds as `const` from the members of its `const Name *` parameter may be replaced by that parameter, the helper binding the same locals | `cache-nexus-private.h`'s `SetPixelCacheNexusPixels` validation block (six inputs, five of them bound from `NexusRequest`); oracle 0 diverged on its reaching cases | mandate (2026-12-04) |
