@@ -31488,6 +31488,135 @@ Lane: c
 
 ---
 
+## Recipe FR - Fold a Twin into the One Whose Extra Tests Are False on Its Range
+
+**Use when:** CodeScene reports *Code Duplication* between two `static` functions of one
+file, `A` and `B`, each called from one arm of the same `switch` (or `if`) of one
+function `C`, where `B`'s body is `A`'s with some of `A`'s tests left out of a
+disjunction (`(offset < 0.0) || (i == 0)` in `A`, `(i == 0)` in `B`), and every value `C`
+passes `B` makes those tests false: `draw-gradient-private.h`'s `GetPadGradientColor` and
+`GetReflectGradientColor`, the reflect arm passing an offset `GetReflectSpreadOffset` has
+folded into `[0,1]` (or NaN). The twins run per pixel, so a shared helper kept out of line
+is a slowdown.
+
+**Not covered by:** Recipe D, whose copies become calls of one new helper (M147's route
+here: gcc -O2 -fopenmp kept the helper out of line and called it per pixel, 7-17 %
+slower); Recipes TI, MT and TH, which merge twins through a selector (a parameter or a
+struct member tested on every call); Recipe FG, whose twin computes the other's argument;
+Recipe CF, whose copies differ in the function they call. None removes a twin by proving
+its missing tests false.
+
+**How:**
+
+1. `A` and `B` are `static`, neither's address is taken, and each is called exactly once,
+   from one arm of `C`'s `switch (e)` (a `grep`). With the tests `X1`, ..., `Xk` removed
+   from the disjunctions (or conjunctions, as `true`) of `A` that hold them, `A`'s body is
+   `B`'s character for character. Check by script.
+2. Range. Each `Xj` is a comparison of a parameter `v` with a constant, and on every path
+   the value `C` passes `B` for `v` is the result of an expression whose range makes
+   every `Xj` false: argue it from the arithmetic, for every input, NaN and infinities
+   included (a comparison with NaN is false), in the commit message. A path through
+   undefined behaviour stays as it was (the same expression runs before and after).
+3. In `C`, the arms of `A` and `B` keep everything before their calls and end in
+   `break;` without the calls; every other arm ends in `return;` in place of its
+   `break;` (a `void` `C` whose `switch` is its last statement), and a `switch` that had
+   no `default:` gets `default: return;`, so that a value no label names runs nothing
+   after the `switch`, as before. After the `switch` comes `A`'s call, once, with the
+   arguments both arms passed (the same text in both, after the arms' own statements).
+4. Delete `B`. `A` now has one call site, as each twin had, so the compiler's
+   called-once inlining keeps it in its caller; list the per-pixel caller's calls in
+   the OpenMP build (`tools/omp_obj_modulo.py`, the `bl`/`call` targets of the outlined
+   region) and in the oracle build: no call may be added. A call added refuses the step.
+5. *Large Method* on `C` from step 3's lines: hoist a struct fill the arms repeat first
+   (Recipe HF step 6), in its own commit.
+6. Run the oracle on the cases that reach `A` and `B`, and the whole catalogue. Every
+   line the step changes is executed by a case, except a `default: return;` that step 3
+   added, which runs only for a value no label names (proven by reading, as Recipes SW
+   and DF add a `default:`).
+7. The extra tests now run on `B`'s path: one comparison and branch each per call. When
+   `A` and `B` run per pixel, the commit carries `Timing: pending` unless the object diff
+   shows the tests folded away.
+
+**Before:**
+
+```c
+static PixelInfo GetReflectGradientColor(const GradientInfo *gradient,
+  const double offset,PixelInfo composite)
+{
+  ...
+  if (i == 0)
+    composite=gradient->stops[0].color;
+  else
+    if (i == (ssize_t) gradient->number_stops)
+  ...
+}
+...
+    case ReflectSpread:
+    {
+      (*offset)=GetReflectSpreadOffset(&offset_info,(*offset));
+      (*composite)=GetReflectGradientColor(gradient,(*offset),(*composite));
+      break;
+    }
+    case RepeatSpread:
+    {
+      ...
+      (*composite)=GetRepeatGradientColor(&repeat_info,(*composite));
+      break;
+    }
+  }
+}
+```
+
+**After:**
+
+```c
+    case ReflectSpread:
+    {
+      (*offset)=GetReflectSpreadOffset(&offset_info,(*offset));
+      break;
+    }
+    case RepeatSpread:
+    {
+      ...
+      (*composite)=GetRepeatGradientColor(&repeat_info,(*composite));
+      return;
+    }
+    default:
+      return;
+  }
+  (*composite)=GetPadGradientColor(gradient,(*offset),(*composite));
+}
+```
+
+**Careful:**
+
+- Values. On `A`'s arm the same statements run in the same order on the same values
+  (the call moved past the `break;` with nothing between). On `B`'s arm `A` runs `B`'s
+  statements: each removed test is false for every value that arm passes (step 2), so
+  each disjunction takes the value of its remaining operands, which are `B`'s, and the
+  same branch runs. The tests have no side effect.
+- Why one call site. Two call sites of `A` lose gcc's called-once inlining: probed on
+  `draw-gradient.c`, `GetPadGradientColor` called from both arms became
+  `GetPadGradientColor.isra.0`, called per pixel from the OpenMP region, `static inline`
+  or not.
+- A selector parameter would test a value per call unless every call site inlines with
+  a constant; the removed tests here cost one comparison each on `B`'s path only, which
+  step 7 discloses.
+
+**Evidence level:** oracle (the cases reaching `A` and `B`, and the whole catalogue),
+with step 2's range argument and step 4's call lists.
+
+**Provenance:** 2026-12-04, from `draw-gradient-private.h`'s `GetPadGradientColor` and
+`GetReflectGradientColor` (campaign B, M148 lane b): *Code Duplication*, 9.38, the file's
+only finding. M147's Recipe D chain was reverted for a per-pixel out-of-line call in the
+gcc OpenMP build. Probes: `B` deleted and `A` called from both arms 10.0 but out of line
+(`.isra.0`); one call after the `switch` 9.6 (*Large Method* on `GetSpreadGradientColor`),
+10.0 after Recipe HF step 6. Added by Claude Code (Claude Opus 5.5) under the mandate of
+2026-10-24.
+Lane: b
+
+---
+
 ## Catalogue changes
 
 | Date | Type | Recipe | Change | Evidence | Decided by |
@@ -32212,3 +32341,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | AMEND | BP | Step 1, dereferenced plain identifiers: a member may be filled from `*v` of a plain pointer local or parameter of the caller; step 2, a stub-probed chain's typedef may stand above a later step's function that comes first in the file; step 4, existing block: the declaration may join the declarations of a compound statement the call (or its testing `if`) already stands in | `xml-tree-markup-private.h` (campaign B, M147 lane e, *Primitive Obsession* 42 % -> 29 %): `ParseCDataContent(root,*tag,*p,ignore_depth)`, `CommentCursor` above `IsUnclosedComment`, `SkipComment` and `ParseInternalDoctypeDeclarations` in existing blocks; objects identical, oracle 0 diverged | mandate (2026-11-19) |
 | 2026-12-04 | AMEND | B | Step 8, *Library type*: (a) step 2 may take a type the library already declares (`OffsetInfo`) whose members are exactly the group's, instead of a new typedef; (b) step 5's `const` declaration may read a member through a pointer-to-`const` parameter as the last declaration of a block whose first statement is the call; (c) it may read a member of a `const` local struct object, shared by several calls with statements between | `draw-private.h`'s `GetFillColor`/`GetStrokeColor` (campaign B, M148 lane b, *Excess Number of Function Arguments* 2 functions, stub probe 10.0): callers in `paint-floodfill.c` (`tile->y`), `draw-primitive-point-private.h` and `draw-primitive-fill-private.h` (`poly_extent.x1` of a `const ExtentInfo` local) | owner |
 | 2026-12-04 | AMEND | HF | Step 6, *Switch form*: the same declaration and fill of a struct local in every arm of one `switch`, from values nothing writes after their declarations, with nothing before it in an arm reading the local or writing what the fill reads, moves once above the `switch` and the other copies go | `draw-gradient-private.h`'s `GetSpreadGradientColor` (campaign B, M148 lane b): one `GradientOffsetInfo offset_info` fill in each of the pad, reflect and repeat arms, first step of the chain that folds `GetReflectGradientColor` into `GetPadGradientColor` with one call site (stub probe 10.0) | mandate (2026-11-19) |
+| 2026-12-04 | NEW | FR | Fold a Twin into the One Whose Extra Tests Are False on Its Range: of two `static` twins called once each from arms of one `switch`, where one is the other with tests of a disjunction removed and its arm passes only values that make those tests false (a range argument, NaN included), the shorter twin goes and the longer is called once after the `switch`, the other arms returning and an added `default: return;`; no call added in the OpenMP or oracle build | `draw-gradient-private.h`'s `GetPadGradientColor`/`GetReflectGradientColor` (campaign B, M148 lane b, *Code Duplication*, 9.38 -> 10.0 by probe; M147's Recipe D route reverted for a per-pixel out-of-line call) | mandate (2026-10-24) |
