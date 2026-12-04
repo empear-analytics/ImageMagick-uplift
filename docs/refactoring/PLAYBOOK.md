@@ -1770,6 +1770,20 @@ is worth it.
    `GetSimilarityForMetric` a second caller there and changed its inlining into
    `SimilarityImage`'s per-offset `GetSimilarityMetric` in the OpenMP build, which the
    refusal above excludes.
+   Whole-original form (mandate, 2026-11-19; campaign B M147 lane e): when the family is
+   everything the original defines (its one public function and the `static` functions
+   only it calls, with the types and macros only they use), the step leaves the original
+   with no code; it is then deleted in the same commit and its lines removed from
+   `MagickCore/Makefile.am`, `Makefile.in`, `MagickCore/Make.com` and
+   `scripts/format_c_api_docs` (the reverse of step 4's registration, every line that names
+   it). The form's other conditions hold unchanged (the parent, the include block, the
+   inline-helper refusal, the stub probe showing the destination at its score), and the
+   object comparison is `HEAD:original` against the destination for the moved functions
+   and `HEAD:destination` against the destination for its own. The case is
+   `color-equivalent.c` (9.68, *Excess Number of Function Arguments* on `IsEquivalentImage`
+   alone): with its three statics it goes back to the end of `color.c`, upstream's home of
+   the function, where `QueryColorname` carries the same finding; color.c holds 9.68 and
+   the 9.68 file is gone.
    Argument-count form (mandate, 2026-11-19; campaign A round 38): the recipe may also be
    used when the original has no *Lines of Code in a Single File* finding and its only
    findings are *Excess Number of Function Arguments* on `MagickExport` functions, which no
@@ -30366,3 +30380,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-30 | AMEND | FU | Step 3, conditional groups in the tail: the tail may hold whole `#if` ... `#endif` groups opened and closed inside it, directives left at column 0; the added braces stand outside every group; the object comparison is made in a build that compiles each arm (or `ci_gcc_mimic.sh -D <macro>` for a CI-only arm). Closing at the function's end: when `B` is the function's body ending in a `return`, the compound statement may close after that `return` instead of after `L` | `blob-open.c`'s `OpenBlob`: the tail after the `request` fill holds the pipe (`MAGICKCORE_PIPES_SUPPORT`) and FIFO (`S_ISFIFO`) groups; FU there, then Recipe SM on the tail, a probe 8.94 to 10.0 with the file's DT steps (campaign B, M146 lane a) | mandate (2026-10-24) |
 | 2026-12-03 | AMEND | SP | Step 7, an existing predicate: when a `static` predicate defined above already returns the leading run (its parameters standing for the split predicate's, by position), step 4 calls it and step 3 writes no twin (Recipe D on the twin, as SR step 3 allows), checked by script; Lane: e | `geometry-parse.c`'s `IsGeometryWidthTerminator`, `IsGeometryRhoTerminator` and `IsGeometrySigmaSeparator` (campaign B, M147 lane e), whose leading run (`c == 215` and the tests of `*q` against `'x'`, `'X'` and `':'`, joined by logical or) is `IsGeometryHeightSeparator`'s body; a probe of the chain (with four Recipe E helpers) 9.09 to 9.68, Overall Code Complexity gone; a new twin predicate would add a function and *Code Duplication* | mandate (2026-10-24) |
 | 2026-12-04 | AMEND | MV | Step 1, parameter names: the twins' parameter lists may differ in the names of parameters of one type and position that play one role in both bodies; step 2 aligns `B`'s body with each such parameter renamed to `A`'s name, `M` takes `A`'s names, each twin keeps its own | `geometry-parse.c`'s `ParseGeometryXOffset(p,flags,x)` and `ParseGeometryYOffset(p,flags,y)` (campaign B, M147 lane e): *Code Duplication* once `GetGeometry` and its helpers stand in a file of their own; the merge takes the split product from 8.54 to 9.68 (stub probe) | mandate (2026-11-19) |
+| 2026-12-04 | AMEND | S | Step 4, existing-file form, whole original: when the family is everything the original defines, the emptied original is deleted in the same commit and every build-list line naming it removed (Makefile.am, Makefile.in, Make.com, format_c_api_docs); the form's other conditions and evidence unchanged, the moved functions compared against `HEAD:original` | `color-equivalent.c`'s `IsEquivalentImage` (campaign B, M147 lane e): its only finding is the public *Excess Number of Function Arguments*; appended to `color.c` (its parent, `QueryColorname` 5 arguments), stub probe color.c 9.68 held, the 9.68 file removed | mandate (2026-11-19) |
