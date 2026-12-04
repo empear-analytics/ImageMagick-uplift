@@ -542,6 +542,14 @@ static inline MagickBooleanType IsPixelAtDepth(const Quantum pixel,
   return(pixel == quantum ? MagickTrue : MagickFalse);
 }
 
+static inline MagickBooleanType IsEitherPixelAlphaTransparent(
+  const MagickRealType alpha,const MagickRealType beta)
+{
+  return(((AbsolutePixelValue(alpha-(MagickRealType) TransparentAlpha) <
+    MagickEpsilon) || (AbsolutePixelValue(beta-(MagickRealType)
+    TransparentAlpha) < MagickEpsilon)) ? MagickTrue : MagickFalse);
+}
+
 static inline MagickBooleanType IsPixelEquivalent(
   const Image *magick_restrict image,const Quantum *magick_restrict p,
   const PixelInfo *magick_restrict q)
@@ -560,8 +568,7 @@ static inline MagickBooleanType IsPixelEquivalent(
   beta=GetPixelInfoChannel(q,AlphaPixelChannel);
   if (AbsolutePixelValue(alpha-beta) >= MagickEpsilon)
     return(MagickFalse);
-  if ((AbsolutePixelValue(alpha-(MagickRealType) TransparentAlpha) < MagickEpsilon) ||
-      (AbsolutePixelValue(beta-(MagickRealType) TransparentAlpha) < MagickEpsilon))
+  if (IsEitherPixelAlphaTransparent(alpha,beta) != MagickFalse)
     return(MagickTrue);  /* no color component if pixel is transparent */
   for (i=(ssize_t) RedPixelChannel; i <= (ssize_t) BluePixelChannel; i++)
   {
@@ -611,8 +618,7 @@ static inline MagickBooleanType IsPixelInfoEquivalent(
   beta=GetPixelInfoChannel(q,AlphaPixelChannel);
   if (AbsolutePixelValue(alpha-beta) >= MagickEpsilon)
     return(MagickFalse);
-  if ((AbsolutePixelValue(alpha-(MagickRealType) TransparentAlpha) < MagickEpsilon) ||
-      (AbsolutePixelValue(beta-(MagickRealType) TransparentAlpha) < MagickEpsilon))
+  if (IsEitherPixelAlphaTransparent(alpha,beta) != MagickFalse)
     return(MagickTrue);  /* no color component if pixel is transparent */
   for (i=(ssize_t) RedPixelChannel; i <= (ssize_t) BluePixelChannel; i++)
     if (AbsolutePixelValue(GetPixelInfoChannel(p,(PixelChannel) i)-
