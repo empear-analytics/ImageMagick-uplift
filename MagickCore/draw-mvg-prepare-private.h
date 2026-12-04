@@ -920,6 +920,16 @@ static SegmentInfo GetPrimitiveBounds(const PrimitiveInfo *primitive_info,
   return(bounds);
 }
 
+static void ResetMVGPrimitiveHead(PrimitiveInfo *primitive_info,
+  const ssize_t j,const PrimitiveType primitive_type,const ssize_t x)
+{
+  primitive_info[j].text=DestroyString(primitive_info[j].text);
+  primitive_info[j].primitive=primitive_type;
+  primitive_info[j].coordinates=(size_t) x;
+  primitive_info[j].method=FloodfillMethod;
+  primitive_info[j].closed_subpath=MagickFalse;
+}
+
 static void EstimateMVGPrimitiveExtent(const MVGRenderState *state)
 {
   char
@@ -948,11 +958,7 @@ static void EstimateMVGPrimitiveExtent(const MVGRenderState *state)
     j = (*state->j),
     x = (*state->x);
 
-  primitive_info[j].text=DestroyString(primitive_info[j].text);
-  primitive_info[j].primitive=primitive_type;
-  primitive_info[j].coordinates=(size_t) x;
-  primitive_info[j].method=FloodfillMethod;
-  primitive_info[j].closed_subpath=MagickFalse;
+  ResetMVGPrimitiveHead(primitive_info,j,primitive_type,x);
   /*
     Circumscribe primitive within a circle.
   */
