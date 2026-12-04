@@ -518,8 +518,10 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/mime.c \
   MagickCore/mime.h \
   MagickCore/module.c \
+  MagickCore/module-filter.c \
   MagickCore/module.h \
   MagickCore/module-uninstalled-path-private.h \
+  MagickCore/module-filter-private.h \
   MagickCore/monitor.c \
   MagickCore/monitor.h \
   MagickCore/monitor-private.h \
@@ -1246,6 +1248,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/mime-private.h \
   MagickCore/module-private.h \
   MagickCore/module-uninstalled-path-private.h \
+  MagickCore/module-filter-private.h \
   MagickCore/monitor-private.h \
   MagickCore/montage-tile-private.h \
   MagickCore/morphology-private.h \

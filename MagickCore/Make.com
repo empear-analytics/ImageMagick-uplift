@@ -178,6 +178,7 @@ $call Make memory.c
 $call Make memory-quantum.c
 $call Make mime.c
 $call Make module.c
+$call Make module-filter.c
 $call Make monitor.c
 $call Make montage.c
 $call Make montage-info.c
