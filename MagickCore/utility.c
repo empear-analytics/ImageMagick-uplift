@@ -824,6 +824,7 @@ MagickExport MagickBooleanType GetPathAttributes(const char *path,
   return(status);
 }
 
+#include "MagickCore/utility-path-extension-private.h"
 #include "MagickCore/utility-path-private.h"
 
 /*

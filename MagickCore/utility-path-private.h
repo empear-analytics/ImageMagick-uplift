@@ -14,76 +14,11 @@
   limitations under the License.
 
   MagickCore private methods of utility.c: the path component helpers of
-  GetPathComponent, IsImageFormatPrefix to OpenPathComponent; included by
+  GetPathComponent, StripImageFormatPrefix to OpenPathComponent; included by
   that file only.
 */
 #ifndef MAGICKCORE_UTILITY_PATH_PRIVATE_H
 #define MAGICKCORE_UTILITY_PATH_PRIVATE_H
-
-static inline MagickBooleanType IsImageFormatPrefix(const char *component,
-  const char *p)
-{
-  return((MagickBooleanType) ((p != component) && (*p == ':') &&
-    (IsPathDirectory(component) < 0) &&
-    (IsPathAccessible(component) == MagickFalse)));
-}
-
-static inline MagickBooleanType IsCompressionExtension(const char *extension)
-{
-  return((MagickBooleanType) ((LocaleCompare(extension,"bz2") == 0) ||
-    (LocaleCompare(extension,"gz") == 0) ||
-    (LocaleCompare(extension,"svgz") == 0) ||
-    (LocaleCompare(extension,"wmz") == 0) ||
-    (LocaleCompare(extension,"Z") == 0)));
-}
-
-static void RemoveRootExtension(char *component)
-{
-  char
-    *p;
-
-  for (p=component+(strlen(component)-1); p > component; p--)
-  {
-    if (IsBasenameSeparator(*p) != MagickFalse)
-      break;
-    if (*p == '.')
-      break;
-  }
-  if (*p == '.')
-    *p='\0';
-}
-
-static void RemoveBaseExtension(char *component)
-{
-  char
-    *p;
-
-  if (*component != '\0')
-    for (p=component+(strlen(component)-1); p > component; p--)
-      if (*p == '.')
-        {
-          *p='\0';
-          break;
-        }
-}
-
-static void CopyBasenameTail(char *component,const char *p)
-{
-  if (IsBasenameSeparator(*p) != MagickFalse)
-    (void) CopyMagickString(component,p+1,MagickPathExtent);
-}
-
-static void GetExtensionComponent(char *component,char *p)
-{
-  CopyBasenameTail(component,p);
-  if (*component != '\0')
-    for (p=component+strlen(component)-1; p > component; p--)
-      if (*p == '.')
-        break;
-  *component='\0';
-  if (*p == '.')
-    (void) CopyMagickString(component,p+1,MagickPathExtent);
-}
 
 static size_t StripImageFormatPrefix(char *component,char *p,
   size_t magick_length)
