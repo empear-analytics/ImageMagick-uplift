@@ -376,9 +376,27 @@ static void AddMVGMacro(const MVGMacroExtract *extract)
     }
 }
 
-static void MatchMVGMacroPop(const char *token,const char *p,
-  const char **end,ssize_t *n)
+typedef struct _MVGMacroPopMatch
 {
+  const char
+    *token,
+    *p,
+    **end;
+
+  ssize_t
+    *n;
+} MVGMacroPopMatch;
+
+static void MatchMVGMacroPop(const MVGMacroPopMatch *match)
+{
+  const char
+    *const token = match->token,
+    *const p = match->p,
+    **const end = match->end;
+
+  ssize_t
+    *const n = match->n;
+
   if (LocaleCompare(token,"pop") == 0)
     {
       (*end)=p-strlen(token)-1;
@@ -445,7 +463,12 @@ static void ScanMVGMacro(const MVGMacroState *state)
 
     if (GetMVGMacroToken(&p,extent,token) == MagickFalse)
       break;
-    MatchMVGMacroPop(token,p,&end,&n);
+    {
+      const MVGMacroPopMatch
+        match = { token, p, &end, &n };
+
+      MatchMVGMacroPop(&match);
+    }
     if ((LocaleCompare(token,"push") == 0) &&
         (n++ >= MagickMaxRecursionDepth))
       {
