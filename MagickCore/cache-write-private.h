@@ -19,6 +19,19 @@
 #ifndef MAGICKCORE_CACHE_WRITE_PRIVATE_H
 #define MAGICKCORE_CACHE_WRITE_PRIVATE_H
 
+typedef struct _CacheWriteSpan
+{
+  MagickOffsetType
+    offset;
+
+  MagickSizeType
+    extent,
+    length;
+
+  size_t
+    rows;
+} CacheWriteSpan;
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 +   W r i t e C a c h e P i x e l s                                           %
@@ -45,13 +58,11 @@ static MagickBooleanType WritePixelCachePixels(
   CacheInfo *magick_restrict cache_info,NexusInfo *magick_restrict nexus_info,
   ExceptionInfo *exception)
 {
-  MagickOffsetType
-    count,
-    offset;
+  CacheWriteSpan
+    span;
 
-  MagickSizeType
-    extent,
-    length;
+  MagickOffsetType
+    count;
 
   const Quantum
     *magick_restrict p;
@@ -59,19 +70,16 @@ static MagickBooleanType WritePixelCachePixels(
   ssize_t
     y;
 
-  size_t
-    rows;
-
   if (nexus_info->authentic_pixel_cache != MagickFalse)
     return(MagickTrue);
   if (IsValidPixelOffset(nexus_info->region.y,cache_info->columns) == MagickFalse)
     return(MagickFalse);
-  offset=nexus_info->region.y*(MagickOffsetType) cache_info->columns+
+  span.offset=nexus_info->region.y*(MagickOffsetType) cache_info->columns+
     nexus_info->region.x;
-  length=(MagickSizeType) cache_info->number_channels*nexus_info->region.width*
-    sizeof(Quantum);
-  extent=length*nexus_info->region.height;
-  rows=nexus_info->region.height;
+  span.length=(MagickSizeType) cache_info->number_channels*
+    nexus_info->region.width*sizeof(Quantum);
+  span.extent=span.length*nexus_info->region.height;
+  span.rows=nexus_info->region.height;
   y=0;
   p=nexus_info->pixels;
   switch (cache_info->type)
@@ -85,16 +93,16 @@ static MagickBooleanType WritePixelCachePixels(
       /*
         Write pixels to memory.
       */
-      if (IsMemoryRegionContiguous(cache_info,nexus_info,extent) != MagickFalse)
+      if (IsMemoryRegionContiguous(cache_info,nexus_info,span.extent) != MagickFalse)
         {
-          length=extent;
-          rows=1UL;
+          span.length=span.extent;
+          span.rows=1UL;
         }
       q=cache_info->pixels+(MagickOffsetType) cache_info->number_channels*
-        offset;
-      for (y=0; y < (ssize_t) rows; y++)
+        span.offset;
+      for (y=0; y < (ssize_t) span.rows; y++)
       {
-        (void) memcpy(q,p,(size_t) length);
+        (void) memcpy(q,p,(size_t) span.length);
         p+=(ptrdiff_t) (cache_info->number_channels*nexus_info->region.width);
         q+=(ptrdiff_t) (cache_info->number_channels*cache_info->columns);
       }
@@ -107,20 +115,20 @@ static MagickBooleanType WritePixelCachePixels(
       */
       if (LockPixelCacheOnDisk(cache_info,exception) == MagickFalse)
         return(MagickFalse);
-      if (IsDiskRegionContiguous(cache_info,nexus_info,extent) != MagickFalse)
+      if (IsDiskRegionContiguous(cache_info,nexus_info,span.extent) != MagickFalse)
         {
-          length=extent;
-          rows=1UL;
+          span.length=span.extent;
+          span.rows=1UL;
         }
-      for (y=0; y < (ssize_t) rows; y++)
+      for (y=0; y < (ssize_t) span.rows; y++)
       {
-        count=WritePixelCacheRegion(cache_info,cache_info->offset+offset*
+        count=WritePixelCacheRegion(cache_info,cache_info->offset+span.offset*
           (MagickOffsetType) cache_info->number_channels*(MagickOffsetType)
-          sizeof(*p),length,(const unsigned char *) p);
-        if (count != (MagickOffsetType) length)
+          sizeof(*p),span.length,(const unsigned char *) p);
+        if (count != (MagickOffsetType) span.length)
           break;
         p+=(ptrdiff_t) (cache_info->number_channels*nexus_info->region.width);
-        offset+=(MagickOffsetType) cache_info->columns;
+        span.offset+=(MagickOffsetType) cache_info->columns;
       }
       UnlockPixelCacheOnDisk(cache_info);
       break;
@@ -135,18 +143,18 @@ static MagickBooleanType WritePixelCachePixels(
       */
       LockSemaphoreInfo(cache_info->file_semaphore);
       region=nexus_info->region;
-      if (IsDistributedRegionSplit(cache_info,nexus_info,extent) != MagickFalse)
+      if (IsDistributedRegionSplit(cache_info,nexus_info,span.extent) != MagickFalse)
         region.height=1UL;
       else
         {
-          length=extent;
-          rows=1UL;
+          span.length=span.extent;
+          span.rows=1UL;
         }
-      for (y=0; y < (ssize_t) rows; y++)
+      for (y=0; y < (ssize_t) span.rows; y++)
       {
         count=WriteDistributePixelCachePixels((DistributeCacheInfo *)
-          cache_info->server_info,&region,length,(const unsigned char *) p);
-        if (count != (MagickOffsetType) length)
+          cache_info->server_info,&region,span.length,(const unsigned char *) p);
+        if (count != (MagickOffsetType) span.length)
           break;
         p+=(ptrdiff_t) (cache_info->number_channels*nexus_info->region.width);
         region.y++;
@@ -157,7 +165,7 @@ static MagickBooleanType WritePixelCachePixels(
     default:
       break;
   }
-  if (y < (ssize_t) rows)
+  if (y < (ssize_t) span.rows)
     {
       ThrowFileException(exception,CacheError,"UnableToWritePixelCache",
         cache_info->cache_filename);
