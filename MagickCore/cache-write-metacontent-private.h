@@ -130,6 +130,53 @@ static ssize_t WriteDistributedCacheMetacontent(
   return(y);
 }
 
+static ssize_t WriteCacheSpanMetacontent(CacheInfo *magick_restrict cache_info,
+  const NexusInfo *magick_restrict nexus_info,CacheMetacontentWriteSpan *span)
+{
+  const unsigned char
+    *magick_restrict p;
+
+  ssize_t
+    y;
+
+  y=0;
+  p=(unsigned char *) nexus_info->metacontent;
+  switch (cache_info->type)
+  {
+    case MemoryCache:
+    case MapCache:
+    {
+      /*
+        Write associated pixels to memory.
+      */
+      y=WriteMemoryCacheMetacontent(cache_info,nexus_info,span,p);
+      break;
+    }
+    case DiskCache:
+    {
+      /*
+        Write associated pixels to disk.
+      */
+      y=WriteDiskCacheMetacontent(cache_info,nexus_info,span,p);
+      UnlockPixelCacheOnDisk(cache_info);
+      break;
+    }
+    case DistributedCache:
+    {
+      /*
+        Write metacontent to distributed cache.
+      */
+      LockSemaphoreInfo(cache_info->file_semaphore);
+      y=WriteDistributedCacheMetacontent(cache_info,nexus_info,span,p);
+      UnlockSemaphoreInfo(cache_info->file_semaphore);
+      break;
+    }
+    default:
+      break;
+  }
+  return(y);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 +   W r i t e P i x e l C a c h e M e t a c o n t e n t                       %
@@ -158,9 +205,6 @@ static MagickBooleanType WritePixelCacheMetacontent(CacheInfo *cache_info,
   CacheMetacontentWriteSpan
     span;
 
-  const unsigned char
-    *magick_restrict p;
-
   ssize_t
     y;
 
@@ -181,41 +225,7 @@ static MagickBooleanType WritePixelCacheMetacontent(CacheInfo *cache_info,
   if ((cache_info->type == DiskCache) &&
       (LockPixelCacheOnDisk(cache_info,exception) == MagickFalse))
     return(MagickFalse);
-  y=0;
-  p=(unsigned char *) nexus_info->metacontent;
-  switch (cache_info->type)
-  {
-    case MemoryCache:
-    case MapCache:
-    {
-      /*
-        Write associated pixels to memory.
-      */
-      y=WriteMemoryCacheMetacontent(cache_info,nexus_info,&span,p);
-      break;
-    }
-    case DiskCache:
-    {
-      /*
-        Write associated pixels to disk.
-      */
-      y=WriteDiskCacheMetacontent(cache_info,nexus_info,&span,p);
-      UnlockPixelCacheOnDisk(cache_info);
-      break;
-    }
-    case DistributedCache:
-    {
-      /*
-        Write metacontent to distributed cache.
-      */
-      LockSemaphoreInfo(cache_info->file_semaphore);
-      y=WriteDistributedCacheMetacontent(cache_info,nexus_info,&span,p);
-      UnlockSemaphoreInfo(cache_info->file_semaphore);
-      break;
-    }
-    default:
-      break;
-  }
+  y=WriteCacheSpanMetacontent(cache_info,nexus_info,&span);
   if (y < (ssize_t) span.rows)
     {
       ThrowFileException(exception,CacheError,"UnableToWritePixelCache",
