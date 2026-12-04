@@ -248,6 +248,67 @@ static MagickBooleanType OpenBlobFile(const char *filename,int *file,
   return(MagickTrue);
 }
 
+static void *ReadSeekableFileToBlob(int file,const char *filename,
+  size_t *length,ExceptionInfo *exception)
+{
+  size_t
+    i;
+
+  ssize_t
+    count;
+
+  unsigned char
+    *blob;
+
+  void
+    *map;
+
+  blob=(unsigned char *) NULL;
+  if (~(*length) >= (MagickPathExtent-1))
+    blob=(unsigned char *) AcquireQuantumMemory(*length+MagickPathExtent,
+      sizeof(*blob));
+  if (blob == (unsigned char *) NULL)
+    {
+      file=close_utf8(file);
+      (void) ThrowMagickException(exception,GetMagickModule(),
+        ResourceLimitError,"MemoryAllocationFailed","`%s'",filename);
+      return(NULL);
+    }
+  map=MapBlob(file,ReadMode,0,*length);
+  if (map != (unsigned char *) NULL)
+    {
+      (void) memcpy(blob,map,*length);
+      (void) UnmapBlob(map,*length);
+    }
+  else
+    {
+      (void) lseek(file,0,SEEK_SET);
+      for (i=0; i < *length; i+=(size_t) count)
+      {
+        count=MagickRead(file,blob+i,(size_t) MagickMin(*length-i,(size_t)
+          MagickMaxBufferExtent));
+        if (count <= 0)
+          break;
+      }
+      if (i < *length)
+        {
+          file=close_utf8(file)-1;
+          blob=(unsigned char *) RelinquishMagickMemory(blob);
+          ThrowFileException(exception,BlobError,"UnableToReadBlob",filename);
+          return(NULL);
+        }
+    }
+  blob[*length]='\0';
+  if (LocaleCompare(filename,"-") != 0)
+    file=close_utf8(file);
+  if (file == -1)
+    {
+      blob=(unsigned char *) RelinquishMagickMemory(blob);
+      ThrowFileException(exception,BlobError,"UnableToReadBlob",filename);
+    }
+  return(blob);
+}
+
 MagickExport void *FileToBlob(const char *filename,const size_t extent,
   size_t *length,ExceptionInfo *exception)
 {
@@ -265,9 +326,6 @@ MagickExport void *FileToBlob(const char *filename,const size_t extent,
 
   unsigned char
     *blob;
-
-  void
-    *map;
 
   assert(filename != (const char *) NULL);
   assert(exception != (ExceptionInfo *) NULL);
@@ -338,50 +396,7 @@ MagickExport void *FileToBlob(const char *filename,const size_t extent,
     }
   *length=(size_t) MagickMin(offset,(MagickOffsetType)
     MagickMin(extent,(size_t) MAGICK_SSIZE_MAX));
-  blob=(unsigned char *) NULL;
-  if (~(*length) >= (MagickPathExtent-1))
-    blob=(unsigned char *) AcquireQuantumMemory(*length+MagickPathExtent,
-      sizeof(*blob));
-  if (blob == (unsigned char *) NULL)
-    {
-      file=close_utf8(file);
-      (void) ThrowMagickException(exception,GetMagickModule(),
-        ResourceLimitError,"MemoryAllocationFailed","`%s'",filename);
-      return(NULL);
-    }
-  map=MapBlob(file,ReadMode,0,*length);
-  if (map != (unsigned char *) NULL)
-    {
-      (void) memcpy(blob,map,*length);
-      (void) UnmapBlob(map,*length);
-    }
-  else
-    {
-      (void) lseek(file,0,SEEK_SET);
-      for (i=0; i < *length; i+=(size_t) count)
-      {
-        count=MagickRead(file,blob+i,(size_t) MagickMin(*length-i,(size_t)
-          MagickMaxBufferExtent));
-        if (count <= 0)
-          break;
-      }
-      if (i < *length)
-        {
-          file=close_utf8(file)-1;
-          blob=(unsigned char *) RelinquishMagickMemory(blob);
-          ThrowFileException(exception,BlobError,"UnableToReadBlob",filename);
-          return(NULL);
-        }
-    }
-  blob[*length]='\0';
-  if (LocaleCompare(filename,"-") != 0)
-    file=close_utf8(file);
-  if (file == -1)
-    {
-      blob=(unsigned char *) RelinquishMagickMemory(blob);
-      ThrowFileException(exception,BlobError,"UnableToReadBlob",filename);
-    }
-  return(blob);
+  return(ReadSeekableFileToBlob(file,filename,length,exception));
 }
 
 
