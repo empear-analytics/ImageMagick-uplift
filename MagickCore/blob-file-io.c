@@ -457,6 +457,15 @@ static size_t WriteFileBytes(int file,const unsigned char *p,
   return(i);
 }
 
+static MagickBooleanType CloseImageFileOnError(int file,const char *filename,
+  ExceptionInfo *exception)
+{
+  if (file != -1)
+    file=close_utf8(file);
+  ThrowFileException(exception,BlobError,"UnableToWriteBlob",filename);
+  return(MagickFalse);
+}
+
 MagickExport MagickBooleanType ImageToFile(Image *image,char *filename,
   ExceptionInfo *exception)
 {
@@ -521,11 +530,6 @@ MagickExport MagickBooleanType ImageToFile(Image *image,char *filename,
     file=close_utf8(file);
   buffer=(unsigned char *) RelinquishMagickMemory(buffer);
   if ((file == -1) || (i < length))
-    {
-      if (file != -1)
-        file=close_utf8(file);
-      ThrowFileException(exception,BlobError,"UnableToWriteBlob",filename);
-      return(MagickFalse);
-    }
+    return(CloseImageFileOnError(file,filename,exception));
   return(MagickTrue);
 }
