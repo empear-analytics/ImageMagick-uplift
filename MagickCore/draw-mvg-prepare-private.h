@@ -930,6 +930,23 @@ static void ResetMVGPrimitiveHead(PrimitiveInfo *primitive_info,
   primitive_info[j].closed_subpath=MagickFalse;
 }
 
+static double EstimateRoundRectangleCoordinates(const SegmentInfo bounds,
+  double coordinates)
+{
+  double
+    alpha,
+    beta,
+    radius;
+
+  alpha=bounds.x2-bounds.x1;
+  beta=bounds.y2-bounds.y1;
+  radius=hypot(alpha,beta);
+  coordinates*=5.0;
+  coordinates+=2.0*((size_t) ceil((double) MagickPI*radius))+6.0*
+    BezierQuantum+360.0;
+  return(coordinates);
+}
+
 static void EstimateMVGPrimitiveExtent(const MVGRenderState *state)
 {
   char
@@ -976,17 +993,7 @@ static void EstimateMVGPrimitiveExtent(const MVGRenderState *state)
     }
     case RoundRectanglePrimitive:
     {
-      double
-        alpha,
-        beta,
-        radius;
-
-      alpha=bounds.x2-bounds.x1;
-      beta=bounds.y2-bounds.y1;
-      radius=hypot(alpha,beta);
-      coordinates*=5.0;
-      coordinates+=2.0*((size_t) ceil((double) MagickPI*radius))+6.0*
-        BezierQuantum+360.0;
+      coordinates=EstimateRoundRectangleCoordinates(bounds,coordinates);
       break;
     }
     case BezierPrimitive:
