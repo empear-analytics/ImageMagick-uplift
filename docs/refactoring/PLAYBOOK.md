@@ -1807,6 +1807,15 @@ is worth it.
    `compare-image.c` (9.68), and `compare.c` keeps `IsImagesEqual` at 10.0. The W21
    round held the same split (`w21b-compare-split-held`) because *Use when* was not met;
    this form answers that hold.
+   A `static` function that only the family's public functions reach may carry the same
+   finding (2026-12-04): it moves with the family, so the kept file loses it too, and the
+   product holds it beside the public signature (`type.c`'s `GetSubstituteTypeInfo`, 5
+   arguments, which calls `GetTypeInfoByFamily` back). File-scope variables both parts
+   name are shared by step 2's accessor form, the accessors declared in a new
+   declaration-only private header that the original includes after its own private
+   header (so the new file's copy of the include block has it); on a Mac, where
+   `split_branch_check.py` does not run, the per-function object comparison with
+   `-fno-inline` is done by hand and quoted. Lane: d
    Ratio-finding chain form (amendment, 2026-12-04, owner: "we amend rules when broken, we
    don't revert"): the recipe may also be used when the original has no *Lines of Code in
    a Single File* finding and its findings are file-level ratio findings (*String Heavy
@@ -30473,3 +30482,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | AMEND | LF | *Advancing form*: the skip blocks of a `while` loop may each be `{ <advance>; continue; }` with one and the same advance statement, the run becoming one test of the predicate with that block; two loops of one file sharing the run share the predicate under Recipe P's *Several sites* conditions; `--calls` fingerprint and `obj_identical.sh` when inlined | `type.c`'s `GetExactTypeInfo` and `GetBestFamilyTypeInfo` (campaign B, M147 lane d): both open with `if (p->family == NULL) { p=GetNext...; continue; }` and `if (IsFamilyMismatch(p->family,family) != MagickFalse) { p=GetNext...; continue; }`; with `IsFamilyCandidate` type.c stays 9.68 (flat chain step) and the stub-probed Recipe S argument-count product `type-family.c` goes 9.09 to 9.68 with the later E step, clearing *Overall Code Complexity* | owner |
 | 2026-12-04 | AMEND | E | Step 7, *fallback form*: a run of first-non-null lookups `v=F1(...); if (v != N) return(v); ... v=Fk(...);` followed by the same test may move into a function of `v`'s type returning `Fk(...)` last, the run becoming `v=Helper(...);` with the caller's test kept; `--calls` `+2` | `type.c`'s `GetTypeInfoByFamily` (campaign B, M147 lane d): its exact and same-family lookups as `GetFamilyTypeInfo`; type.c flat at 9.68, a chain step whose stub-probed Recipe S product goes 9.09 to 9.68 (clears *Overall Code Complexity*); object identical | owner |
 | 2026-12-04 | AMEND | LL | Step 5, *table form*: a ladder of descending returns (with step 3's inner function) may become one scan of a function-local `static const` table of `{ limit, value }` pairs in descending order, then the default; taken when the two functions read as *Code Duplication* (now or in a stub-probed chain state); guard `WARN` with the loop's `0`s only, `--calls` the inner function gone | `type.c`'s `GetFontConfigWeight` and `GetFontConfigHeavyWeight` (campaign B, M147 lane d): once the Recipe S argument-count split takes `GetTypeInfoByFamily` out, the kept type.c reports them as *Code Duplication* (probe kA, 9.38); with the table the kept file is 10.0 (probe kept-w.c); type.c flat at 9.68 | owner |
+| 2026-12-04 | AMEND | S | Argument-count form: a `static` function only the family reaches may carry the same *Excess Number of Function Arguments* and moves with it; accessors of shared file-scope variables may be declared in a new declaration-only private header included after the original's own; on a Mac the `-fno-inline` per-function object comparison is done by hand and quoted | `type.c` (campaign B, M147 lane d), `a4beddad7`: `GetTypeInfoByFamily` (MagickExport, 5) and `GetSubstituteTypeInfo` (static, 5) to `type-family.c` with `TypeCacheReference`/`TypeSemaphoreReference` in `type-cache-private.h`; type.c 9.68 to 10.0, product 9.68 | owner |
