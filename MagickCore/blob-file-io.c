@@ -406,6 +406,24 @@ MagickExport void *FileToBlob(const char *filename,const size_t extent,
 %    o exception: return any errors or warnings in this structure.
 %
 */
+static size_t WriteFileBytes(int file,const unsigned char *p,
+  const size_t length)
+{
+  size_t
+    i;
+
+  ssize_t
+    count;
+
+  for (i=0; i < length; i+=(size_t) count)
+  {
+    count=MagickWrite(file,p+i,(size_t) (length-i));
+    if (count <= 0)
+      break;
+  }
+  return(i);
+}
+
 MagickExport MagickBooleanType ImageToFile(Image *image,char *filename,
   ExceptionInfo *exception)
 {
@@ -461,12 +479,7 @@ MagickExport MagickBooleanType ImageToFile(Image *image,char *filename,
   for (i=0; count > 0; )
   {
     length=(size_t) count;
-    for (i=0; i < length; i+=(size_t) count)
-    {
-      count=MagickWrite(file,p+i,(size_t) (length-i));
-      if (count <= 0)
-        break;
-    }
+    i=WriteFileBytes(file,p,length);
     if (i < length)
       break;
     p=(const unsigned char *) ReadBlobStream(image,quantum,buffer,&count);
