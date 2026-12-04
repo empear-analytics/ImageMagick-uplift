@@ -533,7 +533,7 @@ am__MagickCore_libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la_SOURC
 	MagickCore/studio.h MagickCore/thread.c MagickCore/thread_.h \
 	MagickCore/thread-private.h MagickCore/timer.c \
 	MagickCore/timer.h MagickCore/timer-private.h \
-	MagickCore/token.c MagickCore/token-isglob.c MagickCore/token-next.c MagickCore/token-glob.c MagickCore/token-glob-class-private.h MagickCore/token-glob-match-private.h MagickCore/token-glob-test-private.h MagickCore/token.h \
+	MagickCore/token.c MagickCore/token-isglob.c MagickCore/token-next.c MagickCore/token-glob.c MagickCore/token-glob-class-private.h MagickCore/token-glob-match-private.h MagickCore/token-glob-test-private.h MagickCore/token-glob-loop-private.h MagickCore/token.h \
 	MagickCore/token-private.h MagickCore/token-utf8-private.h MagickCore/transform.c MagickCore/transform-region.c MagickCore/transform-crop.c MagickCore/transform-tiles.c \
 	MagickCore/transform.h MagickCore/threshold.c MagickCore/threshold-image.c MagickCore/threshold-level.c MagickCore/threshold-range.c MagickCore/threshold-adaptive.c MagickCore/threshold-auto.c \
 	MagickCore/threshold.h MagickCore/threshold-level-private.h MagickCore/threshold-private.h MagickCore/type.c MagickCore/type-family.c MagickCore/type-list.c MagickCore/type-attribute-private.h MagickCore/type-cache-private.h MagickCore/type.h \
@@ -6448,6 +6448,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/token-glob-class-private.h \
   MagickCore/token-glob-match-private.h \
   MagickCore/token-glob-test-private.h \
+  MagickCore/token-glob-loop-private.h \
   MagickCore/token.h \
   MagickCore/token-private.h \
   MagickCore/token-utf8-private.h \
@@ -7048,6 +7049,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/token-glob-class-private.h \
   MagickCore/token-glob-match-private.h \
   MagickCore/token-glob-test-private.h \
+  MagickCore/token-glob-loop-private.h \
   MagickCore/token-utf8-private.h \
   MagickCore/transform-private.h \
   MagickCore/transform-region-private.h \
