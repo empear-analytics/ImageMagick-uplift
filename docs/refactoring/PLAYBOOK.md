@@ -26029,6 +26029,27 @@ probe of a longer run reports *Code Duplication* in the new header on a pair the
 did not report, end the run before the second copy (`SetStrokeStartBoxes`, kept in the
 `.c` file). Without X11 the proof needs no `WIDE=1`: `pp_identical.sh` and `HDRS=1
 obj_identical.sh` on the `.c` file, both `IDENTICAL`.
+*Ratio findings on a `.c` file* (amendment, 2026-12-04, owner: "we amend rules when broken,
+we don't revert"; the owner's 2026-11-25 ruling that ratio findings are worked toward 10):
+the mid-file form in any `.c` file also takes the `.c` file's file-level ratio findings
+*String Heavy Function Arguments* and *Primitive Obsession*, when the `static` functions
+that carry the ratio are reached only from the file's own roots (a Recipe S split would
+move a root or widen a `static`) and a stub probe of the whole chain, made before its first
+step, leaves the `.c` file and every new header at 10.0 at its end. One run per commit,
+each a stretch of `static` items between two kept items (or ending before an `#include`
+an earlier step of the chain wrote) with no `#if`, no `#include`, no definition with
+external linkage and no file-scope object; the `.c` file names each new header on its
+run's own first line. Each new header scores at least the `.c` file's score before the
+chain; the `.c` file is flat on the chain's earlier steps and rises on its last. Where
+the probe shows two neighbouring runs drawing *Overall Code Complexity*, *Primitive
+Obsession* or the string ratio when joined in one header, they go to separate headers at
+the top-level boundaries the probe chose. Proof as the form's: `pp_identical.sh` and
+`HDRS=1 obj_identical.sh` on the `.c` file, both `IDENTICAL`, plus the oracle on the cases
+that reach the run's root. The case is `locale.c` (campaign B, M149 lane f; 9.68, *String
+Heavy Function Arguments* 52 %): the locale loader's helpers `ChopLocalePathComponents` to
+`LoadLocaleInclude`, `SkipQuotedText` to `ReadMessageText` and `AppendSubpathElement` to
+`SkipLocaleElement` in three headers give 10.0 for all four files (one header of the
+whole loader 9.38, two headers 8.81 to 9.38; `LoadLocaleCache` and its token handlers stay).
 The kept item may also be a `static` function that stays in the `.c` file because it holds
 a preprocessor branch the step may not move (mandate (2026-10-24), added 2026-12-03 for
 `token-glob.c`; please confirm): an `#if` arm that a lane rule leaves to another lane (the
@@ -32764,3 +32785,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | AMEND | IP | Step 2, *Dereferenced members, and the struct already passed*: a group parameter may receive `*v` of a `const` local bound from a pointer member (the callee binds `*name->member`), including a call in a loop's condition; when the callee already takes the caller's `const Name *name`, the group is deleted and bound from it (DV's transformation for the ratio finding); a non-`const` form (a) local that nothing assigns between its binding and the call counts | `xml-tree-text-private.h` (campaign B, M149 lane f; 9.68, *Primitive Obsession* 48 %): `IsEntityTextChar(*xml,state)` in `SkipEntityText`, `IsCollapsibleSpace(xml,state)` in `SkipEntityTextChar`, `ResizeEntityBuffer(*p,reference,extent)` and `FindEntityIndex(reference,*xml)` in `DecodeEntityReference`; a stub probe of the chain with `IsEntityReference` and `WriteUTF8Bytes` (Recipe BP) gives 10.0 (12 of 40 arguments primitive) | mandate (2026-12-04) |
 | 2026-12-04 | AMEND | BP | Step 2, *Existing struct of the group*: a typedef already above the function whose members are the group's names, in order, of types that convert to the parameters' types without a cast, is reused; the caller's new local takes a name that hides no other and is hidden by none; *Group apart*: the group's parameters need not be adjacent, the struct taking the group's first position | `xml-tree-text-private.h` (campaign B, M149 lane f; *Primitive Obsession* 38 % after four IP steps): `IsEntityReference(xml,state)` in `ParseEntities`, whose `else` branch already fills an `EntityTextChar text = { xml, state }`; `WriteUTF8Bytes(utf8,j,c)` in `AppendUTF8Character` and `DecodeCharacterReference`; the probe of the chain gives 10.0 | mandate (2026-12-04) |
 | 2026-12-04 | AMEND | BP | Step 4, *Whole chain*: when the tested `if` is the `else` of an `if`/`else if` chain, the block may hold the whole chain after the fill, when the chain's earlier tests have no side effect (no assignment, increment or decrement; no call that writes an object); the callee's step 3 locals may be declared in any order | `xml-tree-text-private.h`'s `IsEntityReference` in `ParseEntities` (campaign B, M149 lane f): a block inside the `else` gives *Bumpy Road Ahead* (2 bumps, 9.68 to 8.95 in the trial); the whole-chain block and the bindings in the order `state`, `xml` (the order `xml`, `state` of the two sibling predicates gives *Code Duplication* on all three) leave 9.68, and the chain's last step 10.0 | mandate (2026-12-04) |
+| 2026-12-04 | AMEND | OH | Mid-file form in any `.c` file, *Ratio findings on a `.c` file*: the form also takes a `.c` file's *String Heavy Function Arguments* and *Primitive Obsession* when the `static` functions carrying the ratio are reached only from the file's own roots and a stub probe of the whole chain leaves the `.c` file and every new header at 10.0; one run of `static` items per commit, each new header at least the file's score before the chain, the file flat until the last step; proof `pp_identical.sh` and `HDRS=1 obj_identical.sh` `IDENTICAL`, plus the oracle | `locale.c` (campaign B, M149 lane f; 9.68, *String Heavy Function Arguments* 52 %): `ChopLocalePathComponents` to `LoadLocaleInclude`, `SkipQuotedText` to `ReadMessageText` and `AppendSubpathElement` to `SkipLocaleElement` into three headers give 10.0 for all four files (stub probe, cs-mcp, `tools/ch.py`); the whole loader in one header 9.38 | mandate (2026-12-04) |
