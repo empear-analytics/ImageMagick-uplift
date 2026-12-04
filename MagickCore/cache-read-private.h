@@ -57,6 +57,34 @@ static MagickBooleanType SetCacheReadSpan(
   return(MagickTrue);
 }
 
+static ssize_t ReadMemoryCachePixels(
+  const CacheInfo *magick_restrict cache_info,
+  const NexusInfo *magick_restrict nexus_info,CacheReadSpan *span,
+  Quantum *magick_restrict q)
+{
+  Quantum
+    *magick_restrict p;
+
+  ssize_t
+    y;
+
+  if (IsMemoryRegionContiguous(cache_info,nexus_info,span->extent) !=
+      MagickFalse)
+    {
+      span->length=span->extent;
+      span->rows=1UL;
+    }
+  p=cache_info->pixels+(MagickOffsetType) cache_info->number_channels*
+    span->offset;
+  for (y=0; y < (ssize_t) span->rows; y++)
+  {
+    (void) memcpy(q,p,(size_t) span->length);
+    p+=(ptrdiff_t) (cache_info->number_channels*cache_info->columns);
+    q+=(ptrdiff_t) (cache_info->number_channels*nexus_info->region.width);
+  }
+  return(y);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 +   R e a d P i x e l C a c h e P i x e l s                                   %
@@ -106,25 +134,10 @@ static MagickBooleanType ReadPixelCachePixels(
     case MemoryCache:
     case MapCache:
     {
-      Quantum
-        *magick_restrict p;
-
       /*
         Read pixels from memory.
       */
-      if (IsMemoryRegionContiguous(cache_info,nexus_info,span.extent) != MagickFalse)
-        {
-          span.length=span.extent;
-          span.rows=1UL;
-        }
-      p=cache_info->pixels+(MagickOffsetType) cache_info->number_channels*
-        span.offset;
-      for (y=0; y < (ssize_t) span.rows; y++)
-      {
-        (void) memcpy(q,p,(size_t) span.length);
-        p+=(ptrdiff_t) (cache_info->number_channels*cache_info->columns);
-        q+=(ptrdiff_t) (cache_info->number_channels*nexus_info->region.width);
-      }
+      y=ReadMemoryCachePixels(cache_info,nexus_info,&span,q);
       break;
     }
     case DiskCache:
