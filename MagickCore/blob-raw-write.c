@@ -178,43 +178,19 @@ static ssize_t WriteBlobCustom(BlobInfo *magick_restrict blob_info,
   return(count);
 }
 
-static ssize_t WriteBlobFile(BlobInfo *magick_restrict blob_info,
-  const size_t length,const void *data)
+static ssize_t WriteBlobFileTail(ssize_t count,const unsigned char *p,
+  const size_t length,BlobInfo *magick_restrict blob_info)
 {
   int
     c;
 
-  const unsigned char
-    *p;
-
-  ssize_t
-    count;
-
-  count=0;
-  p=(const unsigned char *) data;
   switch (length)
   {
     default:
     {
-      count=(ssize_t) fwrite((const char *) data,1,length,
+      count=(ssize_t) fwrite((const char *) p,1,length,
         blob_info->file_info.file);
       break;
-    }
-    case 4:
-    {
-      c=putc((int) *p++,blob_info->file_info.file);
-      if (c == EOF)
-        break;
-      count++;
-      magick_fallthrough;
-    }
-    case 3:
-    {
-      c=putc((int) *p++,blob_info->file_info.file);
-      if (c == EOF)
-        break;
-      count++;
-      magick_fallthrough;
     }
     case 2:
     {
@@ -235,6 +211,51 @@ static ssize_t WriteBlobFile(BlobInfo *magick_restrict blob_info,
     case 0:
       break;
   }
+  return(count);
+}
+
+static ssize_t WriteBlobFileHead(ssize_t count,const unsigned char *p,
+  const size_t length,BlobInfo *magick_restrict blob_info)
+{
+  int
+    c;
+
+  switch (length)
+  {
+    default:
+      return(WriteBlobFileTail(count,p,length,blob_info));
+    case 4:
+    {
+      c=putc((int) *p++,blob_info->file_info.file);
+      if (c == EOF)
+        break;
+      count++;
+      magick_fallthrough;
+    }
+    case 3:
+    {
+      c=putc((int) *p++,blob_info->file_info.file);
+      if (c == EOF)
+        break;
+      count++;
+      return(WriteBlobFileTail(count,p,2,blob_info));
+    }
+  }
+  return(count);
+}
+
+static ssize_t WriteBlobFile(BlobInfo *magick_restrict blob_info,
+  const size_t length,const void *data)
+{
+  const unsigned char
+    *p;
+
+  ssize_t
+    count;
+
+  count=0;
+  p=(const unsigned char *) data;
+  count=WriteBlobFileHead(count,p,length,blob_info);
   if ((count != (ssize_t) length) &&
       (ferror(blob_info->file_info.file) != 0))
     ThrowBlobException(blob_info);
