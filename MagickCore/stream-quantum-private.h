@@ -99,43 +99,119 @@ static void StreamCharQuantum(const Image *image,const QuantumType quantum,
     *q=ScaleQuantumToChar(value);
 }
 
-static StreamChannelStatus GetStreamRealChannel(const StreamRowInfo *row,
-  const QuantumType quantum,const Quantum *p,double *value)
+typedef struct _StreamDoubleChannel
 {
+  const Image
+    *image;
+
+  const QuantumInfo
+    *quantum_info;
+
+  QuantumType
+    quantum;
+
+  const Quantum
+    *p;
+
   double
-    channel;
+    *q;
+} StreamDoubleChannel;
 
-  if (quantum == IndexQuantum)
-    channel=(double) GetPixelIntensity(row->image,p);
-  else
+static void StreamDoubleAlphaIndexQuantum(const StreamDoubleChannel *channel)
+{
+  const Image
+    *image = channel->image;
+
+  const QuantumInfo
+    *quantum_info = channel->quantum_info;
+
+  const QuantumType
+    quantum = channel->quantum;
+
+  const Quantum
+    *p = channel->p;
+
+  double
+    *q = channel->q;
+
+  switch (quantum)
+  {
+    case AlphaQuantum:
     {
-      Quantum
-        pixel;
-
-      StreamChannelStatus
-        status;
-
-      status=GetStreamChannel(row->image,quantum,p,&pixel);
-      if (status != ReadStreamChannel)
-        {
-          *value=0;
-          return(status);
-        }
-      channel=(double) pixel;
+      *q=(double) ((QuantumScale*(double) GetPixelAlpha(image,p))*
+        quantum_info->scale+quantum_info->minimum);
+      break;
     }
-  *value=(QuantumScale*channel)*row->quantum_info->scale+
-    row->quantum_info->minimum;
-  return(ReadStreamChannel);
+    case OpacityQuantum:
+    {
+      *q=(double) ((QuantumScale*(double) GetPixelOpacity(image,p))*
+        quantum_info->scale+quantum_info->minimum);
+      break;
+    }
+    case BlackQuantum:
+    {
+      if (image->colorspace == CMYKColorspace)
+        *q=(double) ((QuantumScale*(double) GetPixelBlack(image,p))*
+          quantum_info->scale+quantum_info->minimum);
+      break;
+    }
+    case IndexQuantum:
+    {
+      *q=(double) ((QuantumScale*(double) GetPixelIntensity(image,p))*
+        quantum_info->scale+quantum_info->minimum);
+      break;
+    }
+    default:
+      *q=0;
+  }
 }
 
 static void StreamDoubleQuantum(const StreamRowInfo *row,
   const QuantumType quantum,const Quantum *p,double *q)
 {
-  double
-    value;
+  const Image
+    *image = row->image;
 
-  if (GetStreamRealChannel(row,quantum,p,&value) != SkippedStreamChannel)
-    *q=(double) value;
+  const QuantumInfo
+    *quantum_info = row->quantum_info;
+
+  switch (quantum)
+  {
+    case RedQuantum:
+    case CyanQuantum:
+    {
+      *q=(double) ((QuantumScale*(double) GetPixelRed(image,p))*
+        quantum_info->scale+quantum_info->minimum);
+      break;
+    }
+    case GreenQuantum:
+    case MagentaQuantum:
+    {
+      *q=(double) ((QuantumScale*(double) GetPixelGreen(image,p))*
+        quantum_info->scale+quantum_info->minimum);
+      break;
+    }
+    case BlueQuantum:
+    case YellowQuantum:
+    {
+      *q=(double) ((QuantumScale*(double) GetPixelBlue(image,p))*
+        quantum_info->scale+quantum_info->minimum);
+      break;
+    }
+    default:
+    {
+      StreamDoubleChannel
+        channel;
+
+      channel.image=image;
+      channel.quantum_info=quantum_info;
+      channel.quantum=quantum;
+      channel.p=p;
+      channel.q=q;
+      StreamDoubleAlphaIndexQuantum(&channel);
+      break;
+    }
+  }
 }
 
 typedef struct _StreamFloatChannel
