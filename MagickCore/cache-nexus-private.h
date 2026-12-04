@@ -107,9 +107,20 @@ static inline MagickBooleanType IsUnbufferedMemoryCache(
     (buffered == MagickFalse)) ? MagickTrue : MagickFalse);
 }
 
-static inline MagickBooleanType IsDirectCacheRegion(const CacheInfo *cache_info,
-  const ssize_t x,const ssize_t y,const size_t width,const size_t height)
+static inline MagickBooleanType IsDirectCacheRegion(
+  const NexusRequest *request)
 {
+  const CacheInfo
+    *cache_info = request->cache_info;
+
+  const ssize_t
+    x = request->x,
+    y = request->y;
+
+  const size_t
+    width = request->width,
+    height = request->height;
+
   return((((x >= 0) && (y >= 0) &&
     (((ssize_t) height+y-1) < (ssize_t) cache_info->rows)) &&
     (((x == 0) && (width == cache_info->columns)) || ((height == 1) &&
@@ -170,7 +181,7 @@ static Quantum *SetPixelCacheNexusPixels(const NexusRequest *request,
     }
   if (IsUnbufferedMemoryCache(cache_info,buffered) != MagickFalse)
     {
-      if (IsDirectCacheRegion(cache_info,x,y,width,height) != MagickFalse)
+      if (IsDirectCacheRegion(request) != MagickFalse)
         {
           MagickOffsetType
             offset;
