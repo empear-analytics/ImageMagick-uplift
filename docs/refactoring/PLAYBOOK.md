@@ -1202,6 +1202,27 @@ that names it, so the call runs the text the block held, on the objects the call
 as for a helper of the file; a `static inline` function of a header has internal linkage
 in each including unit, exactly as a `static` function of the file has.
 
+**A helper in a sibling private header** (2026-12-04, under the owner's ruling of that day
+that a step shown to preserve behaviour amends its recipe rather than being reverted;
+`cache-write-private.h`, M147 lane a). When the copy stands in a private header that one
+`.c` file alone includes (a header carved out of that file), the existing helper may be a
+`static` or `static inline` function of another such header that the same `.c` file
+includes before it (`LockPixelCacheOnDisk`, `IsMemoryRegionContiguous` and
+`LogPixelCacheNexusRegion` of `cache-read-private.h`, called from
+`cache-write-private.h`, both included by `cache.c` only, the read header first). The
+helper is then defined above the call in the one translation unit, as a helper of the
+file would be. This covers a further copy under Recipe W step 7 and a further site under
+Recipe P's *Several sites* as well as the copies of this recipe. Conditions: the helper's
+header is unchanged by the step; `git grep` shows that both headers are included by that
+one `.c` file and nowhere else, the helper's first; the copy is the helper's body token
+for token (by script, under the renaming above). `refactor_guard.py` over the edited
+header alone blocks when the last copy of a callee or literal leaves it; the check is then
+`refactor_guard.py --combined` and `--combined --calls` over both headers, which must show
+no literal added or changed, and only the deduplicated callees one fewer per copy and the
+helper one more. A copy whose error or log call moves into the helper reports the
+helper's name through `GetMagickModule()` (the 2026-11-12 ruling). Evidence as the
+recipe the step applies asks: the oracle where a case reaches the copy.
+
 **A helper defined further down, or taking an input struct** (2026-11-11). Form (b),
 *Unreached functions* and *Object code that differs only in the caller* may call a
 helper that the file defines below the caller, and one whose block reads its inputs
@@ -30351,3 +30372,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-01 | AMEND | MT | Step 3: a differing pair of whole expression statements that call two `void` functions is written `((side == NameA) ? runA : runB);` (step 1's VC form, also in the folding form), and a statement in one copy only may be the first statement after the declarations | `draw-primitive-render-private.h` (campaign B, M146 lane c): `ReplaceAlphaPixels`/`ReplaceColorPixels` and `ResetAlphaPixels`/`ResetColorPixels` differ only in the pixel write (`SetPixelAlpha` against `SetPixelViaPixelInfo`) and in a leading `GetPixelInfo` that one copy holds; probe of the Replace merge 8.03 -> 8.15, of the merged and row-extracted pair 8.54 | mandate (2026-11-19) |
 | 2026-11-30 | AMEND | SR | Step 2, adjacent moved groups: a moved group whose closing `break;` stands inside an `#if` arm, so that a build without the macro falls into the next group, may move when that next group moves too and stays directly after it in the new `switch`; checked in a build without the macro (`ci_gcc_mimic.sh`) | `blob-read.c`'s `ReadBlobString` (cc 11): its `ZipStream` group breaks only under `MAGICKCORE_ZLIB_DELEGATE` and falls into `default:` otherwise; moving StandardStream/FileStream, ZipStream and `default` together, a probe 8.28 to 8.54 (campaign B, M146 lane a) | mandate (2026-10-24) |
 | 2026-11-30 | AMEND | FU | Step 3, conditional groups in the tail: the tail may hold whole `#if` ... `#endif` groups opened and closed inside it, directives left at column 0; the added braces stand outside every group; the object comparison is made in a build that compiles each arm (or `ci_gcc_mimic.sh -D <macro>` for a CI-only arm). Closing at the function's end: when `B` is the function's body ending in a `return`, the compound statement may close after that `return` instead of after `L` | `blob-open.c`'s `OpenBlob`: the tail after the `request` fill holds the pipe (`MAGICKCORE_PIPES_SUPPORT`) and FIFO (`S_ISFIFO`) groups; FU there, then Recipe SM on the tail, a probe 8.94 to 10.0 with the file's DT steps (campaign B, M146 lane a) | mandate (2026-10-24) |
+| 2026-12-04 | AMEND | D | *A helper in a sibling private header*: the existing helper of a copy (also a further copy under Recipe W step 7 and a further site under Recipe P's *Several sites*) may be a `static` or `static inline` function of another private header that the one `.c` file including the copy's header includes before it; both headers included by that file only, the helper's header unchanged, the copy the helper's body by script; `refactor_guard.py --combined` and `--combined --calls` over both headers stand in for the single-file guard, which blocks when the last copy of a callee or literal leaves the header | `cache-write-private.h` (campaign B, M147 lane a): `IsMemoryRegionContiguous` (Recipe P, e1b12574a, abefeef78), `LockPixelCacheOnDisk` (Recipe W step 7, ced320edb, 523848183) and, earlier, `LogPixelCacheNexusRegion` (1b85c507d, bf9cae09d), all of `cache-read-private.h`, which `cache.c` alone includes before `cache-write-private.h`; oracle 0 diverged on every step, `--combined --calls` PASS on 523848183. Written under the owner's 2026-12-04 ruling to amend a recipe a behaviour-preserving step goes beyond instead of reverting it | owner |
