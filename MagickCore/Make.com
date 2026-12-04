@@ -195,6 +195,7 @@ $call Make option-image.c
 $call Make paint.c
 $call Make paint-floodfill.c
 $call Make pixel.c
+$call Make pixel-interpolate.c
 $call Make pixel-fuzzy.c
 $call Make pixel-gamma.c
 $call Make pixel-import.c
