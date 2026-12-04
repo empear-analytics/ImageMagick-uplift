@@ -1269,6 +1269,36 @@ static void ComputeStrokeSegment(const StrokeVertexState *state)
   (*state->slope)=slope;
 }
 
+static void ShiftStrokeSegment(const StrokeVertexState *state)
+{
+  StrokeSegment
+    dx = (*state->dx),
+    dy = (*state->dy),
+    inverse_slope = (*state->inverse_slope),
+    slope = (*state->slope);
+
+  const StrokeBoxes
+    boxes = (*state->boxes);
+
+  const ssize_t
+    i = (*state->i);
+
+  ssize_t
+    n = (*state->n);
+
+  slope.p=slope.q;
+  inverse_slope.p=inverse_slope.q;
+  ShiftStrokeBoxes(&boxes);
+  dx.p=dx.q;
+  dy.p=dy.q;
+  n=i;
+  (*state->dx)=dx;
+  (*state->dy)=dy;
+  (*state->inverse_slope)=inverse_slope;
+  (*state->slope)=slope;
+  (*state->n)=n;
+}
+
 static PrimitiveInfo *TraceStrokePolygon(const DrawInfo *draw_info,
   const PrimitiveInfo *primitive_info,ExceptionInfo *exception)
 {
@@ -1462,12 +1492,7 @@ static PrimitiveInfo *TraceStrokePolygon(const DrawInfo *draw_info,
         default:
           break;
       }
-    slope.p=slope.q;
-    inverse_slope.p=inverse_slope.q;
-    ShiftStrokeBoxes(&boxes);
-    dx.p=dx.q;
-    dy.p=dy.q;
-    n=i;
+    ShiftStrokeSegment(&vertex_state);
   }
   stroke_p[p++]=box_p[1];
   stroke_q[q++]=box_q[1];
