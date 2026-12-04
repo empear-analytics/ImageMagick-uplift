@@ -129,6 +129,19 @@ static void CopyPolicyPathComponent(char *component,const size_t extent,
   component[(*i)]='\0';
 }
 
+static MagickBooleanType ReservePolicyPathComponent(char *partial,
+  const size_t extent,ssize_t *offset,const ssize_t i)
+{
+  if (AppendPolicyPathSeparator(partial,extent,offset) == MagickFalse)
+    return(MagickFalse);
+  /*
+    Append component.
+  */
+  if (((*offset)+i) >= (ssize_t) extent)
+    return(MagickFalse);
+  return(MagickTrue);
+}
+
 static inline MagickBooleanType IsPathContainsSymlink(const char *path)
 {
   char
@@ -166,13 +179,9 @@ static inline MagickBooleanType IsPathContainsSymlink(const char *path)
         SkipPolicyPathSeparator(&p);
         continue;
       }
-    if (AppendPolicyPathSeparator(partial,sizeof(partial),&offset) == MagickFalse)
+    if (ReservePolicyPathComponent(partial,sizeof(partial),&offset,i) ==
+        MagickFalse)
       return MagickFalse;
-    /*
-      Append component.
-    */
-    if ((offset+i) >= (ssize_t) sizeof(partial))
-      return(MagickFalse);
     (void) memcpy(partial+offset,component,i);
     offset+=i;
     partial[offset]='\0';
