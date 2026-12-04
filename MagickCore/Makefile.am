@@ -490,12 +490,14 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/locale-format.c \
   MagickCore/locale_.h \
   MagickCore/log.c \
+  MagickCore/log-event.c \
   MagickCore/log.h \
   MagickCore/log-write-private.h \
   MagickCore/log-event-private.h \
   MagickCore/log-load-private.h \
   MagickCore/log-load-attribute-private.h \
   MagickCore/log-load-scan-private.h \
+  MagickCore/log-info-private.h \
   MagickCore/magic.c \
   MagickCore/magic.h \
   MagickCore/magick.c \
@@ -1237,6 +1239,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/log-load-private.h \
   MagickCore/log-load-attribute-private.h \
   MagickCore/log-load-scan-private.h \
+  MagickCore/log-info-private.h \
   MagickCore/magick-private.h \
   MagickCore/magic-private.h \
   MagickCore/matrix-private.h \

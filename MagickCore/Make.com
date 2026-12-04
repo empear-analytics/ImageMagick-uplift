@@ -170,6 +170,7 @@ $call Make locale.c
 $call Make locale-options.c
 $call Make locale-format.c
 $call Make log.c
+$call Make log-event.c
 $call Make magic.c
 $call Make magick.c
 $call Make matrix.c
