@@ -756,6 +756,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/type-cache-private.h \
   MagickCore/type.h \
   MagickCore/utility.c \
+  MagickCore/utility-expand.c \
   MagickCore/utility-path.c \
   MagickCore/utility-census.c \
   MagickCore/utility-base64.c \

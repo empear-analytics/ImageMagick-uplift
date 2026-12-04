@@ -14,7 +14,8 @@
   limitations under the License.
 
   MagickCore private methods of utility.c: IsPathDirectory, shared by
-  utility.c and utility-path.c, which both include this file.
+  utility.c, utility-expand.c and utility-path.c, which all include this
+  file.
 */
 #ifndef MAGICKCORE_UTILITY_DIRECTORY_PRIVATE_H
 #define MAGICKCORE_UTILITY_DIRECTORY_PRIVATE_H
