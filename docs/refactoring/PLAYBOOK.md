@@ -18641,6 +18641,26 @@ and refuse a `goto` (MB step 1, CK step 1); Recipes V and VC, which move a block
    dropped), `tools/ci_warnings.sh` and `tools/cxx_warnings.sh`, and the oracle on the
    caller's cases.
 
+*Returning-exit form* (amendment, 2026-12-04, owner: "we amend rules when broken, we don't
+revert"): the macro's only exit may instead be a cleanup followed by `return(c);` of one
+constant `c` (releases of the caller's locals, a `ThrowMagickException(...)`, then
+`return((PrimitiveInfo *) NULL);`, as `draw-primitive.c`'s `CheckPathExtent`). The
+function of step 4 then holds the cleanup and the throw on its failure path, through the
+struct's pointers (a parameter the macro only read, `exception`, is a by-value member),
+and returns `MagickFalse` there; the `#define`'s body becomes `{ if (F(&name,...) ==
+MagickFalse) return(c); }`. The throw names `F` in `GetMagickModule()` (owner,
+2026-11-12, as Recipe MF step 6 (d)). Two halves of the macro body that are the same text
+on two sets of variables (`stroke_p, extent_p, p` and `stroke_q, extent_q, q`) may be one
+`static void` function called once per half, in the macro's order. A macro parameter
+that the uses pass as an `int` constant and as a `size_t` expression becomes `size_t`
+when every comparison and arithmetic in which it stands already converted it to `size_t`,
+or compares non-negative values (read each). Step 6 also serves a step that moves the
+caller's whole loop holding the uses (Recipe U or N, the loop's written variables through
+the caller's existing targets struct as Recipe O's `(*v)` writes): each use is written out
+as `if (F(name,...) == MagickFalse) return(MagickFalse);`, and a
+`DisableMSCWarning(...)`/`RestoreMSCWarning` pair around a use stays around it.
+`refactor_guard.py --calls --renamed M=F` then shows the macro's uses as calls of `F`.
+
 **Before:**
 
 ```c
@@ -30764,3 +30784,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | AMEND | OH | Form A on a split or OH product: also takes a *Code Duplication* pair or *Overall Code Complexity* that appear only once later chain steps bring the header to seven functions, when the carve moves one copy's family as the leading run and the whole chain's probe leaves both headers at 10.0; Lane: b | `draw-primitive-fill-private.h` (M147 lane b): N, N, FB took it 9.13 -> 9.54 with `DrawPolygonPoints` and `DrawPolygonFill` twin row loops; P, P, E, E, E on `DrawPolygonPrimitive` reported Code Duplication and Overall Code Complexity (8.81) with the pair in one header; carve eb65e515a (preprocessed unit and object identical), chain ended at 10.0, new header 10.0, oracle 360 cases 0 diverged per step | owner |
 | 2026-12-04 | AMEND | OH | Form A, *shared-core form*: as the first step of an owner-approved Recipe S argument-count split whose root shares a static with a kept root, the original's include lines of its OH headers move, in order, to the end of the new header after its `extern "C"` pair, the original naming the new header last in its include block; proof `HDRS=1 obj_identical.sh` IDENTICAL; Lane: b | `draw.c` (M147 lane b): `DrawPatternPath` (5 public arguments) calls `RenderMVGContent`, which `DrawImage` also calls; with the include lines left in draw.c's include block the carve gave `DrawClipPath` a *Large Method* (9.28), in the header 9.68 flat (b44694b52) | owner |
 | 2026-12-04 | AMEND | S | Argument-count form, *shared renderer*: a root that shares a static with a kept root may split when that static and all it reaches stand in OH headers named from the original's include block (OH shared-core form); the helpers stay plain `static` when both units call every one (no `-Wunused-function`), and `static const` function-pointer tables are one per unit; object comparison: moved functions identical, other differences inlining or outlining only; Lane: b | `draw.c` (M147 lane b): `DrawPatternPath` and `ClonePatternDrawInfo` to `draw-pattern.c`; draw.c 9.68 -> 10.0, draw-pattern.c 9.68; oracle 474 cases 0 diverged (e30b5ca1d) | owner |
+| 2026-12-04 | AMEND | MC | *Returning-exit form*: a macro whose only exit is a cleanup and a throw followed by `return(c);` becomes a function holding the cleanup and throw that returns `MagickFalse`, the `#define` returning `c`; twin halves of the body may share one `static void` helper; an `int`/`size_t` macro parameter becomes `size_t` where every use already converted; step 6 also serves a whole-loop move (U/N) with `DisableMSCWarning` pairs kept; Lane: b | `draw-primitive.c` (M147 lane b): `CheckPathExtent` in `TraceStrokePolygon`'s vertex loop blocked every move of the loop; 46c59bb47 (MC, 9.0 to 8.98), bbc7f2fa8 (loop into `TraceStrokeJoins`, 8.23), then c2c29bd1e, 1665c5209, d9eb1b87a, 51ed09ce0 to 10.0 | owner |
