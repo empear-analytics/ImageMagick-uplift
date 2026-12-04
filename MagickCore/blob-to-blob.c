@@ -180,6 +180,9 @@ typedef struct _TemporaryImageBlobWrite
 
   ExceptionInfo
     *exception;
+
+  const ImageInfo
+    *image_info;
 } TemporaryImageBlobWrite;
 
 static void *WriteImageBlobFile(const TemporaryImageBlobWrite *temporary,
@@ -194,6 +197,36 @@ static void *WriteImageBlobFile(const TemporaryImageBlobWrite *temporary,
   (void) fclose(temporary->blob_info->file);
   if (status != MagickFalse)
     blob=FileToBlob(unique,SIZE_MAX,temporary->length,temporary->exception);
+  return(blob);
+}
+
+static void *WriteImageTemporaryBlob(const TemporaryImageBlobWrite *temporary,
+  void *blob)
+{
+  char
+    unique[MagickPathExtent];
+
+  int
+    file;
+
+  /*
+    Write file to disk in blob image format.
+  */
+  file=AcquireUniqueFileResource(unique);
+  if (file == -1)
+    {
+      ThrowFileException(temporary->exception,BlobError,"UnableToWriteBlob",
+        temporary->image_info->filename);
+    }
+  else
+    {
+      temporary->blob_info->file=fdopen(file,"wb");
+      if (temporary->blob_info->file != (FILE *) NULL)
+        {
+          blob=WriteImageBlobFile(temporary,unique,blob);
+        }
+      (void) RelinquishUniqueFileResource(unique);
+    }
   return(blob);
 }
 
@@ -251,33 +284,10 @@ MagickExport void *ImageToBlob(const ImageInfo *image_info,
     }
   else
     {
-      char
-        unique[MagickPathExtent];
+      const TemporaryImageBlobWrite
+        temporary = { blob_info, image, length, exception, image_info };
 
-      int
-        file;
-
-      /*
-        Write file to disk in blob image format.
-      */
-      file=AcquireUniqueFileResource(unique);
-      if (file == -1)
-        {
-          ThrowFileException(exception,BlobError,"UnableToWriteBlob",
-            image_info->filename);
-        }
-      else
-        {
-          blob_info->file=fdopen(file,"wb");
-          if (blob_info->file != (FILE *) NULL)
-            {
-              const TemporaryImageBlobWrite
-                temporary = { blob_info, image, length, exception };
-
-              blob=WriteImageBlobFile(&temporary,unique,blob);
-            }
-          (void) RelinquishUniqueFileResource(unique);
-        }
+      blob=WriteImageTemporaryBlob(&temporary,blob);
     }
   blob_info=DestroyImageInfo(blob_info);
   return(blob);
