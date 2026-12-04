@@ -149,8 +149,11 @@ typedef struct _UTF16Text
     *length;
 } UTF16Text;
 
-static int GetUTF16Encoding(const char *content)
+static int GetUTF16Encoding(const UTF16Text *text)
 {
+  const char
+    *const content = text->content;
+
   int
     encoding;
 
@@ -183,7 +186,7 @@ static char *ConvertUTF16ToUTF8(const UTF16Text *text)
   utf8=(char *) AcquireQuantumMemory(*length+1,sizeof(*utf8));
   if (utf8 == (char *) NULL)
     return((char *) NULL);
-  encoding=GetUTF16Encoding(content);
+  encoding=GetUTF16Encoding(text);
   if (encoding == -1)
     {
       /*
