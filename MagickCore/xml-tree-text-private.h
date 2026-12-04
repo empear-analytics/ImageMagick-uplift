@@ -502,9 +502,15 @@ typedef struct _CloseTag
     *tag;
 } CloseTag;
 
-static inline MagickBooleanType IsUnmatchedCloseTag(const XMLTreeRoot *root,
-  const char *tag)
+static inline MagickBooleanType IsUnmatchedCloseTag(
+  const CloseTag *close_tag)
 {
+  const XMLTreeRoot
+    *const root = close_tag->root;
+
+  const char
+    *const tag = close_tag->tag;
+
   return(((root->node == (XMLTreeInfo *) NULL) ||
     (root->node->tag == (char *) NULL) ||
     (strcmp(tag,root->node->tag) != 0)) ? MagickTrue : MagickFalse);
@@ -519,7 +525,7 @@ static XMLTreeInfo *ParseCloseTag(const CloseTag *close_tag,
   char
     *const tag = close_tag->tag;
 
-  if (IsUnmatchedCloseTag(root,tag) != MagickFalse)
+  if (IsUnmatchedCloseTag(close_tag) != MagickFalse)
     {
       (void) ThrowMagickException(exception,GetMagickModule(),OptionWarning,
         "ParseError","unexpected closing tag </%s>",tag);
