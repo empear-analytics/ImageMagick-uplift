@@ -131,6 +131,33 @@
 %    o size: the size of the memory in bytes to allocate.
 %
 */
+static void *CopyMagickMemoryTail(void *destination,unsigned char *q,
+  const unsigned char *p,const size_t size)
+{
+  switch (size)
+  {
+    default: return(memcpy(destination,p,size));
+    case 4: *q++=(*p++); magick_fallthrough;
+    case 3: *q++=(*p++); magick_fallthrough;
+    case 2: *q++=(*p++); magick_fallthrough;
+    case 1: *q++=(*p++); magick_fallthrough;
+    case 0: return(destination);
+  }
+}
+
+static void *CopyMagickMemoryHead(void *destination,unsigned char *q,
+  const unsigned char *p,const size_t size)
+{
+  switch (size)
+  {
+    default: return(CopyMagickMemoryTail(destination,q,p,size));
+    case 8: *q++=(*p++); magick_fallthrough;
+    case 7: *q++=(*p++); magick_fallthrough;
+    case 6: *q++=(*p++); magick_fallthrough;
+    case 5: *q++=(*p++); return(CopyMagickMemoryTail(destination,q,p,4));
+  }
+}
+
 MagickExport void *CopyMagickMemory(void *magick_restrict destination,
   const void *magick_restrict source,const size_t size)
 {
@@ -145,18 +172,6 @@ MagickExport void *CopyMagickMemory(void *magick_restrict destination,
   p=(const unsigned char *) source;
   q=(unsigned char *) destination;
   if (((q+size) < p) || (q > (p+size)))
-    switch (size)
-    {
-      default: return(memcpy(destination,source,size));
-      case 8: *q++=(*p++); magick_fallthrough;
-      case 7: *q++=(*p++); magick_fallthrough;
-      case 6: *q++=(*p++); magick_fallthrough;
-      case 5: *q++=(*p++); magick_fallthrough;
-      case 4: *q++=(*p++); magick_fallthrough;
-      case 3: *q++=(*p++); magick_fallthrough;
-      case 2: *q++=(*p++); magick_fallthrough;
-      case 1: *q++=(*p++); magick_fallthrough;
-      case 0: return(destination);
-    }
+    return(CopyMagickMemoryHead(destination,q,p,size));
   return(memmove(destination,source,size));
 }
