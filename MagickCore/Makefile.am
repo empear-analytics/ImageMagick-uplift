@@ -567,6 +567,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/pixel-import-private.h \
   MagickCore/policy.c \
   MagickCore/policy-path.c \
+  MagickCore/policy-path-component-private.h \
   MagickCore/policy-value.c \
   MagickCore/policy.h \
   MagickCore/policy-private.h \
@@ -1230,6 +1231,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/pixel-interpolate-info-private.h \
   MagickCore/pixel-export-private.h \
   MagickCore/pixel-import-private.h \
+  MagickCore/policy-path-component-private.h \
   MagickCore/policy-private.h \
   MagickCore/profile-private.h \
   MagickCore/profile-lcms-private.h \

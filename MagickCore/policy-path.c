@@ -112,44 +112,7 @@ static inline MagickBooleanType IsPolicyPathSeparator(const char c)
   return((MagickBooleanType) (c == *DirectorySeparator));
 }
 
-static inline MagickBooleanType IsPolicyPathComponentCharacter(const char c)
-{
-  return((MagickBooleanType) ((c != '\0') &&
-    (IsPolicyPathSeparator(c) == MagickFalse)));
-}
-
-static MagickBooleanType AppendPolicyPathRoot(char *partial,
-  const size_t extent,ssize_t *offset,const char **p)
-{
-  if (IsPolicyPathSeparator(*(*p)) != MagickFalse)
-    {
-      /*
-        Path starts with a directory separator, include it.
-      */
-      if (((*offset)+1) >= (ssize_t) extent)
-        return(MagickFalse);
-      partial[(*offset)++]=(*DirectorySeparator);
-      (*p)++;
-      partial[(*offset)]='\0';
-    }
-  return(MagickTrue);
-}
-
-static MagickBooleanType AppendPolicyPathSeparator(char *partial,
-  const size_t extent,ssize_t *offset)
-{
-  if (((*offset) > 0) && (partial[(*offset)-1] != *DirectorySeparator))
-    {
-      /*
-        Append separator if needed.
-      */
-      if (((*offset)+1) >= (ssize_t) extent)
-        return MagickFalse;
-      partial[(*offset)++]=(*DirectorySeparator);
-      partial[(*offset)]='\0';
-    }
-  return(MagickTrue);
-}
+#include "MagickCore/policy-path-component-private.h"
 
 static inline MagickBooleanType IsPathContainsSymlink(const char *path)
 {
