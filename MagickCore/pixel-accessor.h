@@ -217,6 +217,14 @@ static inline PixelTrait GetPixelIndexTraits(const Image *magick_restrict image)
   return(image->channel_map[IndexPixelChannel].traits);
 }
 
+static inline MagickRealType GetPixelInfoChannelBlack(
+  const PixelInfo *magick_restrict pixel_info)
+{
+  if (pixel_info->colorspace != CMYKColorspace)
+    return(0.0);
+  return(pixel_info->black);
+}
+
 static inline MagickRealType GetPixelInfoChannel(
   const PixelInfo *magick_restrict pixel_info,const PixelChannel channel)
 {
@@ -225,12 +233,7 @@ static inline MagickRealType GetPixelInfoChannel(
     case RedPixelChannel: return(pixel_info->red);
     case GreenPixelChannel: return(pixel_info->green);
     case BluePixelChannel: return(pixel_info->blue);
-    case BlackPixelChannel:
-    {
-      if (pixel_info->colorspace != CMYKColorspace)
-        return(0.0);
-      return(pixel_info->black);
-    }
+    case BlackPixelChannel: return(GetPixelInfoChannelBlack(pixel_info));
     case AlphaPixelChannel:
     {
       if (pixel_info->alpha_trait == UndefinedPixelTrait)
