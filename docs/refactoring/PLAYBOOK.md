@@ -2553,6 +2553,18 @@ merges code, not parameters.
    step 3's reasoning: `-Wunused-variable` shows it). The callee reads the same members
    of the same struct the caller read, which nothing writes, so each use sees the value
    the argument carried.
+   *Recipe B struct* (2026-12-04, `quantum-export-private.h`'s `ExportCMYKFamilyQuantum`,
+   `844f0de69`). The input struct may also be one that an earlier step of this recipe
+   gave the caller, in any form of step 1 (a `static` function of the file, a `static`
+   function of a private header, or the *MagickPrivate form*, whose closing sentence
+   says the same): the caller binds the group's arguments from its `const Name *name`
+   under step 3, and those bindings stand for Recipe N's. A binding counts as a `const`
+   local here when it has the old parameter's own type, with or without a top-level
+   `const` (`QuantumInfo *quantum_info = exporter->quantum_info;`), and no statement of
+   the caller assigns it, checked by reading; the callee binds its locals the same way.
+   The struct's object is still filled once by the outermost caller (step 5) and written
+   by nothing until that call returns, so every caller down the chain reads the members
+   it was filled with.
 
 **Before:**
 
@@ -31004,3 +31016,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-03 | NEW | OW | Share Typed Channel-Order Row Writers Through One Loop Taking an Order of Sample Writers: a family of `static` row functions, one per storage type and fixed channel map, each the same column loop writing a fixed channel sequence through a pointer of its own type with the type's conversion, becomes one forced-inline loop function taking a `static const` order struct (sequence selector, extra position, the type's sample and zero writers) and one indexed sample writer and zero writer per type; each copy keeps its name and becomes its order and the call; all copies in one commit; script check rebuilding each old body, `--calls`, object reading for inlining; timing pending | `stream-row-private.h`'s 49 `Stream<Type><Map>Pixels` (campaign B, M147 lane c): 8.03 to 10.0 in one step; per-type merges stayed 8.03, pointer-returning writers 8.81 | mandate (2026-10-24) |
 | 2026-12-04 | WORDING | VS | Step 4's *Shared formula* and a new *Careful* item: storing `F` in a `T` object and converting it to a narrower writer type rounds as `(T_w) (F)` did only where `F` is evaluated in `T` (`FLT_EVAL_METHOD` 0, every build the campaign and ImageMagick's CI make); under gcc's standard excess precision on i386 x87 (strict ISO mode) the stored value rounds twice | Review of `2e49907a2` (`StreamFloatQuantum`, campaign B, M147 lane c): the step 4 text claimed the equality without the condition; clang for i386 with x87 math emits the same instruction sequence for both forms (gnu17 and c11) | mandate (2026-10-24) |
 | 2026-12-04 | AMEND | rule 1 | One commit may apply the same recipe to several functions when each step alone leaves the score flat and the set raises it, if each step alone would be kept under rule 2 (its targeted function leaves a finding category); the message names each function with its score alone and the finding it leaves | `stream-quantum-private.h`'s `StreamDoubleQuantum` and `StreamFloatQuantum` by Recipe B (`9e9ffc211`, campaign B, M147 lane c): each alone 7.32 flat with *Excess Number of Function Arguments* left on the other, the pair 7.55; the step cited the exception for steps that lower the score, which did not cover it; object code IDENTICAL | mandate (2026-10-24) |
+| 2026-12-04 | AMEND | B | Step 8, *Existing input struct*, *Recipe B struct*: the input struct may be one an earlier step of this recipe gave the caller (in any form of step 1, not only the *MagickPrivate form*), its step 3 bindings standing for Recipe N's; a binding of the old parameter's own type counts as a `const` local with or without a top-level `const` when no statement of the caller assigns it, checked by reading | Review of `844f0de69` (`quantum-export-private.h`'s `ExportCMYKFamilyQuantum`, campaign B, M147 lane c): its only caller `ExportIndexFamilyQuantum` binds `image` and `quantum_info` (not top-level `const`, never assigned) from the `QuantumExporter` that Recipe B gave it in `9938da36f`; step 8 named only Recipe N input structs and `const` locals; oracle 0 diverged, object difference only in call setup and register use | mandate (2026-10-24) |
