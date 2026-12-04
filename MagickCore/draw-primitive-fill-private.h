@@ -224,6 +224,18 @@ static SegmentInfo ExpandPolygonBounds(
   return(bounds);
 }
 
+static ExtentInfo GetPolygonExtent(const SegmentInfo bounds)
+{
+  ExtentInfo
+    poly_extent;
+
+  poly_extent.x1=CastDoubleToSsizeT(ceil(bounds.x1-0.5));
+  poly_extent.y1=CastDoubleToSsizeT(ceil(bounds.y1-0.5));
+  poly_extent.x2=CastDoubleToSsizeT(floor(bounds.x2+0.5));
+  poly_extent.y2=CastDoubleToSsizeT(floor(bounds.y2+0.5));
+  return(poly_extent);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -308,10 +320,7 @@ static MagickBooleanType DrawPolygonPrimitive(Image *image,
       return(MagickTrue);  /* virtual polygon */
     }
   bounds=ClampPolygonBounds(image,bounds);
-  poly_extent.x1=CastDoubleToSsizeT(ceil(bounds.x1-0.5));
-  poly_extent.y1=CastDoubleToSsizeT(ceil(bounds.y1-0.5));
-  poly_extent.x2=CastDoubleToSsizeT(floor(bounds.x2+0.5));
-  poly_extent.y2=CastDoubleToSsizeT(floor(bounds.y2+0.5));
+  poly_extent=GetPolygonExtent(bounds);
   number_threads=(size_t) GetMagickNumberThreads(image,image,(size_t)
     (poly_extent.y2-poly_extent.y1+1),1);
   status=ClonePolygonEdgesTLS(polygon_info,number_threads,exception);
