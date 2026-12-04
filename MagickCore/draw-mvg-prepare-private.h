@@ -888,9 +888,29 @@ static void ParseMVGPrimitivePoints(const MVGRenderState *state)
   (*state->x)=x;
 }
 
-static double EstimatePathCoordinates(const char **q,const size_t extent,
-  char *token)
+typedef struct _MVGPathEstimate
 {
+  const char
+    **q;
+
+  size_t
+    extent;
+
+  char
+    *token;
+} MVGPathEstimate;
+
+static double EstimatePathCoordinates(const MVGPathEstimate *estimate)
+{
+  const char
+    **const q = estimate->q;
+
+  const size_t
+    extent = estimate->extent;
+
+  char
+    *const token = estimate->token;
+
   char
     *s,
     *t;
@@ -1049,7 +1069,12 @@ static void EstimateMVGPrimitiveExtent(const MVGRenderState *state)
     }
     case PathPrimitive:
     {
-      coordinates=EstimatePathCoordinates(&q,extent,token);
+      {
+        const MVGPathEstimate
+          estimate = { &q, extent, token };
+
+        coordinates=EstimatePathCoordinates(&estimate);
+      }
       AddPathCurveCoordinates(token,&coordinates);
       break;
     }
