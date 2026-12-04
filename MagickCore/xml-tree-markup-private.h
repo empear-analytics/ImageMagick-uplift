@@ -554,11 +554,16 @@ static MagickBooleanType ParseEndTag(XMLTreeRoot *root,const int terminal,
       return(MagickFalse);
     }
   **p='\0';
-  if ((*ignore_depth == 0) &&
-      (ParseCloseTag(root,tag,exception) != (XMLTreeInfo *) NULL))
-    {
-      return(MagickFalse);
-    }
+  {
+    const CloseTag
+      close_tag = { root, tag };
+
+    if ((*ignore_depth == 0) &&
+        (ParseCloseTag(&close_tag,exception) != (XMLTreeInfo *) NULL))
+      {
+        return(MagickFalse);
+      }
+  }
   EndCloseTag(p,ignore_depth,c);
   return(MagickTrue);
 }
@@ -721,7 +726,12 @@ static MagickBooleanType EndSelfClosingTag(const StartTagInfo *start_tag,
   else
     {
       ParseOpenTag(root,tag,attributes);
-      (void) ParseCloseTag(root,tag,exception);
+      {
+        const CloseTag
+          close_tag = { root, tag };
+
+        (void) ParseCloseTag(&close_tag,exception);
+      }
     }
   return(MagickTrue);
 }

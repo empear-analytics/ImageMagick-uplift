@@ -493,6 +493,15 @@ static void ParseCharacterContent(XMLTreeRoot *root,char *xml,
     }
 }
 
+typedef struct _CloseTag
+{
+  XMLTreeRoot
+    *root;
+
+  char
+    *tag;
+} CloseTag;
+
 static inline MagickBooleanType IsUnmatchedCloseTag(const XMLTreeRoot *root,
   const char *tag)
 {
@@ -501,9 +510,15 @@ static inline MagickBooleanType IsUnmatchedCloseTag(const XMLTreeRoot *root,
     (strcmp(tag,root->node->tag) != 0)) ? MagickTrue : MagickFalse);
 }
 
-static XMLTreeInfo *ParseCloseTag(XMLTreeRoot *root,char *tag,
+static XMLTreeInfo *ParseCloseTag(const CloseTag *close_tag,
   ExceptionInfo *exception)
 {
+  XMLTreeRoot
+    *const root = close_tag->root;
+
+  char
+    *const tag = close_tag->tag;
+
   if (IsUnmatchedCloseTag(root,tag) != MagickFalse)
     {
       (void) ThrowMagickException(exception,GetMagickModule(),OptionWarning,
