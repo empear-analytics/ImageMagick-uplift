@@ -429,7 +429,6 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/gem.h \
   MagickCore/gem-private.h \
   MagickCore/geometry.c \
-  MagickCore/geometry-meta.c \
   MagickCore/geometry-parse.c \
   MagickCore/geometry-get.c \
   MagickCore/geometry.h \

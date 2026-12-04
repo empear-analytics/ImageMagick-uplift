@@ -144,7 +144,6 @@ $call Make fx.c
 $call Make fx-execute.c
 $call Make gem.c
 $call Make geometry.c
-$call Make geometry-meta.c
 $call Make geometry-parse.c
 $call Make geometry-get.c
 $call Make hashmap.c
