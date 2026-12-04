@@ -230,6 +230,22 @@ static ssize_t ReadBlobBZip(BlobInfo *magick_restrict blob_info,
 }
 #endif
 
+static ssize_t ReadBlobCustom(BlobInfo *magick_restrict blob_info,
+  const size_t length,unsigned char *q,ssize_t count)
+{
+  if (blob_info->custom_stream->reader != (CustomStreamHandler) NULL)
+    {
+      count=blob_info->custom_stream->reader(q,length,
+        blob_info->custom_stream->data);
+      if (count <= 0)
+        {
+          blob_info->eof=MagickTrue;
+          count=0;
+        }
+    }
+  return(count);
+}
+
 MagickExport ssize_t ReadBlob(Image *image,const size_t length,void *data)
 {
   BlobInfo
@@ -363,16 +379,7 @@ MagickExport ssize_t ReadBlob(Image *image,const size_t length,void *data)
     }
     case CustomStream:
     {
-      if (blob_info->custom_stream->reader != (CustomStreamHandler) NULL)
-        {
-          count=blob_info->custom_stream->reader(q,length,
-            blob_info->custom_stream->data);
-          if (count <= 0)
-            {
-              blob_info->eof=MagickTrue;
-              count=0;
-            }
-        }
+      count=ReadBlobCustom(blob_info,length,q,count);
       break;
     }
   }
