@@ -14,9 +14,8 @@
   limitations under the License.
 
   MagickCore private methods of stream.c: the per-channel quantum writers of
-  the char, double, float, unsigned int and MagickSizeType storage types,
-  from StreamCharAlphaIndexQuantum to StreamLongLongQuantum; included by that
-  file only.
+  the char, double and float storage types, from StreamCharAlphaIndexQuantum
+  to StreamFloatQuantum; included by that file only.
 */
 #ifndef MAGICKCORE_STREAM_QUANTUM_PRIVATE_H
 #define MAGICKCORE_STREAM_QUANTUM_PRIVATE_H
@@ -308,131 +307,6 @@ static void StreamFloatQuantum(const StreamRowInfo *row,
       channel.p=p;
       channel.q=q;
       StreamFloatAlphaIndexQuantum(&channel);
-      break;
-    }
-  }
-}
-
-static void StreamLongAlphaIndexQuantum(const Image *image,
-  const QuantumType quantum,const Quantum *p,unsigned int *q)
-{
-  switch (quantum)
-  {
-    case AlphaQuantum:
-    {
-      *q=ScaleQuantumToLong(GetPixelAlpha(image,p));
-      break;
-    }
-    case OpacityQuantum:
-    {
-      *q=ScaleQuantumToLong(GetPixelOpacity(image,p));
-      break;
-    }
-    case BlackQuantum:
-    {
-      if (image->colorspace == CMYKColorspace)
-        *q=ScaleQuantumToLong(GetPixelBlack(image,p));
-      break;
-    }
-    case IndexQuantum:
-    {
-      *q=ScaleQuantumToLong(ClampToQuantum(GetPixelIntensity(image,p)));
-      break;
-    }
-    default:
-      break;
-  }
-}
-
-static void StreamLongQuantum(const Image *image,const QuantumType quantum,
-  const Quantum *p,unsigned int *q)
-{
-  switch (quantum)
-  {
-    case RedQuantum:
-    case CyanQuantum:
-    {
-      *q=ScaleQuantumToLong(GetPixelRed(image,p));
-      break;
-    }
-    case GreenQuantum:
-    case MagentaQuantum:
-    {
-      *q=ScaleQuantumToLong(GetPixelGreen(image,p));
-      break;
-    }
-    case BlueQuantum:
-    case YellowQuantum:
-    {
-      *q=ScaleQuantumToLong(GetPixelBlue(image,p));
-      break;
-    }
-    default:
-    {
-      StreamLongAlphaIndexQuantum(image,quantum,p,q);
-      break;
-    }
-  }
-}
-
-static void StreamLongLongAlphaIndexQuantum(const Image *image,
-  const QuantumType quantum,const Quantum *p,MagickSizeType *q)
-{
-  switch (quantum)
-  {
-    case AlphaQuantum:
-    {
-      *q=ScaleQuantumToLongLong(GetPixelAlpha(image,p));
-      break;
-    }
-    case OpacityQuantum:
-    {
-      *q=ScaleQuantumToLongLong(GetPixelOpacity(image,p));
-      break;
-    }
-    case BlackQuantum:
-    {
-      if (image->colorspace == CMYKColorspace)
-        *q=ScaleQuantumToLongLong(GetPixelBlack(image,p));
-      break;
-    }
-    case IndexQuantum:
-    {
-      *q=ScaleQuantumToLongLong(ClampToQuantum(
-        GetPixelIntensity(image,p)));
-      break;
-    }
-    default:
-      *q=0;
-  }
-}
-
-static void StreamLongLongQuantum(const Image *image,const QuantumType quantum,
-  const Quantum *p,MagickSizeType *q)
-{
-  switch (quantum)
-  {
-    case RedQuantum:
-    case CyanQuantum:
-    {
-      *q=ScaleQuantumToLongLong(GetPixelRed(image,p));
-      break;
-    }
-    case GreenQuantum:
-    case MagentaQuantum:
-    {
-      *q=ScaleQuantumToLongLong(GetPixelGreen(image,p));
-      break;
-    }
-    case BlueQuantum:
-    case YellowQuantum:
-    {
-      *q=ScaleQuantumToLongLong(GetPixelBlue(image,p));
-      break;
-    }
-    default:
-    {
-      StreamLongLongAlphaIndexQuantum(image,quantum,p,q);
       break;
     }
   }
