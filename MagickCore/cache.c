@@ -634,6 +634,16 @@ static void SetVirtualPixelColorTail(const Image *image,
   }
 }
 
+static void SetZeroVirtualPixelChannels(const Image *image,
+  const CacheInfo *magick_restrict cache_info,Quantum *virtual_pixel)
+{
+  ssize_t
+    i;
+
+  for (i=0; i < (ssize_t) cache_info->number_channels; i++)
+    SetPixelChannel(image,(PixelChannel) i,(Quantum) 0,virtual_pixel);
+}
+
 static void SetVirtualPixelColor(const Image *image,
   const CacheInfo *magick_restrict cache_info,
   const VirtualPixelMethod virtual_pixel_method,Quantum *virtual_pixel)
@@ -645,8 +655,7 @@ static void SetVirtualPixelColor(const Image *image,
   {
     case BlackVirtualPixelMethod:
     {
-      for (i=0; i < (ssize_t) cache_info->number_channels; i++)
-        SetPixelChannel(image,(PixelChannel) i,(Quantum) 0,virtual_pixel);
+      SetZeroVirtualPixelChannels(image,cache_info,virtual_pixel);
       SetPixelAlpha(image,OpaqueAlpha,virtual_pixel);
       break;
     }
@@ -660,8 +669,7 @@ static void SetVirtualPixelColor(const Image *image,
     }
     case TransparentVirtualPixelMethod:
     {
-      for (i=0; i < (ssize_t) cache_info->number_channels; i++)
-        SetPixelChannel(image,(PixelChannel) i,(Quantum) 0,virtual_pixel);
+      SetZeroVirtualPixelChannels(image,cache_info,virtual_pixel);
       SetPixelAlpha(image,TransparentAlpha,virtual_pixel);
       break;
     }
