@@ -70,6 +70,7 @@
 #include "MagickCore/stream-private.h"
 #include "MagickCore/string_.h"
 #include "MagickCore/stream-read-private.h"
+#include "MagickCore/stream-read-handlers-private.h"
 
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
