@@ -169,6 +169,9 @@ static MagickBooleanType WritePixelCachePixels(
     nexus_info->region.width*sizeof(Quantum);
   span.extent=span.length*nexus_info->region.height;
   span.rows=nexus_info->region.height;
+  if ((cache_info->type == DiskCache) &&
+      (LockPixelCacheOnDisk(cache_info,exception) == MagickFalse))
+    return(MagickFalse);
   y=0;
   p=nexus_info->pixels;
   switch (cache_info->type)
@@ -187,8 +190,6 @@ static MagickBooleanType WritePixelCachePixels(
       /*
         Write pixels to disk.
       */
-      if (LockPixelCacheOnDisk(cache_info,exception) == MagickFalse)
-        return(MagickFalse);
       y=WriteDiskCachePixels(cache_info,nexus_info,&span,p);
       UnlockPixelCacheOnDisk(cache_info);
       break;
