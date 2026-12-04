@@ -168,12 +168,18 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/cache-image-private.h \
   MagickCore/cache-virtual-private.h \
   MagickCore/cache-open-private.h \
+  MagickCore/cache-read-region-private.h \
+  MagickCore/cache-read-metacontent-private.h \
   MagickCore/cache-read-private.h \
   MagickCore/cache-nexus-private.h \
   MagickCore/cache-alpha-private.h \
+  MagickCore/cache-write-metacontent-private.h \
   MagickCore/cache-write-private.h \
+  MagickCore/cache-write-region-private.h \
   MagickCore/cache-view.c \
+  MagickCore/cache-view-region.c \
   MagickCore/cache-view.h \
+  MagickCore/cache-view-private.h \
   MagickCore/channel.c \
   MagickCore/channel-combine.c \
   MagickCore/channel-alpha.c \
@@ -1031,13 +1037,18 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/cache-private.h \
   MagickCore/cache-clone-private.h \
   MagickCore/cache-access-private.h \
+  MagickCore/cache-view-private.h \
   MagickCore/cache-image-private.h \
   MagickCore/cache-virtual-private.h \
   MagickCore/cache-open-private.h \
+  MagickCore/cache-read-region-private.h \
+  MagickCore/cache-read-metacontent-private.h \
   MagickCore/cache-read-private.h \
   MagickCore/cache-nexus-private.h \
   MagickCore/cache-alpha-private.h \
+  MagickCore/cache-write-metacontent-private.h \
   MagickCore/cache-write-private.h \
+  MagickCore/cache-write-region-private.h \
   MagickCore/cipher-disabled-private.h \
   MagickCore/coder-private.h \
   MagickCore/colormap-private.h \

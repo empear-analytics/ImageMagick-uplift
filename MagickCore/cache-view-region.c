@@ -1,0 +1,546 @@
+/*
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%                                                                             %
+%                                                                             %
+%                                                                             %
+%                       CCCC   AAA    CCCC  H   H  EEEEE                      %
+%                      C      A   A  C      H   H  E                          %
+%                      C      AAAAA  C      HHHHH  EEE                        %
+%                      C      A   A  C      H   H  E                          %
+%                       CCCC  A   A   CCCC  H   H  EEEEE                      %
+%                                                                             %
+%                         V   V  IIIII  EEEEE  W   W                          %
+%                         V   V    I    E      W   W                          %
+%                         V   V    I    EEE    W W W                          %
+%                          V V     I    E      WW WW                          %
+%                           V    IIIII  EEEEE  W   W                          %
+%                                                                             %
+%                  RRRR   EEEEE   GGGG  IIIII   OOO   N   N                   %
+%                  R   R  E      G        I    O   O  NN  N                   %
+%                  RRRR   EEE    G  GG    I    O   O  N N N                   %
+%                  R R    E      G   G    I    O   O  N  NN                   %
+%                  R  R   EEEEE   GGG   IIIII   OOO   N   N                   %
+%                                                                             %
+%                                                                             %
+%                    MagickCore Cache View Region Methods                     %
+%                                                                             %
+%                              Software Design                                %
+%                                   Cristy                                    %
+%                               February 2000                                 %
+%                                                                             %
+%                                                                             %
+%  Copyright @ 1999 ImageMagick Studio LLC, a non-profit organization         %
+%  dedicated to making software imaging solutions freely available.           %
+%                                                                             %
+%  You may not use this file except in compliance with the License.  You may  %
+%  obtain a copy of the License at                                            %
+%                                                                             %
+%    https://imagemagick.org/license/                                         %
+%                                                                             %
+%  Unless required by applicable law or agreed to in writing, software        %
+%  distributed under the License is distributed on an "AS IS" BASIS,          %
+%  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.   %
+%  See the License for the specific language governing permissions and        %
+%  limitations under the License.                                             %
+%                                                                             %
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+%
+%
+*/
+
+/*
+  Include declarations.
+*/
+#include "MagickCore/studio.h"
+#include "MagickCore/cache.h"
+#include "MagickCore/cache-private.h"
+#include "MagickCore/cache-view.h"
+#include "MagickCore/memory_.h"
+#include "MagickCore/memory-private.h"
+#include "MagickCore/exception.h"
+#include "MagickCore/exception-private.h"
+#include "MagickCore/pixel-accessor.h"
+#include "MagickCore/resource_.h"
+#include "MagickCore/string_.h"
+#include "MagickCore/thread-private.h"
+#include "MagickCore/cache-view-private.h"
+
+static NexusInfo *GetCacheViewNexus(const CacheView *cache_view)
+{
+  const int
+    id = GetOpenMPThreadId();
+
+  assert(cache_view != (CacheView *) NULL);
+  assert(cache_view->signature == MagickCoreSignature);
+  assert(id < (int) cache_view->number_threads);
+  return(cache_view->nexus_info[id]);
+}
+
+static NexusInfo *GetCacheViewCacheNexus(const CacheView *cache_view)
+{
+  assert(cache_view != (CacheView *) NULL);
+  assert(cache_view->signature == MagickCoreSignature);
+  assert(cache_view->image->cache != (Cache) NULL);
+  return(GetCacheViewNexus(cache_view));
+}
+
+/*
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%   G e t C a c h e V i e w A u t h e n t i c P i x e l s                     %
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+%  GetCacheViewAuthenticPixels() gets pixels from the in-memory or disk pixel
+%  cache as defined by the geometry parameters.   A pointer to the pixels is
+%  returned if the pixels are transferred, otherwise a NULL is returned.
+%
+%  The format of the GetCacheViewAuthenticPixels method is:
+%
+%      Quantum *GetCacheViewAuthenticPixels(CacheView *cache_view,
+%        const ssize_t x,const ssize_t y,const size_t columns,
+%        const size_t rows,ExceptionInfo *exception)
+%
+%  A description of each parameter follows:
+%
+%    o cache_view: the cache view.
+%
+%    o x,y,columns,rows:  These values define the perimeter of a region of
+%      pixels.
+%
+%    o exception: return any errors or warnings in this structure.
+%
+*/
+MagickExport Quantum *GetCacheViewAuthenticPixels(CacheView *cache_view,
+  const ssize_t x,const ssize_t y,const size_t columns,const size_t rows,
+  ExceptionInfo *exception)
+{
+  NexusInfo
+    *nexus_info = GetCacheViewNexus(cache_view);
+
+  return(GetAuthenticPixelCacheNexus(cache_view->image,x,y,columns,rows,
+    nexus_info,exception));
+}
+
+/*
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%   G e t C a c h e V i e w A u t h e n t i c M e t a c o n t e n t           %
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+%  GetCacheViewAuthenticMetacontent() returns the meta-content corresponding
+%  with the last call to SetCacheViewIndexes() or
+%  GetCacheViewAuthenticMetacontent().  The meta-content are authentic and can
+%  be updated.
+%
+%  The format of the GetCacheViewAuthenticMetacontent() method is:
+%
+%      void *GetCacheViewAuthenticMetacontent(CacheView *cache_view)
+%
+%  A description of each parameter follows:
+%
+%    o cache_view: the cache view.
+%
+*/
+MagickExport void *GetCacheViewAuthenticMetacontent(CacheView *cache_view)
+{
+  const int
+    id = GetOpenMPThreadId();
+
+  assert(cache_view != (CacheView *) NULL);
+  assert(cache_view->signature == MagickCoreSignature);
+  assert(cache_view->image->cache != (Cache) NULL);
+  assert(id < (int) cache_view->number_threads);
+  return(cache_view->nexus_info[id]->metacontent);
+}
+
+/*
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%   G e t C a c h e V i e w A u t h e n t i c P i x e l Q u e u e             %
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+%  GetCacheViewAuthenticPixelQueue() returns the pixels associated with the
+%  last call to QueueCacheViewAuthenticPixels() or
+%  GetCacheViewAuthenticPixels().  The pixels are authentic and therefore can be
+%  updated.
+%
+%  The format of the GetCacheViewAuthenticPixelQueue() method is:
+%
+%      Quantum *GetCacheViewAuthenticPixelQueue(CacheView *cache_view)
+%
+%  A description of each parameter follows:
+%
+%    o cache_view: the cache view.
+%
+*/
+MagickExport Quantum *GetCacheViewAuthenticPixelQueue(CacheView *cache_view)
+{
+  return(GetCacheViewCacheNexus(cache_view)->pixels);
+}
+
+/*
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%   G e t C a c h e V i e w V i r t u a l M e t a c o n t e n t               %
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+%  GetCacheViewVirtualMetacontent() returns the meta-content corresponding
+%  with the last call to GetCacheViewVirtualMetacontent().  The meta-content
+%  is virtual and therefore cannot be updated.
+%
+%  The format of the GetCacheViewVirtualMetacontent() method is:
+%
+%      const void *GetCacheViewVirtualMetacontent(
+%        const CacheView *cache_view)
+%
+%  Its parameter is the cache view.
+%
+*/
+MagickExport const void *GetCacheViewVirtualMetacontent(
+  const CacheView *cache_view)
+{
+  const int
+    id = GetOpenMPThreadId();
+
+  const void
+    *magick_restrict metacontent;
+
+  assert(cache_view != (const CacheView *) NULL);
+  assert(cache_view->signature == MagickCoreSignature);
+  assert(cache_view->image->cache != (Cache) NULL);
+  assert(id < (int) cache_view->number_threads);
+  metacontent=GetVirtualMetacontentFromNexus(cache_view->image->cache,
+    cache_view->nexus_info[id]);
+  return(metacontent);
+}
+
+/*
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%   G e t C a c h e V i e w V i r t u a l P i x e l Q u e u e                 %
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+%  GetCacheViewVirtualPixelQueue() returns the pixels associated with
+%  the last call to GetCacheViewVirtualPixels().  The pixels are virtual
+%  and therefore cannot be updated.
+%
+%  The format of the GetCacheViewVirtualPixelQueue() method is:
+%
+%      const Quantum *GetCacheViewVirtualPixelQueue(
+%        const CacheView *cache_view)
+%
+%  A description of each parameter follows:
+%
+%    o cache_view: the cache view.
+%
+*/
+MagickExport const Quantum *GetCacheViewVirtualPixelQueue(
+  const CacheView *cache_view)
+{
+  NexusInfo
+    *nexus_info = GetCacheViewCacheNexus(cache_view);
+
+  return(GetVirtualPixelsNexus(cache_view->image->cache,nexus_info));
+}
+
+/*
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%   G e t C a c h e V i e w V i r t u a l P i x e l s                         %
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+%  GetCacheViewVirtualPixels() gets virtual pixels from the in-memory or
+%  disk pixel cache as defined by the geometry parameters.   A pointer to the
+%  pixels is returned if the pixels are transferred, otherwise a NULL is
+%  returned.
+%
+%  The format of the GetCacheViewVirtualPixels method is:
+%
+%      const Quantum *GetCacheViewVirtualPixels(
+%        const CacheView *cache_view,const ssize_t x,const ssize_t y,
+%        const size_t columns,const size_t rows,ExceptionInfo *exception)
+%
+%  A description of each parameter follows:
+%
+%    o cache_view: the cache view.
+%
+%    o x,y,columns,rows:  These values define the perimeter of a region of
+%      pixels.
+%
+%    o exception: return any errors or warnings in this structure.
+%
+*/
+MagickExport const Quantum *GetCacheViewVirtualPixels(
+  const CacheView *cache_view,const ssize_t x,const ssize_t y,
+  const size_t columns,const size_t rows,ExceptionInfo *exception)
+{
+  NexusInfo
+    *nexus_info = GetCacheViewNexus(cache_view);
+
+  return(GetVirtualPixelCacheNexus(cache_view->image,
+    cache_view->virtual_pixel_method,x,y,columns,rows,nexus_info,exception));
+}
+
+static MagickBooleanType CopyOneCacheViewPixel(const CacheView *cache_view,
+  const Quantum *magick_restrict p,Quantum *pixel)
+{
+  ssize_t
+    i;
+
+  if (p == (const Quantum *) NULL)
+    {
+      PixelInfo
+        background_color;
+
+      background_color=cache_view->image->background_color;
+      pixel[RedPixelChannel]=ClampToQuantum(background_color.red);
+      pixel[GreenPixelChannel]=ClampToQuantum(background_color.green);
+      pixel[BluePixelChannel]=ClampToQuantum(background_color.blue);
+      pixel[BlackPixelChannel]=ClampToQuantum(background_color.black);
+      pixel[AlphaPixelChannel]=ClampToQuantum(background_color.alpha);
+      return(MagickFalse);
+    }
+  for (i=0; i < (ssize_t) GetPixelChannels(cache_view->image); i++)
+  {
+    PixelChannel channel = GetPixelChannelChannel(cache_view->image,i);
+    pixel[channel]=p[i];
+  }
+  return(MagickTrue);
+}
+
+/*
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%   G e t O n e C a c h e V i e w A u t h e n t i c P i x e l                 %
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+%  GetOneCacheViewAuthenticPixel() returns a single pixel at the specified (x,y)
+%  location.  The image background color is returned if an error occurs.
+%
+%  The format of the GetOneCacheViewAuthenticPixel method is:
+%
+%      MagickBooleanType GetOneCacheViewAuthenticPixel(
+%        const CacheView *cache_view,const ssize_t x,const ssize_t y,
+%        Quantum *pixel,ExceptionInfo *exception)
+%
+%  A description of each parameter follows:
+%
+%    o cache_view: the cache view.
+%
+%    o x,y:  These values define the offset of the pixel.
+%
+%    o pixel: return a pixel at the specified (x,y) location.
+%
+%    o exception: return any errors or warnings in this structure.
+%
+*/
+MagickExport MagickBooleanType GetOneCacheViewAuthenticPixel(
+  const CacheView *cache_view,const ssize_t x,const ssize_t y,Quantum *pixel,
+  ExceptionInfo *exception)
+{
+  const int
+    id = GetOpenMPThreadId();
+
+  Quantum
+    *magick_restrict q;
+
+  assert(cache_view != (CacheView *) NULL);
+  assert(cache_view->signature == MagickCoreSignature);
+  assert(id < (int) cache_view->number_threads);
+  (void) memset(pixel,0,MaxPixelChannels*sizeof(*pixel));
+  q=GetAuthenticPixelCacheNexus(cache_view->image,x,y,1,1,
+    cache_view->nexus_info[id],exception);
+  return(CopyOneCacheViewPixel(cache_view,q,pixel));
+}
+
+/*
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%   G e t O n e C a c h e V i e w V i r t u a l P i x e l                     %
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+%  GetOneCacheViewVirtualPixel() returns a single pixel at the specified (x,y)
+%  location.  The image background color is returned if an error occurs.  If
+%  you plan to modify the pixel, use GetOneCacheViewAuthenticPixel() instead.
+%
+%  The format of the GetOneCacheViewVirtualPixel method is:
+%
+%      MagickBooleanType GetOneCacheViewVirtualPixel(
+%        const CacheView *cache_view,const ssize_t x,const ssize_t y,
+%        Quantum *pixel,ExceptionInfo *exception)
+%
+%  A description of each parameter follows:
+%
+%    o cache_view: the cache view.
+%
+%    o x,y:  These values define the offset of the pixel.
+%
+%    o pixel: return a pixel at the specified (x,y) location.
+%
+%    o exception: return any errors or warnings in this structure.
+%
+*/
+MagickExport MagickBooleanType GetOneCacheViewVirtualPixel(
+  const CacheView *cache_view,const ssize_t x,const ssize_t y,Quantum *pixel,
+  ExceptionInfo *exception)
+{
+  assert(cache_view != (CacheView *) NULL);
+  return(GetOneCacheViewVirtualMethodPixel(cache_view,
+    cache_view->virtual_pixel_method,x,y,pixel,exception));
+}
+
+/*
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%   G e t O n e C a c h e V i e w V i r t u a l P i x e l I n f o             %
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+%  GetOneCacheViewVirtualPixelInfo() returns a single pixel at the specified
+%  (x,y) location.  The image background color is returned if an error occurs.
+%  If you plan to modify the pixel, use GetOneCacheViewAuthenticPixel() instead.
+%
+%  The format of the GetOneCacheViewVirtualPixelInfo method is:
+%
+%      MagickBooleanType GetOneCacheViewVirtualPixelInfo(
+%        const CacheView *cache_view,const ssize_t x,const ssize_t y,
+%        PixelInfo *pixel,ExceptionInfo *exception)
+%
+%  Its parameters are the cache view, the offset x,y of the pixel, the pixel
+%  returned at that (x,y) location, and the structure that returns any errors
+%  or warnings.
+%
+*/
+MagickExport MagickBooleanType GetOneCacheViewVirtualPixelInfo(
+  const CacheView *cache_view,const ssize_t x,const ssize_t y,PixelInfo *pixel,
+  ExceptionInfo *exception)
+{
+  const Quantum
+    *magick_restrict p;
+
+  NexusInfo
+    *nexus_info = GetCacheViewNexus(cache_view);
+
+  GetPixelInfo(cache_view->image,pixel);
+  p=GetVirtualPixelCacheNexus(cache_view->image,
+    cache_view->virtual_pixel_method,x,y,1,1,nexus_info,exception);
+  if (p == (const Quantum *) NULL)
+    return(MagickFalse);
+  GetPixelInfoPixel(cache_view->image,p,pixel);
+  return(MagickTrue);
+}
+
+/*
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%   G e t O n e C a c h e V i e w V i r t u a l P i x e l                     %
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+%  GetOneCacheViewVirtualMethodPixel() returns a single virtual pixel at
+%  the specified (x,y) location.  The image background color is returned if an
+%  error occurs.  If you plan to modify the pixel, use
+%  GetOneCacheViewAuthenticPixel() instead.
+%
+%  The format of the GetOneCacheViewVirtualPixel method is:
+%
+%      MagickBooleanType GetOneCacheViewVirtualMethodPixel(
+%        const CacheView *cache_view,
+%        const VirtualPixelMethod virtual_pixel_method,const ssize_t x,
+%        const ssize_t y,Quantum *pixel,ExceptionInfo *exception)
+%
+%  A description of each parameter follows:
+%
+%    o cache_view: the cache view.
+%
+%    o virtual_pixel_method: the virtual pixel method.
+%
+%    o x,y:  These values define the offset of the pixel.
+%
+%    o pixel: return a pixel at the specified (x,y) location.
+%
+%    o exception: return any errors or warnings in this structure.
+%
+*/
+MagickExport MagickBooleanType GetOneCacheViewVirtualMethodPixel(
+  const CacheView *cache_view,const VirtualPixelMethod virtual_pixel_method,
+  const ssize_t x,const ssize_t y,Quantum *pixel,ExceptionInfo *exception)
+{
+  const int
+    id = GetOpenMPThreadId();
+
+  const Quantum
+    *magick_restrict p;
+
+  assert(cache_view != (CacheView *) NULL);
+  assert(cache_view->signature == MagickCoreSignature);
+  assert(id < (int) cache_view->number_threads);
+  (void) memset(pixel,0,MaxPixelChannels*sizeof(*pixel));
+  p=GetVirtualPixelCacheNexus(cache_view->image,virtual_pixel_method,x,y,1,1,
+    cache_view->nexus_info[id],exception);
+  return(CopyOneCacheViewPixel(cache_view,p,pixel));
+}
+
+/*
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%   Q u e u e C a c h e V i e w A u t h e n t i c P i x e l s                 %
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+%  QueueCacheViewAuthenticPixels() queues authentic pixels from the in-memory or
+%  disk pixel cache as defined by the geometry parameters.   A pointer to the
+%  pixels is returned if the pixels are transferred, otherwise a NULL is
+%  returned.
+%
+%  The format of the QueueCacheViewAuthenticPixels method is:
+%
+%      Quantum *QueueCacheViewAuthenticPixels(CacheView *cache_view,
+%        const ssize_t x,const ssize_t y,const size_t columns,
+%        const size_t rows,ExceptionInfo *exception)
+%
+%  A description of each parameter follows:
+%
+%    o cache_view: the cache view.
+%
+%    o x,y,columns,rows:  These values define the perimeter of a region of
+%      pixels.
+%
+%    o exception: return any errors or warnings in this structure.
+%
+*/
+MagickExport Quantum *QueueCacheViewAuthenticPixels(CacheView *cache_view,
+  const ssize_t x,const ssize_t y,const size_t columns,const size_t rows,
+  ExceptionInfo *exception)
+{
+  NexusInfo
+    *nexus_info = GetCacheViewNexus(cache_view);
+
+  return(QueueAuthenticPixelCacheNexus(cache_view->image,x,y,columns,rows,
+    MagickFalse,nexus_info,exception));
+}
+
+/*
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%   S y n c C a c h e V i e w A u t h e n t i c P i x e l s                   %
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+%  SyncCacheViewAuthenticPixels() saves the cache view pixels to the in-memory
+%  or disk cache.  It returns MagickTrue if the pixel region is flushed,
+%  otherwise MagickFalse.
+%
+%  The format of the SyncCacheViewAuthenticPixels method is:
+%
+%      MagickBooleanType SyncCacheViewAuthenticPixels(CacheView *cache_view,
+%        ExceptionInfo *exception)
+%
+%  A description of each parameter follows:
+%
+%    o cache_view: the cache view.
+%
+%    o exception: return any errors or warnings in this structure.
+%
+*/
+MagickExport MagickBooleanType SyncCacheViewAuthenticPixels(
+  CacheView *magick_restrict cache_view,ExceptionInfo *exception)
+{
+  const int
+    id = GetOpenMPThreadId();
+
+  MagickBooleanType
+    status;
+
+  assert(cache_view != (CacheView *) NULL);
+  assert(cache_view->signature == MagickCoreSignature);
+  assert(id < (int) cache_view->number_threads);
+  status=SyncAuthenticPixelCacheNexus(cache_view->image,
+    cache_view->nexus_info[id],exception);
+  return(status);
+}
