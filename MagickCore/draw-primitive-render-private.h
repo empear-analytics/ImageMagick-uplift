@@ -84,13 +84,16 @@ static magick_attribute((__always_inline__)) inline void ReplaceFillRow(
 
   for (x=0; x < (ssize_t) image->columns; x++)
   {
+    const OffsetInfo
+      offset = { x, y };
+
     GetPixelInfoPixel(image,q,&pixel);
     if (IsFuzzyEquivalencePixelInfo(&pixel,&target) == MagickFalse)
       {
         q+=(ptrdiff_t) GetPixelChannels(image);
         continue;
       }
-    GetFillColor(draw_info,x,y,&pixel,exception);
+    GetFillColor(draw_info,&offset,&pixel,exception);
     ((side == AlphaFillPixels) ? SetPixelAlpha(image,
       ClampToQuantum(pixel.alpha),q) : SetPixelViaPixelInfo(image,&pixel,q));
     q+=(ptrdiff_t) GetPixelChannels(image);
@@ -178,7 +181,10 @@ static magick_attribute((__always_inline__)) inline MagickStatusType
       break;
     for (x=0; x < (ssize_t) image->columns; x++)
     {
-      GetFillColor(draw_info,x,y,&pixel,exception);
+      const OffsetInfo
+        offset = { x, y };
+
+      GetFillColor(draw_info,&offset,&pixel,exception);
       ((side == AlphaFillPixels) ? SetPixelAlpha(image,
         ClampToQuantum(pixel.alpha),q) : SetPixelViaPixelInfo(image,&pixel,q));
       q+=(ptrdiff_t) GetPixelChannels(image);
@@ -252,6 +258,9 @@ static MagickStatusType DrawFillPoint(const DrawPrimitiveContext *context,
   ExceptionInfo
     *exception = context->exception;
 
+  const OffsetInfo
+    offset = { x, y };
+
   PixelInfo
     pixel;
 
@@ -263,7 +272,7 @@ static MagickStatusType DrawFillPoint(const DrawPrimitiveContext *context,
     return(status);
   if (side == ColorFillPixels)
     GetPixelInfo(image,&pixel);
-  GetFillColor(draw_info,x,y,&pixel,exception);
+  GetFillColor(draw_info,&offset,&pixel,exception);
   ((side == AlphaFillPixels) ? SetPixelAlpha(image,ClampToQuantum(pixel.alpha),
     q) : SetPixelViaPixelInfo(image,&pixel,q));
   status&=(MagickStatusType) SyncCacheViewAuthenticPixels(image_view,
@@ -573,6 +582,9 @@ static MagickStatusType DrawPointPrimitive(const DrawPrimitiveContext *context,
   ExceptionInfo
     *exception = context->exception;
 
+  const OffsetInfo
+    offset = { x, y };
+
   PixelInfo
     fill_color;
 
@@ -586,7 +598,7 @@ static MagickStatusType DrawPointPrimitive(const DrawPrimitiveContext *context,
   q=GetCacheViewAuthenticPixels(image_view,x,y,1,1,exception);
   if (q == (Quantum *) NULL)
     return(status);
-  GetFillColor(draw_info,x,y,&fill_color,exception);
+  GetFillColor(draw_info,&offset,&fill_color,exception);
   CompositePixelOver(image,&fill_color,(double) fill_color.alpha,q,(double)
     GetPixelAlpha(image,q),q);
   status&=(MagickStatusType) SyncCacheViewAuthenticPixels(image_view,
