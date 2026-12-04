@@ -2003,6 +2003,43 @@ is worth it.
    header (so the new file's copy of the include block has it); on a Mac, where
    `split_branch_check.py` does not run, the per-function object comparison with
    `-fno-inline` is done by hand and quoted. Lane: d
+   *Both arms and widened statics* (amendment, 2026-12-04, owner: "we amend rules when
+   broken, we don't revert"; the owner's ruling of the same afternoon allows the
+   argument-count split of `module.c`'s `InvokeDynamicImageFilter`, carrying both arms of
+   `MAGICKCORE_MODULES_SUPPORT`). When the public root is defined in both arms of one
+   conditional that wraps the original's code (`#if` ... `#else` ... `#endif`), the new
+   file holds the same conditional with each arm's share of the family in it, verbatim and
+   in the original's order: a file-scope declaration that only the moved definition of an
+   arm names (the `#else` arm's `extern size_t analyzeImage(...)` under its own
+   `#if !defined(MAGICKCORE_BUILD_MODULES)`) moves with it, and the kept arm keeps the rest.
+   A static of the original that the moved family and a kept function both call (here
+   `TagToFilterModuleName`, and `FindImageFilterModule`, which calls the kept
+   `GetMagickModulePath`) may, when it holds a branch the Mac does not compile (so step 2's
+   `static inline` header would move Windows-only lines), stay in the original and become
+   `MagickPrivate` instead: only `static` on its definition line changes, its `static`
+   forward declaration leaves the original, and it is declared `extern MagickPrivate` in a
+   new non-installed, declaration-only private header (`MAGICKCORE_NOINST_HDRS`, listed
+   in `tools/noscore_headers.txt`) that the original includes at the end of its include
+   block. This is the widening step 2 refuses, taken as the owner's same ruling takes it
+   for `log.c`'s `GetLogInfo` and `color.c`'s accessors: hidden visibility, so no symbol is
+   added to the library's dynamic symbol table, and no public name or signature changes. A
+   conditional typedef block both parts name (`ModuleHandle`, `lt_dlhandle` under
+   `MAGICKCORE_LTDL_DELEGATE` with its `#include "ltdl.h"`, `void *` otherwise) moves
+   verbatim into that header under the wrapping conditional, so each file preprocesses it
+   where the original did, after its other includes. Evidence: `refactor_guard.py
+   --combined --calls` over the original, the new file and the header; an ordered
+   comparison showing every line that left the original standing in the new file or the
+   header in the same order, the definition lines' `static` aside; the per-function
+   `-fno-inline` object comparison, by hand on the Mac, in a build of each arm (the oracle
+   build for one, `build-oracle/cand-mod-lite` for the loader arm), every moved and kept
+   function identical but the widened statics and a static they call, whose only
+   differences are `assert` tests the compiler had dropped because every caller of the
+   `static` passed an array (now evaluated, never firing: the same callers pass the same
+   arrays); `tools/ci_gcc_mimic.sh` with every `-D`/`-U` combination of the conditional's
+   macros, `-D NDEBUG` too; and the green CI run that ruling (c) of 2026-11-30 asks for a
+   branch the Mac does not compile. The case is `module.c` (9.25): `InvokeDynamicImageFilter`
+   (5 arguments, both arms) with `ImageFilterInvocation`, `RunImageFilter` and
+   `CloseImageFilterModule` to `module-filter.c` (9.68), `module.c` 9.54. Lane: e
    Ratio-finding chain form (amendment, 2026-12-04, owner: "we amend rules when broken, we
    don't revert"): the recipe may also be used when the original has no *Lines of Code in
    a Single File* finding and its findings are file-level ratio findings (*String Heavy
@@ -32181,3 +32218,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | AMEND | S | Step 4, existing-file form, sibling destination: when the parent no longer carries the finding, the destination may be another split product of the same parent (directly or through a product of a product) that carries the same finding on a public function of its own and keeps its score (stub probe); the inline-helper refusal does not apply when no destination function runs per pixel, per row or in an OpenMP region and every function of `HEAD:destination` stays instruction-identical; other conditions and evidence of the existing-file and whole-original forms unchanged | `geometry-meta.c`'s `ParseMetaGeometry` (campaign B, M147 lane e): its only finding is the public *Excess Number of Function Arguments*; geometry.c, its parent, is 10.0; appended to `geometry-get.c` (`GetGeometry` 5 arguments; both call `CastDoubleToSizeT` once per call), stub probe geometry-get.c 9.68 held, the 9.68 file removed | mandate (2026-11-19) |
 | 2026-12-04 | AMEND | S | Step 4, existing-file form, several public functions and per-pixel destination: the whole-original form may move every public function of the original together (none can go alone, a `static` being shared); the sibling destination's inline-helper relaxation covers a destination with per-pixel, per-row or OpenMP functions when every function and region of `HEAD:destination` and of the moved text is instruction-identical in the oracle and an OpenMP build, cold outliner stubs aside; other conditions and evidence unchanged | `image-clone.c`'s `CloneImage`, `CloneImageInfo` and `CopyImagePixels` (campaign B, M147 lane e): its only finding is the public *Excess Number of Function Arguments* (`CloneImage`, `CopyImagePixels`); image.c, its parent, is 10.0; appended to `image-fill.c` (`NewMagickImage` 5 arguments; per-row regions calling `GetPixelChannels`), stub probe image-fill.c 9.68 held, the 9.68 file removed | mandate (2026-11-19) |
 | 2026-12-04 | AMEND | BP | Step 1, dereferenced plain identifiers: a member may be filled from `*v` of a plain pointer local or parameter of the caller; step 2, a stub-probed chain's typedef may stand above a later step's function that comes first in the file; step 4, existing block: the declaration may join the declarations of a compound statement the call (or its testing `if`) already stands in | `xml-tree-markup-private.h` (campaign B, M147 lane e, *Primitive Obsession* 42 % -> 29 %): `ParseCDataContent(root,*tag,*p,ignore_depth)`, `CommentCursor` above `IsUnclosedComment`, `SkipComment` and `ParseInternalDoctypeDeclarations` in existing blocks; objects identical, oracle 0 diverged | mandate (2026-11-19) |
+| 2026-12-04 | AMEND | S | Argument-count form, *Both arms and widened statics*: a public root defined in both arms of a wrapping conditional moves with each arm's share into the same conditional in the new file; a shared static holding a branch the Mac does not compile may stay and become `MagickPrivate` (definition line only), declared in a new declaration-only private header that also takes a conditional typedef block both parts name; evidence by combined guards, ordered comparison, per-arm `-fno-inline` object comparison (lost `assert` elision in the widened statics only), `ci_gcc_mimic` over every macro combination, green CI | `module.c` (campaign B, M148 lane e): `InvokeDynamicImageFilter` (5 arguments, `MAGICKCORE_MODULES_SUPPORT` and `#else` arms) to `module-filter.c` 9.68, `TagToFilterModuleName` and `FindImageFilterModule` `MagickPrivate` in `module-filter-private.h`; module.c 9.25 to 9.54 | owner |
