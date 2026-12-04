@@ -51,7 +51,15 @@ If you were given a task ID, your instructions are in
 
 You may apply **only** the recipes in the playbook. When findings recur that no recipe
 reaches, you may add a recipe, following the playbook's *Growing the catalogue*; do not
-stretch an existing one. The branch `night1-refactoring` is an earlier pilot and is not
+stretch an existing one silently. **Owner, 2026-12-04: "we amend rules when broken, we
+don't revert."** A step that needs more than its recipe's text allows, with behaviour
+preserved, is taken with the recipe amended: the agent that makes the step writes the
+amendment itself, in its own `playbook:` commit directly before the step, on the same
+branch, so the reviewer and the pull request see the amendment beside the step that needed
+it. A reviewer judges the amendment; it reverts only for behaviour (an oracle divergence,
+a computational object difference, a new warning, a failing check), never because a step
+went beyond a recipe's old text. If a reviewer finds an overreach with no amendment, it
+writes the missing amendment rather than reverting. The branch `night1-refactoring` is an earlier pilot and is not
 part of this campaign: do not read it or reuse its changes. Work from this repository only:
 do not look for recipes in other campaigns' playbooks; new recipes come from what you find
 in ImageMagick.

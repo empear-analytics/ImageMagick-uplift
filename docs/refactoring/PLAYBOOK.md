@@ -1,8 +1,9 @@
 # Refactoring Playbook
 
 This is a **catalogue that grows**. Apply only the recipes below. When findings recur
-that no recipe reaches, do not stretch an existing recipe: add a new one (see *Growing the
-catalogue*), or record a plateau.
+that no recipe reaches, do not stretch an existing recipe silently: add a new one, or amend
+the existing one in a `playbook:` commit directly before the step that needs it (see
+*Growing the catalogue*; owner, 2026-12-04, in `AGENTS.md`), or record a plateau.
 
 Every recipe here is *behaviour-preserving*: it moves code around without changing what
 the program computes. That property is what makes the campaign safe to run at scale, and
