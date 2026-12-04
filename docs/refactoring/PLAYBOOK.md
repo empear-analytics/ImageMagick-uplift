@@ -30444,6 +30444,11 @@ selecting function (the arms then clone each other through the helpers, a probe 
    token, but for the order of declarations without initialisers and for integer constants
    in `return` statements that convert to the same value of the return type (`0U` and `0UL`
    for `unsigned int`). Check by script.
+   *Unused-declaration allowance* (2026-12-04, campaign B, M149 lane c). A twin may also
+   lack a declaration without initialiser of `P` whose object no statement of `P` and no
+   statement of the twin's own arm names (`blob-write.c`'s `WriteBlobLSBLong` lacks
+   `WriteBlobLong`'s `unsigned char buffer[4];`, which only the MSB-first arm writes and
+   passes on); step 6's script compares the twin with `P` less those declarations.
 2. `v` holds one value through `P`: nothing in `P` writes the object `v` designates (by
    reading: `P`'s calls receive the object `v` is read through, but none writes that member;
    `ReadBlobStream` writes only the blob's state).
@@ -30528,7 +30533,10 @@ MagickExport unsigned int ReadBlobLSBLong(Image *image)
   `v` is read, as it stopped at `P`'s assert before; the other asserts of `P` now report
   `G`.
 - A twin: `G` with a constant selector runs `P`, which is the twin's own `P`, then the arm
-  the constant selects, which is the twin's own arm. Declarations without initialisers
+  the constant selects, which is the twin's own arm. A declaration that step 1's unused-declaration
+  allowance lets `G` hold beyond the twin's own gives an object that nothing on the twin's
+  path writes, reads or takes the address of: it holds no value and is never read, so it
+  changes the stack frame at most, not what the twin computes. Declarations without initialisers
   hold no value before their first write, so their order changes nothing; a `return`
   constant converts to the return type, so `0UL` and `0U` both return `0`.
 - Speed: `G` is `static inline` and the twins pass constants, so an inlined `G` folds the
@@ -32698,3 +32706,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | AMEND | S | Argument-count form, *Both arms and widened statics*: a public root defined in both arms of a wrapping conditional moves with each arm's share into the same conditional in the new file; a shared static holding a branch the Mac does not compile may stay and become `MagickPrivate` (definition line only), declared in a new declaration-only private header that also takes a conditional typedef block both parts name; evidence by combined guards, ordered comparison, per-arm `-fno-inline` object comparison (lost `assert` elision in the widened statics only), `ci_gcc_mimic` over every macro combination, green CI | `module.c` (campaign B, M148 lane e): `InvokeDynamicImageFilter` (5 arguments, `MAGICKCORE_MODULES_SUPPORT` and `#else` arms) to `module-filter.c` 9.68, `TagToFilterModuleName` and `FindImageFilterModule` `MagickPrivate` in `module-filter-private.h`; module.c 9.25 to 9.54 | owner |
 | 2026-12-04 | AMEND | S | Argument-count form, *Widened cache loader and one file per root*: a shared static that names the original's shared variables and a kept static loader may become `MagickPrivate` (definition line only, owner-named) and be declared in the accessors' private header; the new file's include block is the original's leading include run, a later Recipe OH private-header include the family does not name left out; when the roots together would put one new file below the original's score, each root goes to its own new file, one per commit, a stub-probed chain that may leave the original flat and may re-create a product folded back earlier | `color.c` (campaign B, M148 lane e): `QueryColorname` to `color-name.c` 9.68 with `ColorCacheReference`, `ColorSemaphoreReference` and `IsColorCacheInstantiated` `MagickPrivate` in `color-cache-private.h`; `IsEquivalentImage` to `color-equivalent.c` 9.68; color.c 9.68 to 10.0 (both roots in one file: 9.09) | owner |
 | 2026-12-04 | AMEND | AT | Step 6, *Return-tail run*: the tail after the `if` may be a run of statements ending in `return(R);`, copied whole after the moved arm; more than four parameters when the caller takes more than four (at most one more than the caller); a struct local set only partly before the `if` goes by value; a caller local only the arm uses is declared in the helper so a statement macro naming it still binds | `profile.c`'s `ApplyColorProfiles` (campaign B, M148 lane e): its `else` arm (cc 15, 113 lines) with the close/delete/return tail to `TransformImageColors`, 9.08 -> 9.17; the chain's next step (Recipe E step 7 in the helper) clears Complex and Large Method | owner |
+| 2026-12-04 | AMEND | SX | Step 1, *Unused-declaration allowance*: a twin may lack a declaration without initialiser of `P` whose object no statement of `P` or of the twin's arm names; step 6 compares against `P` less those declarations | `blob-write.c`'s `WriteBlobLSBLong` (and `WriteBlobLSBSignedLong`) beside `WriteBlobLong`'s (`WriteBlobSignedLong`'s) `buffer[4]`, used only by the MSB-first arm (campaign B, M149 lane c); the file's typed-writer chain, stub-probed 8.81 to 10.0 | owner |
