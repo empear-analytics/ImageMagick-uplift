@@ -1135,6 +1135,18 @@ static size_t CopyStrokePath(const DrawInfo *draw_info,
   return(number_vertices);
 }
 
+static void ShiftStrokeBoxes(const StrokeBoxes *boxes)
+{
+  PointInfo
+    *const box_p = boxes->box_p,
+    *const box_q = boxes->box_q;
+
+  box_p[0]=box_p[2];
+  box_p[1]=box_p[3];
+  box_q[0]=box_q[2];
+  box_q[1]=box_q[3];
+}
+
 static PrimitiveInfo *TraceStrokePolygon(const DrawInfo *draw_info,
   const PrimitiveInfo *primitive_info,ExceptionInfo *exception)
 {
@@ -1344,10 +1356,7 @@ static PrimitiveInfo *TraceStrokePolygon(const DrawInfo *draw_info,
       }
     slope.p=slope.q;
     inverse_slope.p=inverse_slope.q;
-    box_p[0]=box_p[2];
-    box_p[1]=box_p[3];
-    box_q[0]=box_q[2];
-    box_q[1]=box_q[3];
+    ShiftStrokeBoxes(&boxes);
     dx.p=dx.q;
     dy.p=dy.q;
     n=i;
