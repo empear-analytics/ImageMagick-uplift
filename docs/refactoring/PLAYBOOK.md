@@ -53,6 +53,13 @@ OpenMP, compiled differently on every platform. Every recipe added since is list
    category or moved towards a finding's threshold (lower complexity, less nesting, fewer
    arguments), and the commit message names the finding and the next step towards it.
    Otherwise revert.
+   A step that lowers the score may still be kept (2026-12-04, under the owner's ruling
+   of that day that rules are amended when they block correct work) when it is the
+   precondition of the next step on the same function, which cannot be cut without it,
+   and a probe of the two shows that next step lifting the file above the score before
+   the lowering step. The next step is committed directly after it; the lowering step's
+   message quotes both probes and names the next step; and if the next step fails its
+   checks, the lowering step is reverted with it.
 3. **When in doubt, stop and report.** An unfinished task is fine. A silently changed
    image library is not.
 
@@ -22247,6 +22254,114 @@ whole groups into a function; Recipe PL, whose peeled group is the exit alone.
 
 ---
 
+## Recipe HL - Hoist a Group's Leading Exit Call above its Switch
+
+**Use when:** CodeScene reports *Complex Method*, *Large Method* or *Bumpy Road Ahead*,
+and the block that would fix it is a `switch` that Recipe E would move whole into a
+helper returning one value, except that one group begins with an exit test on a call
+with side effects, `if (T) return(R);`, which a helper returning that value cannot
+carry: `cache-read-private.h`'s `ReadPixelCachePixels`, whose `DiskCache` group begins
+`if (LockPixelCacheOnDisk(cache_info,exception) == MagickFalse) return(MagickFalse);`
+while every group sets the row counter `y` that the caller tests after the `switch`.
+
+**Not covered by:** Recipe HE, whose `T` has no side effect and whose `switch` is the last
+statement of a loop body over a local `c`; Recipe HT, whose test is common to the two
+branches of an `if`; Recipe W, which would carry the `return` into the helper but then
+must pass the helper's other output by pointer (here a fifth parameter); Recipes SD, SR
+and RC, which move whole groups into functions; Recipe PL, whose peeled group is the
+exit alone.
+
+**How:**
+
+1. The `switch (e)` lies outside every OpenMP region and contains no `#pragma` line. `e`
+   is a plain local or a member read through a pointer (`cache_info->type`): it has no
+   side effect. The group `G` is `case L: { if (T) return(R); S break; }`, comments
+   allowed before the `if`; `L` is the group's only label, a constant, and no other
+   group falls into `G`. `R` is a constant.
+2. `T` may call functions with side effects. Read each callee, transitively: none writes
+   an object `e` reads (here `cache_info->type`; `LockPixelCacheOnDisk` locks the file
+   semaphore, may open the disk file through `OpenPixelCacheOnDisk`, which writes
+   `cache_info->file`, `disk_mode` and `cache_filename`, and may throw into
+   `exception`), and none can reach a local of the caller.
+3. Directly before the `switch` there may be a run of assignments `v=x;` to plain locals
+   of the caller whose address is not taken, each `x` a constant or a read with no side
+   effect of an object no callee of `T` writes (`y=0; q=nexus_info->pixels;`). The
+   insertion point is directly before that run, after every other statement before
+   the `switch`; with no such run, directly before the `switch`.
+4. At the insertion point write `if ((e == L) && (T)) return(R);`, with `e`, `L`, `T`
+   and `R` as the text wrote them.
+5. Delete `if (T) return(R);` from `G`; its comment and everything else stay.
+
+**Before:**
+
+```c
+  y=0;
+  q=nexus_info->pixels;
+  switch (cache_info->type)
+  {
+    ...
+    case DiskCache:
+    {
+      /*
+        Read pixels from disk.
+      */
+      if (LockPixelCacheOnDisk(cache_info,exception) == MagickFalse)
+        return(MagickFalse);
+      y=ReadDiskCachePixels(cache_info,nexus_info,&span,q);
+      ...
+```
+
+**After:**
+
+```c
+  if ((cache_info->type == DiskCache) &&
+      (LockPixelCacheOnDisk(cache_info,exception) == MagickFalse))
+    return(MagickFalse);
+  y=0;
+  q=nexus_info->pixels;
+  switch (cache_info->type)
+  {
+    ...
+    case DiskCache:
+    {
+      /*
+        Read pixels from disk.
+      */
+      y=ReadDiskCachePixels(cache_info,nexus_info,&span,q);
+      ...
+```
+
+**Careful:**
+
+- When `e` equals `L`, the original ran the run of step 3, read `e`, entered `G` and ran
+  `T` once, returning `R` if it held and else running `S`. Now the test reads `e` (the
+  same value: nothing has run since the statements before the insertion point), runs `T`
+  once, and returns `R` if it held; else it runs the run, whose values are the same
+  because `T` writes nothing an `x` reads, reads `e` again, which `T` did not write, and
+  enters `G`, which runs `S`. `T`'s effects happen once, in the same order against every
+  effect outside the caller: the run writes only locals no callee of `T` can reach.
+- On the path that returns `R`, the run's locals are written in the original and not in
+  the new text; the caller returns at once, so nothing reads them.
+- When `e` differs from `L`, `&&` does not evaluate `T`, which the original did not run
+  either, and the `switch` takes the group it took.
+- `e` is read twice where it was read once. It has no side effect and nothing between
+  the two reads writes it; a thread writing it in between would race with the original's
+  read as well.
+
+**Evidence level:** oracle (the cases that reach the function, including one that reaches
+group `G`), with `refactor_guard.py --calls` (no count moves), and steps 1 to 3 checked by
+reading.
+
+**Provenance:** 2026-12-04, from `cache-read-private.h`'s `ReadPixelCachePixels` (campaign
+B, M149 lane a): after its three arms became Recipe E helpers, the `switch` is the
+function's last *Complex Method*, and the `DiskCache` group's lock test is the one
+statement that keeps the `switch` from moving into a helper returning `y`. Probes: this
+step alone 9.68 to 9.66 (the `&&` adds one to the function's complexity), the `switch` as
+a Recipe E helper after it 10.0. Added by Claude Code (Claude Opus 5.5) under the mandate
+of 2026-10-24 and the owner's ruling of 2026-12-04 on amending rules.
+
+---
+
 ## Recipe FO - Open the File with the Shortest Static Helper
 
 **Use when:** CodeScene reports *Large Method* on a small `static` helper that is the first
@@ -32714,3 +32829,5 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | AMEND | S | Argument-count form, *Widened cache loader and one file per root*: a shared static that names the original's shared variables and a kept static loader may become `MagickPrivate` (definition line only, owner-named) and be declared in the accessors' private header; the new file's include block is the original's leading include run, a later Recipe OH private-header include the family does not name left out; when the roots together would put one new file below the original's score, each root goes to its own new file, one per commit, a stub-probed chain that may leave the original flat and may re-create a product folded back earlier | `color.c` (campaign B, M148 lane e): `QueryColorname` to `color-name.c` 9.68 with `ColorCacheReference`, `ColorSemaphoreReference` and `IsColorCacheInstantiated` `MagickPrivate` in `color-cache-private.h`; `IsEquivalentImage` to `color-equivalent.c` 9.68; color.c 9.68 to 10.0 (both roots in one file: 9.09) | owner |
 | 2026-12-04 | AMEND | AT | Step 6, *Return-tail run*: the tail after the `if` may be a run of statements ending in `return(R);`, copied whole after the moved arm; more than four parameters when the caller takes more than four (at most one more than the caller); a struct local set only partly before the `if` goes by value; a caller local only the arm uses is declared in the helper so a statement macro naming it still binds | `profile.c`'s `ApplyColorProfiles` (campaign B, M148 lane e): its `else` arm (cc 15, 113 lines) with the close/delete/return tail to `TransformImageColors`, 9.08 -> 9.17; the chain's next step (Recipe E step 7 in the helper) clears Complex and Large Method | owner |
 | 2026-12-04 | AMEND | E | Step 4, *span-struct form*: besides its one returned value, the block may assign members of one struct local the caller reads after it, passed as `T *s` on W step 3's widening terms, `s.m` written `s->m`; at most four parameters; hot row loops diffed and marked for timing when member reads are no longer hoisted | `cache-read-private.h`'s `ReadPixelCachePixels`: each cache-type arm sets `span.length`/`span.rows` and returns the row counter `y` the post-switch test reads; probe of the memory arm 9.27 to 9.32, chain end 10.0 | mandate (2026-12-04) |
+| 2026-12-04 | NEW | HL | Hoist a group's leading exit call above its switch: `if (T) return(R);` heading a single-label group, `T` a call with side effects that writes nothing the switch expression reads, hoisted as `if ((e == L) && (T)) return(R);` before the switch (and before a run of local assignments `T` cannot affect), so the switch can move into a helper returning one value | `cache-read-private.h`'s `ReadPixelCachePixels`: the `DiskCache` group's `LockPixelCacheOnDisk` test is all that keeps the switch from a Recipe E helper returning `y`; this step alone 9.68 to 9.66, the helper after it 10.0 | mandate (2026-12-04) |
+| 2026-12-04 | AMEND | rule 2 | A step that lowers the score may be kept when it is the precondition of the next step on the same function, committed directly after it, and a probe shows that next step lifting the file above the score before the lowering step; both probes quoted; the lowering step is reverted with the next one if that one fails its checks | `cache-read-private.h`'s `ReadPixelCachePixels`: Recipe HL alone 9.68 to 9.66 (the hoisted `&&`), the Recipe E dispatch helper it enables 10.0 | mandate (2026-12-04) |
