@@ -116,6 +116,13 @@ static inline MagickBooleanType IsPolicyPathSeparator(const char c)
 
 #include "MagickCore/policy-path-walk-private.h"
 
+static inline MagickBooleanType IsPolicyPathPrefixSymlink(const char *p,
+  const char *partial)
+{
+  return((MagickBooleanType) ((*p != '\0') &&
+    (is_symlink_utf8(partial) != MagickFalse)));
+}
+
 static inline MagickBooleanType IsPathContainsSymlink(const char *path)
 {
   char
@@ -162,7 +169,7 @@ static inline MagickBooleanType IsPathContainsSymlink(const char *path)
     /*
       Check whether this prefix is a symlink.
     */
-    if ((*p != '\0') && (is_symlink_utf8(partial) != MagickFalse))
+    if (IsPolicyPathPrefixSymlink(p,partial) != MagickFalse)
       return(MagickTrue);
     /*
       Skip separator.
