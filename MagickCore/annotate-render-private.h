@@ -346,9 +346,9 @@ static void CompositePostscriptFill(const PostscriptFillInfo *fill)
     for (x=0; x < (ssize_t) annotate_image->columns; x++)
     {
       const OffsetInfo
-        offset = { x, y };
+        pixel_offset = { x, y };
 
-      GetFillColor(draw_info,&offset,&fill_color,exception);
+      GetFillColor(draw_info,&pixel_offset,&fill_color,exception);
       SetPixelAlpha(annotate_image,ClampToQuantum((((double) QuantumScale*
         GetPixelIntensity(annotate_image,q)*fill_color.alpha))),q);
       SetPixelRed(annotate_image,(const Quantum) fill_color.red,q);
