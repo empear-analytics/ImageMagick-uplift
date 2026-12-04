@@ -926,6 +926,189 @@ static MagickBooleanType ExtendStrokePaths(const StrokePathExtent *paths,
   return(MagickTrue);
 }
 
+typedef struct _StrokeJoinStep
+{
+  const DrawInfo
+    *draw_info;
+
+  const StrokeVertexState
+    *state;
+
+  const StrokeTargets
+    *targets;
+
+  const StrokePathExtent
+    *paths;
+
+  double
+    miterlimit;
+} StrokeJoinStep;
+
+static MagickBooleanType TraceRoundJoinQ(const StrokeJoinStep *step)
+{
+  const StrokeVertexState
+    *const state = step->state;
+
+  const StrokeBoxes
+    *const boxes = state->boxes;
+
+  const StrokeTargets
+    *const targets = step->targets;
+
+  PointInfo
+    **const stroke_p = targets->stroke_p;
+
+  ssize_t
+    *const p = targets->p;
+
+  const double
+    miterlimit = step->miterlimit;
+
+  (*p)=TraceMiterPointP(boxes,(*stroke_p),(*p),miterlimit);
+  ComputeRoundJoinArcQ(state);
+  DisableMSCWarning(4127)
+  if (ExtendStrokePaths(step->paths,MaxStrokePad,(*state->arc_segments)+
+        MaxStrokePad) == MagickFalse)
+    return(MagickFalse);
+  RestoreMSCWarning
+  {
+    const StrokeArcInput
+      round = { (*state->center), (*state->theta), (*state->mid),
+        (*state->arc_segments) };
+
+    TraceRoundJoinArcQ(boxes,&round,targets);
+  }
+  return(MagickTrue);
+}
+
+static MagickBooleanType TraceRoundJoinP(const StrokeJoinStep *step)
+{
+  const StrokeVertexState
+    *const state = step->state;
+
+  const StrokeTargets
+    *const targets = step->targets;
+
+  PointInfo
+    *const box_p = state->boxes->box_p,
+    **const stroke_p = targets->stroke_p,
+    **const stroke_q = targets->stroke_q;
+
+  ssize_t
+    *const p = targets->p,
+    *const q = targets->q;
+
+  const double
+    mid = (*state->mid),
+    miterlimit = step->miterlimit;
+
+  PointInfo
+    center;
+
+  StrokeSegment
+    theta;
+
+  size_t
+    arc_segments;
+
+  StrokeArc
+    arc;
+
+  (*q)=TraceMiterPointQ(state->boxes,(*stroke_q),(*q),miterlimit);
+  center=(*state->polygon_primitive)[(*state->n)].point;
+  theta.p=atan2(box_p[1].y-center.y,box_p[1].x-center.x);
+  theta.q=atan2(box_p[2].y-center.y,box_p[2].x-center.x);
+  WrapThetaP(&theta);
+  arc_segments=(size_t) CastDoubleToSsizeT(ceil((double) ((theta.p-
+    theta.q)/(2.0*sqrt((double) (MagickSafeReciprocal(mid)))))));
+  DisableMSCWarning(4127)
+  if (ExtendStrokePaths(step->paths,arc_segments+MaxStrokePad,
+        MaxStrokePad) == MagickFalse)
+    return(MagickFalse);
+  RestoreMSCWarning
+  (*stroke_p)[(*p)++]=box_p[1];
+  arc.center=center;
+  arc.theta=theta;
+  arc.mid=mid;
+  arc.arc_segments=arc_segments;
+  TraceArcPoints(&arc,targets->stroke_p,targets->p);
+  (*stroke_p)[(*p)++]=box_p[2];
+  return(MagickTrue);
+}
+
+static MagickBooleanType TraceStrokeTurnQ(const StrokeJoinStep *step)
+{
+  switch (step->draw_info->linejoin)
+  {
+    default:
+    {
+      TraceStrokeJoinQ(step->draw_info,step->state->boxes,step->targets,
+        step->miterlimit);
+      break;
+    }
+    case RoundJoin:
+      return(TraceRoundJoinQ(step));
+  }
+  return(MagickTrue);
+}
+
+static MagickBooleanType TraceStrokeTurnP(const StrokeJoinStep *step)
+{
+  const StrokeBoxes
+    *const boxes = step->state->boxes;
+
+  const StrokeTargets
+    *const targets = step->targets;
+
+  PointInfo
+    *const box_p = boxes->box_p,
+    **const stroke_p = targets->stroke_p,
+    **const stroke_q = targets->stroke_q;
+
+  ssize_t
+    *const p = targets->p,
+    *const q = targets->q;
+
+  const double
+    miterlimit = step->miterlimit;
+
+  switch (step->draw_info->linejoin)
+  {
+    case BevelJoin:
+    {
+      (*stroke_p)[(*p)++]=box_p[1];
+      (*stroke_p)[(*p)++]=box_p[2];
+      (*q)=TraceMiterPointQ(boxes,(*stroke_q),(*q),miterlimit);
+      break;
+    }
+    case MiterJoin:
+    {
+      TraceMiterPoints(boxes,miterlimit,targets);
+      break;
+    }
+    case RoundJoin:
+      return(TraceRoundJoinP(step));
+    default:
+      break;
+  }
+  return(MagickTrue);
+}
+
+static MagickBooleanType TraceStrokeJoin(const StrokeJoinStep *step)
+{
+  const StrokeSegment
+    dx = (*step->state->dx),
+    dy = (*step->state->dy);
+
+  double
+    dot_product;
+
+  dot_product=dx.q*dy.p-dx.p*dy.q;
+  if (dot_product <= 0.0)
+    return(TraceStrokeTurnQ(step));
+  return(TraceStrokeTurnP(step));
+}
+
 typedef struct _StrokeJoinInput
 {
   const DrawInfo
@@ -988,16 +1171,11 @@ static MagickBooleanType TraceStrokeJoins(const StrokeJoinInput *joins)
     miterlimit = joins->miterlimit;
 
   PointInfo
-    *const box_p = boxes->box_p,
-    center,
-    **const stroke_p = targets->stroke_p,
-    **const stroke_q = targets->stroke_q;
+    center;
 
   ssize_t
     i,
-    n = joins->n,
-    *const p = targets->p,
-    *const q = targets->q;
+    n = joins->n;
 
   size_t
     arc_segments;
@@ -1009,12 +1187,12 @@ static MagickBooleanType TraceStrokeJoins(const StrokeJoinInput *joins)
     slope = joins->slope,
     theta = {0.0, 0.0};
 
-  StrokeArc
-    arc;
-
   const StrokeVertexState
     vertex_state = { &dx, &dy, &inverse_slope, &slope, &mid, boxes,
       &polygon_primitive, &i, &n, &center, &theta, &arc_segments };
+
+  const StrokeJoinStep
+    step = { draw_info, &vertex_state, targets, paths, miterlimit };
 
   for (i=(ssize_t) n+1; i < (ssize_t) number_vertices; i++)
   {
@@ -1031,74 +1209,8 @@ static MagickBooleanType TraceStrokeJoins(const StrokeJoinInput *joins)
     if (ExtendStrokePaths(paths,MaxStrokePad,MaxStrokePad) == MagickFalse)
       return(MagickFalse);
     RestoreMSCWarning
-    dot_product=dx.q*dy.p-dx.p*dy.q;
-    if (dot_product <= 0.0)
-      switch (draw_info->linejoin)
-      {
-        default:
-        {
-          TraceStrokeJoinQ(draw_info,boxes,targets,miterlimit);
-          break;
-        }
-        case RoundJoin:
-        {
-          (*p)=TraceMiterPointP(boxes,(*stroke_p),(*p),miterlimit);
-          ComputeRoundJoinArcQ(&vertex_state);
-          DisableMSCWarning(4127)
-          if (ExtendStrokePaths(paths,MaxStrokePad,arc_segments+
-                MaxStrokePad) == MagickFalse)
-            return(MagickFalse);
-          RestoreMSCWarning
-          {
-            const StrokeArcInput
-              round = { center, theta, mid, arc_segments };
-
-            TraceRoundJoinArcQ(boxes,&round,targets);
-          }
-          break;
-        }
-      }
-    else
-      switch (draw_info->linejoin)
-      {
-        case BevelJoin:
-        {
-          (*stroke_p)[(*p)++]=box_p[1];
-          (*stroke_p)[(*p)++]=box_p[2];
-          (*q)=TraceMiterPointQ(boxes,(*stroke_q),(*q),miterlimit);
-          break;
-        }
-        case MiterJoin:
-        {
-          TraceMiterPoints(boxes,miterlimit,targets);
-          break;
-        }
-        case RoundJoin:
-        {
-          (*q)=TraceMiterPointQ(boxes,(*stroke_q),(*q),miterlimit);
-          center=polygon_primitive[n].point;
-          theta.p=atan2(box_p[1].y-center.y,box_p[1].x-center.x);
-          theta.q=atan2(box_p[2].y-center.y,box_p[2].x-center.x);
-          WrapThetaP(&theta);
-          arc_segments=(size_t) CastDoubleToSsizeT(ceil((double) ((theta.p-
-            theta.q)/(2.0*sqrt((double) (MagickSafeReciprocal(mid)))))));
-          DisableMSCWarning(4127)
-          if (ExtendStrokePaths(paths,arc_segments+MaxStrokePad,
-                MaxStrokePad) == MagickFalse)
-            return(MagickFalse);
-          RestoreMSCWarning
-          (*stroke_p)[(*p)++]=box_p[1];
-          arc.center=center;
-          arc.theta=theta;
-          arc.mid=mid;
-          arc.arc_segments=arc_segments;
-          TraceArcPoints(&arc,targets->stroke_p,targets->p);
-          (*stroke_p)[(*p)++]=box_p[2];
-          break;
-        }
-        default:
-          break;
-      }
+    if (TraceStrokeJoin(&step) == MagickFalse)
+      return(MagickFalse);
     ShiftStrokeSegment(&vertex_state);
   }
   return(MagickTrue);
