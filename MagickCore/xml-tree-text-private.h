@@ -192,6 +192,15 @@ static char *CopyEntityBuffer(const char *p,const size_t extent)
   return(extent_xml);
 }
 
+typedef struct _EntityReference
+{
+  char
+    **entities,
+    *q,
+    **p,
+    **xml;
+} EntityReference;
+
 static char *ResizeEntityBuffer(char *p,const char *q,const size_t extent)
 {
   if (p != q)
@@ -288,15 +297,6 @@ static ssize_t FindEntityIndex(char **entities,const char *xml)
     i+=2;
   return(i);
 }
-
-typedef struct _EntityReference
-{
-  char
-    **entities,
-    *q,
-    **p,
-    **xml;
-} EntityReference;
 
 static void DecodeEntityReference(const EntityReference *reference)
 {
