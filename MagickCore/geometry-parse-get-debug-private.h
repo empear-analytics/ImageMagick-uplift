@@ -14,7 +14,7 @@
   limitations under the License.
 
   MagickCore private text included in place by FinishGeometryFlags
-  (geometry-parse.c): its #if 0 debugging printout of the parsed flags and
+  (geometry-get.c): its #if 0 debugging printout of the parsed flags and
   values, verbatim. No build compiles it; this is a fragment, without an
   include guard.
 */

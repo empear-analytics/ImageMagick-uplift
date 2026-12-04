@@ -432,10 +432,12 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/geometry.c \
   MagickCore/geometry-meta.c \
   MagickCore/geometry-parse.c \
+  MagickCore/geometry-get.c \
   MagickCore/geometry.h \
   MagickCore/geometry-private.h \
   MagickCore/geometry-meta-private.h \
   MagickCore/geometry-parse-debug-private.h \
+  MagickCore/geometry-parse-private.h \
   MagickCore/geometry-parse-get-debug-private.h \
   MagickCore/property-set-8bim-private.h \
   MagickCore/property-set-exif-fx-private.h \
@@ -1160,6 +1162,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/geometry-private.h \
   MagickCore/geometry-meta-private.h \
   MagickCore/geometry-parse-debug-private.h \
+  MagickCore/geometry-parse-private.h \
   MagickCore/geometry-parse-get-debug-private.h \
   MagickCore/property-set-8bim-private.h \
   MagickCore/property-set-exif-fx-private.h \
