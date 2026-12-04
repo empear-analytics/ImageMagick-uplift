@@ -191,22 +191,6 @@ static inline MagickBooleanType IsUnwritableDimension(const ssize_t format,
 #define TAG_PIXEL_X_DIMENSION  0xa002
 #define TAG_PIXEL_Y_DIMENSION  0xa003
 
-static inline MagickBooleanType IsExifDirectoryOffset(
-  const unsigned short tag_value,const ssize_t format,const int components,
-  const size_t number_bytes)
-{
-  return((((tag_value == TAG_EXIF_OFFSET) ||
-    (tag_value == TAG_INTEROP_OFFSET)) && (format == 4) &&
-    (components == 1) && (number_bytes == 4)) ? MagickTrue : MagickFalse);
-}
-
-static inline MagickBooleanType IsNextDirectoryOffset(const ssize_t offset,
-  const size_t length,const ssize_t level)
-{
-  return(((offset != 0) && ((size_t) offset < (length-1)) &&
-    (level < (MaxDirectoryStack-2))) ? MagickTrue : MagickFalse);
-}
-
 typedef struct _ExifTagInfo
 {
   const Image
@@ -235,6 +219,22 @@ typedef struct _ExifTagInfo
     *q,
     *p;
 } ExifTagInfo;
+
+static inline MagickBooleanType IsExifDirectoryOffset(
+  const unsigned short tag_value,const ssize_t format,const int components,
+  const size_t number_bytes)
+{
+  return((((tag_value == TAG_EXIF_OFFSET) ||
+    (tag_value == TAG_INTEROP_OFFSET)) && (format == 4) &&
+    (components == 1) && (number_bytes == 4)) ? MagickTrue : MagickFalse);
+}
+
+static inline MagickBooleanType IsNextDirectoryOffset(const ssize_t offset,
+  const size_t length,const ssize_t level)
+{
+  return(((offset != 0) && ((size_t) offset < (length-1)) &&
+    (level < (MaxDirectoryStack-2))) ? MagickTrue : MagickFalse);
+}
 
 static void SyncExifResolution(const ExifTagInfo *exif_tag,
   const double resolution)
