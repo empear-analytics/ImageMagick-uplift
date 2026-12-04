@@ -49,6 +49,43 @@
 %    o exception: return any errors or warnings in this structure.
 %
 */
+static const char
+  *const StreamPixelMaps[] =
+  {
+    "BGR",
+    "BGRA",
+    "BGRP",
+    "I",
+    "RGB",
+    "RGBA",
+    "RGBP"
+  };
+
+static StreamRowMethod GetStreamRowMethod(const char *map,
+  const StreamRowMethod *methods)
+{
+  size_t
+    i;
+
+  for (i=0; i < (sizeof(StreamPixelMaps)/sizeof(*StreamPixelMaps)); i++)
+    if (LocaleCompare(map,StreamPixelMaps[i]) == 0)
+      break;
+  return(methods[i]);
+}
+
+static const StreamRowMethod
+  StreamCharMethods[] =
+  {
+    StreamCharBGRPixels,
+    StreamCharBGRAPixels,
+    StreamCharBGRPPixels,
+    StreamCharIPixels,
+    StreamCharRGBPixels,
+    StreamCharRGBAPixels,
+    StreamCharRGBPPixels,
+    StreamCharMapPixels
+  };
+
 static void StreamCharPixels(const StreamInfo *stream_info,const Image *image,
   QuantumType *quantum_map,size_t length)
 {
@@ -58,43 +95,22 @@ static void StreamCharPixels(const StreamInfo *stream_info,const Image *image,
   row.image=image;
   row.quantum_map=quantum_map;
   row.length=length;
-  if (LocaleCompare(stream_info->map,"BGR") == 0)
-    {
-      StreamPixelQueue(&row,StreamCharBGRPixels,stream_info->pixels);
-      return;
-    }
-  if (LocaleCompare(stream_info->map,"BGRA") == 0)
-    {
-      StreamPixelQueue(&row,StreamCharBGRAPixels,stream_info->pixels);
-      return;
-    }
-  if (LocaleCompare(stream_info->map,"BGRP") == 0)
-    {
-      StreamPixelQueue(&row,StreamCharBGRPPixels,stream_info->pixels);
-      return;
-    }
-  if (LocaleCompare(stream_info->map,"I") == 0)
-    {
-      StreamPixelQueue(&row,StreamCharIPixels,stream_info->pixels);
-      return;
-    }
-  if (LocaleCompare(stream_info->map,"RGB") == 0)
-    {
-      StreamPixelQueue(&row,StreamCharRGBPixels,stream_info->pixels);
-      return;
-    }
-  if (LocaleCompare(stream_info->map,"RGBA") == 0)
-    {
-      StreamPixelQueue(&row,StreamCharRGBAPixels,stream_info->pixels);
-      return;
-    }
-  if (LocaleCompare(stream_info->map,"RGBP") == 0)
-    {
-      StreamPixelQueue(&row,StreamCharRGBPPixels,stream_info->pixels);
-      return;
-    }
-  StreamPixelQueue(&row,StreamCharMapPixels,stream_info->pixels);
+  StreamPixelQueue(&row,GetStreamRowMethod(stream_info->map,
+    StreamCharMethods),stream_info->pixels);
 }
+
+static const StreamRowMethod
+  StreamDoubleMethods[] =
+  {
+    StreamDoubleBGRPixels,
+    StreamDoubleBGRAPixels,
+    StreamDoubleBGRPPixels,
+    StreamDoubleIPixels,
+    StreamDoubleRGBPixels,
+    StreamDoubleRGBAPixels,
+    StreamDoubleRGBPPixels,
+    StreamDoubleMapPixels
+  };
 
 static void StreamDoublePixels(const StreamInfo *stream_info,const Image *image,
   QuantumType *quantum_map,size_t length)
@@ -110,43 +126,22 @@ static void StreamDoublePixels(const StreamInfo *stream_info,const Image *image,
   row.quantum_info=quantum_info;
   row.quantum_map=quantum_map;
   row.length=length;
-  if (LocaleCompare(stream_info->map,"BGR") == 0)
-    {
-      StreamPixelQueue(&row,StreamDoubleBGRPixels,stream_info->pixels);
-      return;
-    }
-  if (LocaleCompare(stream_info->map,"BGRA") == 0)
-    {
-      StreamPixelQueue(&row,StreamDoubleBGRAPixels,stream_info->pixels);
-      return;
-    }
-  if (LocaleCompare(stream_info->map,"BGRP") == 0)
-    {
-      StreamPixelQueue(&row,StreamDoubleBGRPPixels,stream_info->pixels);
-      return;
-    }
-  if (LocaleCompare(stream_info->map,"I") == 0)
-    {
-      StreamPixelQueue(&row,StreamDoubleIPixels,stream_info->pixels);
-      return;
-    }
-  if (LocaleCompare(stream_info->map,"RGB") == 0)
-    {
-      StreamPixelQueue(&row,StreamDoubleRGBPixels,stream_info->pixels);
-      return;
-    }
-  if (LocaleCompare(stream_info->map,"RGBA") == 0)
-    {
-      StreamPixelQueue(&row,StreamDoubleRGBAPixels,stream_info->pixels);
-      return;
-    }
-  if (LocaleCompare(stream_info->map,"RGBP") == 0)
-    {
-      StreamPixelQueue(&row,StreamDoubleRGBPPixels,stream_info->pixels);
-      return;
-    }
-  StreamPixelQueue(&row,StreamDoubleMapPixels,stream_info->pixels);
+  StreamPixelQueue(&row,GetStreamRowMethod(stream_info->map,
+    StreamDoubleMethods),stream_info->pixels);
 }
+
+static const StreamRowMethod
+  StreamFloatMethods[] =
+  {
+    StreamFloatBGRPixels,
+    StreamFloatBGRAPixels,
+    StreamFloatBGRPPixels,
+    StreamFloatIPixels,
+    StreamFloatRGBPixels,
+    StreamFloatRGBAPixels,
+    StreamFloatRGBPPixels,
+    StreamFloatMapPixels
+  };
 
 static void StreamFloatPixels(const StreamInfo *stream_info,const Image *image,
   QuantumType *quantum_map,size_t length)
@@ -162,43 +157,22 @@ static void StreamFloatPixels(const StreamInfo *stream_info,const Image *image,
   row.quantum_info=quantum_info;
   row.quantum_map=quantum_map;
   row.length=length;
-  if (LocaleCompare(stream_info->map,"BGR") == 0)
-    {
-      StreamPixelQueue(&row,StreamFloatBGRPixels,stream_info->pixels);
-      return;
-    }
-  if (LocaleCompare(stream_info->map,"BGRA") == 0)
-    {
-      StreamPixelQueue(&row,StreamFloatBGRAPixels,stream_info->pixels);
-      return;
-    }
-  if (LocaleCompare(stream_info->map,"BGRP") == 0)
-    {
-      StreamPixelQueue(&row,StreamFloatBGRPPixels,stream_info->pixels);
-      return;
-    }
-  if (LocaleCompare(stream_info->map,"I") == 0)
-    {
-      StreamPixelQueue(&row,StreamFloatIPixels,stream_info->pixels);
-      return;
-    }
-  if (LocaleCompare(stream_info->map,"RGB") == 0)
-    {
-      StreamPixelQueue(&row,StreamFloatRGBPixels,stream_info->pixels);
-      return;
-    }
-  if (LocaleCompare(stream_info->map,"RGBA") == 0)
-    {
-      StreamPixelQueue(&row,StreamFloatRGBAPixels,stream_info->pixels);
-      return;
-    }
-  if (LocaleCompare(stream_info->map,"RGBP") == 0)
-    {
-      StreamPixelQueue(&row,StreamFloatRGBPPixels,stream_info->pixels);
-      return;
-    }
-  StreamPixelQueue(&row,StreamFloatMapPixels,stream_info->pixels);
+  StreamPixelQueue(&row,GetStreamRowMethod(stream_info->map,
+    StreamFloatMethods),stream_info->pixels);
 }
+
+static const StreamRowMethod
+  StreamLongMethods[] =
+  {
+    StreamLongBGRPixels,
+    StreamLongBGRAPixels,
+    StreamLongBGRPPixels,
+    StreamLongIPixels,
+    StreamLongRGBPixels,
+    StreamLongRGBAPixels,
+    StreamLongRGBPPixels,
+    StreamLongMapPixels
+  };
 
 static void StreamLongPixels(const StreamInfo *stream_info,const Image *image,
   QuantumType *quantum_map,size_t length)
@@ -209,43 +183,22 @@ static void StreamLongPixels(const StreamInfo *stream_info,const Image *image,
   row.image=image;
   row.quantum_map=quantum_map;
   row.length=length;
-  if (LocaleCompare(stream_info->map,"BGR") == 0)
-    {
-      StreamPixelQueue(&row,StreamLongBGRPixels,stream_info->pixels);
-      return;
-    }
-  if (LocaleCompare(stream_info->map,"BGRA") == 0)
-    {
-      StreamPixelQueue(&row,StreamLongBGRAPixels,stream_info->pixels);
-      return;
-    }
-  if (LocaleCompare(stream_info->map,"BGRP") == 0)
-    {
-      StreamPixelQueue(&row,StreamLongBGRPPixels,stream_info->pixels);
-      return;
-    }
-  if (LocaleCompare(stream_info->map,"I") == 0)
-    {
-      StreamPixelQueue(&row,StreamLongIPixels,stream_info->pixels);
-      return;
-    }
-  if (LocaleCompare(stream_info->map,"RGB") == 0)
-    {
-      StreamPixelQueue(&row,StreamLongRGBPixels,stream_info->pixels);
-      return;
-    }
-  if (LocaleCompare(stream_info->map,"RGBA") == 0)
-    {
-      StreamPixelQueue(&row,StreamLongRGBAPixels,stream_info->pixels);
-      return;
-    }
-  if (LocaleCompare(stream_info->map,"RGBP") == 0)
-    {
-      StreamPixelQueue(&row,StreamLongRGBPPixels,stream_info->pixels);
-      return;
-    }
-  StreamPixelQueue(&row,StreamLongMapPixels,stream_info->pixels);
+  StreamPixelQueue(&row,GetStreamRowMethod(stream_info->map,
+    StreamLongMethods),stream_info->pixels);
 }
+
+static const StreamRowMethod
+  StreamLongLongMethods[] =
+  {
+    StreamLongLongBGRPixels,
+    StreamLongLongBGRAPixels,
+    StreamLongLongBGRPPixels,
+    StreamLongLongIPixels,
+    StreamLongLongRGBPixels,
+    StreamLongLongRGBAPixels,
+    StreamLongLongRGBPPixels,
+    StreamLongLongMapPixels
+  };
 
 static void StreamLongLongPixels(const StreamInfo *stream_info,
   const Image *image,QuantumType *quantum_map,size_t length)
@@ -256,43 +209,22 @@ static void StreamLongLongPixels(const StreamInfo *stream_info,
   row.image=image;
   row.quantum_map=quantum_map;
   row.length=length;
-  if (LocaleCompare(stream_info->map,"BGR") == 0)
-    {
-      StreamPixelQueue(&row,StreamLongLongBGRPixels,stream_info->pixels);
-      return;
-    }
-  if (LocaleCompare(stream_info->map,"BGRA") == 0)
-    {
-      StreamPixelQueue(&row,StreamLongLongBGRAPixels,stream_info->pixels);
-      return;
-    }
-  if (LocaleCompare(stream_info->map,"BGRP") == 0)
-    {
-      StreamPixelQueue(&row,StreamLongLongBGRPPixels,stream_info->pixels);
-      return;
-    }
-  if (LocaleCompare(stream_info->map,"I") == 0)
-    {
-      StreamPixelQueue(&row,StreamLongLongIPixels,stream_info->pixels);
-      return;
-    }
-  if (LocaleCompare(stream_info->map,"RGB") == 0)
-    {
-      StreamPixelQueue(&row,StreamLongLongRGBPixels,stream_info->pixels);
-      return;
-    }
-  if (LocaleCompare(stream_info->map,"RGBA") == 0)
-    {
-      StreamPixelQueue(&row,StreamLongLongRGBAPixels,stream_info->pixels);
-      return;
-    }
-  if (LocaleCompare(stream_info->map,"RGBP") == 0)
-    {
-      StreamPixelQueue(&row,StreamLongLongRGBPPixels,stream_info->pixels);
-      return;
-    }
-  StreamPixelQueue(&row,StreamLongLongMapPixels,stream_info->pixels);
+  StreamPixelQueue(&row,GetStreamRowMethod(stream_info->map,
+    StreamLongLongMethods),stream_info->pixels);
 }
+
+static const StreamRowMethod
+  StreamQuantumMethods[] =
+  {
+    StreamQuantumBGRPixels,
+    StreamQuantumBGRAPixels,
+    StreamQuantumBGRPPixels,
+    StreamQuantumIPixels,
+    StreamQuantumRGBPixels,
+    StreamQuantumRGBAPixels,
+    StreamQuantumRGBPPixels,
+    StreamQuantumMapPixels
+  };
 
 static void StreamQuantumPixels(const StreamInfo *stream_info,
   const Image *image,QuantumType *quantum_map,size_t length)
@@ -303,43 +235,22 @@ static void StreamQuantumPixels(const StreamInfo *stream_info,
   row.image=image;
   row.quantum_map=quantum_map;
   row.length=length;
-  if (LocaleCompare(stream_info->map,"BGR") == 0)
-    {
-      StreamPixelQueue(&row,StreamQuantumBGRPixels,stream_info->pixels);
-      return;
-    }
-  if (LocaleCompare(stream_info->map,"BGRA") == 0)
-    {
-      StreamPixelQueue(&row,StreamQuantumBGRAPixels,stream_info->pixels);
-      return;
-    }
-  if (LocaleCompare(stream_info->map,"BGRP") == 0)
-    {
-      StreamPixelQueue(&row,StreamQuantumBGRPPixels,stream_info->pixels);
-      return;
-    }
-  if (LocaleCompare(stream_info->map,"I") == 0)
-    {
-      StreamPixelQueue(&row,StreamQuantumIPixels,stream_info->pixels);
-      return;
-    }
-  if (LocaleCompare(stream_info->map,"RGB") == 0)
-    {
-      StreamPixelQueue(&row,StreamQuantumRGBPixels,stream_info->pixels);
-      return;
-    }
-  if (LocaleCompare(stream_info->map,"RGBA") == 0)
-    {
-      StreamPixelQueue(&row,StreamQuantumRGBAPixels,stream_info->pixels);
-      return;
-    }
-  if (LocaleCompare(stream_info->map,"RGBP") == 0)
-    {
-      StreamPixelQueue(&row,StreamQuantumRGBPPixels,stream_info->pixels);
-      return;
-    }
-  StreamPixelQueue(&row,StreamQuantumMapPixels,stream_info->pixels);
+  StreamPixelQueue(&row,GetStreamRowMethod(stream_info->map,
+    StreamQuantumMethods),stream_info->pixels);
 }
+
+static const StreamRowMethod
+  StreamShortMethods[] =
+  {
+    StreamShortBGRPixels,
+    StreamShortBGRAPixels,
+    StreamShortBGRPPixels,
+    StreamShortIPixels,
+    StreamShortRGBPixels,
+    StreamShortRGBAPixels,
+    StreamShortRGBPPixels,
+    StreamShortMapPixels
+  };
 
 static void StreamShortPixels(const StreamInfo *stream_info,const Image *image,
   QuantumType *quantum_map,size_t length)
@@ -350,42 +261,8 @@ static void StreamShortPixels(const StreamInfo *stream_info,const Image *image,
   row.image=image;
   row.quantum_map=quantum_map;
   row.length=length;
-  if (LocaleCompare(stream_info->map,"BGR") == 0)
-    {
-      StreamPixelQueue(&row,StreamShortBGRPixels,stream_info->pixels);
-      return;
-    }
-  if (LocaleCompare(stream_info->map,"BGRA") == 0)
-    {
-      StreamPixelQueue(&row,StreamShortBGRAPixels,stream_info->pixels);
-      return;
-    }
-  if (LocaleCompare(stream_info->map,"BGRP") == 0)
-    {
-      StreamPixelQueue(&row,StreamShortBGRPPixels,stream_info->pixels);
-      return;
-    }
-  if (LocaleCompare(stream_info->map,"I") == 0)
-    {
-      StreamPixelQueue(&row,StreamShortIPixels,stream_info->pixels);
-      return;
-    }
-  if (LocaleCompare(stream_info->map,"RGB") == 0)
-    {
-      StreamPixelQueue(&row,StreamShortRGBPixels,stream_info->pixels);
-      return;
-    }
-  if (LocaleCompare(stream_info->map,"RGBA") == 0)
-    {
-      StreamPixelQueue(&row,StreamShortRGBAPixels,stream_info->pixels);
-      return;
-    }
-  if (LocaleCompare(stream_info->map,"RGBP") == 0)
-    {
-      StreamPixelQueue(&row,StreamShortRGBPPixels,stream_info->pixels);
-      return;
-    }
-  StreamPixelQueue(&row,StreamShortMapPixels,stream_info->pixels);
+  StreamPixelQueue(&row,GetStreamRowMethod(stream_info->map,
+    StreamShortMethods),stream_info->pixels);
 }
 
 typedef struct _StreamMapInfo
