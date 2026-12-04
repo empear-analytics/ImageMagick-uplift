@@ -415,9 +415,7 @@ MagickExport ssize_t WriteBlobSignedLong(Image *image,const signed int value)
 */
 MagickExport ssize_t WriteBlobLSBLong(Image *image,const unsigned int value)
 {
-  assert(image != (Image *) NULL);
-  assert(image->signature == MagickCoreSignature);
-  return(WriteBlobLSBLongBytes(image,value));
+  return(WriteBlobLongInOrder(image,value,LSBEndian));
 }
 
 /*
