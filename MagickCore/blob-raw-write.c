@@ -297,6 +297,30 @@ static ssize_t WriteBlobMemory(Image *image,const size_t length,
   return(count);
 }
 
+#if defined(MAGICKCORE_BZLIB_DELEGATE)
+static ssize_t WriteBlobBZipStream(BlobInfo *magick_restrict blob_info,
+  const size_t length,const void *data)
+{
+  int
+    status;
+
+  unsigned char
+    *q;
+
+  ssize_t
+    count;
+
+  count=0;
+  q=(unsigned char *) data;
+  count=WriteBlobBZip(blob_info,length,q,count);
+  status=BZ_OK;
+  (void) BZ2_bzerror(blob_info->file_info.bzfile,&status);
+  if ((count != (ssize_t) length) && (status != BZ_OK))
+    ThrowBlobException(blob_info);
+  return(count);
+}
+#endif
+
 MagickExport ssize_t WriteBlob(Image *image,const size_t length,
   const void *data)
 {
@@ -393,14 +417,7 @@ MagickExport ssize_t WriteBlob(Image *image,const size_t length,
     case BZipStream:
     {
 #if defined(MAGICKCORE_BZLIB_DELEGATE)
-      int
-        status;
-
-      count=WriteBlobBZip(blob_info,length,q,count);
-      status=BZ_OK;
-      (void) BZ2_bzerror(blob_info->file_info.bzfile,&status);
-      if ((count != (ssize_t) length) && (status != BZ_OK))
-        ThrowBlobException(blob_info);
+      count=WriteBlobBZipStream(blob_info,length,data);
 #endif
       break;
     }
