@@ -38,6 +38,15 @@ typedef struct _QuantumPixelSpan
     *magick_restrict q;
 } QuantumPixelSpan;
 
+typedef struct _Unpacked12BitScale
+{
+  const Image
+    *image;
+
+  QuantumAny
+    range;
+} Unpacked12BitScale;
+
 static inline Quantum PushColormapIndex(const Image *image,const size_t index,
   MagickBooleanType *range_exception)
 {
@@ -528,10 +537,15 @@ static void ImportAlphaQuantum(const Image *image,QuantumInfo *quantum_info,
   ImportPixelChannel(image,quantum_info,span,AlphaPixelChannel);
 }
 
-static Quantum *ImportUnpacked12BitSample(const Image *image,
-  const ssize_t index,const unsigned short pixel,const QuantumAny range,
-  Quantum *magick_restrict q)
+static Quantum *ImportUnpacked12BitSample(const Unpacked12BitScale *scale,
+  const ssize_t index,const unsigned short pixel,Quantum *magick_restrict q)
 {
+  const Image
+    *image = scale->image;
+
+  const QuantumAny
+    range = scale->range;
+
   switch (index % 3)
   {
     default:
@@ -579,18 +593,21 @@ static void ImportUnpacked12BitBGRQuantum(const Image *image,
   unsigned short
     pixel;
 
+  const Unpacked12BitScale
+    scale = { image, range };
+
   for (x=0; x < (ssize_t) (3*number_pixels-1); x+=2)
   {
     p=PushShortPixel(quantum_info->endian,p,&pixel);
-    q=ImportUnpacked12BitSample(image,x,pixel,range,q);
+    q=ImportUnpacked12BitSample(&scale,x,pixel,q);
     p=PushShortPixel(quantum_info->endian,p,&pixel);
-    q=ImportUnpacked12BitSample(image,x+1,pixel,range,q);
+    q=ImportUnpacked12BitSample(&scale,x+1,pixel,q);
     p+=(ptrdiff_t) quantum_info->pad;
   }
   for (bit=0; bit < (ssize_t) (3*number_pixels % 2); bit++)
   {
     p=PushShortPixel(quantum_info->endian,p,&pixel);
-    q=ImportUnpacked12BitSample(image,x+bit,pixel,range,q);
+    q=ImportUnpacked12BitSample(&scale,x+bit,pixel,q);
     p+=(ptrdiff_t) quantum_info->pad;
   }
   if (bit != 0)
@@ -6158,18 +6175,21 @@ static void ImportUnpacked12BitRGBQuantum(const Image *image,
   unsigned short
     pixel;
 
+  const Unpacked12BitScale
+    scale = { image, range };
+
   for (x=0; x < (ssize_t) (3*number_pixels-1); x+=2)
   {
     p=PushShortPixel(quantum_info->endian,p,&pixel);
-    q=ImportUnpacked12BitSample(image,x,pixel,range,q);
+    q=ImportUnpacked12BitSample(&scale,x,pixel,q);
     p=PushShortPixel(quantum_info->endian,p,&pixel);
-    q=ImportUnpacked12BitSample(image,x+1,pixel,range,q);
+    q=ImportUnpacked12BitSample(&scale,x+1,pixel,q);
     p+=(ptrdiff_t) quantum_info->pad;
   }
   for (bit=0; bit < (ssize_t) (3*number_pixels % 2); bit++)
   {
     p=PushShortPixel(quantum_info->endian,p,&pixel);
-    q=ImportUnpacked12BitSample(image,x+bit,pixel,range,q);
+    q=ImportUnpacked12BitSample(&scale,x+bit,pixel,q);
     p+=(ptrdiff_t) quantum_info->pad;
   }
   if (bit != 0)
