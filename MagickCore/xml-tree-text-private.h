@@ -99,9 +99,15 @@ static int ReadUTF16Unit(const char *content,const ssize_t i,
     (content[i] & 0xff));
 }
 
-static int CombineUTF16Surrogates(const char *content,const ssize_t i,
-  const int encoding,int c)
+static int CombineUTF16Surrogates(const UTF16Cursor *cursor,
+  const ssize_t i,int c)
 {
+  const char
+    *const content = cursor->content;
+
+  const int
+    encoding = cursor->encoding;
+
   int
     byte;
 
@@ -136,7 +142,7 @@ static int ReadUTF16Character(const UTF16Cursor *cursor)
   if ((IsUTF16Surrogate(c) != MagickFalse) &&
       (((*i)+=2) < (ssize_t) (*length-1)))
     {
-      c=CombineUTF16Surrogates(content,(*i),encoding,c);
+      c=CombineUTF16Surrogates(cursor,(*i),c);
     }
   return(c);
 }
