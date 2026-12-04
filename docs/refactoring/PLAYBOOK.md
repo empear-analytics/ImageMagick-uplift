@@ -2040,6 +2040,42 @@ is worth it.
    branch the Mac does not compile. The case is `module.c` (9.25): `InvokeDynamicImageFilter`
    (5 arguments, both arms) with `ImageFilterInvocation`, `RunImageFilter` and
    `CloseImageFilterModule` to `module-filter.c` (9.68), `module.c` 9.54. Lane: e
+   *Widened cache loader and one file per root* (amendment, 2026-12-04, owner: "we amend
+   rules when broken, we don't revert"; the owner's ruling of the same afternoon allows the
+   argument-count split of `color.c`'s `QueryColorname` into a `color-name.c`, adding
+   `MagickPrivate` `ColorCacheReference`, `ColorSemaphoreReference` and
+   `IsColorCacheInstantiated`). (a) A `static` that the family and kept functions both call
+   and that names the original's shared variables and a `static` loader only the kept part
+   reaches (`IsColorCacheInstantiated`, which reads `color_cache` and calls
+   `AcquireColorCache`) may become `MagickPrivate` when the owner's ruling names it, with no
+   branch the Mac does not compile: only `static` on its definition line changes (the line
+   rewrapped at the parameter list to stay within 80 columns), its `static` forward
+   declaration leaves the original, and it is declared in the accessors' declaration-only
+   private header (step 2's accessor form), which the original includes directly after
+   its own private header. (b) The new file's include block is the original's leading run
+   of `#include` lines; a quoted private-header include standing later in the original,
+   above a kept function (a Recipe OH header such as `color-parse-private.h`, which defines
+   `static` functions), is not copied when no line of the family names anything it
+   declares or defines and the family's text stood below it only by position; the new
+   file then compiles with `-Wall -Wextra` free of diagnostics, and the moved functions are
+   compared per function. (`tools/split_source.py` takes every `#include` above the first
+   moved function as the block; the step is made with its include block capped at the
+   leading run, stated in the commit.) (c) When the original's argument-count roots, moved
+   together into one new file as the form says, would leave that file below the
+   original's score (*Overall Code Complexity* from a seventh function on), each root goes
+   to a new file of its own, one root per commit, a chain the stub probe of its end
+   decides as the ratio-finding chain form below does: the original at 10.0 at the end,
+   every product at or above the original's score before the chain, and a step may leave
+   the original flat. A product an earlier whole-original existing-file step folded back
+   into the original while the original still carried the finding may be split off again
+   this way once the chain brings the original to 10.0. Evidence as the form's: combined
+   guards, ordered comparison, per-function `-fno-inline` object comparison by hand on the
+   Mac (every kept function identical, the moved ones identical but the accessor calls),
+   `nm` showing each shared variable once, and the oracle on the cases that reach each
+   moved root. The case is `color.c` (9.68: `QueryColorname` and `IsEquivalentImage`, 5
+   arguments each; both in one file 9.09): `QueryColorname` with `IsColorNameMatch` and
+   `FindColorName` to `color-name.c` (9.68, color.c flat at 9.68), then `IsEquivalentImage`
+   with its three statics to `color-equivalent.c` (9.68), color.c 10.0. Lane: e
    Ratio-finding chain form (amendment, 2026-12-04, owner: "we amend rules when broken, we
    don't revert"): the recipe may also be used when the original has no *Lines of Code in
    a Single File* finding and its findings are file-level ratio findings (*String Heavy
@@ -32220,3 +32256,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | AMEND | S | Step 4, existing-file form, several public functions and per-pixel destination: the whole-original form may move every public function of the original together (none can go alone, a `static` being shared); the sibling destination's inline-helper relaxation covers a destination with per-pixel, per-row or OpenMP functions when every function and region of `HEAD:destination` and of the moved text is instruction-identical in the oracle and an OpenMP build, cold outliner stubs aside; other conditions and evidence unchanged | `image-clone.c`'s `CloneImage`, `CloneImageInfo` and `CopyImagePixels` (campaign B, M147 lane e): its only finding is the public *Excess Number of Function Arguments* (`CloneImage`, `CopyImagePixels`); image.c, its parent, is 10.0; appended to `image-fill.c` (`NewMagickImage` 5 arguments; per-row regions calling `GetPixelChannels`), stub probe image-fill.c 9.68 held, the 9.68 file removed | mandate (2026-11-19) |
 | 2026-12-04 | AMEND | BP | Step 1, dereferenced plain identifiers: a member may be filled from `*v` of a plain pointer local or parameter of the caller; step 2, a stub-probed chain's typedef may stand above a later step's function that comes first in the file; step 4, existing block: the declaration may join the declarations of a compound statement the call (or its testing `if`) already stands in | `xml-tree-markup-private.h` (campaign B, M147 lane e, *Primitive Obsession* 42 % -> 29 %): `ParseCDataContent(root,*tag,*p,ignore_depth)`, `CommentCursor` above `IsUnclosedComment`, `SkipComment` and `ParseInternalDoctypeDeclarations` in existing blocks; objects identical, oracle 0 diverged | mandate (2026-11-19) |
 | 2026-12-04 | AMEND | S | Argument-count form, *Both arms and widened statics*: a public root defined in both arms of a wrapping conditional moves with each arm's share into the same conditional in the new file; a shared static holding a branch the Mac does not compile may stay and become `MagickPrivate` (definition line only), declared in a new declaration-only private header that also takes a conditional typedef block both parts name; evidence by combined guards, ordered comparison, per-arm `-fno-inline` object comparison (lost `assert` elision in the widened statics only), `ci_gcc_mimic` over every macro combination, green CI | `module.c` (campaign B, M148 lane e): `InvokeDynamicImageFilter` (5 arguments, `MAGICKCORE_MODULES_SUPPORT` and `#else` arms) to `module-filter.c` 9.68, `TagToFilterModuleName` and `FindImageFilterModule` `MagickPrivate` in `module-filter-private.h`; module.c 9.25 to 9.54 | owner |
+| 2026-12-04 | AMEND | S | Argument-count form, *Widened cache loader and one file per root*: a shared static that names the original's shared variables and a kept static loader may become `MagickPrivate` (definition line only, owner-named) and be declared in the accessors' private header; the new file's include block is the original's leading include run, a later Recipe OH private-header include the family does not name left out; when the roots together would put one new file below the original's score, each root goes to its own new file, one per commit, a stub-probed chain that may leave the original flat and may re-create a product folded back earlier | `color.c` (campaign B, M148 lane e): `QueryColorname` to `color-name.c` 9.68 with `ColorCacheReference`, `ColorSemaphoreReference` and `IsColorCacheInstantiated` `MagickPrivate` in `color-cache-private.h`; `IsEquivalentImage` to `color-equivalent.c` 9.68; color.c 9.68 to 10.0 (both roots in one file: 9.09) | owner |
