@@ -1278,11 +1278,16 @@ MagickPrivate void SetPixelCacheMethods(Cache cache,CacheMethods *cache_methods)
 #include "MagickCore/cache-nexus-private.h"
 #include "MagickCore/cache-alpha-private.h"
 
-static void SetBackgroundVirtualPixels(Image *image,ExceptionInfo *exception)
+static void SetBackgroundVirtualAlpha(Image *image,ExceptionInfo *exception)
 {
   if ((image->background_color.alpha_trait != UndefinedPixelTrait) &&
       ((image->alpha_trait & BlendPixelTrait) == 0))
     (void) SetCacheAlphaChannel(image,OpaqueAlpha,exception);
+}
+
+static void SetBackgroundVirtualPixels(Image *image,ExceptionInfo *exception)
+{
+  SetBackgroundVirtualAlpha(image,exception);
   if ((IsPixelInfoGray(&image->background_color) == MagickFalse) &&
       (IsGrayColorspace(image->colorspace) != MagickFalse))
     (void) SetImageColorspace(image,sRGBColorspace,exception);
