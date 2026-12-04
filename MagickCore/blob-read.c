@@ -285,24 +285,8 @@ MagickExport float ReadBlobFloat(Image *image)
   return(quantum.float_value);
 }
 
-/*
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-+  R e a d B l o b L o n g                                                    %
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%
-%  ReadBlobLong() reads a unsigned int value as a 32-bit quantity in the
-%  byte-order specified by the endian member of the image structure.
-%
-%  The format of the ReadBlobLong method is:
-%
-%      unsigned int ReadBlobLong(Image *image)
-%
-%  A description of each parameter follows.
-%
-%    o image: the image.
-%
-*/
-MagickExport unsigned int ReadBlobLong(Image *image)
+static inline unsigned int ReadBlobLongInOrder(Image *image,
+  const EndianType endian)
 {
   const unsigned char
     *p;
@@ -322,7 +306,7 @@ MagickExport unsigned int ReadBlobLong(Image *image)
   p=(const unsigned char *) ReadBlobStream(image,4,buffer,&count);
   if (count != 4)
     return(0UL);
-  if (image->endian == LSBEndian)
+  if (endian == LSBEndian)
     {
       value=(unsigned int) (*p++);
       value|=(unsigned int) (*p++) << 8;
@@ -335,6 +319,29 @@ MagickExport unsigned int ReadBlobLong(Image *image)
   value|=(unsigned int) (*p++) << 8;
   value|=(unsigned int) (*p++);
   return(value);
+}
+
+/*
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
++  R e a d B l o b L o n g                                                    %
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+%  ReadBlobLong() reads a unsigned int value as a 32-bit quantity in the
+%  byte-order specified by the endian member of the image structure.
+%
+%  The format of the ReadBlobLong method is:
+%
+%      unsigned int ReadBlobLong(Image *image)
+%
+%  A description of each parameter follows.
+%
+%    o image: the image.
+%
+*/
+MagickExport unsigned int ReadBlobLong(Image *image)
+{
+  assert(image != (Image *) NULL);
+  return(ReadBlobLongInOrder(image,image->endian));
 }
 
 /*
