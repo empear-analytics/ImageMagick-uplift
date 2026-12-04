@@ -1198,6 +1198,15 @@ static void TraceRoundJoinArcQ(const StrokeBoxes *boxes,
   (*stroke_q)[(*q)++]=box_q[2];
 }
 
+static void AcquireStrokePaths(size_t extent_p,size_t extent_q,
+  PointInfo **stroke_p,PointInfo **stroke_q)
+{
+  *stroke_p=(PointInfo *) AcquireQuantumMemory((size_t) extent_p+MaxStrokePad,
+    sizeof(*(*stroke_p)));
+  *stroke_q=(PointInfo *) AcquireQuantumMemory((size_t) extent_q+MaxStrokePad,
+    sizeof(*(*stroke_q)));
+}
+
 static PrimitiveInfo *TraceStrokePolygon(const DrawInfo *draw_info,
   const PrimitiveInfo *primitive_info,ExceptionInfo *exception)
 {
@@ -1283,10 +1292,7 @@ static PrimitiveInfo *TraceStrokePolygon(const DrawInfo *draw_info,
   }
   extent_p=2*number_vertices;
   extent_q=2*number_vertices;
-  stroke_p=(PointInfo *) AcquireQuantumMemory((size_t) extent_p+MaxStrokePad,
-    sizeof(*stroke_p));
-  stroke_q=(PointInfo *) AcquireQuantumMemory((size_t) extent_q+MaxStrokePad,
-    sizeof(*stroke_q));
+  AcquireStrokePaths(extent_p,extent_q,&stroke_p,&stroke_q);
   if ((stroke_p == (PointInfo *) NULL) || (stroke_q == (PointInfo *) NULL))
     return(ThrowStrokeAllocationFailure(stroke_p,stroke_q,polygon_primitive,
       exception));
