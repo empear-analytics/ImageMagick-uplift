@@ -6587,10 +6587,16 @@ static void ExportChannelFamilyQuantum(const Image *image,
   }
 }
 
-static void ExportCMYKFamilyQuantum(const Image *image,
-  QuantumInfo *quantum_info,const QuantumType quantum_type,
-  QuantumPixelSpan span,ExceptionInfo *exception)
+static void ExportCMYKFamilyQuantum(const QuantumExporter *exporter,
+  const QuantumType quantum_type,QuantumPixelSpan span,
+  ExceptionInfo *exception)
 {
+  const Image
+    *image = exporter->image;
+
+  QuantumInfo
+    *quantum_info = exporter->quantum_info;
+
   switch (quantum_type)
   {
     case BlackQuantum:
@@ -6655,7 +6661,7 @@ static void ExportIndexFamilyQuantum(const QuantumExporter *exporter,
     }
     default:
     {
-      ExportCMYKFamilyQuantum(image,quantum_info,quantum_type,span,exception);
+      ExportCMYKFamilyQuantum(exporter,quantum_type,span,exception);
       break;
     }
   }
