@@ -29703,6 +29703,140 @@ Code (Claude Opus 5.5) under the mandate of 2026-11-19.
 
 ---
 
+## Recipe SX - Share a Selecting Body with Its Fixed-Arm Twins Through the Selector as a Parameter
+
+**Use when:** CodeScene reports *Code Duplication* among functions of one file where one
+function selects between two arms on a value it reads from its parameters, and other
+functions of the file, with the same parameters and return type, are that function with the
+selection fixed to one arm: `blob-read.c`'s `ReadBlobLong(image)` reads four bytes and then
+assembles them least-significant first `if (image->endian == LSBEndian)`, most-significant
+first otherwise, while `ReadBlobLSBLong(image)` and `ReadBlobMSBLong(image)` are the same
+body with only the first or only the second assembly (likewise `ReadBlobLongLong` with
+`ReadBlobMSBLongLong`, `ReadBlobShort` with `ReadBlobLSBShort`).
+
+**Not covered by:** Recipe MT, MV and TI, which merge two copies into a new function with a
+selector or an order struct (here the selecting function already holds both copies, and its
+selector is read from a parameter, not a constant of each copy); Recipe FG, whose twin takes
+a derived argument at the places the other computes it (here the twins hold one arm, not the
+whole body); Recipe D, which moves a block both copies hold and leaves the selection in the
+selecting function (the arms then clone each other through the helpers, a probe of
+`blob-read.c` 8.54 to 8.28); Recipe CF, whose copies differ in the function called.
+
+**How:**
+
+1. Shape. `F(p1,...,pn)` (exported or `static`) has the body `P if (v == CA) { A } B`, where
+   `P` is a run of declarations and statements with no `#if` line and no OpenMP pragma, `A`
+   and `B` end in `return`, `CA` is an enumeration constant and `v` is an lvalue with no side
+   effect read through the parameters (`image->endian`). Each twin `FA` (or `FB`) of the file
+   has the same parameter list and return type, and its body is `P A` (or `P B`), token for
+   token, but for the order of declarations without initialisers and for integer constants
+   in `return` statements that convert to the same value of the return type (`0U` and `0UL`
+   for `unsigned int`). Check by script.
+2. `v` holds one value through `P`: nothing in `P` writes the object `v` designates (by
+   reading: `P`'s calls receive the object `v` is read through, but none writes that member;
+   `ReadBlobStream` writes only the blob's state).
+3. Write `static inline R G(p1,...,pn,const T selector)` directly above `F`'s banner, `T`
+   being `v`'s type: its body is `F`'s with `v` written `selector` in the test, nothing else
+   changed. Its asserts and error calls now name `G` (rulings of 2026-11-12 and of
+   2026-11-30 late night).
+4. `F`'s body becomes `return(G(p1,...,pn,v));`, preceded by the asserts of `P` that test
+   the pointer `v` is read through (`assert(image != (Image *) NULL);`), so that a null
+   pointer still stops at the same assert before `v` is read. One commit.
+5. Each twin's body then becomes `return(G(p1,...,pn,CA));` (or `CB`, an enumeration
+   constant of `T` other than `CA`; `FB` takes `B` exactly when its constant differs from
+   `CA`). One twin per commit (rule 1), after step 4's commit.
+6. Check by script that `G`'s body with the test folded to each constant gives that twin's
+   old body under step 1's allowances, and by reading that each argument fills its
+   parameter.
+7. `refactor_guard.py` (`WARN` for a `return` constant now written once, its value still
+   present) and `--calls` (the callees of `P` and the arms drop by one copy; `G` gains its
+   definition and one call per step). The object file differs (a call or an inlined body
+   with the test folded): a twin called per pixel or per row carries `Timing: pending`.
+
+**Before:**
+
+```c
+MagickExport unsigned int ReadBlobLong(Image *image)
+{
+  ...
+  p=(const unsigned char *) ReadBlobStream(image,4,buffer,&count);
+  if (count != 4)
+    return(0UL);
+  if (image->endian == LSBEndian)
+    {
+      value=(unsigned int) (*p++);
+      ...
+      return(value);
+    }
+  value=(unsigned int) (*p++) << 24;
+  ...
+  return(value);
+}
+...
+MagickExport unsigned int ReadBlobLSBLong(Image *image)
+{
+  ...
+  p=(const unsigned char *) ReadBlobStream(image,4,buffer,&count);
+  if (count != 4)
+    return(0U);
+  value=(unsigned int) (*p++);
+  ...
+  return(value);
+}
+```
+
+**After:**
+
+```c
+static inline unsigned int ReadBlobLongInOrder(Image *image,
+  const EndianType endian)
+{
+  ...
+  if (endian == LSBEndian)
+  ...
+}
+
+MagickExport unsigned int ReadBlobLong(Image *image)
+{
+  assert(image != (Image *) NULL);
+  return(ReadBlobLongInOrder(image,image->endian));
+}
+...
+MagickExport unsigned int ReadBlobLSBLong(Image *image)
+{
+  return(ReadBlobLongInOrder(image,LSBEndian));
+}
+```
+
+**Careful:**
+
+- `F`: `v` is read once, at the call, where `F` read it after `P`; step 2 makes the two
+  reads equal. `G` then runs `P` and the same test on the same value, so the same arm runs
+  with the same operands. A null pointer stops at the assert kept in `F` (step 4) before
+  `v` is read, as it stopped at `P`'s assert before; the other asserts of `P` now report
+  `G`.
+- A twin: `G` with a constant selector runs `P`, which is the twin's own `P`, then the arm
+  the constant selects, which is the twin's own arm. Declarations without initialisers
+  hold no value before their first write, so their order changes nothing; a `return`
+  constant converts to the return type, so `0UL` and `0U` both return `0`.
+- Speed: `G` is `static inline` and the twins pass constants, so an inlined `G` folds the
+  test; without inlining one call and one test are added per read. The object code
+  differs; time a hot caller (step 7).
+
+**Evidence level:** oracle (the cases that reach `F` and each twin), with step 1 and step 6
+checked by script and `refactor_guard.py --calls`.
+
+**Provenance:** 2026-12-04, from `blob-read.c`'s typed readers `ReadBlobLong`,
+`ReadBlobLSBLong`, `ReadBlobMSBLong`, `ReadBlobLongLong`, `ReadBlobMSBLongLong`,
+`ReadBlobShort` and `ReadBlobLSBShort` (campaign B, M147 lane a): *Code Duplication*
+across nine functions is the file's only finding (8.54). A stub probe of the seven steps:
+8.54 to 10.0 (tools/ch.py, cs-mcp); a probe of Recipe D's byte-assembly helpers instead:
+8.28. `ReadBlobMSBShort` writes its assembly differently from `ReadBlobShort`'s second
+arm (casts and a final `& 0xffff`) and is not a twin. Added by Claude Code (Claude Opus
+5.5) under the mandate of 2026-10-24.
+
+---
+
 ## Catalogue changes
 
 | Date | Type | Recipe | Change | Evidence | Decided by |
@@ -30373,3 +30507,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-30 | AMEND | SR | Step 2, adjacent moved groups: a moved group whose closing `break;` stands inside an `#if` arm, so that a build without the macro falls into the next group, may move when that next group moves too and stays directly after it in the new `switch`; checked in a build without the macro (`ci_gcc_mimic.sh`) | `blob-read.c`'s `ReadBlobString` (cc 11): its `ZipStream` group breaks only under `MAGICKCORE_ZLIB_DELEGATE` and falls into `default:` otherwise; moving StandardStream/FileStream, ZipStream and `default` together, a probe 8.28 to 8.54 (campaign B, M146 lane a) | mandate (2026-10-24) |
 | 2026-11-30 | AMEND | FU | Step 3, conditional groups in the tail: the tail may hold whole `#if` ... `#endif` groups opened and closed inside it, directives left at column 0; the added braces stand outside every group; the object comparison is made in a build that compiles each arm (or `ci_gcc_mimic.sh -D <macro>` for a CI-only arm). Closing at the function's end: when `B` is the function's body ending in a `return`, the compound statement may close after that `return` instead of after `L` | `blob-open.c`'s `OpenBlob`: the tail after the `request` fill holds the pipe (`MAGICKCORE_PIPES_SUPPORT`) and FIFO (`S_ISFIFO`) groups; FU there, then Recipe SM on the tail, a probe 8.94 to 10.0 with the file's DT steps (campaign B, M146 lane a) | mandate (2026-10-24) |
 | 2026-12-04 | AMEND | D | *A helper in a sibling private header*: the existing helper of a copy (also a further copy under Recipe W step 7 and a further site under Recipe P's *Several sites*) may be a `static` or `static inline` function of another private header that the one `.c` file including the copy's header includes before it; both headers included by that file only, the helper's header unchanged, the copy the helper's body by script; `refactor_guard.py --combined` and `--combined --calls` over both headers stand in for the single-file guard, which blocks when the last copy of a callee or literal leaves the header | `cache-write-private.h` (campaign B, M147 lane a): `IsMemoryRegionContiguous` (Recipe P, e1b12574a, abefeef78), `LockPixelCacheOnDisk` (Recipe W step 7, ced320edb, 523848183) and, earlier, `LogPixelCacheNexusRegion` (1b85c507d, bf9cae09d), all of `cache-read-private.h`, which `cache.c` alone includes before `cache-write-private.h`; oracle 0 diverged on every step, `--combined --calls` PASS on 523848183. Written under the owner's 2026-12-04 ruling to amend a recipe a behaviour-preserving step goes beyond instead of reverting it | owner |
+| 2026-12-04 | NEW | SX | Share a Selecting Body with Its Fixed-Arm Twins Through the Selector as a Parameter: a function selecting between two arms on a value read through its parameters moves whole into a `static inline` function taking that value as a `const` selector; the function and each twin that holds one arm become calls passing the value or the arm's enumeration constant | `blob-read.c`'s typed readers (campaign B, M147 lane a): `ReadBlobLong` with `ReadBlobLSBLong`/`ReadBlobMSBLong`, `ReadBlobLongLong` with `ReadBlobMSBLongLong`, `ReadBlobShort` with `ReadBlobLSBShort`; *Code Duplication* across nine functions, a probe 8.54 to 10.0; Recipe D's assembly helpers probed 8.28 | mandate (2026-10-24) |
