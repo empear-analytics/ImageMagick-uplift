@@ -58,30 +58,7 @@
 #include "MagickCore/resource_.h"
 #include "MagickCore/string_.h"
 #include "MagickCore/thread-private.h"
-
-/*
-  Typedef declarations.
-*/
-struct _CacheView
-{
-  Image
-    *image;
-
-  VirtualPixelMethod
-    virtual_pixel_method;
-
-  size_t
-    number_threads;
-
-  NexusInfo
-    **nexus_info;
-
-  MagickBooleanType
-    debug;
-
-  size_t
-    signature;
-};
+#include "MagickCore/cache-view-private.h"
 
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
