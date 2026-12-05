@@ -81,6 +81,13 @@ typedef struct _GhostInfo
     (MagickDLLCall *revision)(gsapi_revision_t *, int);
 } GhostInfo;
 
+typedef struct _SanitizedDelegateOptionFormats
+{
+  const char
+    *windows_format,
+    *non_windows_format;
+} SanitizedDelegateOptionFormats;
+
 static inline char *SanitizeDelegateString(const char *source)
 {
   char
@@ -113,28 +120,28 @@ static inline char *SanitizeDelegateString(const char *source)
 
 #if defined(MAGICKCORE_WINDOWS_SUPPORT)
 static inline void FormatSanitizedDelegateOption(char *string,
-  const size_t length,const char *windows_format,
-  const char *magick_unused(non_windows_format),const char *option)
+  const size_t length,const SanitizedDelegateOptionFormats *formats,
+  const char *option)
 {
   char
     *sanitized_option;
 
-  magick_unreferenced(non_windows_format);
   sanitized_option=SanitizeDelegateString(option);
-  (void) FormatLocaleString(string,length,windows_format,sanitized_option);
+  (void) FormatLocaleString(string,length,formats->windows_format,
+    sanitized_option);
   sanitized_option=DestroyString(sanitized_option);
 }
 #else
 static inline void FormatSanitizedDelegateOption(char *string,
-  const size_t length,const char *magick_unused(windows_format),
-  const char *non_windows_format,const char *option)
+  const size_t length,const SanitizedDelegateOptionFormats *formats,
+  const char *option)
 {
   char
     *sanitized_option;
 
-  magick_unreferenced(windows_format);
   sanitized_option=SanitizeDelegateString(option);
-  (void) FormatLocaleString(string,length,non_windows_format,sanitized_option);
+  (void) FormatLocaleString(string,length,formats->non_windows_format,
+    sanitized_option);
   sanitized_option=DestroyString(sanitized_option);
 }
 #endif
