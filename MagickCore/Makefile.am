@@ -143,6 +143,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/blob-raw-write.c \
   MagickCore/blob-raw-read.c \
   MagickCore/blob-file.c \
+  MagickCore/blob-inject.c \
   MagickCore/blob-open.c \
   MagickCore/blob-query.c \
   MagickCore/blob-seek.c \
@@ -157,13 +158,20 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/blob-private.h \
   MagickCore/blob-info-private.h \
   MagickCore/blob-io-private.h \
+  MagickCore/blob-raw-write-stream-private.h \
+  MagickCore/blob-raw-write-memory-private.h \
   MagickCore/blob-sync-private.h \
+  MagickCore/blob-file-private.h \
   MagickCore/cache.c \
   MagickCore/cache-access.c \
   MagickCore/cache-methods.c \
   MagickCore/cache.h \
   MagickCore/cache-private.h \
+  MagickCore/cache-clip-private.h \
+  MagickCore/cache-clone-disk-private.h \
+  MagickCore/cache-clone-morphology-private.h \
   MagickCore/cache-clone-private.h \
+  MagickCore/cache-relinquish-private.h \
   MagickCore/cache-access-private.h \
   MagickCore/cache-image-private.h \
   MagickCore/cache-virtual-private.h \
@@ -498,6 +506,9 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/locale-options.c \
   MagickCore/locale-format.c \
   MagickCore/locale_.h \
+  MagickCore/locale-load-element-private.h \
+  MagickCore/locale-load-text-private.h \
+  MagickCore/locale-load-include-private.h \
   MagickCore/log.c \
   MagickCore/log-event.c \
   MagickCore/log.h \
@@ -594,9 +605,19 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/pixel-interpolate-info-private.h \
   MagickCore/pixel-export-char-private.h \
   MagickCore/pixel-export-storage-private.h \
+  MagickCore/pixel-export-float-private.h \
+  MagickCore/pixel-export-long-private.h \
+  MagickCore/pixel-export-longlong-private.h \
+  MagickCore/pixel-export-quantum-private.h \
+  MagickCore/pixel-export-short-private.h \
   MagickCore/pixel-export-private.h \
   MagickCore/pixel-import-char-private.h \
   MagickCore/pixel-import-storage-private.h \
+  MagickCore/pixel-import-float-private.h \
+  MagickCore/pixel-import-long-private.h \
+  MagickCore/pixel-import-longlong-private.h \
+  MagickCore/pixel-import-quantum-private.h \
+  MagickCore/pixel-import-short-private.h \
   MagickCore/pixel-import-private.h \
   MagickCore/policy.c \
   MagickCore/policy-path.c \
@@ -1049,10 +1070,17 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/blob-private.h \
   MagickCore/blob-info-private.h \
   MagickCore/blob-io-private.h \
+  MagickCore/blob-raw-write-stream-private.h \
+  MagickCore/blob-raw-write-memory-private.h \
   MagickCore/blob-sync-private.h \
+  MagickCore/blob-file-private.h \
   MagickCore/cache-private.h \
   MagickCore/cache-private.h \
+  MagickCore/cache-clip-private.h \
+  MagickCore/cache-clone-disk-private.h \
+  MagickCore/cache-clone-morphology-private.h \
   MagickCore/cache-clone-private.h \
+  MagickCore/cache-relinquish-private.h \
   MagickCore/cache-access-private.h \
   MagickCore/cache-view-private.h \
   MagickCore/cache-image-private.h \
@@ -1259,6 +1287,9 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/layer-frames-private.h \
   MagickCore/linked-list-private.h \
   MagickCore/locale-private.h \
+  MagickCore/locale-load-element-private.h \
+  MagickCore/locale-load-text-private.h \
+  MagickCore/locale-load-include-private.h \
   MagickCore/log-private.h \
   MagickCore/log-write-private.h \
   MagickCore/log-event-private.h \
@@ -1306,9 +1337,19 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/pixel-interpolate-info-private.h \
   MagickCore/pixel-export-char-private.h \
   MagickCore/pixel-export-storage-private.h \
+  MagickCore/pixel-export-float-private.h \
+  MagickCore/pixel-export-long-private.h \
+  MagickCore/pixel-export-longlong-private.h \
+  MagickCore/pixel-export-quantum-private.h \
+  MagickCore/pixel-export-short-private.h \
   MagickCore/pixel-export-private.h \
   MagickCore/pixel-import-char-private.h \
   MagickCore/pixel-import-storage-private.h \
+  MagickCore/pixel-import-float-private.h \
+  MagickCore/pixel-import-long-private.h \
+  MagickCore/pixel-import-longlong-private.h \
+  MagickCore/pixel-import-quantum-private.h \
+  MagickCore/pixel-import-short-private.h \
   MagickCore/pixel-import-private.h \
   MagickCore/policy-path-component-private.h \
   MagickCore/policy-path-walk-private.h \

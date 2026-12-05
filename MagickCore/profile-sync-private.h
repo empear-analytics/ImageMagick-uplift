@@ -191,22 +191,6 @@ static inline MagickBooleanType IsUnwritableDimension(const ssize_t format,
 #define TAG_PIXEL_X_DIMENSION  0xa002
 #define TAG_PIXEL_Y_DIMENSION  0xa003
 
-static inline MagickBooleanType IsExifDirectoryOffset(
-  const unsigned short tag_value,const ssize_t format,const int components,
-  const size_t number_bytes)
-{
-  return((((tag_value == TAG_EXIF_OFFSET) ||
-    (tag_value == TAG_INTEROP_OFFSET)) && (format == 4) &&
-    (components == 1) && (number_bytes == 4)) ? MagickTrue : MagickFalse);
-}
-
-static inline MagickBooleanType IsNextDirectoryOffset(const ssize_t offset,
-  const size_t length,const ssize_t level)
-{
-  return(((offset != 0) && ((size_t) offset < (length-1)) &&
-    (level < (MaxDirectoryStack-2))) ? MagickTrue : MagickFalse);
-}
-
 typedef struct _ExifTagInfo
 {
   const Image
@@ -235,6 +219,33 @@ typedef struct _ExifTagInfo
     *q,
     *p;
 } ExifTagInfo;
+
+static inline MagickBooleanType IsExifDirectoryOffset(
+  const ExifTagInfo *exif_tag)
+{
+  const unsigned short
+    tag_value = exif_tag->tag_value;
+
+  const ssize_t
+    format = exif_tag->format;
+
+  const int
+    components = exif_tag->components;
+
+  const size_t
+    number_bytes = exif_tag->number_bytes;
+
+  return((((tag_value == TAG_EXIF_OFFSET) ||
+    (tag_value == TAG_INTEROP_OFFSET)) && (format == 4) &&
+    (components == 1) && (number_bytes == 4)) ? MagickTrue : MagickFalse);
+}
+
+static inline MagickBooleanType IsNextDirectoryOffset(const ssize_t offset,
+  const size_t length,const ssize_t level)
+{
+  return(((offset != 0) && ((size_t) offset < (length-1)) &&
+    (level < (MaxDirectoryStack-2))) ? MagickTrue : MagickFalse);
+}
 
 static void SyncExifResolution(const ExifTagInfo *exif_tag,
   const double resolution)
@@ -679,9 +690,12 @@ static inline MagickBooleanType IsUnpushableExifDirectory(
 }
 
 static inline MagickBooleanType IsExifSubdirectoryTag(
-  const unsigned char *directory,const unsigned char *ifd0,
-  const unsigned short tag_value)
+  const ExifWalkInfo *walk,const unsigned short tag_value)
 {
+  const unsigned char
+    *const directory = walk->directory,
+    *const ifd0 = walk->ifd0;
+
   return(((directory == ifd0) && (tag_value == TAG_EXIF_OFFSET)) ?
     MagickTrue : MagickFalse);
 }
@@ -700,20 +714,10 @@ static MagickBooleanType PushExifDirectory(const ExifWalkInfo *walk,
     length = walk->length;
 
   unsigned char
-    *const directory = walk->directory,
-    *const ifd0 = walk->ifd0;
+    *const directory = walk->directory;
 
   const unsigned short
     tag_value = exif_tag->tag_value;
-
-  const ssize_t
-    format = exif_tag->format;
-
-  const int
-    components = exif_tag->components;
-
-  const size_t
-    number_bytes = exif_tag->number_bytes;
 
   unsigned char
     *const p = exif_tag->p;
@@ -733,13 +737,12 @@ static MagickBooleanType PushExifDirectory(const ExifWalkInfo *walk,
   ssize_t
     offset;
 
-  if (IsExifDirectoryOffset(tag_value,format,components,number_bytes) ==
-      MagickFalse)
+  if (IsExifDirectoryOffset(exif_tag) == MagickFalse)
     return(MagickFalse);
   offset=(ssize_t) ReadProfileLong(endian,p);
   if (IsUnpushableExifDirectory(offset,length,level) != MagickFalse)
     return(MagickFalse);
-  if (IsExifSubdirectoryTag(directory,ifd0,tag_value) != MagickFalse)
+  if (IsExifSubdirectoryTag(walk,tag_value) != MagickFalse)
     (*exif_directory)=exif+offset;
   PushCurrentExifDirectory(directory_stack,level,directory,entry);
   PushExifStackEntry(directory_stack,level,exif,offset);
@@ -1136,10 +1139,29 @@ static MagickBooleanType GetXMPOffsets(const StringInfo *profile,
   return(MagickTrue);
 }
 
-static MagickBooleanType TryAccumulate(const double term,
-  const unsigned long previous,const unsigned long before_previous,
-  unsigned long *result)
+typedef struct _ContinuedFractionStep
 {
+  double
+    term;
+
+  unsigned long
+    previous,
+    before_previous,
+    *result;
+} ContinuedFractionStep;
+
+static MagickBooleanType TryAccumulate(const ContinuedFractionStep *step)
+{
+  const double
+    term = step->term;
+
+  const unsigned long
+    previous = step->previous,
+    before_previous = step->before_previous;
+
+  unsigned long
+    *const result = step->result;
+
   double
     accumulated;
 
@@ -1153,9 +1175,20 @@ static MagickBooleanType TryAccumulate(const double term,
   return(MagickTrue);
 }
 
-static void GetXMPContinuedFraction(double value,
-  unsigned long *numerator,unsigned long *denominator)
+typedef struct _XMPRational
 {
+  unsigned long
+    *numerator,
+    *denominator;
+} XMPRational;
+
+static void GetXMPContinuedFraction(double value,
+  const XMPRational *rational)
+{
+  unsigned long
+    *const numerator = rational->numerator,
+    *const denominator = rational->denominator;
+
   double
     remainder;
 
@@ -1183,10 +1216,20 @@ static void GetXMPContinuedFraction(double value,
       term;
 
     term=floor(remainder);
-    if (TryAccumulate(term,num,prev_num,&new_num) == MagickFalse)
-      break;
-    if (TryAccumulate(term,den,prev_den,&new_den) == MagickFalse)
-      break;
+    {
+      const ContinuedFractionStep
+        step = { term, num, prev_num, &new_num };
+
+      if (TryAccumulate(&step) == MagickFalse)
+        break;
+    }
+    {
+      const ContinuedFractionStep
+        step = { term, den, prev_den, &new_den };
+
+      if (TryAccumulate(&step) == MagickFalse)
+        break;
+    }
     if (new_den == 0)
       break;
     prev_num=num;
@@ -1206,8 +1249,12 @@ static void GetXMPContinuedFraction(double value,
 }
 
 static void GetXMPNumeratorAndDenominator(double value,
-  unsigned long *numerator,unsigned long *denominator)
+  const XMPRational *rational)
 {
+  unsigned long
+    *const numerator = rational->numerator,
+    *const denominator = rational->denominator;
+
   *numerator=0;
   *denominator=1;
   if (value <= MagickEpsilon)
@@ -1224,7 +1271,7 @@ static void GetXMPNumeratorAndDenominator(double value,
       *denominator=1;
       return;
     }
-  GetXMPContinuedFraction(value,numerator,denominator);
+  GetXMPContinuedFraction(value,rational);
 }
 
 static inline MagickBooleanType IsDistinctXMPYResolution(const Image *image,
@@ -1247,11 +1294,13 @@ static void SyncXMPProfile(const Image *image,StringInfo *profile)
     denominator,
     numerator;
 
+  const XMPRational
+    rational = { &numerator, &denominator };
+
   *value='\0';
   if (GetXMPOffsets(profile,"tiff:XResolution",&start,&end) != MagickFalse)
     {
-      GetXMPNumeratorAndDenominator(image->resolution.x,&numerator,
-        &denominator);
+      GetXMPNumeratorAndDenominator(image->resolution.x,&rational);
       (void) FormatLocaleString(value,MagickPathExtent,"%lu/%lu",numerator,
         denominator);
       ReplaceXMPValue(profile,start,end,value);
@@ -1260,8 +1309,7 @@ static void SyncXMPProfile(const Image *image,StringInfo *profile)
     {
       if (IsDistinctXMPYResolution(image,value) != MagickFalse)
         {
-          GetXMPNumeratorAndDenominator(image->resolution.y,&numerator,
-            &denominator);
+          GetXMPNumeratorAndDenominator(image->resolution.y,&rational);
           (void) FormatLocaleString(value,MagickPathExtent,"%lu/%lu",
             numerator,denominator);
         }

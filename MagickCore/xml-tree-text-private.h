@@ -21,8 +21,23 @@
 #ifndef MAGICKCORE_XML_TREE_TEXT_PRIVATE_H
 #define MAGICKCORE_XML_TREE_TEXT_PRIVATE_H
 
-static ssize_t WriteUTF8Bytes(char *utf8,ssize_t j,const int c)
+typedef struct _UTF8Bytes
 {
+  char
+    *utf8;
+
+  int
+    c;
+} UTF8Bytes;
+
+static ssize_t WriteUTF8Bytes(const UTF8Bytes *bytes,ssize_t j)
+{
+  char
+    *const utf8 = bytes->utf8;
+
+  const int
+    c = bytes->c;
+
   int
     bits,
     byte;
@@ -73,7 +88,12 @@ static void AppendUTF8Character(const UTF8Append *append)
   /*
     Multi-byte UTF-8 sequence.
   */
-  *j=WriteUTF8Bytes(utf8,*j,c);
+  {
+    const UTF8Bytes
+      bytes = { utf8, c };
+
+    *j=WriteUTF8Bytes(&bytes,*j);
+  }
 }
 
 typedef struct _UTF16Cursor
@@ -227,25 +247,58 @@ static char *ConvertUTF16ToUTF8(const UTF16Text *text)
   return(utf8);
 }
 
-static inline MagickBooleanType IsEntityTextChar(const char *xml,
-  const int state)
+typedef struct _EntityTextScan
 {
+  char
+    **xml;
+
+  int
+    state;
+} EntityTextScan;
+
+static inline MagickBooleanType IsEntityTextChar(const EntityTextScan *scan)
+{
+  const char
+    *const xml = *scan->xml;
+
+  const int
+    state = scan->state;
+
   return(((*xml != '\0') && (*xml != '&') && ((*xml != '%') ||
     (state != '%')) &&
     (isspace((int) ((unsigned char) *xml)) == 0)) ? MagickTrue : MagickFalse);
 }
 
-static inline MagickBooleanType IsEntityReference(const char *xml,
-  const int state)
+typedef struct _EntityTextChar
 {
+  char
+    *xml;
+
+  int
+    state;
+} EntityTextChar;
+
+static inline MagickBooleanType IsEntityReference(const EntityTextChar *text)
+{
+  const int
+    state = text->state;
+
+  const char
+    *const xml = text->xml;
+
   return((((*xml == '&') && ((state == '&') || (state == ' ') ||
     (state == '*'))) || ((state == '%') && (*xml == '%'))) ? MagickTrue :
     MagickFalse);
 }
 
-static inline MagickBooleanType IsCollapsibleSpace(const char *xml,
-  const int state)
+static inline MagickBooleanType IsCollapsibleSpace(const EntityTextChar *text)
 {
+  const char
+    *const xml = text->xml;
+
+  const int
+    state = text->state;
+
   return((((state == ' ') || (state == '*')) &&
     (isspace((int) ((unsigned char) *xml)) != 0)) ? MagickTrue : MagickFalse);
 }
@@ -290,9 +343,12 @@ typedef struct _EntityReference
     **xml;
 } EntityReference;
 
-static char *ResizeEntityBuffer(char *p,const EntityReference *reference,
+static char *ResizeEntityBuffer(const EntityReference *reference,
   const size_t extent)
 {
+  char
+    *p = *reference->p;
+
   const char
     *const q = reference->q;
 
@@ -376,19 +432,24 @@ static void DecodeCharacterReference(char **xml)
     *((*xml)++)=(char) c;
   else
     {
+      const UTF8Bytes
+        bytes = { *xml, c };
+
       /*
         Multi-byte UTF-8 sequence.
       */
-      *xml+=WriteUTF8Bytes(*xml,0,c);
+      *xml+=WriteUTF8Bytes(&bytes,0);
     }
   (void) memmove(*xml,strchr(*xml,';')+1,strlen(strchr(*xml,';')));
 }
 
-static ssize_t FindEntityIndex(const EntityReference *reference,
-  const char *xml)
+static ssize_t FindEntityIndex(const EntityReference *reference)
 {
   char
     **const entities = reference->entities;
+
+  const char
+    *const xml = *reference->xml;
 
   ssize_t
     i;
@@ -421,7 +482,7 @@ static void DecodeEntityReference(const EntityReference *reference)
   /*
     Find entity in the list.
   */
-  i=FindEntityIndex(reference,*xml);
+  i=FindEntityIndex(reference);
   if (entities[i++] == (char *) NULL)
     (*xml)++;
   else
@@ -437,7 +498,7 @@ static void DecodeEntityReference(const EntityReference *reference)
           {
             offset=(ssize_t) (*xml-*p);
             extent=((size_t) offset+length+strlen(entity));
-            *p=ResizeEntityBuffer(*p,reference,extent);
+            *p=ResizeEntityBuffer(reference,extent);
             if (*p == (char *) NULL)
               ThrowFatalException(ResourceLimitFatalError,
                 "MemoryAllocationFailed");
@@ -450,48 +511,24 @@ static void DecodeEntityReference(const EntityReference *reference)
       }
 }
 
-typedef struct _EntityTextScan
-{
-  char
-    **xml;
-
-  int
-    state;
-} EntityTextScan;
-
 static MagickBooleanType SkipEntityText(const EntityTextScan *scan)
 {
   char
     **const xml = scan->xml;
 
-  const int
-    state = scan->state;
-
-  while (IsEntityTextChar(*xml,state) != MagickFalse)
+  while (IsEntityTextChar(scan) != MagickFalse)
     (*xml)++;
   if (**xml == '\0')
     return(MagickFalse);
   return(MagickTrue);
 }
 
-typedef struct _EntityTextChar
-{
-  char
-    *xml;
-
-  int
-    state;
-} EntityTextChar;
-
 static char *SkipEntityTextChar(const EntityTextChar *text)
 {
   char
     *xml = text->xml;
 
-  const int
-    state = text->state;
-
-  if (IsCollapsibleSpace(xml,state) != MagickFalse)
+  if (IsCollapsibleSpace(text) != MagickFalse)
     *(xml++)=' ';
   else
     xml++;
@@ -527,23 +564,28 @@ static char *ParseEntities(char *xml,char **entities,int state)
         ' ' for attributes normalization
         '*' for non-CDATA attributes normalization
     */
-    if ((state != 'c') && (strncmp(xml,"&#",2) == 0))
-      DecodeCharacterReference(&xml);
-    else
-      if (IsEntityReference(xml,state) != MagickFalse)
-        {
-          const EntityReference
-            reference = { entities, q, &p, &xml };
+    {
+      const EntityTextChar
+        entity_text = { xml, state };
 
-          DecodeEntityReference(&reference);
-        }
+      if ((state != 'c') && (strncmp(xml,"&#",2) == 0))
+        DecodeCharacterReference(&xml);
       else
-        {
-          const EntityTextChar
-            text = { xml, state };
+        if (IsEntityReference(&entity_text) != MagickFalse)
+          {
+            const EntityReference
+              reference = { entities, q, &p, &xml };
 
-          xml=SkipEntityTextChar(&text);
-        }
+            DecodeEntityReference(&reference);
+          }
+        else
+          {
+            const EntityTextChar
+              text = { xml, state };
+
+            xml=SkipEntityTextChar(&text);
+          }
+    }
   }
   if (state == '*')
     {

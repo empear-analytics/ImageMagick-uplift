@@ -156,6 +156,79 @@ static void WriteFileToCustomStream(const ImageInfo *image_info,
   }
 }
 
+static MagickBooleanType WriteImageCustomStreamFile(ImageInfo *clone_info,
+  Image *image,const char *unique,ExceptionInfo *exception)
+{
+  (void) FormatLocaleString(image->filename,MagickPathExtent,"%s:%s",
+    image->magick,unique);
+  return(WriteImage(clone_info,image,exception));
+}
+
+typedef MagickBooleanType
+  (*CustomStreamFileMethod)(ImageInfo *,Image *,const char *,ExceptionInfo *);
+
+typedef struct _CustomStreamFileWrite
+{
+  CustomStreamFileMethod
+    method;
+
+  const ImageInfo
+    *image_info;
+} CustomStreamFileWrite;
+
+static inline void WriteCustomStreamFile(const CustomStreamFileWrite *temporary,
+  ImageInfo *clone_info,Image *image,ExceptionInfo *exception)
+{
+  const CustomStreamFileMethod
+    method = temporary->method;
+
+  const ImageInfo
+    *image_info = temporary->image_info;
+
+  char
+    unique[MagickPathExtent];
+
+  int
+    file;
+
+  MagickBooleanType
+    status;
+
+  unsigned char
+    *blob;
+
+  /*
+    Write file to disk in blob image format.
+  */
+  clone_info->custom_stream=(CustomStreamInfo *) NULL;
+  blob=(unsigned char *) AcquireQuantumMemory(MagickMaxBufferExtent,
+    sizeof(*blob));
+  if (blob == (unsigned char *) NULL)
+    {
+      ThrowFileException(exception,BlobError,"UnableToWriteBlob",
+        image_info->filename);
+      return;
+    }
+  file=AcquireUniqueFileResource(unique);
+  if (file == -1)
+    {
+      ThrowFileException(exception,BlobError,"UnableToWriteBlob",
+        image_info->filename);
+      blob=(unsigned char *) RelinquishMagickMemory(blob);
+      return;
+    }
+  clone_info->file=fdopen(file,"wb+");
+  if (clone_info->file != (FILE *) NULL)
+    {
+      status=method(clone_info,image,unique,exception);
+      if (status != MagickFalse)
+        WriteFileToCustomStream(image_info,clone_info,blob);
+      (void) fclose(clone_info->file);
+    }
+  blob=(unsigned char *) RelinquishMagickMemory(blob);
+  (void) RelinquishUniqueFileResource(unique);
+}
+
 MagickExport void ImageToCustomStream(const ImageInfo *image_info,Image *image,
   ExceptionInfo *exception)
 {
@@ -166,8 +239,7 @@ MagickExport void ImageToCustomStream(const ImageInfo *image_info,Image *image,
     *clone_info;
 
   MagickBooleanType
-    blob_support,
-    status;
+    blob_support;
 
   assert(image_info != (const ImageInfo *) NULL);
   assert(image_info->signature == MagickCoreSignature);
@@ -207,49 +279,10 @@ MagickExport void ImageToCustomStream(const ImageInfo *image_info,Image *image,
     }
   else
     {
-      char
-        unique[MagickPathExtent];
+      const CustomStreamFileWrite
+        temporary = { WriteImageCustomStreamFile, image_info };
 
-      int
-        file;
-
-      unsigned char
-        *blob;
-
-      /*
-        Write file to disk in blob image format.
-      */
-      clone_info->custom_stream=(CustomStreamInfo *) NULL;
-      blob=(unsigned char *) AcquireQuantumMemory(MagickMaxBufferExtent,
-        sizeof(*blob));
-      if (blob == (unsigned char *) NULL)
-        {
-          ThrowFileException(exception,BlobError,"UnableToWriteBlob",
-            image_info->filename);
-          clone_info=DestroyImageInfo(clone_info);
-          return;
-        }
-      file=AcquireUniqueFileResource(unique);
-      if (file == -1)
-        {
-          ThrowFileException(exception,BlobError,"UnableToWriteBlob",
-            image_info->filename);
-          blob=(unsigned char *) RelinquishMagickMemory(blob);
-          clone_info=DestroyImageInfo(clone_info);
-          return;
-        }
-      clone_info->file=fdopen(file,"wb+");
-      if (clone_info->file != (FILE *) NULL)
-        {
-          (void) FormatLocaleString(image->filename,MagickPathExtent,"%s:%s",
-            image->magick,unique);
-          status=WriteImage(clone_info,image,exception);
-          if (status != MagickFalse)
-            WriteFileToCustomStream(image_info,clone_info,blob);
-          (void) fclose(clone_info->file);
-        }
-      blob=(unsigned char *) RelinquishMagickMemory(blob);
-      (void) RelinquishUniqueFileResource(unique);
+      WriteCustomStreamFile(&temporary,clone_info,image,exception);
     }
   clone_info=DestroyImageInfo(clone_info);
 }
@@ -282,18 +315,22 @@ MagickExport void ImageToCustomStream(const ImageInfo *image_info,Image *image,
 %    o exception: return any errors or warnings in this structure.
 %
 */
-MagickExport void ImagesToCustomStream(const ImageInfo *image_info,
+static MagickBooleanType WriteImagesCustomStreamFile(ImageInfo *clone_info,
+  Image *images,const char *unique,ExceptionInfo *exception)
+{
+  char
+    filename[MagickPathExtent];
+
+  (void) FormatLocaleString(filename,MagickPathExtent,"%s:%s",
+    images->magick,unique);
+  return(WriteImages(clone_info,images,filename,exception));
+}
+
+static ImageInfo *CloneImagesCustomStreamInfo(const ImageInfo *image_info,
   Image *images,ExceptionInfo *exception)
 {
-  const MagickInfo
-    *magick_info;
-
   ImageInfo
     *clone_info;
-
-  MagickBooleanType
-    blob_support,
-    status;
 
   assert(image_info != (const ImageInfo *) NULL);
   assert(image_info->signature == MagickCoreSignature);
@@ -309,6 +346,22 @@ MagickExport void ImagesToCustomStream(const ImageInfo *image_info,
   clone_info=CloneImageInfo(image_info);
   (void) SetImageInfo(clone_info,(unsigned int) GetImageListLength(images),
     exception);
+  return(clone_info);
+}
+
+MagickExport void ImagesToCustomStream(const ImageInfo *image_info,
+  Image *images,ExceptionInfo *exception)
+{
+  const MagickInfo
+    *magick_info;
+
+  ImageInfo
+    *clone_info;
+
+  MagickBooleanType
+    blob_support;
+
+  clone_info=CloneImagesCustomStreamInfo(image_info,images,exception);
   if (*clone_info->magick != '\0')
     (void) CopyMagickString(images->magick,clone_info->magick,MagickPathExtent);
   magick_info=GetMagickInfo(images->magick,exception);
@@ -333,50 +386,10 @@ MagickExport void ImagesToCustomStream(const ImageInfo *image_info,
     }
   else
     {
-      char
-        filename[MagickPathExtent],
-        unique[MagickPathExtent];
+      const CustomStreamFileWrite
+        temporary = { WriteImagesCustomStreamFile, image_info };
 
-      int
-        file;
-
-      unsigned char
-        *blob;
-
-      /*
-        Write file to disk in blob image format.
-      */
-      clone_info->custom_stream=(CustomStreamInfo *) NULL;
-      blob=(unsigned char *) AcquireQuantumMemory(MagickMaxBufferExtent,
-        sizeof(*blob));
-      if (blob == (unsigned char *) NULL)
-        {
-          ThrowFileException(exception,BlobError,"UnableToWriteBlob",
-            image_info->filename);
-          clone_info=DestroyImageInfo(clone_info);
-          return;
-        }
-      file=AcquireUniqueFileResource(unique);
-      if (file == -1)
-        {
-          ThrowFileException(exception,BlobError,"UnableToWriteBlob",
-            image_info->filename);
-          blob=(unsigned char *) RelinquishMagickMemory(blob);
-          clone_info=DestroyImageInfo(clone_info);
-          return;
-        }
-      clone_info->file=fdopen(file,"wb+");
-      if (clone_info->file != (FILE *) NULL)
-        {
-          (void) FormatLocaleString(filename,MagickPathExtent,"%s:%s",
-            images->magick,unique);
-          status=WriteImages(clone_info,images,filename,exception);
-          if (status != MagickFalse)
-            WriteFileToCustomStream(image_info,clone_info,blob);
-          (void) fclose(clone_info->file);
-        }
-      blob=(unsigned char *) RelinquishMagickMemory(blob);
-      (void) RelinquishUniqueFileResource(unique);
+      WriteCustomStreamFile(&temporary,clone_info,images,exception);
     }
   clone_info=DestroyImageInfo(clone_info);
 }

@@ -57,6 +57,99 @@ static MagickBooleanType SetCacheReadSpan(
   return(MagickTrue);
 }
 
+static ssize_t ReadMemoryCachePixels(
+  const CacheInfo *magick_restrict cache_info,
+  const NexusInfo *magick_restrict nexus_info,CacheReadSpan *span,
+  Quantum *magick_restrict q)
+{
+  Quantum
+    *magick_restrict p;
+
+  ssize_t
+    y;
+
+  if (IsMemoryRegionContiguous(cache_info,nexus_info,span->extent) !=
+      MagickFalse)
+    {
+      span->length=span->extent;
+      span->rows=1UL;
+    }
+  p=cache_info->pixels+(MagickOffsetType) cache_info->number_channels*
+    span->offset;
+  for (y=0; y < (ssize_t) span->rows; y++)
+  {
+    (void) memcpy(q,p,(size_t) span->length);
+    p+=(ptrdiff_t) (cache_info->number_channels*cache_info->columns);
+    q+=(ptrdiff_t) (cache_info->number_channels*nexus_info->region.width);
+  }
+  return(y);
+}
+
+static ssize_t ReadDiskCachePixels(
+  const CacheInfo *magick_restrict cache_info,
+  const NexusInfo *magick_restrict nexus_info,CacheReadSpan *span,
+  Quantum *magick_restrict q)
+{
+  MagickOffsetType
+    count;
+
+  ssize_t
+    y;
+
+  if ((cache_info->columns == nexus_info->region.width) &&
+      (span->extent <= MagickMaxBufferExtent))
+    {
+      span->length=span->extent;
+      span->rows=1UL;
+    }
+  for (y=0; y < (ssize_t) span->rows; y++)
+  {
+    count=ReadPixelCacheRegion(cache_info,cache_info->offset+span->offset*
+      (MagickOffsetType) cache_info->number_channels*(MagickOffsetType)
+      sizeof(*q),span->length,(unsigned char *) q);
+    if (count != (MagickOffsetType) span->length)
+      break;
+    span->offset+=(MagickOffsetType) cache_info->columns;
+    q+=(ptrdiff_t) (cache_info->number_channels*nexus_info->region.width);
+  }
+  return(y);
+}
+
+static ssize_t ReadDistributedCachePixels(
+  const CacheInfo *magick_restrict cache_info,
+  const NexusInfo *magick_restrict nexus_info,CacheReadSpan *span,
+  Quantum *magick_restrict q)
+{
+  MagickOffsetType
+    count;
+
+  RectangleInfo
+    region;
+
+  ssize_t
+    y;
+
+  region=nexus_info->region;
+  if ((cache_info->columns != nexus_info->region.width) ||
+      (span->extent > MagickMaxBufferExtent))
+    region.height=1UL;
+  else
+    {
+      span->length=span->extent;
+      span->rows=1UL;
+    }
+  for (y=0; y < (ssize_t) span->rows; y++)
+  {
+    count=ReadDistributePixelCachePixels((DistributeCacheInfo *)
+      cache_info->server_info,&region,span->length,(unsigned char *) q);
+    if (count != (MagickOffsetType) span->length)
+      break;
+    q+=(ptrdiff_t) (cache_info->number_channels*nexus_info->region.width);
+    region.y++;
+  }
+  return(y);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 +   R e a d P i x e l C a c h e P i x e l s                                   %
@@ -86,9 +179,6 @@ static MagickBooleanType ReadPixelCachePixels(
   CacheReadSpan
     span;
 
-  MagickOffsetType
-    count;
-
   Quantum
     *magick_restrict q;
 
@@ -106,25 +196,10 @@ static MagickBooleanType ReadPixelCachePixels(
     case MemoryCache:
     case MapCache:
     {
-      Quantum
-        *magick_restrict p;
-
       /*
         Read pixels from memory.
       */
-      if (IsMemoryRegionContiguous(cache_info,nexus_info,span.extent) != MagickFalse)
-        {
-          span.length=span.extent;
-          span.rows=1UL;
-        }
-      p=cache_info->pixels+(MagickOffsetType) cache_info->number_channels*
-        span.offset;
-      for (y=0; y < (ssize_t) span.rows; y++)
-      {
-        (void) memcpy(q,p,(size_t) span.length);
-        p+=(ptrdiff_t) (cache_info->number_channels*cache_info->columns);
-        q+=(ptrdiff_t) (cache_info->number_channels*nexus_info->region.width);
-      }
+      y=ReadMemoryCachePixels(cache_info,nexus_info,&span,q);
       break;
     }
     case DiskCache:
@@ -134,22 +209,7 @@ static MagickBooleanType ReadPixelCachePixels(
       */
       if (LockPixelCacheOnDisk(cache_info,exception) == MagickFalse)
         return(MagickFalse);
-      if ((cache_info->columns == nexus_info->region.width) &&
-          (span.extent <= MagickMaxBufferExtent))
-        {
-          span.length=span.extent;
-          span.rows=1UL;
-        }
-      for (y=0; y < (ssize_t) span.rows; y++)
-      {
-        count=ReadPixelCacheRegion(cache_info,cache_info->offset+span.offset*
-          (MagickOffsetType) cache_info->number_channels*(MagickOffsetType)
-          sizeof(*q),span.length,(unsigned char *) q);
-        if (count != (MagickOffsetType) span.length)
-          break;
-        span.offset+=(MagickOffsetType) cache_info->columns;
-        q+=(ptrdiff_t) (cache_info->number_channels*nexus_info->region.width);
-      }
+      y=ReadDiskCachePixels(cache_info,nexus_info,&span,q);
       if (IsFileDescriptorLimitExceeded() != MagickFalse)
         (void) ClosePixelCacheOnDisk(cache_info);
       UnlockSemaphoreInfo(cache_info->file_semaphore);
@@ -157,31 +217,11 @@ static MagickBooleanType ReadPixelCachePixels(
     }
     case DistributedCache:
     {
-      RectangleInfo
-        region;
-
       /*
         Read pixels from distributed cache.
       */
       LockSemaphoreInfo(cache_info->file_semaphore);
-      region=nexus_info->region;
-      if ((cache_info->columns != nexus_info->region.width) ||
-          (span.extent > MagickMaxBufferExtent))
-        region.height=1UL;
-      else
-        {
-          span.length=span.extent;
-          span.rows=1UL;
-        }
-      for (y=0; y < (ssize_t) span.rows; y++)
-      {
-        count=ReadDistributePixelCachePixels((DistributeCacheInfo *)
-          cache_info->server_info,&region,span.length,(unsigned char *) q);
-        if (count != (MagickOffsetType) span.length)
-          break;
-        q+=(ptrdiff_t) (cache_info->number_channels*nexus_info->region.width);
-        region.y++;
-      }
+      y=ReadDistributedCachePixels(cache_info,nexus_info,&span,q);
       UnlockSemaphoreInfo(cache_info->file_semaphore);
       break;
     }
