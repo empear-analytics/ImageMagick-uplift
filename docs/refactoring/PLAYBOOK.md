@@ -3067,6 +3067,40 @@ merges code, not parameters.
    two threads write through the struct. The caller's copies that nothing reads any more
    leave with their bindings, as above. Every caller is in the step, and the message
    quotes each old call beside the new one.
+   *Coder callers* (owner's ruling (9) of 2026-12-05, `delegate-private.h`'s
+   `FormatSanitizedDelegateOption`, called in `coders/pdf.c` and `coders/video.c`). Step
+   1's header form also takes a `static inline` function of a private header whose
+   callers stand in `coders/` files, and a function defined once in each arm of a
+   platform conditional (`#if defined(MAGICKCORE_WINDOWS_SUPPORT)` and its `#else`): every
+   call in the tree (`git grep -w`) and every definition change in the same commit, and
+   nothing else in those coders does. Evidence: the oracle on each coder function holding
+   a changed call that a case reaches; a Mac object comparison of every changed `.c` file
+   at the oracle build's flags (`HDRS=1 obj_identical.sh`, or `HDRS=1 obj_modulo.sh` with
+   no function excepted, read with each string relocation resolved to its text); for an
+   arm the Mac does not compile, `ci_gcc_mimic.sh -D <macro>` where it compiles, and
+   otherwise a stub translation unit holding that arm's text and the changed call blocks
+   verbatim, each side its own, with the macros that arm's compiler expands written as
+   there (`magick_unused(x) x`, `magick_unreferenced(x) (x)` for MSVC), compiled at `-O2`
+   as C and as C++ and compared byte for byte. The green Windows CI run follows on the PR.
+   *Unused-parameter macros* (mandate (2026-12-04)). A grouped parameter declared
+   `magick_unused(p)` leaves with its wrapper, and its `magick_unreferenced(p);` statement
+   is deleted with it: the macro expands to nothing or to `(p);`, an expression with no
+   effect that only silenced a warning about a parameter that no longer exists (the new
+   struct parameter is read). `refactor_guard.py --calls` then lists `magick_unused` and
+   `magick_unreferenced` gone, once for each such parameter, and nothing else; the message
+   names them.
+   *File-scope literal struct* (mandate (2026-12-04)). When every argument of the group at
+   a call is a string or numeric literal, the struct may instead be a `static const`
+   object of file scope declared with that initialiser under the caller file's *Global
+   declarations*, one object for each changed call (named for the caller and the value,
+   `read_pix_fmt_formats`), so that the literal guard counts the literals it counted
+   before, when the local of step 5 would lengthen a caller enough to lower its file
+   (`coders/video.c`: 6.44 to 6.42 with the two-line locals, 6.43 with the one-line form,
+   whose lines also pass 80 columns; 6.44 with three file-scope objects). A `const`
+   object of static storage initialised with literals holds those values for the whole
+   run and no statement can write it, so each call receives the literals it passed; with
+   the function inlined, the compiler reads the members at compile time, and only the
+   order of the literals in the string pool may change.
 
 **Before:**
 
@@ -33278,3 +33312,5 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | AMEND | BP | Step 2, *Existing struct of the group*: a typedef already above the function whose members are the group's names, in order, of types that convert to the parameters' types without a cast, is reused; the caller's new local takes a name that hides no other and is hidden by none; *Group apart*: the group's parameters need not be adjacent, the struct taking the group's first position | `xml-tree-text-private.h` (campaign B, M149 lane f; *Primitive Obsession* 38 % after four IP steps): `IsEntityReference(xml,state)` in `ParseEntities`, whose `else` branch already fills an `EntityTextChar text = { xml, state }`; `WriteUTF8Bytes(utf8,j,c)` in `AppendUTF8Character` and `DecodeCharacterReference`; the probe of the chain gives 10.0 | mandate (2026-12-04) |
 | 2026-12-04 | AMEND | BP | Step 4, *Whole chain*: when the tested `if` is the `else` of an `if`/`else if` chain, the block may hold the whole chain after the fill, when the chain's earlier tests have no side effect (no assignment, increment or decrement; no call that writes an object); the callee's step 3 locals may be declared in any order | `xml-tree-text-private.h`'s `IsEntityReference` in `ParseEntities` (campaign B, M149 lane f): a block inside the `else` gives *Bumpy Road Ahead* (2 bumps, 9.68 to 8.95 in the trial); the whole-chain block and the bindings in the order `state`, `xml` (the order `xml`, `state` of the two sibling predicates gives *Code Duplication* on all three) leave 9.68, and the chain's last step 10.0 | mandate (2026-12-04) |
 | 2026-12-04 | AMEND | OH | Mid-file form in any `.c` file, *Ratio findings on a `.c` file*: the form also takes a `.c` file's *String Heavy Function Arguments* and *Primitive Obsession* when the `static` functions carrying the ratio are reached only from the file's own roots and a stub probe of the whole chain leaves the `.c` file and every new header at 10.0; one run of `static` items per commit, each new header at least the file's score before the chain, the file flat until the last step; proof `pp_identical.sh` and `HDRS=1 obj_identical.sh` `IDENTICAL`, plus the oracle | `locale.c` (campaign B, M149 lane f; 9.68, *String Heavy Function Arguments* 52 %): `ChopLocalePathComponents` to `LoadLocaleInclude`, `SkipQuotedText` to `ReadMessageText` and `AppendSubpathElement` to `SkipLocaleElement` into three headers give 10.0 for all four files (stub probe, cs-mcp, `tools/ch.py`); the whole loader in one header 9.38 | mandate (2026-12-04) |
+| 2026-12-05 | AMEND | B | Step 8, *Coder callers*: step 1's header form takes callers in `coders/` and a function defined in both arms of a platform conditional, all changed in one commit; evidence: oracle on the reached coder functions, Mac object comparison of every changed `.c`, the unbuilt arm by `ci_gcc_mimic -D` or a stub translation unit of its text and the call blocks compared at `-O2` as C and C++, green Windows CI on the PR | `delegate-private.h`'s `FormatSanitizedDelegateOption` (campaign B, M149 lane h; 5 arguments, `MAGICKCORE_WINDOWS_SUPPORT` and `#else` definitions), called in `coders/pdf.c`'s `ReadPDFImage` and `coders/video.c`'s `ReadVIDEOImage` and `WriteVIDEOImage` | owner |
+| 2026-12-05 | AMEND | B | Step 8, *Unused-parameter macros* (a grouped `magick_unused(p)` parameter loses its wrapper and its `magick_unreferenced(p);`, `--calls` naming both gone) and *File-scope literal struct* (a group of literal arguments may be a `static const` object of file scope, one per changed call, when step 5's local would lower the caller's file) | `FormatSanitizedDelegateOption`'s unused `windows_format` / `non_windows_format` in each arm; `coders/video.c` 6.44 to 6.42 with step 5's locals, 6.44 with file-scope objects | mandate (2026-12-04) |
