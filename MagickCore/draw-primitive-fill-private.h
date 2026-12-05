@@ -105,6 +105,7 @@ static void DrawPolygonFillRow(const PolygonFill *polygon_fill,
       Fill and/or stroke.
     */
     const FillAlphaSample sample = { mid, fill, x, y };
+    const OffsetInfo offset = { x-poly_extent.x1, y-poly_extent.y1 };
     fill_alpha=GetFillAlpha(polygon_info[id],&sample,draw_info->fill_rule,
       &stroke_alpha);
     if (draw_info->stroke_antialias == MagickFalse)
@@ -112,12 +113,10 @@ static void DrawPolygonFillRow(const PolygonFill *polygon_fill,
         fill_alpha=fill_alpha >= AntialiasThreshold ? 1.0 : 0.0;
         stroke_alpha=stroke_alpha >= AntialiasThreshold ? 1.0 : 0.0;
       }
-    GetFillColor(draw_info,x-poly_extent.x1,y-poly_extent.y1,&fill_color,
-      exception);
+    GetFillColor(draw_info,&offset,&fill_color,exception);
     CompositePixelOver(image,&fill_color,fill_alpha*fill_color.alpha,q,
       (double) GetPixelAlpha(image,q),q);
-    GetStrokeColor(draw_info,x-poly_extent.x1,y-poly_extent.y1,&stroke_color,
-      exception);
+    GetStrokeColor(draw_info,&offset,&stroke_color,exception);
     CompositePixelOver(image,&stroke_color,stroke_alpha*stroke_color.alpha,q,
       (double) GetPixelAlpha(image,q),q);
     q+=(ptrdiff_t) GetPixelChannels(image);

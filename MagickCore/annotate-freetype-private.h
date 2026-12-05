@@ -786,6 +786,9 @@ static void CompositeGlyphPixel(const GlyphRows *rows,const GlyphPixel *pixel,
     x_offset = pixel->x_offset,
     y_offset = pixel->y_offset;
 
+  const OffsetInfo
+    offset = { x_offset, y_offset };
+
   double
     fill_opacity = pixel->fill_opacity;
 
@@ -795,7 +798,7 @@ static void CompositeGlyphPixel(const GlyphRows *rows,const GlyphPixel *pixel,
   if (rows->transparent_fill == MagickFalse)
     {
       GetPixelInfo(image,&fill_color);
-      GetFillColor(draw_info,x_offset,y_offset,&fill_color,exception);
+      GetFillColor(draw_info,&offset,&fill_color,exception);
       fill_opacity=fill_opacity*fill_color.alpha;
       CompositePixelOver(image,&fill_color,fill_opacity,q,
         GetPixelAlpha(image,q),q);

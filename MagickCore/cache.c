@@ -1085,6 +1085,8 @@ MagickPrivate Quantum *QueueAuthenticPixelCacheNexus(Image *image,
 }
 
 
+#include "MagickCore/cache-read-region-private.h"
+#include "MagickCore/cache-read-metacontent-private.h"
 #include "MagickCore/cache-read-private.h"
 
 
@@ -1479,4 +1481,6 @@ MagickPrivate MagickBooleanType SyncImagePixelCache(Image *image,
   return(cache_info == (CacheInfo *) NULL ? MagickFalse : MagickTrue);
 }
 
+#include "MagickCore/cache-write-region-private.h"
+#include "MagickCore/cache-write-metacontent-private.h"
 #include "MagickCore/cache-write-private.h"

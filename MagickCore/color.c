@@ -46,6 +46,7 @@
 #include "MagickCore/cache.h"
 #include "MagickCore/color.h"
 #include "MagickCore/color-private.h"
+#include "MagickCore/color-cache-private.h"
 #include "MagickCore/colorspace-private.h"
 #include "MagickCore/client.h"
 #include "MagickCore/configure.h"
@@ -801,13 +802,20 @@ static LinkedListInfo
 
 static SemaphoreInfo
   *color_semaphore = (SemaphoreInfo *) NULL;
+
+MagickPrivate LinkedListInfo **ColorCacheReference(void)
+{
+  return(&color_cache);
+}
+
+MagickPrivate SemaphoreInfo **ColorSemaphoreReference(void)
+{
+  return(&color_semaphore);
+}
 
 /*
   Forward declarations.
 */
-static MagickBooleanType
-  IsColorCacheInstantiated(ExceptionInfo *);
-
 #if !MAGICKCORE_ZERO_CONFIGURATION_SUPPORT
 static MagickBooleanType
   LoadColorCache(const ColorLoadTarget *,const char *,const char *,
@@ -1379,7 +1387,8 @@ MagickExport char **GetColorList(const char *pattern,
 %    o exception: return any errors or warnings in this structure.
 %
 */
-static MagickBooleanType IsColorCacheInstantiated(ExceptionInfo *exception)
+MagickPrivate MagickBooleanType IsColorCacheInstantiated(
+  ExceptionInfo *exception)
 {
   if (color_cache == (LinkedListInfo *) NULL)
     {
@@ -1662,315 +1671,4 @@ MagickExport MagickBooleanType QueryColorCompliance(const char *name,
     return(MagickFalse);
   SetNamedColor(color,name,p);
   return(MagickTrue);
-}
-
-/*
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%  Q u e r y C o l o r n a m e                                                %
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%
-%  QueryColorname() returns a named color for the given color intensity.
-%  If an exact match is not found, a hex value is returned instead.  For
-%  example an intensity of rgb:(0,0,0) returns black whereas rgb:(223,223,223)
-%  returns #dfdfdf.
-%
-%  UPDATE: the 'image' argument is no longer needed as all information should
-%  have been preset using GetPixelInfo().
-%
-%  The format of the QueryColorname method is:
-%
-%      MagickBooleanType QueryColorname(const Image *image,
-%        const PixelInfo *color,const ComplianceType compliance,char *name,
-%        ExceptionInfo *exception)
-%
-%  A description of each parameter follows.
-%
-%    o image: the image. (not used! - color gets settings from GetPixelInfo()
-%
-%    o color: the color intensities.
-%
-%    o Compliance: Adhere to this color standard: SVG, X11, or XPM.
-%
-%    o name: Return the color name or hex value.
-%
-%    o exception: return any errors or warnings in this structure.
-%
-*/
-
-static inline MagickBooleanType IsColorNameMatch(const ColorInfo *value,
-  const PixelInfo *color,const double alpha,const ComplianceType compliance)
-{
-  return((((value->compliance & compliance) != 0) &&
-    ((fabs((double) (value->color.red-color->red)) < MagickEpsilon)) &&
-    (fabs((double) (value->color.green-color->green)) < MagickEpsilon) &&
-    (fabs((double) (value->color.blue-color->blue)) < MagickEpsilon) &&
-    (fabs((double) (value->color.alpha-alpha)) < MagickEpsilon)) ?
-    MagickTrue : MagickFalse);
-}
-
-static void FindColorName(const PixelInfo *color,const double alpha,
-  const ComplianceType compliance,char *name)
-{
-  ElementInfo
-    *p;
-
-  LockSemaphoreInfo(color_semaphore);
-  p=GetHeadElementInLinkedList(color_cache);
-  while (p != (ElementInfo *) NULL)
-  {
-    const ColorInfo
-      *value;
-
-    value=(const ColorInfo *) p->value;
-    if (IsColorNameMatch(value,color,alpha,compliance) != MagickFalse)
-      {
-        (void) CopyMagickString(name,value->name,MagickPathExtent);
-        break;
-      }
-    p=p->next;
-  }
-  UnlockSemaphoreInfo(color_semaphore);
-}
-
-MagickExport MagickBooleanType QueryColorname(
-  const Image *magick_unused(image),const PixelInfo *color,
-  const ComplianceType compliance,char *name,ExceptionInfo *exception)
-{
-  PixelInfo
-    pixel;
-
-  double
-    alpha;
-
-  magick_unreferenced(image);
-  *name='\0';
-  if (IsColorCacheInstantiated(exception) == MagickFalse)
-    return(MagickFalse);
-  pixel=(*color);
-  if (compliance == XPMCompliance)
-    {
-      pixel.alpha_trait=UndefinedPixelTrait;
-      if (pixel.depth > 16)
-        pixel.depth=16;
-    }
-  GetColorTuple(&pixel,compliance != SVGCompliance ? MagickTrue : MagickFalse,
-    name);
-  if (IssRGBColorspace(pixel.colorspace) == MagickFalse)
-    return(MagickFalse);
-  alpha=color->alpha_trait != UndefinedPixelTrait ? (double) color->alpha :
-    (double) OpaqueAlpha;
-  (void) GetColorInfo("*",exception);
-  FindColorName(color,alpha,compliance,name);
-  return(MagickTrue);
-}
-
-/*
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%                                                                             %
-%                                                                             %
-%                                                                             %
-+   I s E q u i v a l e n t I m a g e                                         %
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%
-%  IsEquivalentImage() returns true if the target is similar to a region of the
-%  image.
-%
-%  The format of the IsEquivalentImage method is:
-%
-%      MagickBooleanType IsEquivalentImage(const Image *image,
-%        const Image *target_image,ssize_t *x_offset,ssize_t *y_offset,
-%        ExceptionInfo *exception)
-%
-%  A description of each parameter follows:
-%
-%    o image: the image.
-%
-%    o target_image: the target image.
-%
-%    o x_offset: On input the starting x position to search for a match;
-%      on output the x position of the first match found.
-%
-%    o y_offset: On input the starting y position to search for a match;
-%      on output the y position of the first match found.
-%
-%    o exception: return any errors or warnings in this structure.
-%
-*/
-typedef struct _EquivalentSearch
-{
-  const Image
-    *image,
-    *target_image;
-
-  CacheView
-    *image_view,
-    *target_view;
-
-  ssize_t
-    *x_offset,
-    y;
-
-  ExceptionInfo
-    *exception;
-} EquivalentSearch;
-
-static ssize_t MatchEquivalentTarget(const EquivalentSearch *search,
-  const ssize_t x,PixelInfo *pixel,PixelInfo *target)
-{
-  const Image
-    *const image = search->image,
-    *const target_image = search->target_image;
-
-  CacheView
-    *const image_view = search->image_view,
-    *const target_view = search->target_view;
-
-  const ssize_t
-    y = search->y;
-
-  ExceptionInfo
-    *const exception = search->exception;
-
-  const Quantum
-    *p,
-    *q;
-
-  ssize_t
-    i,
-    j;
-
-  for (j=0; j < (ssize_t) target_image->rows; j++)
-  {
-    for (i=0; i < (ssize_t) target_image->columns; i++)
-    {
-      p=GetCacheViewVirtualPixels(image_view,x+i,y+j,1,1,exception);
-      if (p == (const Quantum *) NULL)
-        break;
-      GetPixelInfoPixel(image,p,pixel);
-      q=GetCacheViewVirtualPixels(target_view,i,j,1,1,exception);
-      if (q == (const Quantum *) NULL)
-        break;
-      GetPixelInfoPixel(image,q,target);
-      if (IsFuzzyEquivalencePixelInfo(pixel,target) == MagickFalse)
-        break;
-    }
-    if (i < (ssize_t) target_image->columns)
-      break;
-  }
-  return(j);
-}
-
-static ssize_t ScanEquivalentRow(const EquivalentSearch *search,
-  PixelInfo *pixel,PixelInfo *target)
-{
-  const Image
-    *const image = search->image,
-    *const target_image = search->target_image;
-
-  ssize_t
-    *const x_offset = search->x_offset;
-
-  const ssize_t
-    y = search->y;
-
-  ssize_t
-    j,
-    x;
-
-  for (x=y == 0 ? *x_offset : 0; x < (ssize_t) image->columns; x++)
-  {
-    j=MatchEquivalentTarget(search,x,pixel,target);
-    if (j == (ssize_t) target_image->rows)
-      break;
-  }
-  return(x);
-}
-
-static MagickBooleanType SetEquivalentProgress(const Image *image,
-  const ssize_t y,MagickBooleanType status)
-{
-#define SearchImageText  "  Searching image...  "
-
-  if (image->progress_monitor != (MagickProgressMonitor) NULL)
-    {
-      MagickBooleanType
-        proceed;
-
-      proceed=SetImageProgress(image,SearchImageText,(MagickOffsetType) y,
-        image->rows);
-      if (proceed == MagickFalse)
-        status=MagickFalse;
-    }
-  return(status);
-}
-
-MagickExport MagickBooleanType IsEquivalentImage(const Image *image,
-  const Image *target_image,ssize_t *x_offset,ssize_t *y_offset,
-  ExceptionInfo *exception)
-{
-  CacheView
-    *image_view,
-    *target_view;
-
-  MagickBooleanType
-    status;
-
-  PixelInfo
-    target,
-    pixel;
-
-  ssize_t
-    x;
-
-  ssize_t
-    y;
-
-  assert(image != (Image *) NULL);
-  assert(image->signature == MagickCoreSignature);
-  assert(target_image != (Image *) NULL);
-  assert(target_image->signature == MagickCoreSignature);
-  assert(x_offset != (ssize_t *) NULL);
-  assert(y_offset != (ssize_t *) NULL);
-  assert(exception != (ExceptionInfo *) NULL);
-  if (IsEventLogging() != MagickFalse)
-    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",image->filename);
-  x=0;
-  status=MagickTrue;
-  GetPixelInfo(image,&pixel);
-  GetPixelInfo(image,&target);
-  image_view=AcquireVirtualCacheView(image,exception);
-  target_view=AcquireVirtualCacheView(target_image,exception);
-  for (y=(*y_offset); y < (ssize_t) image->rows; y++)
-  {
-    EquivalentSearch
-      search;
-
-    search.image=image;
-    search.target_image=target_image;
-    search.image_view=image_view;
-    search.target_view=target_view;
-    search.x_offset=x_offset;
-    search.y=y;
-    search.exception=exception;
-    x=ScanEquivalentRow(&search,&pixel,&target);
-    if (x < (ssize_t) image->columns)
-      break;
-    status=SetEquivalentProgress(image,y,status);
-  }
-  target_view=DestroyCacheView(target_view);
-  image_view=DestroyCacheView(image_view);
-  *x_offset=x;
-  *y_offset=y;
-  if (status == MagickFalse)
-    return(status);
-  return(y < (ssize_t) image->rows ? MagickTrue : MagickFalse);
 }

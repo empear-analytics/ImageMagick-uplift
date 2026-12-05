@@ -14,53 +14,12 @@
   limitations under the License.
 
   MagickCore private methods of utility.c: the directory listing helpers of
-  ListFiles, IsPathDirectory to CheckListFilesArguments; included by that
+  ListFiles, FileCompare to CheckListFilesArguments; included by that
   file only.
 */
 #ifndef MAGICKCORE_UTILITY_LIST_PRIVATE_H
 #define MAGICKCORE_UTILITY_LIST_PRIVATE_H
 
-/*
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%                                                                             %
-%                                                                             %
-%                                                                             %
-+  I s P a t h D i r e c t o r y                                              %
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%
-%  IsPathDirectory() returns -1 if the directory does not exist,  1 is returned
-%  if the path represents a directory otherwise 0.
-%
-%  The format of the IsPathDirectory method is:
-%
-%      int IsPathDirectory(const char *path)
-%
-%  A description of each parameter follows.
-%
-%   o  path:  The directory path.
-%
-*/
-static int IsPathDirectory(const char *path)
-{
-  MagickBooleanType
-    status;
-
-  struct stat
-    attributes;
-
-  if ((path == (const char *) NULL) || (*path == '\0'))
-    return(MagickFalse);
-  status=GetPathAttributes(path,&attributes);
-  if (status == MagickFalse)
-    return(-1);
-  if (S_ISDIR(attributes.st_mode) == 0)
-    return(0);
-  return(1);
-}
-
 #if defined(__cplusplus) || defined(c_plusplus)
 extern "C" {
 #endif

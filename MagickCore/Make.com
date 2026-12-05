@@ -65,6 +65,7 @@ $call Make cache.c
 $call Make cache-access.c
 $call Make cache-methods.c
 $call Make cache-view.c
+$call Make cache-view-region.c
 $call Make channel.c
 $call Make channel-combine.c
 $call Make channel-alpha.c
@@ -73,6 +74,8 @@ $call Make client.c
 $call Make coder.c
 $call Make coder-list.c
 $call Make color.c
+$call Make color-equivalent.c
+$call Make color-name.c
 $call Make color-tuple.c
 $call Make colormap.c
 $call Make colorspace.c
@@ -170,14 +173,17 @@ $call Make locale.c
 $call Make locale-options.c
 $call Make locale-format.c
 $call Make log.c
+$call Make log-event.c
 $call Make magic.c
 $call Make magick.c
 $call Make matrix.c
 $call Make matrix-gauss.c
 $call Make memory.c
 $call Make memory-quantum.c
+$call Make memory-copy.c
 $call Make mime.c
 $call Make module.c
+$call Make module-filter.c
 $call Make monitor.c
 $call Make montage.c
 $call Make montage-info.c
@@ -278,6 +284,11 @@ $call Make type.c
 $call Make type-family.c
 $call Make type-list.c
 $call Make utility.c
+$call Make utility-expand.c
+$call Make utility-path.c
+$call Make utility-path-components.c
+$call Make utility-census.c
+$call Make utility-base64.c
 $call Make utility-unique.c
 $call Make version.c
 $call Make vision.c

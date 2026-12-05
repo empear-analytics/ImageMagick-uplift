@@ -18,6 +18,7 @@ MagickCore/animate-private.h 320dab7ba985d8f6fe8adc159b57428f228a42ce  # declara
 MagickCore/annotate-private.h dc6ede4f864d86b7fdef189a435b78bd97d1bb82  # declarations only
 MagickCore/blob-info-private.h 01070d79f80193346cc4b83331fb09237c3dbdc3  # macros, a union and structs (blob.c's define and typedef blocks)
 MagickCore/blob-private.h 7e08e6884804d639e534a980bb2c9c071a6faa7c  # enums, macros and declarations
+MagickCore/cache-view-private.h d2528c021f5b0744a302e2982e032e75562f53c9  # struct _CacheView alone (cache-view.c's typedef block), no function
 MagickCore/coder-private.h 228dd338c5b9319afb4d23af8df8cb113eab55b8  # declarations only
 MagickCore/configure-paths-uninstalled-private.h 91b18ca4af277bdc89793b04923b061b10f6dea9  # Recipe UB fragment: statements of the #else arm of GetConfigurePaths's #if defined(MAGICKCORE_INSTALLED_SUPPORT), no function
 MagickCore/configure-private.h 25a0dace172e9a8ef83f18039c2c942301996f85  # declarations only
@@ -74,3 +75,6 @@ MagickWand/pixel-wand-private.h bef846a1f23c571ab9cea2f1540bbfb332bfdf75  # decl
 MagickWand/wandcli-private.h 2d93f9f1e4476b673c7df7908673975ca9cda4ee  # CLIWandException* statement macros, an enum and structs
 coders/psd-private.h 686d846dd35e090fe8bc5914317abf76e1f9d623  # a struct and declarations
 MagickCore/draw-mvg-private.h a19ca626136a5b60f100f86094d4c6a6ea2a2689  # draw.c's define, typedef and prototype blocks and its renderer include lines; no function (its '{' lines open the five typedef structs and ThrowPointExpectedException's macro body)
+MagickCore/log-info-private.h d1dd752727bb12768062b29d6308494009f18887  # log.c's LogHandlerType enum and struct _LogInfo, and the GetLogInfo declaration; no function
+MagickCore/module-filter-private.h 74d7fc84348197b6677dc470a429a325801c46dd  # module.c's ModuleHandle typedef block and the MagickPrivate FindImageFilterModule/TagToFilterModuleName declarations; no function
+MagickCore/color-cache-private.h bd5cbe695143287e5b42e31c1335d19baeb0c324  # color.c's MagickPrivate ColorCacheReference/ColorSemaphoreReference/IsColorCacheInstantiated declarations; no function

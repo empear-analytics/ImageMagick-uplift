@@ -13,7 +13,7 @@
   See the License for the specific language governing permissions and
   limitations under the License.
 
-  MagickCore private methods of utility.c: the Base64 decoding helpers,
+  MagickCore private methods of utility-base64.c: the Base64 decoding helpers,
   DecodeBase64Character to CheckBase64DecodeArguments; included by that file
   only.
 */

@@ -173,6 +173,8 @@ static MagickBooleanType GlobExpressionTail(
           (GetUTFCode(pattern) == 0)) ? MagickTrue : MagickFalse);
 }
 
+#include "MagickCore/token-glob-loop-private.h"
+
 static MagickBooleanType GlobExpression_(const char *magick_restrict expression,
   const char *magick_restrict pattern,const MagickBooleanType case_insensitive,
   const size_t depth)
@@ -189,54 +191,7 @@ static MagickBooleanType GlobExpression_(const char *magick_restrict expression,
     return(MagickTrue);
   if (CheckGlobSubimagePath(pattern) == MagickFalse)
     return(MagickFalse);
-  while (GetUTFCode(pattern) != 0)
-  {
-    int
-      ecode = GetUTFCode(expression),
-      pcode = GetUTFCode(pattern);
-
-    if ((ecode == 0) && (pcode != '*') && (pcode != '{'))
-      break;
-    switch (pcode)
-    {
-      case '*':
-        return(GlobStar(expression,pattern,case_insensitive,depth));
-      case '?':
-      {
-        if (ecode == 0)
-          return(MagickFalse);
-        pattern+=GetUTFOctets(pattern);
-        expression+=GetUTFOctets(expression);
-        break;
-      }
-      case '[':
-      {
-        if (GlobCharacterClass(&expression,&pattern,ecode) == MagickFalse)
-          return(MagickFalse);
-        break;
-      }
-      case '{':
-        return(GlobBraceExpression(expression,pattern,case_insensitive,depth));
-#if !defined(MAGICKCORE_WINDOWS_SUPPORT) || defined(__CYGWIN__)
-      case '\\':
-      {
-        pattern+=GetUTFOctets(pattern);
-        if (GetUTFCode(pattern) == 0)
-          return(MagickFalse);
-        magick_fallthrough;
-      }
-#endif
-      default:
-      {
-        if (MatchGlobCharacter(ecode,pcode,case_insensitive) == MagickFalse)
-          return(MagickFalse);
-        pattern+=GetUTFOctets(pattern);
-        expression+=GetUTFOctets(expression);
-        break;
-      }
-    }
-  }
-  return(GlobExpressionTail(expression,pattern));
+  return(MatchGlobPattern(expression,pattern,case_insensitive,depth));
 }
 
 MagickExport MagickBooleanType GlobExpression(

@@ -50,6 +50,7 @@
 #include "MagickCore/linked-list-private.h"
 #include "MagickCore/log.h"
 #include "MagickCore/log-private.h"
+#include "MagickCore/log-info-private.h"
 #include "MagickCore/memory_.h"
 #include "MagickCore/nt-base-private.h"
 #include "MagickCore/option.h"
@@ -76,19 +77,6 @@
 /*
   Typedef declarations.
 */
-typedef enum
-{
-  UndefinedHandler = 0x0000,
-  NoHandler = 0x0000,
-  ConsoleHandler = 0x0001,
-  StdoutHandler = 0x0002,
-  StderrHandler = 0x0004,
-  FileHandler = 0x0008,
-  DebugHandler = 0x0010,
-  EventHandler = 0x0020,
-  MethodHandler = 0x0040
-} LogHandlerType;
-
 typedef struct _EventInfo
 {
   char
@@ -106,46 +94,6 @@ typedef struct _HandlerInfo
   LogHandlerType
     handler;
 } HandlerInfo;
-
-struct _LogInfo
-{
-  LogEventType
-    event_mask;
-
-  LogHandlerType
-    handler_mask;
-
-  char
-    *path,
-    *name,
-    *filename,
-    *format;
-
-  size_t
-    generations;
-
-  FILE
-    *file;
-
-  MagickBooleanType
-    append,
-    stealth;
-
-  MagickSizeType
-    limit;
-
-  TimerInfo
-    timer;
-
-  MagickLogMethod
-    method;
-
-  SemaphoreInfo
-    *event_semaphore;
-
-  size_t
-    signature;
-};
 
 typedef struct _LogMapInfo
 {
@@ -168,16 +116,6 @@ typedef struct _LogLoadTarget
   ExceptionInfo
     *exception;
 } LogLoadTarget;
-
-typedef struct _LogEventLocation
-{
-  const char
-    *module,
-    *function;
-
-  size_t
-    line;
-} LogEventLocation;
 
 /*
   Static declarations.
@@ -245,9 +183,6 @@ static SemaphoreInfo
 static LogHandlerType
   ParseLogHandlers(const char *) magick_attribute((__pure__));
 #endif
-
-static LogInfo
-  *GetLogInfo(const char *,ExceptionInfo *);
 
 static MagickBooleanType
   IsLogCacheInstantiated(ExceptionInfo *) magick_attribute((__pure__));
@@ -452,7 +387,7 @@ static ElementInfo *FindLogElement(ElementInfo *p,const char *name)
 %    o exception: return any errors or warnings in this structure.
 %
 */
-static LogInfo *GetLogInfo(const char *name,ExceptionInfo *exception)
+MagickPrivate LogInfo *GetLogInfo(const char *name,ExceptionInfo *exception)
 {
   LogInfo
     *log_info;
@@ -932,71 +867,6 @@ MagickPrivate void LogComponentTerminus(void)
   RelinquishSemaphoreInfo(&log_semaphore);
 }
 
-#include "MagickCore/log-write-private.h"
-
-#include "MagickCore/log-event-private.h"
-
-MagickExport MagickBooleanType LogMagickEventList(const LogEventType type,
-  const char *module,const char *function,const size_t line,const char *format,
-  va_list operands)
-{
-  const LogEventLocation location = { module, function, line };
-
-  char
-    event[MagickPathExtent],
-    *text;
-
-  const char
-    *domain;
-
-  ExceptionInfo
-    *exception;
-
-  int
-    n;
-
-  LogInfo
-    *log_info;
-
-  exception=AcquireExceptionInfo();
-  log_info=(LogInfo *) GetLogInfo("*",exception);
-  exception=DestroyExceptionInfo(exception);
-  if (log_info == (LogInfo *) NULL)
-    return(MagickFalse);
-  if (log_info->event_semaphore == (SemaphoreInfo *) NULL)
-    ActivateSemaphoreInfo(&log_info->event_semaphore);
-  LockSemaphoreInfo(log_info->event_semaphore);
-  if ((log_info->event_mask & type) == 0)
-    {
-      UnlockSemaphoreInfo(log_info->event_semaphore);
-      return(MagickTrue);
-    }
-  domain=CommandOptionToMnemonic(MagickLogEventOptions,type);
-  n=vsnprintf(event,MagickPathExtent,format,operands);
-  if (n < 0)
-    event[MagickPathExtent-1]='\0';
-  {
-    const LogEventRequest
-      request = { (&location), domain, event };
-
-    text=TranslateEvent(&request);
-  }
-  if (text == (char *) NULL)
-    {
-      (void) ContinueTimer((TimerInfo *) &log_info->timer);
-      UnlockSemaphoreInfo(log_info->event_semaphore);
-      return(MagickFalse);
-    }
-  WriteLogToSystem(log_info,text);
-  if (WriteLogFile(log_info,text) == MagickFalse)
-    return(MagickFalse);
-  WriteLogToStreams(log_info,type,text);
-  text=(char  *) RelinquishMagickMemory(text);
-  (void) ContinueTimer((TimerInfo *) &log_info->timer);
-  UnlockSemaphoreInfo(log_info->event_semaphore);
-  return(MagickTrue);
-}
-
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %   L o g M a g i c k E v e n t                                               %

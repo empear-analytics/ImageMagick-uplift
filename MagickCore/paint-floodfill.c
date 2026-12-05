@@ -226,7 +226,10 @@ static void TileFloodplaneRow(const FloodfillTile *tile,
         PixelInfo
           fill_color;
 
-        GetFillColor(tile->draw_info,x,tile->y,&fill_color,tile->exception);
+        const OffsetInfo
+          offset = { x, tile->y };
+
+        GetFillColor(tile->draw_info,&offset,&fill_color,tile->exception);
         SetMaskedFillChannels(tile->image,&fill_color,q);
       }
     p+=(ptrdiff_t) GetPixelChannels(tile->floodplane_image);

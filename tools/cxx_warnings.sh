@@ -54,11 +54,17 @@ diag() {  # $1 source tree, $2 file relative to it -> normalised diagnostics
   (cd "$1" && eval clang++ $FLAGS -Wno-everything -Werror=return-type \
       -Wshadow -Wunreachable-code -Wunused-parameter -Wunused-variable -Wimplicit-fallthrough \
       -I"$B" -I"$B/MagickCore" -I. $DEFS $CPPFLAGS $MAGICK_CFLAGS "$2" 2>&1) |
-    grep -E "^$2:[0-9]+:[0-9]+: (error|warning):" |
+    # Keep diagnostics in the file and in every MagickCore header it includes:
+    # the campaign moves code into private headers, which MSVC compiles as part
+    # of each including .c (missed until 2026-12-04, PR #142's C4456).
+    sed -E 's#^\./##' |
+    grep -E "^MagickCore/[^:]+:[0-9]+:[0-9]+: (error|warning):" |
     # gcc (-Wimplicit-fallthrough in the Linux jobs' -Wextra) accepts a /* fall through */
     # comment, clang does not: drop a fall-through whose three lines above say "fall".
-    awk -v SRC="$1/$2" 'BEGIN { while ((getline l < SRC) > 0) src[++n]=l }
-      /unannotated fall-through/ { split($0,a,":"); ok=0
+    awk -v ROOT="$1" '
+      /unannotated fall-through/ { split($0,a,":"); ok=0; n=0
+        delete src; f=ROOT "/" a[1]
+        while ((getline l < f) > 0) src[++n]=l; close(f)
         for (k=a[2]-3; k<a[2]; k++) if (tolower(src[k]) ~ /fall/) ok=1
         if (ok) next }
       { print }' |

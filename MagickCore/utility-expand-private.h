@@ -13,8 +13,8 @@
   See the License for the specific language governing permissions and
   limitations under the License.
 
-  MagickCore private methods of utility.c: the argument expansion helpers of
-  ExpandFilenames, FormatExpandedPath to getcwd_utf8; included by
+  MagickCore private methods of utility-expand.c: the argument expansion
+  helpers of ExpandFilenames, FormatExpandedPath to getcwd_utf8; included by
   that file only.
 */
 #ifndef MAGICKCORE_UTILITY_EXPAND_PRIVATE_H
