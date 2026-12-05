@@ -163,6 +163,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/blob-sync-private.h \
   MagickCore/blob-file-private.h \
   MagickCore/cache.c \
+  MagickCore/cache-opencl.c \
   MagickCore/cache-access.c \
   MagickCore/cache-methods.c \
   MagickCore/cache.h \
