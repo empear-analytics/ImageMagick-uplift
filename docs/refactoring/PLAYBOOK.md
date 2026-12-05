@@ -2256,6 +2256,42 @@ is worth it.
    `GetPathTemplate`'s Windows-only *Complex Method*): the Base64, census, path and
    expansion families from `3e2fa5f2c` on, 8.81 to 9.68, products 9.09 to 10.0, then the
    path components out of `utility-path.c`. Lane: d
+   *Owner-ruled split with shared open and clone statics* (amendment, 2026-12-05, owner:
+   "we amend rules when broken, we don't revert"; the owner's ruling (5) of the same morning
+   allows the argument-count split of `cache.c`'s `PersistPixelCache` and names
+   `CopyOpenCLBuffer` to become `MagickPrivate`). When an owner ruling allows a named
+   argument-count split and names the statics to widen, the other statics of the kept part
+   that the moved root calls (its own text, not through a helper that moves) may become
+   `MagickPrivate` on the widened-lookup terms (only `static` on the definition line
+   changes, wherever that line stands, a Recipe OH header of the original included; a
+   `static` forward declaration of it leaves the original), when step 2's shared form cannot
+   carry them: each names or reaches a file-scope variable of the original that is not
+   `const` (`OpenPixelCache` reaches `cache_anonymous_memory`), so a second copy in the new
+   unit would split that state, or it reaches such a static. They are declared with the
+   named ones in the split's new declaration-only private header (`extern MagickPrivate`,
+   a conditional's declarations under the same conditional, listed in
+   `tools/noscore_headers.txt`), which the original includes at the end of its include
+   block. A `static` that only the moved root reaches and that stands in one of the
+   original's Recipe OH headers (`AcquirePersistentPixelCache` at the end of
+   `cache-open-private.h`) moves verbatim with the family to the place it held in the
+   preprocessed order (directly above the root's banner), and the header's description
+   comment follows. Evidence as the widened-lookup form's: `nm -m` shows each widened
+   function `private external` in the original's object and undefined in the new one;
+   the ordered comparison; the per-function object comparison with the oracle flags (and
+   with each conditional's macro, `-D MAGICKCORE_OPENCL_SUPPORT -D
+   MAGICKCORE_HAVE_OPENCL_CL_H` here, which Apple clang compiles against OpenCL.framework),
+   in which a kept caller of a widened function may differ only as that form allows (an
+   argument that interprocedural propagation had dropped, an `assert` test kept, lost
+   inlining), a per-row or per-pixel caller taking the 2026-12-04 timing rule;
+   `tools/ci_gcc_mimic.sh` with and without the conditional's macros, `-D NDEBUG` too;
+   and the oracle on the cases that reach the root. The commit and the PR list every
+   widened function beyond the ruling's own, for the owner to confirm. The case is
+   `cache.c` (campaign B, M149 lane g, 9.68 after the OpenCL block left): `PersistPixelCache`
+   with `AdvancePersistentCacheOffset`, `SetPersistentCacheFile` and
+   `AcquirePersistentPixelCache` to `cache-persist.c` (9.68), `ClonePixelCacheRepository`,
+   `OpenPixelCache` and `OpenPixelCacheOnDisk` widened beside the named `CopyOpenCLBuffer`
+   (declared in `cache-persist-private.h`); every function's object code identical but
+   constant-pool label numbers. Lane: g
 
 **Careful:**
 
@@ -33278,3 +33314,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | AMEND | BP | Step 2, *Existing struct of the group*: a typedef already above the function whose members are the group's names, in order, of types that convert to the parameters' types without a cast, is reused; the caller's new local takes a name that hides no other and is hidden by none; *Group apart*: the group's parameters need not be adjacent, the struct taking the group's first position | `xml-tree-text-private.h` (campaign B, M149 lane f; *Primitive Obsession* 38 % after four IP steps): `IsEntityReference(xml,state)` in `ParseEntities`, whose `else` branch already fills an `EntityTextChar text = { xml, state }`; `WriteUTF8Bytes(utf8,j,c)` in `AppendUTF8Character` and `DecodeCharacterReference`; the probe of the chain gives 10.0 | mandate (2026-12-04) |
 | 2026-12-04 | AMEND | BP | Step 4, *Whole chain*: when the tested `if` is the `else` of an `if`/`else if` chain, the block may hold the whole chain after the fill, when the chain's earlier tests have no side effect (no assignment, increment or decrement; no call that writes an object); the callee's step 3 locals may be declared in any order | `xml-tree-text-private.h`'s `IsEntityReference` in `ParseEntities` (campaign B, M149 lane f): a block inside the `else` gives *Bumpy Road Ahead* (2 bumps, 9.68 to 8.95 in the trial); the whole-chain block and the bindings in the order `state`, `xml` (the order `xml`, `state` of the two sibling predicates gives *Code Duplication* on all three) leave 9.68, and the chain's last step 10.0 | mandate (2026-12-04) |
 | 2026-12-04 | AMEND | OH | Mid-file form in any `.c` file, *Ratio findings on a `.c` file*: the form also takes a `.c` file's *String Heavy Function Arguments* and *Primitive Obsession* when the `static` functions carrying the ratio are reached only from the file's own roots and a stub probe of the whole chain leaves the `.c` file and every new header at 10.0; one run of `static` items per commit, each new header at least the file's score before the chain, the file flat until the last step; proof `pp_identical.sh` and `HDRS=1 obj_identical.sh` `IDENTICAL`, plus the oracle | `locale.c` (campaign B, M149 lane f; 9.68, *String Heavy Function Arguments* 52 %): `ChopLocalePathComponents` to `LoadLocaleInclude`, `SkipQuotedText` to `ReadMessageText` and `AppendSubpathElement` to `SkipLocaleElement` into three headers give 10.0 for all four files (stub probe, cs-mcp, `tools/ch.py`); the whole loader in one header 9.38 | mandate (2026-12-04) |
+| 2026-12-05 | AMEND | S | Argument-count form, *Owner-ruled split with shared open and clone statics*: under an owner ruling that allows a named split and names statics to widen, further statics the moved root calls may become `MagickPrivate` (definition line only, also in a Recipe OH header) when step 2's shared form would split a writable file-scope variable of the original; declared in the split's declaration-only private header; a family-only static in an OH header moves with the family in preprocessed order; evidence `nm -m`, ordered comparison, per-function object comparison also with the conditional's macros, `ci_gcc_mimic`, oracle; every extra widening listed for the owner; Lane: g | `cache.c` (campaign B, M149 lane g): `PersistPixelCache` and three statics to `cache-persist.c` (9.68), `ClonePixelCacheRepository`, `OpenPixelCache`, `OpenPixelCacheOnDisk` widened beside the ruled `CopyOpenCLBuffer`; objects identical but constant-pool labels | owner |
