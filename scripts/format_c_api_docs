@@ -52,6 +52,7 @@ if ( ! GetOptions(
 	 'blob-to-blob.c',
 	 'blob-custom.c',
 	 'cache.c',
+	 'cache-persist.c',
 	 'cache-opencl.c',
 	 'cache-access.c',
 	 'cache-methods.c',

@@ -15,7 +15,7 @@
 
   MagickCore private methods of cache.c: the nexus composite mask and
   OpenPixelCache with its helpers, ApplyPixelCompositeMask to
-  AcquirePersistentPixelCache; included by that file only.
+  OpenPixelCache; included by that file only.
 */
 #ifndef MAGICKCORE_CACHE_OPEN_PRIVATE_H
 #define MAGICKCORE_CACHE_OPEN_PRIVATE_H
@@ -166,7 +166,7 @@ static int OpenPixelCacheFile(const CacheInfo *cache_info,const MapMode mode)
   return(file);
 }
 
-static MagickBooleanType OpenPixelCacheOnDisk(CacheInfo *cache_info,
+MagickPrivate MagickBooleanType OpenPixelCacheOnDisk(CacheInfo *cache_info,
   const MapMode mode)
 {
   int
@@ -907,7 +907,7 @@ static MagickBooleanType AllocatePixelCache(CacheInfo *cache_info,
   return(OpenDiskPixelCache(cache_info,open_info,source_info));
 }
 
-static MagickBooleanType OpenPixelCache(Image *image,const MapMode mode,
+MagickPrivate MagickBooleanType OpenPixelCache(Image *image,const MapMode mode,
   ExceptionInfo *exception)
 {
   CacheInfo
@@ -979,33 +979,6 @@ static MagickBooleanType OpenPixelCache(Image *image,const MapMode mode,
   open_info.number_pixels=number_pixels;
   open_info.exception=exception;
   return(AllocatePixelCache(cache_info,&open_info,source_info));
-}
-
-static CacheInfo *AcquirePersistentPixelCache(
-  CacheInfo *magick_restrict cache_info,const char *filename,
-  const MagickOffsetType *offset)
-{
-  CacheInfo
-    *magick_restrict clone_info;
-
-  clone_info=(CacheInfo *) ClonePixelCache(cache_info);
-  clone_info->type=DiskCache;
-  (void) CopyMagickString(clone_info->cache_filename,filename,MagickPathExtent);
-  clone_info->file=(-1);
-  clone_info->storage_class=cache_info->storage_class;
-  clone_info->colorspace=cache_info->colorspace;
-  clone_info->alpha_trait=cache_info->alpha_trait;
-  clone_info->channels=cache_info->channels;
-  clone_info->columns=cache_info->columns;
-  clone_info->rows=cache_info->rows;
-  clone_info->number_channels=cache_info->number_channels;
-  clone_info->metacontent_extent=cache_info->metacontent_extent;
-  clone_info->mode=PersistMode;
-  clone_info->length=cache_info->length;
-  (void) memcpy(clone_info->channel_map,cache_info->channel_map,
-    MaxPixelChannels*sizeof(*cache_info->channel_map));
-  clone_info->offset=(*offset);
-  return(clone_info);
 }
 
 #endif

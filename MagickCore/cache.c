@@ -84,6 +84,7 @@
 #if defined(MAGICKCORE_ZLIB_DELEGATE)
 #  include "zlib.h"
 #endif
+#include "MagickCore/cache-persist-private.h"
 
 /*
   Define declarations.
@@ -131,8 +132,6 @@ static Cache
     magick_hot_spot;
 
 static MagickBooleanType
-  OpenPixelCache(Image *,const MapMode,ExceptionInfo *),
-  OpenPixelCacheOnDisk(CacheInfo *,const MapMode),
   ReadPixelCachePixels(CacheInfo *magick_restrict,NexusInfo *magick_restrict,
     ExceptionInfo *),
   ReadPixelCacheMetacontent(CacheInfo *magick_restrict,
@@ -146,11 +145,6 @@ static Quantum
   *SetPixelCacheNexusPixels(const NexusRequest *,
     const MagickBooleanType,NexusInfo *magick_restrict,ExceptionInfo *)
     magick_hot_spot;
-
-#if defined(MAGICKCORE_OPENCL_SUPPORT)
-static void
-  CopyOpenCLBuffer(CacheInfo *magick_restrict);
-#endif
 
 #if defined(__cplusplus) || defined(c_plusplus)
 }
@@ -843,116 +837,6 @@ MagickPrivate const Quantum *GetVirtualPixelCacheNexus(const Image *image,
 
 #include "MagickCore/cache-open-private.h"
 
-/*
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-+   P e r s i s t P i x e l C a c h e                                         %
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%
-%  PersistPixelCache() attaches to or initializes a persistent pixel cache.  A
-%  persistent pixel cache is one that resides on disk and is not destroyed
-%  when the program exits.
-%
-%  The format of the PersistPixelCache() method is:
-%
-%      MagickBooleanType PersistPixelCache(Image *image,const char *filename,
-%        const MagickBooleanType attach,MagickOffsetType *offset,
-%        ExceptionInfo *exception)
-%
-%  A description of each parameter follows:
-%
-%    o image: the image.
-%
-%    o filename: the persistent pixel cache filename.
-%
-%    o attach: A value other than zero initializes the persistent pixel cache.
-%
-%    o initialize: A value other than zero initializes the persistent pixel
-%      cache.
-%
-%    o offset: the offset in the persistent cache to store pixels.
-%
-%    o exception: return any errors or warnings in this structure.
-%
-*/
-static void AdvancePersistentCacheOffset(
-  const CacheInfo *magick_restrict cache_info,const ssize_t page_size,
-  MagickOffsetType *offset)
-{
-  *offset=(*offset+(MagickOffsetType) cache_info->length+page_size-
-    ((MagickOffsetType) cache_info->length % page_size));
-}
-
-static void SetPersistentCacheFile(CacheInfo *magick_restrict cache_info,
-  const char *filename,const MagickOffsetType *offset)
-{
-  (void) CopyMagickString(cache_info->cache_filename,filename,
-    MagickPathExtent);
-  cache_info->type=MapCache;
-  cache_info->offset=(*offset);
-}
-
-MagickExport MagickBooleanType PersistPixelCache(Image *image,
-  const char *filename,const MagickBooleanType attach,MagickOffsetType *offset,
-  ExceptionInfo *exception)
-{
-  CacheInfo
-    *magick_restrict cache_info,
-    *magick_restrict clone_info;
-
-  MagickBooleanType
-    status;
-
-  ssize_t
-    page_size;
-
-  assert(image != (Image *) NULL);
-  assert(image->signature == MagickCoreSignature);
-  if (IsEventLogging() != MagickFalse)
-    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",image->filename);
-  assert(image->cache != (void *) NULL);
-  assert(filename != (const char *) NULL);
-  assert(offset != (MagickOffsetType *) NULL);
-  page_size=GetMagickPageSize();
-  cache_info=(CacheInfo *) image->cache;
-  assert(cache_info->signature == MagickCoreSignature);
-#if defined(MAGICKCORE_OPENCL_SUPPORT)
-  CopyOpenCLBuffer(cache_info);
-#endif
-  if (attach != MagickFalse)
-    {
-      /*
-        Attach existing persistent pixel cache.
-      */
-      if (cache_info->debug != MagickFalse)
-        (void) LogMagickEvent(CacheEvent,GetMagickModule(),
-          "attach persistent cache");
-      SetPersistentCacheFile(cache_info,filename,offset);
-      if (OpenPixelCache(image,ReadMode,exception) == MagickFalse)
-        return(MagickFalse);
-      AdvancePersistentCacheOffset(cache_info,page_size,offset);
-      return(MagickTrue);
-    }
-  /*
-    Clone persistent pixel cache.
-  */
-  status=AcquireMagickResource(DiskResource,cache_info->length);
-  if (status == MagickFalse)
-    {
-      cache_info->type=UndefinedCache;
-      (void) memset(image->channel_map,0,MaxPixelChannels*
-        sizeof(*image->channel_map));
-      (void) ThrowMagickException(exception,GetMagickModule(),CacheError,
-        "CacheResourcesExhausted","`%s'",image->filename);
-      return(MagickFalse);
-    }
-  clone_info=AcquirePersistentPixelCache(cache_info,filename,offset);
-  status=OpenPixelCacheOnDisk(clone_info,WriteMode);
-  if (status != MagickFalse)
-    status=ClonePixelCacheRepository(clone_info,cache_info,exception);
-  AdvancePersistentCacheOffset(cache_info,page_size,offset);
-  clone_info=(CacheInfo *) DestroyPixelCache(clone_info);
-  return(status);
-}
 
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -1349,7 +1233,7 @@ MagickPrivate VirtualPixelMethod SetPixelCacheVirtualMethod(Image *image,
 %
 */
 
-static void CopyOpenCLBuffer(CacheInfo *magick_restrict cache_info)
+MagickPrivate void CopyOpenCLBuffer(CacheInfo *magick_restrict cache_info)
 {
   assert(cache_info != (CacheInfo *) NULL);
   assert(cache_info->signature == MagickCoreSignature);
