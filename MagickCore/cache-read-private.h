@@ -150,6 +150,55 @@ static ssize_t ReadDistributedCachePixels(
   return(y);
 }
 
+static ssize_t ReadCacheSpanPixels(CacheInfo *magick_restrict cache_info,
+  const NexusInfo *magick_restrict nexus_info,CacheReadSpan *span)
+{
+  Quantum
+    *magick_restrict q;
+
+  ssize_t
+    y;
+
+  y=0;
+  q=nexus_info->pixels;
+  switch (cache_info->type)
+  {
+    case MemoryCache:
+    case MapCache:
+    {
+      /*
+        Read pixels from memory.
+      */
+      y=ReadMemoryCachePixels(cache_info,nexus_info,span,q);
+      break;
+    }
+    case DiskCache:
+    {
+      /*
+        Read pixels from disk.
+      */
+      y=ReadDiskCachePixels(cache_info,nexus_info,span,q);
+      if (IsFileDescriptorLimitExceeded() != MagickFalse)
+        (void) ClosePixelCacheOnDisk(cache_info);
+      UnlockSemaphoreInfo(cache_info->file_semaphore);
+      break;
+    }
+    case DistributedCache:
+    {
+      /*
+        Read pixels from distributed cache.
+      */
+      LockSemaphoreInfo(cache_info->file_semaphore);
+      y=ReadDistributedCachePixels(cache_info,nexus_info,span,q);
+      UnlockSemaphoreInfo(cache_info->file_semaphore);
+      break;
+    }
+    default:
+      break;
+  }
+  return(y);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 +   R e a d P i x e l C a c h e P i x e l s                                   %
@@ -179,9 +228,6 @@ static MagickBooleanType ReadPixelCachePixels(
   CacheReadSpan
     span;
 
-  Quantum
-    *magick_restrict q;
-
   ssize_t
     y;
 
@@ -192,43 +238,7 @@ static MagickBooleanType ReadPixelCachePixels(
   if ((cache_info->type == DiskCache) &&
       (LockPixelCacheOnDisk(cache_info,exception) == MagickFalse))
     return(MagickFalse);
-  y=0;
-  q=nexus_info->pixels;
-  switch (cache_info->type)
-  {
-    case MemoryCache:
-    case MapCache:
-    {
-      /*
-        Read pixels from memory.
-      */
-      y=ReadMemoryCachePixels(cache_info,nexus_info,&span,q);
-      break;
-    }
-    case DiskCache:
-    {
-      /*
-        Read pixels from disk.
-      */
-      y=ReadDiskCachePixels(cache_info,nexus_info,&span,q);
-      if (IsFileDescriptorLimitExceeded() != MagickFalse)
-        (void) ClosePixelCacheOnDisk(cache_info);
-      UnlockSemaphoreInfo(cache_info->file_semaphore);
-      break;
-    }
-    case DistributedCache:
-    {
-      /*
-        Read pixels from distributed cache.
-      */
-      LockSemaphoreInfo(cache_info->file_semaphore);
-      y=ReadDistributedCachePixels(cache_info,nexus_info,&span,q);
-      UnlockSemaphoreInfo(cache_info->file_semaphore);
-      break;
-    }
-    default:
-      break;
-  }
+  y=ReadCacheSpanPixels(cache_info,nexus_info,&span);
   if (y < (ssize_t) span.rows)
     {
       ThrowFileException(exception,CacheError,"UnableToReadPixelCache",
