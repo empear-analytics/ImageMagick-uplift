@@ -282,6 +282,22 @@ static char *GetTypeFamilyExtent(TypeInfo *type_info,char *utf8)
   return(family_extent);
 }
 
+static void SetWindowsFontsFolder(char *font_root,const DWORD length)
+{
+  (void) ConcatenateMagickString(font_root,"\\fonts\\arial.ttf",
+    MagickPathExtent);
+  if (IsPathAccessible(font_root) != MagickFalse)
+    {
+      font_root[length-1]=0;
+      (void) ConcatenateMagickString(font_root,"\\fonts\\",MagickPathExtent);
+    }
+  else
+    {
+      font_root[length-1]=0;
+      (void) ConcatenateMagickString(font_root,"\\",MagickPathExtent);
+    }
+}
+
 static MagickBooleanType OpenWindowsFontsKey(HKEY *reg_key,char *font_root,
   const size_t extent)
 {
@@ -311,18 +327,7 @@ static MagickBooleanType OpenWindowsFontsKey(HKEY *reg_key,char *font_root,
     res=RegOpenKeyExA((*reg_key),"Fonts",0,KEY_READ,reg_key);
   if (res != ERROR_SUCCESS)
     return(MagickFalse);
-  (void) ConcatenateMagickString(font_root,"\\fonts\\arial.ttf",
-    MagickPathExtent);
-  if (IsPathAccessible(font_root) != MagickFalse)
-    {
-      font_root[length-1]=0;
-      (void) ConcatenateMagickString(font_root,"\\fonts\\",MagickPathExtent);
-    }
-  else
-    {
-      font_root[length-1]=0;
-      (void) ConcatenateMagickString(font_root,"\\",MagickPathExtent);
-    }
+  SetWindowsFontsFolder(font_root,length);
   return(MagickTrue);
 }
 
