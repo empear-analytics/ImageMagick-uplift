@@ -173,6 +173,22 @@ typedef struct _CMSExceptionInfo
     *exception;
 } CMSExceptionInfo;
 
+typedef struct _ResourceSpliceSpan
+{
+  const unsigned char
+    *datum;
+
+  size_t
+    length;
+
+  const unsigned char
+    *p,
+    *q;
+
+  ssize_t
+    count;
+} ResourceSpliceSpan;
+
 
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -1281,9 +1297,21 @@ static inline MagickBooleanType IsInvalid8BimCount(const ssize_t count,
 }
 
 static void SpliceProfileInto8Bim(Image *image,const StringInfo *profile,
-  const unsigned char *datum,const size_t length,const unsigned char *p,
-  const unsigned char *q,const ssize_t count)
+  const ResourceSpliceSpan *span)
 {
+  const unsigned char
+    *const datum = span->datum;
+
+  const size_t
+    length = span->length;
+
+  const unsigned char
+    *const p = span->p,
+    *const q = span->q;
+
+  const ssize_t
+    count = span->count;
+
   size_t
     extent,
     offset;
@@ -1433,7 +1461,10 @@ static void WriteTo8BimProfile(Image *image,const char *name,
       p+=(ptrdiff_t) count;
     else
       {
-        SpliceProfileInto8Bim(image,profile,datum,length,p,q,count);
+        const ResourceSpliceSpan
+          span = { datum, length, p, q, count };
+
+        SpliceProfileInto8Bim(image,profile,&span);
         break;
       }
   }
