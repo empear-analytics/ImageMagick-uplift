@@ -268,12 +268,11 @@ static ssize_t ReadBlobCustom(BlobInfo *magick_restrict blob_info,
 }
 
 #if defined(MAGICKCORE_ZLIB_DELEGATE)
-static ssize_t ReadBlobZipStream(BlobInfo *magick_restrict blob_info,
-  const size_t length,unsigned char *q,ssize_t count)
+static ssize_t ReadBlobZipTail(ssize_t count,BlobInfo *magick_restrict blob_info,
+  const size_t length,unsigned char *q)
 {
   int
-    c,
-    status;
+    c;
 
   switch (length)
   {
@@ -281,24 +280,6 @@ static ssize_t ReadBlobZipStream(BlobInfo *magick_restrict blob_info,
     {
       count=ReadBlobGzip(blob_info,length,q,count);
       break;
-    }
-    case 4:
-    {
-      c=gzgetc(blob_info->file_info.gzfile);
-      if (c == EOF)
-        break;
-      *q++=(unsigned char) c;
-      count++;
-      magick_fallthrough;
-    }
-    case 3:
-    {
-      c=gzgetc(blob_info->file_info.gzfile);
-      if (c == EOF)
-        break;
-      *q++=(unsigned char) c;
-      count++;
-      magick_fallthrough;
     }
     case 2:
     {
@@ -320,6 +301,53 @@ static ssize_t ReadBlobZipStream(BlobInfo *magick_restrict blob_info,
     case 0:
       break;
   }
+  return(count);
+}
+#endif
+
+#if defined(MAGICKCORE_ZLIB_DELEGATE)
+static ssize_t ReadBlobZipHead(ssize_t count,BlobInfo *magick_restrict blob_info,
+  const size_t length,unsigned char *q)
+{
+  int
+    c;
+
+  switch (length)
+  {
+    default:
+      return(ReadBlobZipTail(count,blob_info,length,q));
+    case 4:
+    {
+      c=gzgetc(blob_info->file_info.gzfile);
+      if (c == EOF)
+        break;
+      *q++=(unsigned char) c;
+      count++;
+      magick_fallthrough;
+    }
+    case 3:
+    {
+      c=gzgetc(blob_info->file_info.gzfile);
+      if (c == EOF)
+        break;
+      *q++=(unsigned char) c;
+      count++;
+      return(ReadBlobZipTail(count,blob_info,2,q));
+    }
+  }
+  return(count);
+}
+
+#endif
+
+#if defined(MAGICKCORE_ZLIB_DELEGATE)
+static ssize_t ReadBlobZipStream(BlobInfo *magick_restrict blob_info,
+  const size_t length,unsigned char *q,ssize_t count)
+{
+  int
+    status;
+
+  count=ReadBlobZipHead(count,blob_info,length,q);
   status=Z_OK;
   (void) gzerror(blob_info->file_info.gzfile,&status);
   if ((count != (ssize_t) length) && (status != Z_OK))
