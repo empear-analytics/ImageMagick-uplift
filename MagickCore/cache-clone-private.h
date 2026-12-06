@@ -312,7 +312,7 @@ static MagickBooleanType ClonePixelCacheMetacontent(
 %
 */
 
-static MagickBooleanType ClonePixelCacheRepository(
+MagickPrivate MagickBooleanType ClonePixelCacheRepository(
   CacheInfo *magick_restrict clone_info,CacheInfo *magick_restrict cache_info,
   ExceptionInfo *exception)
 {

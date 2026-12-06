@@ -163,6 +163,8 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/blob-sync-private.h \
   MagickCore/blob-file-private.h \
   MagickCore/cache.c \
+  MagickCore/cache-persist.c \
+  MagickCore/cache-opencl.c \
   MagickCore/cache-access.c \
   MagickCore/cache-methods.c \
   MagickCore/cache.h \
@@ -176,6 +178,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/cache-image-private.h \
   MagickCore/cache-virtual-private.h \
   MagickCore/cache-open-private.h \
+  MagickCore/cache-persist-private.h \
   MagickCore/cache-read-region-private.h \
   MagickCore/cache-read-metacontent-private.h \
   MagickCore/cache-read-private.h \
@@ -1086,6 +1089,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/cache-image-private.h \
   MagickCore/cache-virtual-private.h \
   MagickCore/cache-open-private.h \
+  MagickCore/cache-persist-private.h \
   MagickCore/cache-read-region-private.h \
   MagickCore/cache-read-metacontent-private.h \
   MagickCore/cache-read-private.h \
