@@ -708,6 +708,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/quantum-export-rgb-anydepth-private.h \
   MagickCore/quantum-export-rgba-10bit-private.h \
   MagickCore/quantum-export-rgba-anydepth-private.h \
+  MagickCore/quantum-export-rgbo-float16bit-private.h \
   MagickCore/quantum-export-private.h \
   MagickCore/quantum-import-private.h \
   MagickCore/random.c \
@@ -1446,6 +1447,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/quantum-export-rgb-anydepth-private.h \
   MagickCore/quantum-export-rgba-10bit-private.h \
   MagickCore/quantum-export-rgba-anydepth-private.h \
+  MagickCore/quantum-export-rgbo-float16bit-private.h \
   MagickCore/quantum-export-private.h \
   MagickCore/quantum-import-private.h \
   MagickCore/random-private.h \
