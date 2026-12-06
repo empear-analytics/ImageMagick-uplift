@@ -78,6 +78,7 @@
 #include "MagickCore/quantum-export-bgr-anydepth-private.h"
 #include "MagickCore/quantum-export-bgra-long10bit-private.h"
 #include "MagickCore/quantum-export-bgra-64bitfloat-private.h"
+#include "MagickCore/quantum-export-bgro-long10bit-private.h"
 #include "MagickCore/quantum-export-private.h"
 
 static inline unsigned char *GetExportPixels(const QuantumInfo *quantum_info,
