@@ -702,6 +702,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/quantum-export-multispectral-8bit-private.h \
   MagickCore/quantum-export-multispectral-32bit-private.h \
   MagickCore/quantum-export-opacity-float16bit-private.h \
+  MagickCore/quantum-export-opacity-64bitfloat-private.h \
   MagickCore/quantum-export-private.h \
   MagickCore/quantum-import-private.h \
   MagickCore/random.c \
@@ -1434,6 +1435,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/quantum-export-multispectral-8bit-private.h \
   MagickCore/quantum-export-multispectral-32bit-private.h \
   MagickCore/quantum-export-opacity-float16bit-private.h \
+  MagickCore/quantum-export-opacity-64bitfloat-private.h \
   MagickCore/quantum-export-private.h \
   MagickCore/quantum-import-private.h \
   MagickCore/random-private.h \

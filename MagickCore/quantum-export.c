@@ -96,6 +96,7 @@
 #include "MagickCore/quantum-export-multispectral-8bit-private.h"
 #include "MagickCore/quantum-export-multispectral-32bit-private.h"
 #include "MagickCore/quantum-export-opacity-float16bit-private.h"
+#include "MagickCore/quantum-export-opacity-64bitfloat-private.h"
 #include "MagickCore/quantum-export-private.h"
 
 static inline unsigned char *GetExportPixels(const QuantumInfo *quantum_info,
