@@ -2827,6 +2827,39 @@ MagickExport int NTStatWide(const char *path,struct stat *attributes)
         } \
     }
 
+static void CreateCommandOutputPipe(const char *output,
+  HANDLE *caller_read_output,HANDLE *caller_write_output,
+  STARTUPINFO *caller_startup_info)
+{
+  HANDLE
+    read_output = (*caller_read_output),
+    write_output = (*caller_write_output);
+
+  STARTUPINFO
+    startup_info = (*caller_startup_info);
+
+  if (output != (char *) NULL)
+    {
+      if (CreatePipe(&read_output,&write_output,NULL,0))
+        {
+          if (SetHandleInformation(write_output,HANDLE_FLAG_INHERIT,
+              HANDLE_FLAG_INHERIT))
+            {
+              startup_info.dwFlags|=STARTF_USESTDHANDLES;
+              startup_info.hStdOutput=write_output;
+              startup_info.hStdError=write_output;
+            }
+          else
+            CleanupOutputHandles;
+        }
+      else
+        read_output=(HANDLE) NULL;
+    }
+  (*caller_read_output)=read_output;
+  (*caller_write_output)=write_output;
+  (*caller_startup_info)=startup_info;
+}
+
 static size_t ReadCommandOutputPipe(HANDLE read_output,char *output,
   size_t output_offset,DWORD size)
 {
@@ -2907,23 +2940,8 @@ MagickPrivate int NTSystemCommand(const char *command,char *output)
       else
         startup_info.wShowWindow=SW_HIDE;
       read_output=(HANDLE) NULL;
-      if (output != (char *) NULL)
-        {
-          if (CreatePipe(&read_output,&write_output,NULL,0))
-            {
-              if (SetHandleInformation(write_output,HANDLE_FLAG_INHERIT,
-                  HANDLE_FLAG_INHERIT))
-                {
-                  startup_info.dwFlags|=STARTF_USESTDHANDLES;
-                  startup_info.hStdOutput=write_output;
-                  startup_info.hStdError=write_output;
-                }
-              else
-                CleanupOutputHandles;
-            }
-          else
-            read_output=(HANDLE) NULL;
-        }
+      CreateCommandOutputPipe(output,&read_output,&write_output,
+        &startup_info);
     }
   status=CreateProcess((LPCTSTR) NULL,local_command,(LPSECURITY_ATTRIBUTES)
     NULL,(LPSECURITY_ATTRIBUTES) NULL,(BOOL) TRUE,(DWORD)
