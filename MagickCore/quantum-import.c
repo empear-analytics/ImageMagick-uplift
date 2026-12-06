@@ -84,6 +84,7 @@
 #include "MagickCore/quantum-import-cbycry-unpacked10bit-private.h"
 #include "MagickCore/quantum-import-cmyk-integer32bit-private.h"
 #include "MagickCore/quantum-import-cmyk-anydepth-private.h"
+#include "MagickCore/quantum-import-cmyka-integer32bit-private.h"
 #include "MagickCore/quantum-import-private.h"
 
 static inline const unsigned char *GetImportPixels(

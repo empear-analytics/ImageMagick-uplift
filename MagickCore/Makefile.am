@@ -727,6 +727,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/quantum-import-cbycry-unpacked10bit-private.h \
   MagickCore/quantum-import-cmyk-integer32bit-private.h \
   MagickCore/quantum-import-cmyk-anydepth-private.h \
+  MagickCore/quantum-import-cmyka-integer32bit-private.h \
   MagickCore/quantum-import-private.h \
   MagickCore/random.c \
   MagickCore/random_.h \
@@ -1481,6 +1482,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/quantum-import-cbycry-unpacked10bit-private.h \
   MagickCore/quantum-import-cmyk-integer32bit-private.h \
   MagickCore/quantum-import-cmyk-anydepth-private.h \
+  MagickCore/quantum-import-cmyka-integer32bit-private.h \
   MagickCore/quantum-import-private.h \
   MagickCore/random-private.h \
   MagickCore/registry-private.h \
