@@ -2796,6 +2796,38 @@ static inline _ino_t MapFileIndexToIno(uint64_t fileIndex)
   #define S_IXUSR 0000100 /* owner has execute/search permission */
 #endif
 
+static void NTStatWideAttributes(wchar_t *path_wide,
+  struct stat *attributes)
+{
+  HANDLE handle = CreateFileW(path_wide,FILE_READ_ATTRIBUTES,
+    FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,NULL,
+    OPEN_EXISTING,FILE_FLAG_BACKUP_SEMANTICS,NULL);
+  if (handle != INVALID_HANDLE_VALUE)
+    {
+      BY_HANDLE_FILE_INFORMATION
+        file_info;
+
+      /*
+        POSIX emulation of Windows file attributes.
+      */
+      if (GetFileInformationByHandle(handle,&file_info) != 0)
+        {
+          attributes->st_dev=(dev_t) file_info.dwVolumeSerialNumber;
+          attributes->st_ino=MapFileIndexToIno((((uint64_t)
+            file_info.nFileIndexHigh) << 32) | (uint64_t)
+            file_info.nFileIndexLow);
+          attributes->st_mode=0;
+          if ((file_info.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0)
+            attributes->st_mode|=S_IFDIR | S_IRUSR | S_IWUSR | S_IXUSR;
+          else
+            attributes->st_mode|=S_IFREG | S_IRUSR | S_IWUSR;
+          if ((file_info.dwFileAttributes & FILE_ATTRIBUTE_READONLY) != 0)
+            attributes->st_mode&=~S_IWUSR;
+        }
+      CloseHandle(handle);
+    }
+}
+
 MagickExport int NTStatWide(const char *path,struct stat *attributes)
 {
   int
@@ -2809,35 +2841,7 @@ MagickExport int NTStatWide(const char *path,struct stat *attributes)
     return(-1);
   status=wstat(path_wide,attributes);
   if (status == 0)
-    {
-      HANDLE handle = CreateFileW(path_wide,FILE_READ_ATTRIBUTES,
-        FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,NULL,
-        OPEN_EXISTING,FILE_FLAG_BACKUP_SEMANTICS,NULL);
-      if (handle != INVALID_HANDLE_VALUE)
-        {
-          BY_HANDLE_FILE_INFORMATION
-            file_info;
-
-          /*
-            POSIX emulation of Windows file attributes.
-          */
-          if (GetFileInformationByHandle(handle,&file_info) != 0)
-            {
-              attributes->st_dev=(dev_t) file_info.dwVolumeSerialNumber;
-              attributes->st_ino=MapFileIndexToIno((((uint64_t)
-                file_info.nFileIndexHigh) << 32) | (uint64_t)
-                file_info.nFileIndexLow);
-              attributes->st_mode=0;
-              if ((file_info.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0)
-                attributes->st_mode|=S_IFDIR | S_IRUSR | S_IWUSR | S_IXUSR;
-              else
-                attributes->st_mode|=S_IFREG | S_IRUSR | S_IWUSR;
-              if ((file_info.dwFileAttributes & FILE_ATTRIBUTE_READONLY) != 0)
-                attributes->st_mode&=~S_IWUSR;
-            }
-          CloseHandle(handle);
-        }
-  }
+    NTStatWideAttributes(path_wide,attributes);
   path_wide=(WCHAR *) RelinquishMagickMemory(path_wide);
   return(status);
 }
