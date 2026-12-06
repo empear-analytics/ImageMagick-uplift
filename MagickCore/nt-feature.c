@@ -105,6 +105,148 @@ MagickExport MagickBooleanType NTIsMagickConflict(const char *magick)
   return(status);
 }
 
+static const char
+  *const TypeStyleNames[] =
+  {
+    "Italic",
+    "Oblique"
+  };
+
+static const StyleType
+  TypeStyles[] =
+  {
+    ItalicStyle,
+    ObliqueStyle
+  };
+
+static const char
+  *const TypeWeightNames[] =
+  {
+    "Bold",
+    "Thin",
+    "ExtraLight",
+    "UltraLight",
+    "Light",
+    "Normal",
+    "Regular",
+    "Medium",
+    "SemiBold",
+    "DemiBold",
+    "ExtraBold",
+    "UltraBold",
+    "Heavy",
+    "Black"
+  };
+
+static const size_t
+  TypeWeights[] =
+  {
+    700,
+    100,
+    200,
+    200,
+    300,
+    400,
+    400,
+    500,
+    600,
+    600,
+    800,
+    800,
+    900,
+    900
+  };
+
+static const char
+  *const TypeStretchNames[] =
+  {
+    "Condensed",
+    "Expanded",
+    "ExtraCondensed",
+    "ExtraExpanded",
+    "SemiCondensed",
+    "SemiExpanded",
+    "UltraCondensed",
+    "UltraExpanded"
+  };
+
+static const StretchType
+  TypeStretches[] =
+  {
+    CondensedStretch,
+    ExpandedStretch,
+    ExtraCondensedStretch,
+    ExtraExpandedStretch,
+    SemiCondensedStretch,
+    SemiExpandedStretch,
+    UltraCondensedStretch,
+    UltraExpandedStretch
+  };
+
+typedef struct _TypeTokenTable
+{
+  const char
+    *const *names;
+
+  size_t
+    count;
+} TypeTokenTable;
+
+static const TypeTokenTable
+  TypeStyleTable =
+  {
+    TypeStyleNames,
+    sizeof(TypeStyleNames)/sizeof(*TypeStyleNames)
+  },
+  TypeWeightTable =
+  {
+    TypeWeightNames,
+    sizeof(TypeWeightNames)/sizeof(*TypeWeightNames)
+  },
+  TypeStretchTable =
+  {
+    TypeStretchNames,
+    sizeof(TypeStretchNames)/sizeof(*TypeStretchNames)
+  };
+
+static size_t GetTypeTokenIndex(const TypeTokenTable *table,const char *token)
+{
+  size_t
+    i;
+
+  for (i=0; i < table->count; i++)
+    if (LocaleCompare(token,table->names[i]) == 0)
+      break;
+  return(i);
+}
+
+static MagickBooleanType SetTypeInfoToken(TypeInfo *type_info,
+  const char *token)
+{
+  size_t
+    i;
+
+  i=GetTypeTokenIndex(&TypeStyleTable,token);
+  if (i < TypeStyleTable.count)
+    {
+      type_info->style=TypeStyles[i];
+      return(MagickTrue);
+    }
+  i=GetTypeTokenIndex(&TypeWeightTable,token);
+  if (i < TypeWeightTable.count)
+    {
+      type_info->weight=TypeWeights[i];
+      return(MagickTrue);
+    }
+  i=GetTypeTokenIndex(&TypeStretchTable,token);
+  if (i < TypeStretchTable.count)
+    {
+      type_info->stretch=TypeStretches[i];
+      return(MagickTrue);
+    }
+  return(MagickFalse);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -251,50 +393,7 @@ MagickExport MagickBooleanType NTAcquireTypeCache(SplayTreeInfo *type_cache,
             (void) GetNextToken(q,(const char **) &q,MagickPathExtent,token);
             if (*token == '\0')
               break;
-            if (LocaleCompare(token,"Italic") == 0)
-              type_info->style=ItalicStyle;
-            else if (LocaleCompare(token,"Oblique") == 0)
-              type_info->style=ObliqueStyle;
-            else if (LocaleCompare(token,"Bold") == 0)
-              type_info->weight=700;
-            else if (LocaleCompare(token,"Thin") == 0)
-              type_info->weight=100;
-            else if ((LocaleCompare(token,"ExtraLight") == 0) ||
-                      (LocaleCompare(token,"UltraLight") == 0))
-              type_info->weight=200;
-            else if (LocaleCompare(token,"Light") == 0)
-              type_info->weight=300;
-            else if ((LocaleCompare(token,"Normal") == 0) ||
-                     (LocaleCompare(token,"Regular") == 0))
-              type_info->weight=400;
-            else if (LocaleCompare(token,"Medium") == 0)
-              type_info->weight=500;
-            else if ((LocaleCompare(token,"SemiBold") == 0) ||
-                     (LocaleCompare(token,"DemiBold") == 0))
-              type_info->weight=600;
-            else if ((LocaleCompare(token,"ExtraBold") == 0) ||
-                     (LocaleCompare(token,"UltraBold") == 0))
-              type_info->weight=800;
-            else if ((LocaleCompare(token,"Heavy") == 0) ||
-                     (LocaleCompare(token,"Black") == 0))
-              type_info->weight=900;
-            else if (LocaleCompare(token,"Condensed") == 0)
-              type_info->stretch = CondensedStretch;
-            else if (LocaleCompare(token,"Expanded") == 0)
-              type_info->stretch = ExpandedStretch;
-            else if (LocaleCompare(token,"ExtraCondensed") == 0)
-              type_info->stretch = ExtraCondensedStretch;
-            else if (LocaleCompare(token,"ExtraExpanded") == 0)
-              type_info->stretch = ExtraExpandedStretch;
-            else if (LocaleCompare(token,"SemiCondensed") == 0)
-              type_info->stretch = SemiCondensedStretch;
-            else if (LocaleCompare(token,"SemiExpanded") == 0)
-              type_info->stretch = SemiExpandedStretch;
-            else if (LocaleCompare(token,"UltraCondensed") == 0)
-              type_info->stretch = UltraCondensedStretch;
-            else if (LocaleCompare(token,"UltraExpanded") == 0)
-              type_info->stretch = UltraExpandedStretch;
-            else
+            if (SetTypeInfoToken(type_info,token) == MagickFalse)
               family_extent=q;
           }
         (void) CopyMagickString(buffer,utf8,family_extent-utf8+1);
