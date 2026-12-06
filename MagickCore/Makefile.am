@@ -678,6 +678,40 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/quantum-scale-q64-private.h \
   MagickCore/quantum-scale-q8-private.h \
   MagickCore/quantum-scale-q8-short-private.h \
+  MagickCore/quantum-export-pop-private.h \
+  MagickCore/quantum-export-channel-private.h \
+  MagickCore/quantum-export-bgr-8bit-private.h \
+  MagickCore/quantum-export-bgr-10bit-private.h \
+  MagickCore/quantum-export-bgr-16bit-private.h \
+  MagickCore/quantum-export-bgr-anydepth-private.h \
+  MagickCore/quantum-export-bgra-long10bit-private.h \
+  MagickCore/quantum-export-bgra-64bitfloat-private.h \
+  MagickCore/quantum-export-bgro-long10bit-private.h \
+  MagickCore/quantum-export-bgro-64bitfloat-private.h \
+  MagickCore/quantum-export-cmyk-16bit-private.h \
+  MagickCore/quantum-export-cmyk-anydepth-private.h \
+  MagickCore/quantum-export-cmyka-32bit-private.h \
+  MagickCore/quantum-export-cmyko-16bit-private.h \
+  MagickCore/quantum-export-gray-1bit-private.h \
+  MagickCore/quantum-export-gray-unpacked12bit-private.h \
+  MagickCore/quantum-export-gray-float32bit-private.h \
+  MagickCore/quantum-export-grayalpha-1bit-private.h \
+  MagickCore/quantum-export-grayalpha-16bit-private.h \
+  MagickCore/quantum-export-index-1bit-private.h \
+  MagickCore/quantum-export-index-float32bit-private.h \
+  MagickCore/quantum-export-indexalpha-1bit-private.h \
+  MagickCore/quantum-export-indexalpha-float32bit-private.h \
+  MagickCore/quantum-export-multispectral-8bit-private.h \
+  MagickCore/quantum-export-multispectral-32bit-private.h \
+  MagickCore/quantum-export-opacity-float16bit-private.h \
+  MagickCore/quantum-export-opacity-64bitfloat-private.h \
+  MagickCore/quantum-export-rgb-long10bit-private.h \
+  MagickCore/quantum-export-rgb-float16bit-private.h \
+  MagickCore/quantum-export-rgb-anydepth-private.h \
+  MagickCore/quantum-export-rgba-10bit-private.h \
+  MagickCore/quantum-export-rgba-anydepth-private.h \
+  MagickCore/quantum-export-rgbo-float16bit-private.h \
+  MagickCore/quantum-export-rgbo-private.h \
   MagickCore/quantum-export-private.h \
   MagickCore/quantum-import-private.h \
   MagickCore/random.c \
@@ -1384,6 +1418,40 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/quantum-scale-q64-private.h \
   MagickCore/quantum-scale-q8-private.h \
   MagickCore/quantum-scale-q8-short-private.h \
+  MagickCore/quantum-export-pop-private.h \
+  MagickCore/quantum-export-channel-private.h \
+  MagickCore/quantum-export-bgr-8bit-private.h \
+  MagickCore/quantum-export-bgr-10bit-private.h \
+  MagickCore/quantum-export-bgr-16bit-private.h \
+  MagickCore/quantum-export-bgr-anydepth-private.h \
+  MagickCore/quantum-export-bgra-long10bit-private.h \
+  MagickCore/quantum-export-bgra-64bitfloat-private.h \
+  MagickCore/quantum-export-bgro-long10bit-private.h \
+  MagickCore/quantum-export-bgro-64bitfloat-private.h \
+  MagickCore/quantum-export-cmyk-16bit-private.h \
+  MagickCore/quantum-export-cmyk-anydepth-private.h \
+  MagickCore/quantum-export-cmyka-32bit-private.h \
+  MagickCore/quantum-export-cmyko-16bit-private.h \
+  MagickCore/quantum-export-gray-1bit-private.h \
+  MagickCore/quantum-export-gray-unpacked12bit-private.h \
+  MagickCore/quantum-export-gray-float32bit-private.h \
+  MagickCore/quantum-export-grayalpha-1bit-private.h \
+  MagickCore/quantum-export-grayalpha-16bit-private.h \
+  MagickCore/quantum-export-index-1bit-private.h \
+  MagickCore/quantum-export-index-float32bit-private.h \
+  MagickCore/quantum-export-indexalpha-1bit-private.h \
+  MagickCore/quantum-export-indexalpha-float32bit-private.h \
+  MagickCore/quantum-export-multispectral-8bit-private.h \
+  MagickCore/quantum-export-multispectral-32bit-private.h \
+  MagickCore/quantum-export-opacity-float16bit-private.h \
+  MagickCore/quantum-export-opacity-64bitfloat-private.h \
+  MagickCore/quantum-export-rgb-long10bit-private.h \
+  MagickCore/quantum-export-rgb-float16bit-private.h \
+  MagickCore/quantum-export-rgb-anydepth-private.h \
+  MagickCore/quantum-export-rgba-10bit-private.h \
+  MagickCore/quantum-export-rgba-anydepth-private.h \
+  MagickCore/quantum-export-rgbo-float16bit-private.h \
+  MagickCore/quantum-export-rgbo-private.h \
   MagickCore/quantum-export-private.h \
   MagickCore/quantum-import-private.h \
   MagickCore/random-private.h \
