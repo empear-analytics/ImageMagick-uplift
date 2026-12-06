@@ -739,6 +739,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/quantum-import-grayalpha-float32bit-private.h \
   MagickCore/quantum-import-grayalpha-64bitfloat-private.h \
   MagickCore/quantum-import-index-4bit-private.h \
+  MagickCore/quantum-import-index-24bitfloat-private.h \
   MagickCore/quantum-import-private.h \
   MagickCore/random.c \
   MagickCore/random_.h \
@@ -1505,6 +1506,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/quantum-import-grayalpha-float32bit-private.h \
   MagickCore/quantum-import-grayalpha-64bitfloat-private.h \
   MagickCore/quantum-import-index-4bit-private.h \
+  MagickCore/quantum-import-index-24bitfloat-private.h \
   MagickCore/quantum-import-private.h \
   MagickCore/random-private.h \
   MagickCore/registry-private.h \
