@@ -126,8 +126,8 @@
 %      file.
 %
 */
-static ssize_t ReadBlobFile(BlobInfo *magick_restrict blob_info,
-  const size_t length,unsigned char *q,ssize_t count)
+static ssize_t ReadBlobFileTail(ssize_t count,unsigned char *q,
+  const size_t length,BlobInfo *magick_restrict blob_info)
 {
   int
     c;
@@ -138,24 +138,6 @@ static ssize_t ReadBlobFile(BlobInfo *magick_restrict blob_info,
     {
       count=(ssize_t) fread(q,1,length,blob_info->file_info.file);
       break;
-    }
-    case 4:
-    {
-      c=getc(blob_info->file_info.file);
-      if (c == EOF)
-        break;
-      *q++=(unsigned char) c;
-      count++;
-      magick_fallthrough;
-    }
-    case 3:
-    {
-      c=getc(blob_info->file_info.file);
-      if (c == EOF)
-        break;
-      *q++=(unsigned char) c;
-      count++;
-      magick_fallthrough;
     }
     case 2:
     {
@@ -178,6 +160,45 @@ static ssize_t ReadBlobFile(BlobInfo *magick_restrict blob_info,
     case 0:
       break;
   }
+  return(count);
+}
+
+static ssize_t ReadBlobFileHead(ssize_t count,unsigned char *q,
+  const size_t length,BlobInfo *magick_restrict blob_info)
+{
+  int
+    c;
+
+  switch (length)
+  {
+    default:
+      return(ReadBlobFileTail(count,q,length,blob_info));
+    case 4:
+    {
+      c=getc(blob_info->file_info.file);
+      if (c == EOF)
+        break;
+      *q++=(unsigned char) c;
+      count++;
+      magick_fallthrough;
+    }
+    case 3:
+    {
+      c=getc(blob_info->file_info.file);
+      if (c == EOF)
+        break;
+      *q++=(unsigned char) c;
+      count++;
+      return(ReadBlobFileTail(count,q,2,blob_info));
+    }
+  }
+  return(count);
+}
+
+static ssize_t ReadBlobFile(BlobInfo *magick_restrict blob_info,
+  const size_t length,unsigned char *q,ssize_t count)
+{
+  count=ReadBlobFileHead(count,q,length,blob_info);
   if ((count != (ssize_t) length) &&
       (ferror(blob_info->file_info.file) != 0))
     ThrowBlobException(blob_info);
