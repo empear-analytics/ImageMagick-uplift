@@ -3006,6 +3006,29 @@ merges code, not parameters.
    no statement can write a `const` object, so the member counts as an identifier that
    nothing assigns. The step's other conditions hold, and every changed call is listed
    in the message.
+   *Macro caller, by value* (mandate (2026-11-19), added 2026-12-06 for `nt-base.c`'s
+   `NTMapMemory`, please confirm). A function of the *MagickPrivate form* whose only
+   call stands in a function-like macro of a private header, which renames a POSIX call
+   for one platform (`blob-info-private.h`'s `mmap`, defined under
+   `MAGICKCORE_WINDOWS_SUPPORT` as `NTMapMemory(address,...)`), may take the group by
+   value, since a macro expansion cannot declare step 4's local and a compound literal
+   does not compile as C++ (MSVC builds MagickCore with `/TP`). (a) The typedef of
+   step 2, and one `static inline Name NameOf(...)` that takes the group's parameters in
+   their old order and returns the struct filled member by member (one assignment per
+   member, nothing else), stand together directly above the prototype's `extern` block,
+   inside every conditional that holds it. (b) The group becomes one parameter
+   `const Name name` at the position of its first member, the body reads `name.member`,
+   and the macro passes `NameOf(...)` with the group's macro parameters in their old
+   order; every other macro parameter keeps its place. (c) Every argument the macro
+   receives at every expansion (`git grep -w` of the macro's name, listed in the
+   message) is an identifier, a literal, a cast of these or arithmetic on them, so the
+   reordering and the extra call cannot change a value or a side effect. (d) The
+   function is never taken by address (`git grep -w` lists only its definition, its
+   prototype and the macro). (e) Code no Linux build compiles is measured by the
+   MSVC object comparison of `docs/refactoring/WINDOWS-MSVC-CHECK.md`: the defining file and each file that expands
+   the macro, compared as objects, add no `/W4` warning, and the defining file's code
+   differs only in the function itself (`NameOf` inlined at each expansion).
+   `refactor_guard.py --calls` shows `+2` for `NameOf` and nothing else.
 
 **Before:**
 
