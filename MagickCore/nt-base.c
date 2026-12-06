@@ -287,6 +287,31 @@ static unsigned char *NTGetRegistryValue(HKEY root,const char *key,DWORD flags,
 %
 */
 #if defined(_DLL) && defined(ProvideDllMain)
+static MagickBooleanType NTSetModulePathVariable(wchar_t *wide_path,
+  char *module_path,char *path,ssize_t count)
+{
+  if ((strlen(module_path)+count+1) < (16*MagickPathExtent-1))
+    {
+      char
+        *variable;
+
+      variable=(char *) NTAcquireQuantumMemory(MagickPathExtent,
+        16*sizeof(*variable));
+      if (variable == (char *) NULL)
+        {
+          path=DestroyString(path);
+          module_path=DestroyString(module_path);
+          wide_path=(wchar_t *) RelinquishMagickMemory(wide_path);
+          return(MagickFalse);
+        }
+      (void) FormatLocaleString(variable,16*MagickPathExtent,
+        "%s;%s",module_path,path);
+      SetEnvironmentVariable("PATH",variable);
+      variable=DestroyString(variable);
+    }
+  return(MagickTrue);
+}
+
 static MagickBooleanType NTPrependModulePath(wchar_t *wide_path,ssize_t count)
 {
   char
@@ -313,27 +338,9 @@ static MagickBooleanType NTPrependModulePath(wchar_t *wide_path,ssize_t count)
   count=(ssize_t) GetEnvironmentVariable("PATH",path,16*
     MagickPathExtent);
   if ((count != 0) && (strstr(path,module_path) == (char *) NULL))
-    {
-      if ((strlen(module_path)+count+1) < (16*MagickPathExtent-1))
-        {
-          char
-            *variable;
-
-          variable=(char *) NTAcquireQuantumMemory(MagickPathExtent,
-            16*sizeof(*variable));
-          if (variable == (char *) NULL)
-            {
-              path=DestroyString(path);
-              module_path=DestroyString(module_path);
-              wide_path=(wchar_t *) RelinquishMagickMemory(wide_path);
-              return(MagickFalse);
-            }
-          (void) FormatLocaleString(variable,16*MagickPathExtent,
-            "%s;%s",module_path,path);
-          SetEnvironmentVariable("PATH",variable);
-          variable=DestroyString(variable);
-        }
-    }
+    if (NTSetModulePathVariable(wide_path,module_path,path,count) ==
+          MagickFalse)
+      return(MagickFalse);
   path=DestroyString(path);
   module_path=DestroyString(module_path);
   return(MagickTrue);
