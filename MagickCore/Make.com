@@ -216,6 +216,8 @@ $call Make prepress.c
 $call Make property.c
 $call Make PreRvIcccm.c
 $call Make profile.c
+$call Make profile-property.c
+$call Make profile-transform.c
 $call Make profile-sync.c
 $call Make quantize.c
 $call Make quantize-remap.c

@@ -85,6 +85,9 @@ static void SetResourceBlockProfile(const ResourceBlockEntry *entry,
   ExceptionInfo
     *const exception = entry->exception;
 
+  const ProfileTarget
+    target = { image, exception };
+
   switch (id)
   {
     case 0x0404:
@@ -92,7 +95,7 @@ static void SetResourceBlockProfile(const ResourceBlockEntry *entry,
       /*
         IPTC profile.
       */
-      SetProfileFromResource(image,"iptc",(*p),count,exception);
+      SetProfileFromResource(&target,"iptc",(*p),count);
       (*p)+=(ptrdiff_t) count;
       break;
     }
@@ -109,7 +112,7 @@ static void SetResourceBlockProfile(const ResourceBlockEntry *entry,
       /*
         ICC Profile.
       */
-      SetProfileFromResource(image,"icc",(*p),count,exception);
+      SetProfileFromResource(&target,"icc",(*p),count);
       (*p)+=(ptrdiff_t) count;
       break;
     }
@@ -118,7 +121,7 @@ static void SetResourceBlockProfile(const ResourceBlockEntry *entry,
       /*
         EXIF Profile.
       */
-      SetProfileFromResource(image,"exif",(*p),count,exception);
+      SetProfileFromResource(&target,"exif",(*p),count);
       (*p)+=(ptrdiff_t) count;
       break;
     }
@@ -127,7 +130,7 @@ static void SetResourceBlockProfile(const ResourceBlockEntry *entry,
       /*
         XMP Profile.
       */
-      SetProfileFromResource(image,"xmp",(*p),count,exception);
+      SetProfileFromResource(&target,"xmp",(*p),count);
       (*p)+=(ptrdiff_t) count;
       break;
     }

@@ -647,6 +647,8 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/property-magick-private.h \
   MagickCore/property-interpret-private.h \
   MagickCore/profile.c \
+  MagickCore/profile-property.c \
+  MagickCore/profile-transform.c \
   MagickCore/profile-sync.c \
   MagickCore/profile.h \
   MagickCore/profile-private.h \
