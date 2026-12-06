@@ -80,6 +80,7 @@
 #include "MagickCore/quantum-import-bgra-float16bit-private.h"
 #include "MagickCore/quantum-import-bgra-24bitfloat-private.h"
 #include "MagickCore/quantum-import-bgro-unpacked10bit-private.h"
+#include "MagickCore/quantum-import-bgro-8bit-private.h"
 #include "MagickCore/quantum-import-private.h"
 
 static inline const unsigned char *GetImportPixels(
