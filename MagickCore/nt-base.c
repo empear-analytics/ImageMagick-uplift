@@ -1422,6 +1422,12 @@ typedef struct _GhostscriptStringTarget
     length;
 } GhostscriptStringTarget;
 
+static inline void SetGhostscriptBitness(BOOL *is_64_bit,const BOOL value)
+{
+  if (is_64_bit != NULL)
+    *is_64_bit=value;
+}
+
 static MagickBooleanType TryGhostscriptPathDLL(const char *name,
   const GhostscriptStringTarget *target,MagickBooleanType *result)
 {
@@ -1450,8 +1456,7 @@ static MagickBooleanType TryGhostscriptPathDLL(const char *name,
     {
       directory=DestroyString(directory);
       (void) CopyMagickString(value,buffer,length);
-      if (is_64_bit != NULL)
-        *is_64_bit=TRUE;
+      SetGhostscriptBitness(is_64_bit,TRUE);
       (*result)=MagickTrue;
       return(MagickTrue);
     }
@@ -1461,8 +1466,7 @@ static MagickBooleanType TryGhostscriptPathDLL(const char *name,
     {
       directory=DestroyString(directory);
       (void) CopyMagickString(value,buffer,length);
-      if (is_64_bit != NULL)
-        *is_64_bit=FALSE;
+      SetGhostscriptBitness(is_64_bit,FALSE);
       (*result)=MagickTrue;
       return(MagickTrue);
     }
