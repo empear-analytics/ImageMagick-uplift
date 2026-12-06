@@ -625,8 +625,11 @@ static Image *ReadPDFImage(const ImageInfo *image_info,ExceptionInfo *exception)
       char
         passphrase[MagickPathExtent];
 
-      FormatSanitizedDelegateOption(passphrase,MagickPathExtent,
-        "\"-sPDFPassword=%s\" ","-sPDFPassword='%s' ",option);
+      const SanitizedDelegateOptionFormats
+        formats = { "\"-sPDFPassword=%s\" ", "-sPDFPassword='%s' " };
+
+      FormatSanitizedDelegateOption(passphrase,MagickPathExtent,&formats,
+        option);
       (void) ConcatenateMagickString(options,passphrase,MagickPathExtent);
     }
   read_info=CloneImageInfo(image_info);
