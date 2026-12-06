@@ -98,6 +98,20 @@ typedef struct _NTGhostInfo
   MagickBooleanType
     has_instance;
 } NTGhostInfo;
+
+typedef struct _GhostscriptVersionTargets
+{
+  int
+    *root_index;
+
+  const char
+    **product_family;
+
+  int
+    *major_version,
+    *minor_version,
+    *patch_version;
+} GhostscriptVersionTargets;
 
 /*
   Static declarations.
@@ -1146,10 +1160,20 @@ MagickPrivate MagickBooleanType NTGetModulePath(const char *module,char *path)
 %      const GhostInfo *NTGhostscriptDLLVectors(void)
 %
 */
-static int NTLocateGhostscript(DWORD flags,int *root_index,
-  const char **product_family,int *major_version,int *minor_version,
-  int *patch_version)
+static int NTLocateGhostscript(DWORD flags,
+  const GhostscriptVersionTargets *version)
 {
+  int
+    *const root_index = version->root_index;
+
+  const char
+    **const product_family = version->product_family;
+
+  int
+    *const major_version = version->major_version,
+    *const minor_version = version->minor_version,
+    *const patch_version = version->patch_version;
+
   int
     i;
 
@@ -1266,6 +1290,10 @@ static MagickBooleanType NTGhostscriptGetString(const char *name,
   unsigned char
     *registry_value;
 
+  const GhostscriptVersionTargets
+    version = { &root_index, &product_family, &major_version, &minor_version,
+      &patch_version };
+
   /*
     Get a string from the installed Ghostscript.
   */
@@ -1308,8 +1336,7 @@ static MagickBooleanType NTGhostscriptGetString(const char *name,
 #else
       flags=KEY_WOW64_32KEY;
 #endif
-      (void) NTLocateGhostscript(flags,&root_index,&product_family,
-        &major_version,&minor_version,&patch_version);
+      (void) NTLocateGhostscript(flags,&version);
       if (product_family == (const char *) NULL)
 #if defined(_WIN64)
         flags=KEY_WOW64_32KEY;
@@ -1322,8 +1349,7 @@ static MagickBooleanType NTGhostscriptGetString(const char *name,
     }
   if (product_family == (const char *) NULL)
     {
-      (void) NTLocateGhostscript(flags,&root_index,&product_family,
-        &major_version,&minor_version,&patch_version);
+      (void) NTLocateGhostscript(flags,&version);
 #if !defined(_WIN64)
       is_64_bit_version=TRUE;
 #endif
