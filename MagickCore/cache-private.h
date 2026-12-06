@@ -258,10 +258,25 @@ extern MagickPrivate ClassType
 extern MagickPrivate ColorspaceType
   GetPixelCacheColorspace(const Cache);
 
+typedef struct _VirtualPixelCacheQuery
+{
+  const Image
+    *image;
+
+  VirtualPixelMethod
+    virtual_pixel_method;
+
+  size_t
+    columns,
+    rows;
+
+  NexusInfo
+    *nexus_info;
+} VirtualPixelCacheQuery;
+
 extern MagickPrivate const Quantum
-  *GetVirtualPixelCacheNexus(const Image *,const VirtualPixelMethod,
-    const ssize_t,const ssize_t,const size_t,const size_t,NexusInfo *,
-    ExceptionInfo *) magick_hot_spot,
+  *GetVirtualPixelCacheNexus(const VirtualPixelCacheQuery *,const ssize_t,
+    const ssize_t,ExceptionInfo *) magick_hot_spot,
   *GetVirtualPixelsNexus(const Cache,NexusInfo *magick_restrict);
 
 extern MagickPrivate const void

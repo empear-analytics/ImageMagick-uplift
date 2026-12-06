@@ -237,30 +237,36 @@ static void SelectVirtualPixelEdge(const VirtualPixelRows *virtual_rows,
   {
     default:
     {
-      (*p)=GetVirtualPixelCacheNexus(image,virtual_pixel_method,
+      const VirtualPixelCacheQuery
+        query = { image, virtual_pixel_method, 1UL, 1UL, virtual_nexus };
+
+      (*p)=GetVirtualPixelCacheNexus(&query,
         EdgeX(x_offset,cache_info->columns),
-        EdgeY(y_offset,cache_info->rows),1UL,1UL,virtual_nexus,
-        exception);
+        EdgeY(y_offset,cache_info->rows),exception);
       (*r)=GetVirtualMetacontentFromNexus(cache_info,virtual_nexus);
       break;
     }
     case RandomVirtualPixelMethod:
     {
+      const VirtualPixelCacheQuery
+        query = { image, virtual_pixel_method, 1UL, 1UL, virtual_nexus };
+
       if (cache_info->random_info == (RandomInfo *) NULL)
         cache_info->random_info=AcquireRandomInfo();
-      (*p)=GetVirtualPixelCacheNexus(image,virtual_pixel_method,
+      (*p)=GetVirtualPixelCacheNexus(&query,
         RandomX(cache_info->random_info,cache_info->columns),
-        RandomY(cache_info->random_info,cache_info->rows),1UL,1UL,
-        virtual_nexus,exception);
+        RandomY(cache_info->random_info,cache_info->rows),exception);
       (*r)=GetVirtualMetacontentFromNexus(cache_info,virtual_nexus);
       break;
     }
     case DitherVirtualPixelMethod:
     {
-      (*p)=GetVirtualPixelCacheNexus(image,virtual_pixel_method,
+      const VirtualPixelCacheQuery
+        query = { image, virtual_pixel_method, 1UL, 1UL, virtual_nexus };
+
+      (*p)=GetVirtualPixelCacheNexus(&query,
         DitherX(x_offset,cache_info->columns),
-        DitherY(y_offset,cache_info->rows),1UL,1UL,virtual_nexus,
-        exception);
+        DitherY(y_offset,cache_info->rows),exception);
       (*r)=GetVirtualMetacontentFromNexus(cache_info,virtual_nexus);
       break;
     }
@@ -303,29 +309,35 @@ static void SelectVirtualPixelEdgeTile(const VirtualPixelRows *virtual_rows,
     }
     case TileVirtualPixelMethod:
     {
+      const VirtualPixelCacheQuery
+        query = { image, virtual_pixel_method, 1UL, 1UL, virtual_nexus };
+
       x_modulo=VirtualPixelModulo(x_offset,cache_info->columns);
       y_modulo=VirtualPixelModulo(y_offset,cache_info->rows);
-      (*p)=GetVirtualPixelCacheNexus(image,virtual_pixel_method,
-        x_modulo.remainder,y_modulo.remainder,1UL,1UL,virtual_nexus,
-        exception);
+      (*p)=GetVirtualPixelCacheNexus(&query,x_modulo.remainder,
+        y_modulo.remainder,exception);
       (*r)=GetVirtualMetacontentFromNexus(cache_info,virtual_nexus);
       break;
     }
     case HorizontalTileEdgeVirtualPixelMethod:
     {
+      const VirtualPixelCacheQuery
+        query = { image, virtual_pixel_method, 1UL, 1UL, virtual_nexus };
+
       x_modulo=VirtualPixelModulo(x_offset,cache_info->columns);
-      (*p)=GetVirtualPixelCacheNexus(image,virtual_pixel_method,
-        x_modulo.remainder,EdgeY(y_offset,cache_info->rows),1UL,1UL,
-        virtual_nexus,exception);
+      (*p)=GetVirtualPixelCacheNexus(&query,x_modulo.remainder,
+        EdgeY(y_offset,cache_info->rows),exception);
       (*r)=GetVirtualMetacontentFromNexus(cache_info,virtual_nexus);
       break;
     }
     case VerticalTileEdgeVirtualPixelMethod:
     {
+      const VirtualPixelCacheQuery
+        query = { image, virtual_pixel_method, 1UL, 1UL, virtual_nexus };
+
       y_modulo=VirtualPixelModulo(y_offset,cache_info->rows);
-      (*p)=GetVirtualPixelCacheNexus(image,virtual_pixel_method,
-        EdgeX(x_offset,cache_info->columns),y_modulo.remainder,1UL,1UL,
-        virtual_nexus,exception);
+      (*p)=GetVirtualPixelCacheNexus(&query,
+        EdgeX(x_offset,cache_info->columns),y_modulo.remainder,exception);
       (*r)=GetVirtualMetacontentFromNexus(cache_info,virtual_nexus);
       break;
     }
@@ -374,6 +386,9 @@ static void SelectVirtualPixelModulo(const VirtualPixelRows *virtual_rows,
     }
     case MirrorVirtualPixelMethod:
     {
+      const VirtualPixelCacheQuery
+        query = { image, virtual_pixel_method, 1UL, 1UL, virtual_nexus };
+
       x_modulo=VirtualPixelModulo(x_offset,cache_info->columns);
       if ((x_modulo.quotient & 0x01) == 1L)
         x_modulo.remainder=(ssize_t) cache_info->columns-
@@ -382,14 +397,16 @@ static void SelectVirtualPixelModulo(const VirtualPixelRows *virtual_rows,
       if ((y_modulo.quotient & 0x01) == 1L)
         y_modulo.remainder=(ssize_t) cache_info->rows-
           y_modulo.remainder-1L;
-      (*p)=GetVirtualPixelCacheNexus(image,virtual_pixel_method,
-        x_modulo.remainder,y_modulo.remainder,1UL,1UL,virtual_nexus,
-        exception);
+      (*p)=GetVirtualPixelCacheNexus(&query,x_modulo.remainder,
+        y_modulo.remainder,exception);
       (*r)=GetVirtualMetacontentFromNexus(cache_info,virtual_nexus);
       break;
     }
     case CheckerTileVirtualPixelMethod:
     {
+      const VirtualPixelCacheQuery
+        query = { image, virtual_pixel_method, 1UL, 1UL, virtual_nexus };
+
       x_modulo=VirtualPixelModulo(x_offset,cache_info->columns);
       y_modulo=VirtualPixelModulo(y_offset,cache_info->rows);
       if (((x_modulo.quotient ^ y_modulo.quotient) & 0x01) != 0L)
@@ -398,9 +415,8 @@ static void SelectVirtualPixelModulo(const VirtualPixelRows *virtual_rows,
           (*r)=virtual_metacontent;
           break;
         }
-      (*p)=GetVirtualPixelCacheNexus(image,virtual_pixel_method,
-        x_modulo.remainder,y_modulo.remainder,1UL,1UL,virtual_nexus,
-        exception);
+      (*p)=GetVirtualPixelCacheNexus(&query,x_modulo.remainder,
+        y_modulo.remainder,exception);
       (*r)=GetVirtualMetacontentFromNexus(cache_info,virtual_nexus);
       break;
     }
@@ -443,6 +459,9 @@ static void SelectVirtualPixelTile(const VirtualPixelRows *virtual_rows,
     }
     case HorizontalTileVirtualPixelMethod:
     {
+      const VirtualPixelCacheQuery
+        query = { image, virtual_pixel_method, 1UL, 1UL, virtual_nexus };
+
       if ((y_offset < 0) || (y_offset >= (ssize_t) cache_info->rows))
         {
           SelectConstantVirtualPixel(virtual_rows,p,r);
@@ -450,14 +469,16 @@ static void SelectVirtualPixelTile(const VirtualPixelRows *virtual_rows,
         }
       x_modulo=VirtualPixelModulo(x_offset,cache_info->columns);
       y_modulo=VirtualPixelModulo(y_offset,cache_info->rows);
-      (*p)=GetVirtualPixelCacheNexus(image,virtual_pixel_method,
-        x_modulo.remainder,y_modulo.remainder,1UL,1UL,virtual_nexus,
-        exception);
+      (*p)=GetVirtualPixelCacheNexus(&query,x_modulo.remainder,
+        y_modulo.remainder,exception);
       (*r)=GetVirtualMetacontentFromNexus(cache_info,virtual_nexus);
       break;
     }
     case VerticalTileVirtualPixelMethod:
     {
+      const VirtualPixelCacheQuery
+        query = { image, virtual_pixel_method, 1UL, 1UL, virtual_nexus };
+
       if ((x_offset < 0) || (x_offset >= (ssize_t) cache_info->columns))
         {
           SelectConstantVirtualPixel(virtual_rows,p,r);
@@ -465,9 +486,8 @@ static void SelectVirtualPixelTile(const VirtualPixelRows *virtual_rows,
         }
       x_modulo=VirtualPixelModulo(x_offset,cache_info->columns);
       y_modulo=VirtualPixelModulo(y_offset,cache_info->rows);
-      (*p)=GetVirtualPixelCacheNexus(image,virtual_pixel_method,
-        x_modulo.remainder,y_modulo.remainder,1UL,1UL,virtual_nexus,
-        exception);
+      (*p)=GetVirtualPixelCacheNexus(&query,x_modulo.remainder,
+        y_modulo.remainder,exception);
       (*r)=GetVirtualMetacontentFromNexus(cache_info,virtual_nexus);
       break;
     }
@@ -598,8 +618,13 @@ static MagickBooleanType TransferVirtualPixelRun(
   /*
     Transfer a run of pixels.
   */
-  p=GetVirtualPixelCacheNexus(image,virtual_pixel_method,x_offset,y_offset,
-    (size_t) (*length),1UL,virtual_nexus,exception);
+  {
+    const VirtualPixelCacheQuery
+      query = { image, virtual_pixel_method, (size_t) (*length), 1UL,
+        virtual_nexus };
+
+    p=GetVirtualPixelCacheNexus(&query,x_offset,y_offset,exception);
+  }
   if (p == (const Quantum *) NULL)
     return(MagickFalse);
   r=GetVirtualMetacontentFromNexus(cache_info,virtual_nexus);

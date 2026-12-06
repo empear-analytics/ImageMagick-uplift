@@ -274,8 +274,11 @@ MagickExport const Quantum *GetCacheViewVirtualPixels(
   NexusInfo
     *nexus_info = GetCacheViewNexus(cache_view);
 
-  return(GetVirtualPixelCacheNexus(cache_view->image,
-    cache_view->virtual_pixel_method,x,y,columns,rows,nexus_info,exception));
+  const VirtualPixelCacheQuery
+    query = { cache_view->image, cache_view->virtual_pixel_method, columns,
+      rows, nexus_info };
+
+  return(GetVirtualPixelCacheNexus(&query,x,y,exception));
 }
 
 static MagickBooleanType CopyOneCacheViewPixel(const CacheView *cache_view,
@@ -419,8 +422,13 @@ MagickExport MagickBooleanType GetOneCacheViewVirtualPixelInfo(
     *nexus_info = GetCacheViewNexus(cache_view);
 
   GetPixelInfo(cache_view->image,pixel);
-  p=GetVirtualPixelCacheNexus(cache_view->image,
-    cache_view->virtual_pixel_method,x,y,1,1,nexus_info,exception);
+  {
+    const VirtualPixelCacheQuery
+      query = { cache_view->image, cache_view->virtual_pixel_method, 1, 1,
+        nexus_info };
+
+    p=GetVirtualPixelCacheNexus(&query,x,y,exception);
+  }
   if (p == (const Quantum *) NULL)
     return(MagickFalse);
   GetPixelInfoPixel(cache_view->image,p,pixel);
@@ -471,8 +479,13 @@ MagickExport MagickBooleanType GetOneCacheViewVirtualMethodPixel(
   assert(cache_view->signature == MagickCoreSignature);
   assert(id < (int) cache_view->number_threads);
   (void) memset(pixel,0,MaxPixelChannels*sizeof(*pixel));
-  p=GetVirtualPixelCacheNexus(cache_view->image,virtual_pixel_method,x,y,1,1,
-    cache_view->nexus_info[id],exception);
+  {
+    const VirtualPixelCacheQuery
+      query = { cache_view->image, virtual_pixel_method, 1, 1,
+        cache_view->nexus_info[id] };
+
+    p=GetVirtualPixelCacheNexus(&query,x,y,exception);
+  }
   return(CopyOneCacheViewPixel(cache_view,p,pixel));
 }
 

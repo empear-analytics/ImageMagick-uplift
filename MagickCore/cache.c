@@ -745,15 +745,14 @@ static inline MagickBooleanType IsNexusInsideCache(
   return(MagickFalse);
 }
 
-MagickPrivate const Quantum *GetVirtualPixelCacheNexus(const Image *image,
-  const VirtualPixelMethod virtual_pixel_method,const ssize_t x,const ssize_t y,
-  const size_t columns,const size_t rows,NexusInfo *nexus_info,
+MagickPrivate const Quantum *GetVirtualPixelCacheNexus(
+  const VirtualPixelCacheQuery *query,const ssize_t x,const ssize_t y,
   ExceptionInfo *exception)
 {
   CacheInfo
     *magick_restrict cache_info;
 
-  const CacheRegion region = { x, y, columns, rows };
+  const CacheRegion region = { x, y, query->columns, query->rows };
 
   MagickOffsetType
     offset;
@@ -777,10 +776,10 @@ MagickPrivate const Quantum *GetVirtualPixelCacheNexus(const Image *image,
   /*
     Acquire pixels.
   */
-  assert(image != (const Image *) NULL);
-  assert(image->signature == MagickCoreSignature);
-  assert(image->cache != (Cache) NULL);
-  cache_info=(CacheInfo *) image->cache;
+  assert(query->image != (const Image *) NULL);
+  assert(query->image->signature == MagickCoreSignature);
+  assert(query->image->cache != (Cache) NULL);
+  cache_info=(CacheInfo *) query->image->cache;
   assert(cache_info->signature == MagickCoreSignature);
   if (cache_info->type == UndefinedCache)
     return((const Quantum *) NULL);
@@ -788,28 +787,31 @@ MagickPrivate const Quantum *GetVirtualPixelCacheNexus(const Image *image,
   CopyOpenCLBuffer(cache_info);
 #endif
   {
-    const NexusRequest request = { cache_info, ReadMode, x, y, columns, rows };
+    const NexusRequest request = { cache_info, ReadMode, x, y,
+      query->columns, query->rows };
 
-    pixels=SetPixelCacheNexusPixels(&request,HasNexusMaskChannels(image),
-      nexus_info,exception);
+    pixels=SetPixelCacheNexusPixels(&request,HasNexusMaskChannels(query->image),
+      query->nexus_info,exception);
   }
   if (pixels == (Quantum *) NULL)
     return((const Quantum *) NULL);
-  if (GetNexusCacheOffset(cache_info,nexus_info,&offset) == MagickFalse)
+  if (GetNexusCacheOffset(cache_info,query->nexus_info,&offset) == MagickFalse)
     return((const Quantum *) NULL);
-  if (IsNexusInsideCache(cache_info,nexus_info,offset,&region) != MagickFalse)
-    return(ReadCacheRegionPixels(cache_info,nexus_info,pixels,exception));
+  if (IsNexusInsideCache(cache_info,query->nexus_info,offset,&region) !=
+      MagickFalse)
+    return(ReadCacheRegionPixels(cache_info,query->nexus_info,pixels,
+      exception));
   /*
     Pixel request is outside cache extents.
   */
-  virtual_nexus=nexus_info->virtual_nexus;
-  s=(unsigned char *) nexus_info->metacontent;
+  virtual_nexus=query->nexus_info->virtual_nexus;
+  s=(unsigned char *) query->nexus_info->metacontent;
   (void) memset(virtual_pixel,0,cache_info->number_channels*
     sizeof(*virtual_pixel));
   virtual_metacontent=(void *) NULL;
   {
-    const VirtualPixelSource source = { image, cache_info,
-      virtual_pixel_method };
+    const VirtualPixelSource source = { query->image, cache_info,
+      query->virtual_pixel_method };
 
     if (AcquireVirtualPixelColor(&source,&virtual_metacontent,virtual_pixel,
           exception) == MagickFalse)
@@ -817,9 +819,9 @@ MagickPrivate const Quantum *GetVirtualPixelCacheNexus(const Image *image,
   }
   {
     const VirtualPixelRows
-      virtual_rows = { image, virtual_pixel_method, x, y, columns, rows,
-        cache_info, virtual_nexus, virtual_pixel, virtual_metacontent,
-        exception };
+      virtual_rows = { query->image, query->virtual_pixel_method, x, y,
+        query->columns, query->rows, cache_info, virtual_nexus, virtual_pixel,
+        virtual_metacontent, exception };
 
     v=GetVirtualPixelRows(&virtual_rows,pixels,s);
   }
@@ -828,7 +830,7 @@ MagickPrivate const Quantum *GetVirtualPixelCacheNexus(const Image *image,
   */
   if (virtual_metacontent != (void *) NULL)
     virtual_metacontent=(void *) RelinquishMagickMemory(virtual_metacontent);
-  if (v < (ssize_t) rows)
+  if (v < (ssize_t) query->rows)
     return((const Quantum *) NULL);
   return(pixels);
 }
