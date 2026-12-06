@@ -82,11 +82,23 @@
 #endif
 
 /*
+  Typedef declarations.
+*/
+typedef struct _ProfileTarget
+{
+  Image
+    *image;
+
+  ExceptionInfo
+    *exception;
+} ProfileTarget;
+
+/*
   Forward declarations
 */
 static MagickBooleanType
-  SetImageProfileInternal(Image *,const char *,StringInfo *,
-    const MagickBooleanType,ExceptionInfo *);
+  SetImageProfileInternal(const ProfileTarget *,const char *,StringInfo *,
+    const MagickBooleanType);
 
 static void
   WriteTo8BimProfile(Image *,const char*,const StringInfo *);
@@ -1212,13 +1224,16 @@ MagickExport void ResetImageProfileIterator(const Image *image)
 static void SetProfileFromResource(Image *image,const char *name,
   const unsigned char *p,const ssize_t count,ExceptionInfo *exception)
 {
+  const ProfileTarget
+    target = { image, exception };
+
   StringInfo
     *profile;
 
   profile=BlobToProfileStringInfo(name,p,(size_t) count,exception);
   if (profile != (StringInfo *) NULL)
-    (void) SetImageProfileInternal(image,GetStringInfoName(profile),
-      profile,MagickTrue,exception);
+    (void) SetImageProfileInternal(&target,GetStringInfoName(profile),
+      profile,MagickTrue);
 }
 
 /*
@@ -1643,10 +1658,15 @@ static void SyncStoredProfile(const StoredProfileInfo *stored,
       WriteTo8BimProfile(image,key,profile);
 }
 
-static MagickBooleanType SetImageProfileInternal(Image *image,const char *name,
-  StringInfo *profile,const MagickBooleanType recursive,
-  ExceptionInfo *exception)
+static MagickBooleanType SetImageProfileInternal(const ProfileTarget *target,
+  const char *name,StringInfo *profile,const MagickBooleanType recursive)
 {
+  Image
+    *const image = target->image;
+
+  ExceptionInfo
+    *const exception = target->exception;
+
   char
     key[MagickPathExtent];
 
@@ -1735,22 +1755,27 @@ MagickExport StringInfo *BlobToProfileStringInfo(const char *name,
 MagickExport MagickBooleanType SetImageProfile(Image *image,const char *name,
   const StringInfo *profile,ExceptionInfo *exception)
 {
+  const ProfileTarget
+    target = { image, exception };
+
   StringInfo
     *clone_profile;
 
   if (profile == (const StringInfo *) NULL)
     return(MagickFalse);
   clone_profile=CloneStringInfo(profile);
-  return(SetImageProfileInternal(image,name,clone_profile,MagickFalse,
-    exception));
+  return(SetImageProfileInternal(&target,name,clone_profile,MagickFalse));
 }
 
 MagickExport MagickBooleanType SetImageProfilePrivate(Image *image,
   StringInfo *profile,ExceptionInfo *exception)
 {
+  const ProfileTarget
+    target = { image, exception };
+
   if (profile == (const StringInfo *) NULL)
     return(MagickFalse);
-  return(SetImageProfileInternal(image,GetStringInfoName(profile),profile,
-    MagickFalse,exception));
+  return(SetImageProfileInternal(&target,GetStringInfoName(profile),profile,
+    MagickFalse));
 }
 
