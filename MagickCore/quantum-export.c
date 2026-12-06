@@ -74,6 +74,7 @@
 #include "MagickCore/quantum-export-channel-private.h"
 #include "MagickCore/quantum-export-bgr-8bit-private.h"
 #include "MagickCore/quantum-export-bgr-10bit-private.h"
+#include "MagickCore/quantum-export-bgr-16bit-private.h"
 #include "MagickCore/quantum-export-private.h"
 
 static inline unsigned char *GetExportPixels(const QuantumInfo *quantum_info,
