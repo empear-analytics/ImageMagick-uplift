@@ -1303,12 +1303,80 @@ static int NTLocateGhostscript(DWORD flags,
   return(status);
 }
 
+typedef struct _GhostscriptStringTarget
+{
+  BOOL
+    *is_64_bit;
+
+  char
+    *value;
+
+  size_t
+    length;
+} GhostscriptStringTarget;
+
+static MagickBooleanType TryGhostscriptPathDLL(const char *name,
+  const GhostscriptStringTarget *target,MagickBooleanType *result)
+{
+  BOOL
+    *const is_64_bit = target->is_64_bit;
+
+  char
+    *const value = target->value;
+
+  const size_t
+    length = target->length;
+
+  char
+    buffer[MagickPathExtent],
+    *directory;
+
+  directory=(char *) NULL;
+  if (LocaleCompare(name,"GS_DLL") == 0)
+    {
+      directory=GetEnvironmentValue("MAGICK_GHOSTSCRIPT_PATH");
+      if (directory != (char *) NULL)
+        {
+          (void) FormatLocaleString(buffer,MagickPathExtent,"%s%sgsdll64.dll",
+            directory,DirectorySeparator);
+          if (IsPathAccessible(buffer) != MagickFalse)
+            {
+              directory=DestroyString(directory);
+              (void) CopyMagickString(value,buffer,length);
+              if (is_64_bit != NULL)
+                *is_64_bit=TRUE;
+              (*result)=MagickTrue;
+              return(MagickTrue);
+            }
+          (void) FormatLocaleString(buffer,MagickPathExtent,"%s%sgsdll32.dll",
+            directory,DirectorySeparator);
+          if (IsPathAccessible(buffer) != MagickFalse)
+            {
+              directory=DestroyString(directory);
+              (void) CopyMagickString(value,buffer,length);
+              if (is_64_bit != NULL)
+                *is_64_bit=FALSE;
+              (*result)=MagickTrue;
+              return(MagickTrue);
+            }
+          (*result)=MagickFalse;
+          return(MagickTrue);
+        }
+    }
+  return(MagickFalse);
+}
+
 static MagickBooleanType NTGhostscriptGetString(const char *name,
   BOOL *is_64_bit,char *value,const size_t length)
 {
   char
-    buffer[MagickPathExtent],
-    *directory;
+    buffer[MagickPathExtent];
+
+  GhostscriptStringTarget
+    target;
+
+  MagickBooleanType
+    returned;
 
   static const char
     *product_family = (const char *) NULL;
@@ -1334,35 +1402,11 @@ static MagickBooleanType NTGhostscriptGetString(const char *name,
     Get a string from the installed Ghostscript.
   */
   *value='\0';
-  directory=(char *) NULL;
-  if (LocaleCompare(name,"GS_DLL") == 0)
-    {
-      directory=GetEnvironmentValue("MAGICK_GHOSTSCRIPT_PATH");
-      if (directory != (char *) NULL)
-        {
-          (void) FormatLocaleString(buffer,MagickPathExtent,"%s%sgsdll64.dll",
-            directory,DirectorySeparator);
-          if (IsPathAccessible(buffer) != MagickFalse)
-            {
-              directory=DestroyString(directory);
-              (void) CopyMagickString(value,buffer,length);
-              if (is_64_bit != NULL)
-                *is_64_bit=TRUE;
-              return(MagickTrue);
-            }
-          (void) FormatLocaleString(buffer,MagickPathExtent,"%s%sgsdll32.dll",
-            directory,DirectorySeparator);
-          if (IsPathAccessible(buffer) != MagickFalse)
-            {
-              directory=DestroyString(directory);
-              (void) CopyMagickString(value,buffer,length);
-              if (is_64_bit != NULL)
-                *is_64_bit=FALSE;
-              return(MagickTrue);
-            }
-          return(MagickFalse);
-        }
-    }
+  target.is_64_bit=is_64_bit;
+  target.value=value;
+  target.length=length;
+  if (TryGhostscriptPathDLL(name,&target,&returned) != MagickFalse)
+    return(returned);
   if (product_family == (const char *) NULL)
     {
       flags=0;
