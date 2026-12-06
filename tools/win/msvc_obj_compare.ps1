@@ -143,8 +143,12 @@ function Get-GitText([string]$Rev, [string]$Path) {
 
 # ---------------------------------------------------------------- flags
 
-function Get-SolutionFlags {
-  $log = Join-Path $BuildRoot 'core_build.log'
+# project per source directory, and the detailed msbuild log its flags come from
+# (coders: msbuild CORE_coders.vcxproj /t:ClCompile /p:SelectedFiles=<one coder>)
+$Projects = [ordered]@{ 'MagickCore/' = 'core_build.log'; 'coders/' = 'coders_build.log' }
+
+function Get-SolutionFlags([string]$LogName) {
+  $log = Join-Path $BuildRoot $LogName
   if (-not (Test-Path $log)) { throw "no ${log}: build CORE_MagickCore with a detailed file log first" }
   $hit = Select-String -Path $log -Pattern 'CL\.exe /c ' | Select-Object -First 1
   if (-not $hit) { throw "no CL.exe command line in $log" }
@@ -324,7 +328,11 @@ function Get-DiffExcerpt([string]$Name, $A, $B, [int]$Max = 24) {
 # ---------------------------------------------------------------- compile
 
 function Invoke-Compile([string]$Src, [string]$Obj) {
-  $r = Invoke-Tool $script:ClExe "@$($script:Rsp) /c `"/Fo$Obj`" `"$Src`""
+  $rel = $Src.Substring($Repo.Length + 1).Replace('\', '/')
+  $rsp = $null
+  foreach ($k in $script:Rsps.Keys) { if ($rel.StartsWith($k)) { $rsp = $script:Rsps[$k] } }
+  if (-not $rsp) { throw "no project flags for $rel" }
+  $r = Invoke-Tool $script:ClExe "@$rsp /c `"/Fo$Obj`" `"$Src`""
   [pscustomobject]@{ Ok = ($r.Exit -eq 0); Lines = $r.Lines }
 }
 
@@ -344,7 +352,7 @@ function Get-AddedWarnings($BaseW, $CandW) {
 function Get-IncludingSources([string]$Header, [string]$Rev) {
   $leaf = [IO.Path]::GetFileName($Header)
   $rx = '#[[:space:]]*include[[:space:]]*["<](MagickCore/)?' + [regex]::Escape($leaf).Replace('\-', '-') + '[">]'
-  $r = Invoke-Tool $script:GitExe ("grep -l -E `"" + $rx.Replace('"', '\"') + "`" $Rev -- MagickCore/*.c")
+  $r = Invoke-Tool $script:GitExe ("grep -l -E `"" + $rx.Replace('"', '\"') + "`" $Rev -- " + (($Projects.Keys | ForEach-Object { "$($_)*.c" }) -join ' '))
   @($r.Lines | ForEach-Object { $_ -replace "^${Rev}:", '' })
 }
 
@@ -421,8 +429,9 @@ $startHead = @(Invoke-Git 'rev-parse HEAD')[0]
 if (-not $Files -or $Files.Count -eq 0) {
   $Files = @(Invoke-Git "diff --name-only $BaseRev $CandRev" | Where-Object { $_ -match '\.(c|h)$' })
 }
-$skipped = @($Files | Where-Object { $_ -notmatch '^MagickCore/' })
-$Files = @($Files | Where-Object { $_ -match '^MagickCore/' })
+$inProject = { param($f) foreach ($k in $Projects.Keys) { if ($f.StartsWith($k)) { return $true } }; return $false }
+$skipped = @($Files | Where-Object { -not (& $inProject $_) })
+$Files = @($Files | Where-Object { & $inProject $_ })
 
 $sources = New-Object System.Collections.Generic.List[string]
 foreach ($f in $Files) {
@@ -434,9 +443,15 @@ foreach ($f in $Files) {
   }
 }
 
-$flags = Get-SolutionFlags
-$script:Rsp = Join-Path $OutDir 'flags.rsp'
-[IO.File]::WriteAllText($script:Rsp, ((@($flags.Flags) + @($ExtraFlags)) -join ' '))
+$script:Rsps = [ordered]@{}; $flagText = @()
+foreach ($k in $Projects.Keys) {
+  if (-not (@($sources) | Where-Object { $_.StartsWith($k) })) { continue }
+  $flags = Get-SolutionFlags $Projects[$k]
+  $rsp = Join-Path $OutDir ("flags." + $k.TrimEnd('/') + ".rsp")
+  [IO.File]::WriteAllText($rsp, ((@($flags.Flags) + @($ExtraFlags)) -join ' '))
+  $script:Rsps[$k] = $rsp
+  $flagText += "flags ($k): $($flags.Flags -join ' ')"
+}
 
 $script:LineFiles = @()
 foreach ($f in (@($Files) + @($sources) | Select-Object -Unique)) {
@@ -450,7 +465,7 @@ $cfgOrig = [IO.File]::ReadAllBytes($baseCfg)
 $report = New-Object System.Collections.Generic.List[string]
 $report.Add("MSVC object comparison  candidate $CandRev  base $BaseRev")
 $report.Add("compiler: $clVersion  (VCToolsVersion $env:VCToolsVersion)")
-$report.Add("flags: $($flags.Flags -join ' ')")
+foreach ($t in $flagText) { $report.Add($t) }
 $report.Add("dropped from the solution's command line: $($flags.Dropped -join ' ')  (CI compiles with /W4 /WX)")
 if ($ExtraFlags.Count -gt 0) { $report.Add("VARIANT extra flags: $($ExtraFlags -join ' ')  (not the CI flags)") }
 if ($Config.Count -gt 0) { $report.Add("VARIANT magick-baseconfig.h: $($Config -join ', ')  (not the CI configuration)") }
