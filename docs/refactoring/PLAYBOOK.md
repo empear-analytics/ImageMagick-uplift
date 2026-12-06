@@ -10161,6 +10161,17 @@ defined inside the caller).
 7. Check by script that each macro's `#define` text is byte for byte the same before and
    after, and that the new function's text is the block's text plus the declarations of
    step 4 and the assignments of step 5.
+8. *Scalar and address-passed form* (2026-12-06). A `v` of step 2 may be of any object
+   type that is not an array: a pointer or arithmetic type as well as a struct
+   (`nt-base.c`'s `HANDLE read_output, write_output`, named by `CleanupOutputHandles`),
+   "every member set" then reading "set on every path to the block". Its address may
+   also be passed, by the block or by the caller outside it, as an argument of calls
+   that keep no copy of it (checked by reading the callee's contract; Recipe O step 2's
+   exception): inside the block `&v` then names the local, which the call fills in the
+   caller's stead before the copy out (`CreatePipe(&read_output,&write_output,NULL,0)`);
+   outside it the caller's own calls (`GetStartupInfo(&startup_info)`,
+   `CreateProcess(...,&startup_info,...)`) run before or after the new function, never
+   during it, so the `caller_v` pointer is still the only one in use while it runs.
 
 **Before:**
 
@@ -32999,3 +33010,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-06 | NEW | AF | Wrap a Character Array Handed to Helpers in a One-Member Struct: a caller's `char v[N]` local, named only as an argument to `static` helpers of the file (and as `sizeof(v)` for an extent), becomes a local of a new `typedef struct { char m[N]; }`; each helper takes `S *` (or `const S *`), its uses of `v` become `s->m`, an extent parameter goes and its uses become `sizeof(s->m)`; guard and object comparison (identical or stack offsets and registers only) | `nt-feature.c`'s `font_root` (Windows session of campaign B, owner's "Yes, both files" of 2026-12-06): after Recipes LN, E and W the file stood at 9.68 with *String Heavy Function Arguments* alone (53 %); the step takes three string parameters away and the file reaches 10.0 | mandate (2026-10-24) |
 | 2026-12-06 | AMEND | P | *Bound-struct form*: a predicate whose expression reads `const` locals the function binds from its `const Name *name` parameter may take that struct and bind the same locals, when passing them would take it to five or more parameters; the expression is copied character for character | `nt-base.c`'s `NTLocateGhostscript` version test (four logical operators over `major`, `minor`, `patch` and three bound pointers: six parameters one by one) | mandate (2026-10-24) |
 | 2026-12-06 | AMEND | T | *Sequential form*: a loop with no OpenMP region whose body's block writes one status only as `v=c;` (`status=MagickTrue;`) takes T's steps, the helper's status starting at the other value and the caller writing `if (Helper(...) != MagickFalse) v=c;`; inputs past four may go as W step 5's expression and bound-struct forms | `nt-base.c`'s `NTLocateGhostscript`, whose key-enumeration body sets `status=MagickTrue` when a newer Ghostscript is found (nesting depth 6 with the loops around it); E refuses the write of `status`, T and AS assume an OpenMP loop | mandate (2026-10-24) |
+| 2026-12-06 | AMEND | MB | *Scalar and address-passed form*: a macro-bound local may be of pointer or arithmetic type as well as a struct, and its address may be passed, in the block or in the caller, to calls that keep no copy of it | `nt-base.c`'s `NTSystemCommand` pipe setup, which writes `HANDLE read_output, write_output` (named by `CleanupOutputHandles`) and members of `STARTUPINFO startup_info`, passing `&read_output` and `&write_output` to `CreatePipe`; O and I would write `(*v)` inside the macro body, E refuses three written variables | mandate (2026-10-24) |
