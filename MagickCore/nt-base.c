@@ -650,6 +650,13 @@ static wchar_t *NTCreateShortWidePath(const char *utf8,int count)
   return(wide);
 }
 
+static inline MagickBooleanType IsShortWidePathNeeded(const char *utf8,
+  const int count)
+{
+  return(((count > MAX_PATH) && (strncmp(utf8,"\\\\?\\",4) != 0) &&
+    (NTLongPathsEnabled() == MagickFalse)) ? MagickTrue : MagickFalse);
+}
+
 MagickExport wchar_t* NTCreateWidePath(const char *utf8)
 {
   int
@@ -659,8 +666,7 @@ MagickExport wchar_t* NTCreateWidePath(const char *utf8)
     *wide;
 
   count=MultiByteToWideChar(CP_UTF8,0,utf8,-1,NULL,0);
-  if ((count > MAX_PATH) && (strncmp(utf8,"\\\\?\\",4) != 0) &&
-      (NTLongPathsEnabled() == MagickFalse))
+  if (IsShortWidePathNeeded(utf8,count) != MagickFalse)
     return(NTCreateShortWidePath(utf8,count));
   wide=(wchar_t *) NTAcquireQuantumMemory((size_t) count,sizeof(*wide));
   if ((wide != (wchar_t *) NULL) &&
