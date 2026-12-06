@@ -50,6 +50,9 @@
   Optional variant of magick-baseconfig.h for the duration of the run, as NAME=on,
   NAME=off or NAME=value (for example MAGICKCORE_EXCLUDE_DEPRECATED=off to compile an
   arm the CI configuration leaves out). The file is restored afterwards.
+.PARAMETER ExtraFlags
+  Optional compiler flags appended after the solution's (for example /Ob0 to separate inlining
+  decisions from what the code computes). Reported as a variant.
 .PARAMETER BuildRoot
   The build root (default $env:IM_MSVC_ROOT, else F:\Code\refactoring_cases\im-msvc).
 
@@ -67,7 +70,8 @@ param(
   [string]$BuildRoot = $env:IM_MSVC_ROOT,
   [string]$OutDir,
   [string]$VcVars = 'C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat',
-  [switch]$NoArmCheck
+  [switch]$NoArmCheck,
+  [string[]]$ExtraFlags = @()
 )
 
 $ErrorActionPreference = 'Stop'
@@ -369,7 +373,7 @@ $CandRev = @(Invoke-Git "rev-parse --verify $Commit^{commit}")[0]
 if ($Base) { $BaseRev = @(Invoke-Git "rev-parse --verify $Base^{commit}")[0] } else { $BaseRev = @(Invoke-Git "rev-parse --verify $CandRev^")[0] }
 $short = $CandRev.Substring(0, 9)
 if (-not $OutDir) { $OutDir = Join-Path $BuildRoot ("compare\" + $short) }
-if ($Config.Count -gt 0) { $OutDir += '-variant' }
+if ($Config.Count -gt 0 -or $ExtraFlags.Count -gt 0) { $OutDir += '-variant' }
 New-Item -ItemType Directory -Force $OutDir | Out-Null
 $script:Work = $OutDir
 
@@ -394,7 +398,7 @@ foreach ($f in $Files) {
 
 $flags = Get-SolutionFlags
 $script:Rsp = Join-Path $OutDir 'flags.rsp'
-[IO.File]::WriteAllText($script:Rsp, ($flags.Flags -join ' '))
+[IO.File]::WriteAllText($script:Rsp, ((@($flags.Flags) + @($ExtraFlags)) -join ' '))
 
 $script:LineFiles = @()
 foreach ($f in (@($Files) + @($sources) | Select-Object -Unique)) {
@@ -410,6 +414,7 @@ $report.Add("MSVC object comparison  candidate $CandRev  base $BaseRev")
 $report.Add("compiler: $clVersion  (VCToolsVersion $env:VCToolsVersion)")
 $report.Add("flags: $($flags.Flags -join ' ')")
 $report.Add("dropped from the solution's command line: $($flags.Dropped -join ' ')  (CI compiles with /W4 /WX)")
+if ($ExtraFlags.Count -gt 0) { $report.Add("VARIANT extra flags: $($ExtraFlags -join ' ')  (not the CI flags)") }
 if ($Config.Count -gt 0) { $report.Add("VARIANT magick-baseconfig.h: $($Config -join ', ')  (not the CI configuration)") }
 if ($skipped.Count -gt 0) { $report.Add("not checked (outside MagickCore): $($skipped -join ', ')") }
 $verdicts = @(); $armResults = @()
