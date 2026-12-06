@@ -603,6 +603,33 @@ static void LockGhostscriptSemaphore(void)
   LockSemaphoreInfo(ghost_semaphore);
 }
 
+static void NTBindGhostscriptVectors(void)
+{
+  (void) memset((void *) &nt_ghost_info,0,sizeof(NTGhostInfo));
+  nt_ghost_info.delete_instance=(void (MagickDLLCall *)(gs_main_instance *)) (
+    lt_dlsym(ghost_handle,"gsapi_delete_instance"));
+  nt_ghost_info.new_instance=(int (MagickDLLCall *)(gs_main_instance **,
+    void *)) (lt_dlsym(ghost_handle,"gsapi_new_instance"));
+  nt_ghost_info.has_instance=MagickFalse;
+  (void) memset((void *) &ghost_info,0,sizeof(GhostInfo));
+  ghost_info.delete_instance=NTGhostscriptDeleteInstance;
+  ghost_info.exit=(int (MagickDLLCall *)(gs_main_instance*))
+    lt_dlsym(ghost_handle,"gsapi_exit");
+  ghost_info.init_with_args=(int (MagickDLLCall *)(gs_main_instance *,int,
+    char **)) (lt_dlsym(ghost_handle,"gsapi_init_with_args"));
+  ghost_info.new_instance=NTGhostscriptNewInstance;
+  ghost_info.run_string=(int (MagickDLLCall *)(gs_main_instance *,const char *,
+    int,int *)) (lt_dlsym(ghost_handle,"gsapi_run_string"));
+  ghost_info.set_arg_encoding=(int (MagickDLLCall*)(gs_main_instance*, int)) (
+    lt_dlsym(ghost_handle, "gsapi_set_arg_encoding"));
+  ghost_info.set_stdio=(int (MagickDLLCall *)(gs_main_instance *,int(
+    MagickDLLCall *)(void *,char *,int),int(MagickDLLCall *)(void *,
+    const char *,int),int(MagickDLLCall *)(void *,const char *,int)))
+    (lt_dlsym(ghost_handle,"gsapi_set_stdio"));
+  ghost_info.revision=(int (MagickDLLCall *)(gsapi_revision_t *,int)) (
+    lt_dlsym(ghost_handle,"gsapi_revision"));
+}
+
 MagickPrivate const GhostInfo *NTGhostscriptDLLVectors(void)
 {
   char
@@ -627,29 +654,7 @@ MagickPrivate const GhostInfo *NTGhostscriptDLLVectors(void)
       UnlockSemaphoreInfo(ghost_semaphore);
       return((GhostInfo *) NULL);
     }
-  (void) memset((void *) &nt_ghost_info,0,sizeof(NTGhostInfo));
-  nt_ghost_info.delete_instance=(void (MagickDLLCall *)(gs_main_instance *)) (
-    lt_dlsym(ghost_handle,"gsapi_delete_instance"));
-  nt_ghost_info.new_instance=(int (MagickDLLCall *)(gs_main_instance **,
-    void *)) (lt_dlsym(ghost_handle,"gsapi_new_instance"));
-  nt_ghost_info.has_instance=MagickFalse;
-  (void) memset((void *) &ghost_info,0,sizeof(GhostInfo));
-  ghost_info.delete_instance=NTGhostscriptDeleteInstance;
-  ghost_info.exit=(int (MagickDLLCall *)(gs_main_instance*))
-    lt_dlsym(ghost_handle,"gsapi_exit");
-  ghost_info.init_with_args=(int (MagickDLLCall *)(gs_main_instance *,int,
-    char **)) (lt_dlsym(ghost_handle,"gsapi_init_with_args"));
-  ghost_info.new_instance=NTGhostscriptNewInstance;
-  ghost_info.run_string=(int (MagickDLLCall *)(gs_main_instance *,const char *,
-    int,int *)) (lt_dlsym(ghost_handle,"gsapi_run_string"));
-  ghost_info.set_arg_encoding=(int (MagickDLLCall*)(gs_main_instance*, int)) (
-    lt_dlsym(ghost_handle, "gsapi_set_arg_encoding"));
-  ghost_info.set_stdio=(int (MagickDLLCall *)(gs_main_instance *,int(
-    MagickDLLCall *)(void *,char *,int),int(MagickDLLCall *)(void *,
-    const char *,int),int(MagickDLLCall *)(void *,const char *,int)))
-    (lt_dlsym(ghost_handle,"gsapi_set_stdio"));
-  ghost_info.revision=(int (MagickDLLCall *)(gsapi_revision_t *,int)) (
-    lt_dlsym(ghost_handle,"gsapi_revision"));
+  NTBindGhostscriptVectors();
   UnlockSemaphoreInfo(ghost_semaphore);
   if (NTGhostscriptHasValidHandle() == MagickTrue)
     return(&ghost_info);
