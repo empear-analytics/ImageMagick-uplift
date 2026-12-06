@@ -762,7 +762,6 @@ MagickPrivate const Quantum *GetVirtualPixelCacheNexus(const Image *image,
 
   Quantum
     *magick_restrict pixels,
-    *magick_restrict q,
     virtual_pixel[MaxPixelChannels];
 
   ssize_t
@@ -803,7 +802,6 @@ MagickPrivate const Quantum *GetVirtualPixelCacheNexus(const Image *image,
     Pixel request is outside cache extents.
   */
   virtual_nexus=nexus_info->virtual_nexus;
-  q=pixels;
   s=(unsigned char *) nexus_info->metacontent;
   (void) memset(virtual_pixel,0,cache_info->number_channels*
     sizeof(*virtual_pixel));
@@ -822,7 +820,7 @@ MagickPrivate const Quantum *GetVirtualPixelCacheNexus(const Image *image,
         cache_info, virtual_nexus, virtual_pixel, virtual_metacontent,
         exception };
 
-    v=GetVirtualPixelRows(&virtual_rows,q,s);
+    v=GetVirtualPixelRows(&virtual_rows,pixels,s);
   }
   /*
     Free resources.
