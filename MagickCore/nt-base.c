@@ -1229,6 +1229,67 @@ static MagickBooleanType UpdateGhostscriptVersion(
   return(status);
 }
 
+typedef struct _GhostscriptRegistryScan
+{
+  const GhostscriptVersionTargets
+    *version;
+
+  const char
+    **products;
+
+  int
+    i,
+    j;
+
+  REGSAM
+    mode;
+} GhostscriptRegistryScan;
+
+static MagickBooleanType ScanGhostscriptRegistryRoot(
+  const GhostscriptRegistryScan *scan,char *key,const size_t key_extent)
+{
+  const GhostscriptVersionTargets
+    *const version = scan->version;
+
+  const char
+    **const products = scan->products;
+
+  const int
+    i = scan->i,
+    j = scan->j;
+
+  const REGSAM
+    mode = scan->mode;
+
+  HKEY
+    hkey;
+
+  MagickBooleanType
+    status;
+
+  status=MagickFalse;
+  if (RegOpenKeyExA(registry_roots[j].hkey,key,0,mode,&hkey) ==
+        ERROR_SUCCESS)
+    {
+      DWORD
+        extent;
+
+      int
+        k;
+
+      /*
+        Now enumerate the keys.
+      */
+      extent=(DWORD) (key_extent/sizeof(char));
+      for (k=0; RegEnumKeyA(hkey,k,key,extent) == ERROR_SUCCESS; k++)
+        if (UpdateGhostscriptVersion(version,key,j,products[i]) !=
+              MagickFalse)
+          status=MagickTrue;
+     (void) RegCloseKey(hkey);
+   }
+  return(status);
+}
+
 static int NTLocateGhostscript(DWORD flags,
   const GhostscriptVersionTargets *version)
 {
@@ -1269,8 +1330,8 @@ static int NTLocateGhostscript(DWORD flags,
     char
       key[MagickPathExtent];
 
-    HKEY
-      hkey;
+    GhostscriptRegistryScan
+      scan;
 
     int
       j;
@@ -1283,25 +1344,13 @@ static int NTLocateGhostscript(DWORD flags,
          j++)
     {
       mode=KEY_READ | flags;
-      if (RegOpenKeyExA(registry_roots[j].hkey,key,0,mode,&hkey) ==
-            ERROR_SUCCESS)
-        {
-          DWORD
-            extent;
-
-          int
-            k;
-
-          /*
-            Now enumerate the keys.
-          */
-          extent=sizeof(key)/sizeof(char);
-          for (k=0; RegEnumKeyA(hkey,k,key,extent) == ERROR_SUCCESS; k++)
-            if (UpdateGhostscriptVersion(version,key,j,products[i]) !=
-                  MagickFalse)
-              status=MagickTrue;
-         (void) RegCloseKey(hkey);
-       }
+      scan.version=version;
+      scan.products=products;
+      scan.i=i;
+      scan.j=j;
+      scan.mode=mode;
+      if (ScanGhostscriptRegistryRoot(&scan,key,sizeof(key)) != MagickFalse)
+        status=MagickTrue;
     }
   }
   if (status == MagickFalse)
