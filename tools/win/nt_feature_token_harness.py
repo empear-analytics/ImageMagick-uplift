@@ -148,10 +148,13 @@ def main():
     for name, text in files.items():
         with open(os.path.join(work, name), 'w', encoding='latin-1', newline='') as f:
             f.write(text)
-    cmd = ('call "%s" >nul && cl /nologo /W4 /WX /O2 /D_CRT_SECURE_NO_WARNINGS '
-           'main.c old.c new.c /Fe:harness.exe >build.log && .\\harness.exe' % VCVARS)
+    script = os.path.join(work, 'run.cmd')
+    with open(script, 'w') as f:
+        f.write('@echo off\ncall "%s" >nul\ncd /d "%%~dp0"\n'
+                'cl /nologo /W4 /WX /O2 /D_CRT_SECURE_NO_WARNINGS main.c old.c new.c '
+                '/Fe:harness.exe >build.log || exit /b 2\n.\\harness.exe\n' % VCVARS)
     print('base %s, candidate %s, work %s' % (base, cand, work))
-    r = subprocess.run(['cmd', '/c', cmd], cwd=work)
+    r = subprocess.run([script], cwd=work, shell=True)
     if r.returncode != 0 and os.path.exists(os.path.join(work, 'build.log')):
         print(open(os.path.join(work, 'build.log')).read())
     sys.exit(1 if r.returncode else 0)
