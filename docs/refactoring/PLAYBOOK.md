@@ -1062,6 +1062,16 @@ character for character, in the form above, and the site becomes
 only when `a && b` is true, as before. Only a prefix of the chain moves: never an
 operand from its middle or its end, and never across a mix of `&&` and `||`.
 
+**Bound-struct form** (2026-12-06). The expression may read `const` locals that the
+function binds at the top of its body from the members of its own `const Name *name`
+parameter (Recipe B step 3), when passing them one by one would take the predicate to five
+or more parameters. The predicate then takes `const Name *name` in their place and binds
+the locals it reads with the same declarations and initialisers, as Recipe W step 5's
+bound-struct form does; the expression is copied character for character. Each binding
+reads the member the caller's binding read, from a struct nothing writes, so each operand
+sees the value it saw (`nt-base.c`'s `IsNewerGhostscriptVersion`, which binds
+`major_version`, `minor_version` and `patch_version` from `GhostscriptVersionTargets`).
+
 **Evidence level:** guard.
 
 **Provenance:** founding recipe (2026-09-29). *Several sites:* 2026-10-26. It arose from
@@ -2537,6 +2547,17 @@ inside an OpenMP region; Recipe G, which removes one level of nesting, not the b
 7. Where the block stood, write
    `if (Helper(...) == MagickFalse) status=MagickFalse;`, and check every argument
    against its parameter by reading.
+   *Sequential form* (2026-12-06). The same steps serve a loop that no OpenMP region
+   holds, when the only variable declared outside the loop body that the block writes is
+   one status `v`, written only as `v=c;` of one constant (`status=MagickTrue;` in
+   `nt-base.c`'s Ghostscript version scan, which sets the flag when a newer version is
+   found): the helper's local starts at the other value (`MagickFalse`), the block's
+   `v=c;` stays, a `continue;` of the loop in a block that ends the body becomes
+   `return(status);` (step 4), and the caller writes `if (Helper(...) != MagickFalse)
+   v=c;`. Inputs that would take the helper past four parameters may go as Recipe W step
+   5 allows: a side-effect-free expression the block only reads as one value parameter
+   (`products[i]`), and `const` locals bound from the caller's `const Name *name` as that
+   struct, bound again in the helper.
 
 **Before:**
 
@@ -32976,3 +32997,5 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-06 | NEW | LN | Replace a String-Keyed Assignment Ladder by Name Tables: an `if`/`else if` ladder of `LocaleCompare(s,"K") == 0` tests (alone or joined by logical or) whose arms assign a constant to one of a few members of a struct held by pointer becomes, per member, a `static const` names array and a values array, a `{names, count}` table struct, one finder looping `LocaleCompare` up to the first match and a `Set` function returning whether a key matched; membership form for a condition of such tests alone; guard `FAIL` explained (the folded `== 0`s go, a value shared by synonyms is written once per synonym) by a table script and an MSVC-compiled differential harness logging every `LocaleCompare` call | `nt-feature.c`'s `NTAcquireTypeCache` (Windows session of campaign B, owner's "Yes, both files" of 2026-12-06): the token ladder 8.57 to 8.78 and the `AppleRoman` test to 9.21 in probes, 10.0 with the extractions that follow; `tools/win/nt_feature_token_harness.py`: 192 inputs, 0 mismatches | mandate (2026-10-24) |
 | 2026-12-06 | AMEND | E | Step 4's extent form, *narrowing assignment*: when the block assigns an expression of the measured `sizeof(v)` to a narrower unsigned local, the moved expression takes an explicit cast to that local's type (`length=(DWORD) (extent-1);`), the conversion the assignment already made | `nt-feature.c`'s registry lookup moved into `OpenWindowsFontsKey` (Recipe W): `length=extent-1;` drew MSVC C4267 (`size_t` to `DWORD`), which CI's `/WX` makes an error; the constant `sizeof(font_root)-1` drew none | mandate (2026-10-24) |
 | 2026-12-06 | NEW | AF | Wrap a Character Array Handed to Helpers in a One-Member Struct: a caller's `char v[N]` local, named only as an argument to `static` helpers of the file (and as `sizeof(v)` for an extent), becomes a local of a new `typedef struct { char m[N]; }`; each helper takes `S *` (or `const S *`), its uses of `v` become `s->m`, an extent parameter goes and its uses become `sizeof(s->m)`; guard and object comparison (identical or stack offsets and registers only) | `nt-feature.c`'s `font_root` (Windows session of campaign B, owner's "Yes, both files" of 2026-12-06): after Recipes LN, E and W the file stood at 9.68 with *String Heavy Function Arguments* alone (53 %); the step takes three string parameters away and the file reaches 10.0 | mandate (2026-10-24) |
+| 2026-12-06 | AMEND | P | *Bound-struct form*: a predicate whose expression reads `const` locals the function binds from its `const Name *name` parameter may take that struct and bind the same locals, when passing them would take it to five or more parameters; the expression is copied character for character | `nt-base.c`'s `NTLocateGhostscript` version test (four logical operators over `major`, `minor`, `patch` and three bound pointers: six parameters one by one) | mandate (2026-10-24) |
+| 2026-12-06 | AMEND | T | *Sequential form*: a loop with no OpenMP region whose body's block writes one status only as `v=c;` (`status=MagickTrue;`) takes T's steps, the helper's status starting at the other value and the caller writing `if (Helper(...) != MagickFalse) v=c;`; inputs past four may go as W step 5's expression and bound-struct forms | `nt-base.c`'s `NTLocateGhostscript`, whose key-enumeration body sets `status=MagickTrue` when a newer Ghostscript is found (nesting depth 6 with the loops around it); E refuses the write of `status`, T and AS assume an OpenMP loop | mandate (2026-10-24) |
