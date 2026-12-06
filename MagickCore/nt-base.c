@@ -1175,6 +1175,48 @@ static inline MagickBooleanType IsNewerGhostscriptVersion(
     MagickTrue : MagickFalse);
 }
 
+static MagickBooleanType UpdateGhostscriptVersion(
+  const GhostscriptVersionTargets *version,const char *key,const int j,
+  const char *product)
+{
+  int
+    *const root_index = version->root_index;
+
+  const char
+    **const product_family = version->product_family;
+
+  int
+    *const major_version = version->major_version,
+    *const minor_version = version->minor_version,
+    *const patch_version = version->patch_version;
+
+  int
+    major,
+    minor,
+    patch;
+
+  MagickBooleanType
+    status;
+
+  status=MagickFalse;
+  major=0;
+  minor=0;
+  patch=0;
+  if (MagickSscanf(key,"%d.%d.%d",&major,&minor,&patch) != 3)
+    if (MagickSscanf(key,"%d.%d",&major,&minor) != 2)
+      return(status);
+  if (IsNewerGhostscriptVersion(version,major,minor,patch) != MagickFalse)
+    {
+      *root_index=j;
+      *product_family=product;
+      *major_version=major;
+      *minor_version=minor;
+      *patch_version=patch;
+      status=MagickTrue;
+    }
+  return(status);
+}
+
 static int NTLocateGhostscript(DWORD flags,
   const GhostscriptVersionTargets *version)
 {
@@ -1243,28 +1285,9 @@ static int NTLocateGhostscript(DWORD flags,
           */
           extent=sizeof(key)/sizeof(char);
           for (k=0; RegEnumKeyA(hkey,k,key,extent) == ERROR_SUCCESS; k++)
-          {
-            int
-              major,
-              minor,
-              patch;
-
-            major=0;
-            minor=0;
-            patch=0;
-            if (MagickSscanf(key,"%d.%d.%d",&major,&minor,&patch) != 3)
-              if (MagickSscanf(key,"%d.%d",&major,&minor) != 2)
-                continue;
-            if (IsNewerGhostscriptVersion(version,major,minor,patch) != MagickFalse)
-              {
-                *root_index=j;
-                *product_family=products[i];
-                *major_version=major;
-                *minor_version=minor;
-                *patch_version=patch;
-                status=MagickTrue;
-              }
-         }
+            if (UpdateGhostscriptVersion(version,key,j,products[i]) !=
+                  MagickFalse)
+              status=MagickTrue;
          (void) RegCloseKey(hkey);
        }
     }
