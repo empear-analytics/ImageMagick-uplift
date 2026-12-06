@@ -2780,8 +2780,6 @@ static inline _ino_t MapFileIndexToIno(uint64_t fileIndex)
   return((_ino_t) fileIndex);
 }
 
-MagickExport int NTStatWide(const char *path,struct stat *attributes)
-{
 #ifndef S_IFDIR
   #define S_IFDIR 0040000 /* directory */
 #endif
@@ -2798,6 +2796,8 @@ MagickExport int NTStatWide(const char *path,struct stat *attributes)
   #define S_IXUSR 0000100 /* owner has execute/search permission */
 #endif
 
+MagickExport int NTStatWide(const char *path,struct stat *attributes)
+{
   int
     status;
 
