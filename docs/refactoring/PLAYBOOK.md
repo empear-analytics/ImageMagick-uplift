@@ -31964,6 +31964,174 @@ Lane: c
 
 ---
 
+## Recipe LN - Replace a String-Keyed Assignment Ladder by Name Tables
+
+**Use when:** CodeScene reports *Complex Method*, *Bumpy Road Ahead* or *Complex
+Conditional* on a function holding an `if`/`else if` ladder in which every test compares
+one string with string literals through `LocaleCompare(s,"K") == 0` (alone, or two or
+more joined by `||`) and every arm assigns one constant to one member of a struct the
+function holds by pointer, the members few and fixed by the arm (`nt-feature.c`'s
+`NTAcquireTypeCache`: twenty-four keys setting `type_info->style`, `->weight` or
+`->stretch`, then `else family_extent=q;`, cc 45 with the loop around it); or, in its
+*membership form*, a condition that is only such tests joined by `||` (the same function's
+`Symbol`/`Wingdings` test before `type_info->encoding=...`, a *Complex Conditional*).
+
+**Not covered by:** Recipe KT, KS and KR, whose keys are integer `switch` labels; Recipe
+KM and PK, whose arms stand in a first-letter `switch` and parse or share one body; Recipe
+EM, whose chain compares an integer with enumeration constants; Recipe P, which names the
+condition but keeps every comparison in one function (the predicate stays a *Complex
+Conditional* and the ladder a *Complex Method*); Recipe SD and SW, which split the ladder
+into shorter ladders of the same shape.
+
+**How:**
+
+1. The ladder (or condition) lies outside every OpenMP region and holds no `#if` line.
+   Every test is `LocaleCompare(s,"K") == 0` with the same expression `s` first (a local,
+   parameter or member that nothing in the ladder writes), the literal second, joined
+   only by `||` and parentheses. Every arm but the last `else` is one assignment
+   `p->m=c;` (spaces around `=` aside), `p` the same pointer, `m` one of a few members,
+   `c` an enumeration constant or an integer literal; the last `else` may hold any one
+   statement `X`. No key appears twice, case folded (the keys are distinct, so at most
+   one test can be true and the order of the arms is not observable, but it is kept).
+2. For each member `m`, in the order of its first arm, write two `static const` arrays
+   directly above the function (above its banner): `static const char *const MNames[]`
+   holding every key of an arm assigning `m`, in source order, and an array of `m`'s
+   declared type (`StyleType`, `size_t`) holding, at the same index, the constant that
+   key's arm assigns. A test of two keys joined by `||` gives two elements, the value
+   written twice. Membership form: one names array, the condition's keys in order.
+3. Above the first use, once per file: `typedef struct _T { const char *const *names;
+   size_t count; } T;`, one `static const T` per names array (`{ MNames,
+   sizeof(MNames)/sizeof(*MNames) }`), and the finder `static size_t Find(const T *table,
+   const char *s)` holding `size_t i;` and `for (i=0; i < table->count; i++) if
+   (LocaleCompare(s,table->names[i]) == 0) break;` then `return(i);`.
+4. Ladder form: a `static MagickBooleanType Set(P *p,const char *s)` that, for each
+   member in order, does `i=Find(&MTable,s); if (i < MTable.count) { p->m=MValues[i];
+   return(MagickTrue); }`, and ends `return(MagickFalse);`. The ladder becomes `if
+   (Set(p,s) == MagickFalse)` followed by `X` (or nothing when there was no last
+   `else`). Membership form: the condition becomes `Find(&Table,s) < Table.count`.
+5. Check by script that each names array and its values array have the same length,
+   that each key stands once, at the index of the constant its arm assigned, and that
+   nothing else in the file changed.
+6. A harness compiled with the target's compiler takes the old ladder (or condition)
+   and the new tables and functions verbatim from the two revisions, replaces
+   `LocaleCompare` with a recorder that logs every call's two arguments before
+   comparing, and runs both on every key, the key in upper case, lower case and mixed
+   case, prefixes, extensions and other names of the domain: results, assignments and
+   the logged call sequences must be equal for every input
+   (`tools/win/nt_feature_token_harness.py` for `nt-feature.c`).
+7. `refactor_guard.py`: `FAIL` with exactly `0` removed (number of tests less two: the
+   finder's `== 0` and its `i=0`, written once per file; membership form, once the
+   finder exists: number of tests), and each constant shared by `n` keys added `n-1`
+   times; no string literal moves. `--calls`: `LocaleCompare` down by the tests less
+   one (the finder's), `Find` and `Set` added. The guard is explained by steps 5 and 6.
+8. One form per commit: the ladder first (it adds the finder), then each membership
+   condition. The CI warning checks (MSVC `/W4` for Windows-only files) add nothing.
+
+**Before:**
+
+```c
+            if (LocaleCompare(token,"Italic") == 0)
+              type_info->style=ItalicStyle;
+            else if (LocaleCompare(token,"Oblique") == 0)
+              type_info->style=ObliqueStyle;
+            else if (LocaleCompare(token,"Bold") == 0)
+              type_info->weight=700;
+            ...
+            else if ((LocaleCompare(token,"Heavy") == 0) ||
+                     (LocaleCompare(token,"Black") == 0))
+              type_info->weight=900;
+            else if (LocaleCompare(token,"Condensed") == 0)
+              type_info->stretch = CondensedStretch;
+            ...
+            else
+              family_extent=q;
+```
+
+**After:**
+
+```c
+static const char
+  *const TypeStyleNames[] =
+  {
+    "Italic",
+    "Oblique"
+  };
+
+static const StyleType
+  TypeStyles[] =
+  {
+    ItalicStyle,
+    ObliqueStyle
+  };
+...
+static size_t GetTypeTokenIndex(const TypeTokenTable *table,const char *token)
+{
+  size_t
+    i;
+
+  for (i=0; i < table->count; i++)
+    if (LocaleCompare(token,table->names[i]) == 0)
+      break;
+  return(i);
+}
+
+static MagickBooleanType SetTypeInfoToken(TypeInfo *type_info,
+  const char *token)
+{
+  size_t
+    i;
+
+  i=GetTypeTokenIndex(&TypeStyleTable,token);
+  if (i < TypeStyleTable.count)
+    {
+      type_info->style=TypeStyles[i];
+      return(MagickTrue);
+    }
+  ...
+  return(MagickFalse);
+}
+...
+            if (SetTypeInfoToken(type_info,token) == MagickFalse)
+              family_extent=q;
+```
+
+**Careful:**
+
+- Why the behaviour is the same. `||` and the `else if` chain evaluate their tests left
+  to right and stop at the first true one; the finder calls `LocaleCompare(s,key)` on the
+  same keys in the same order (member by member, each member's keys in source order, which
+  is the ladder's order when each member's arms are contiguous, as step 2 writes them; when
+  they are not, the keys are still distinct, so the first true test is the only true one
+  and the assignment made is the same) and stops at the first that returns `0`. The arm
+  that matched assigned its constant to `p->m`; `Set` assigns the value stored at the
+  matched key's index, the same constant (step 5) converted to `m`'s declared type, which
+  is the conversion the assignment made. No match runs `X`, as the last `else` did; the
+  membership condition is true exactly when one key matched, as the `||` was.
+- `LocaleCompare` reads its arguments and returns a value; it writes nothing the next call
+  reads, so the number of calls (one fewer or more when the ladder's order differs) could
+  only be seen through its result, which step 6 compares call by call.
+- The literals: each key is still written once; the only `0`s that go are the
+  `== 0` of the folded tests, now one `== 0` in the finder; a value shared by synonyms is
+  written once per synonym. The tables are new `static const` data; no existing table
+  changes.
+- Speed: a loop over at most a few dozen keys in place of the same number of calls, per
+  font or per token, outside every pixel loop.
+
+**Evidence level:** guard, explained by step 5's script and step 6's harness run with the
+target's compiler; for Windows-only files the MSVC object comparison of
+`tools/win/msvc_obj_compare.ps1` reports the changed functions and the arm compiled.
+
+**Provenance:** 2026-12-06, from `nt-feature.c`'s `NTAcquireTypeCache` (the Windows
+session of campaign B, after the owner lifted the `nt-feature.c` write-off, "Yes, both
+files", 2026-12-06): the font-name token ladder (twenty-four keys, three members) and the
+`AppleRoman` membership test. Probes (cs-mcp 1.5.16): the ladder form 8.57 to 8.78 in
+place, the membership form 8.78 to 9.21; with the extractions that follow (Recipes E, W
+and AF) the file reaches 10.0. An earlier attempt with one table and sentinel entries
+changed `== 0` into `!= 0` and was dropped. Added by Claude Code (Claude Opus 5.5) under
+the mandate of 2026-10-24.
+
+---
+
 ## Catalogue changes
 
 | Date | Type | Recipe | Change | Evidence | Decided by |
@@ -32698,3 +32866,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | AMEND | S | Argument-count form, *Both arms and widened statics*: a public root defined in both arms of a wrapping conditional moves with each arm's share into the same conditional in the new file; a shared static holding a branch the Mac does not compile may stay and become `MagickPrivate` (definition line only), declared in a new declaration-only private header that also takes a conditional typedef block both parts name; evidence by combined guards, ordered comparison, per-arm `-fno-inline` object comparison (lost `assert` elision in the widened statics only), `ci_gcc_mimic` over every macro combination, green CI | `module.c` (campaign B, M148 lane e): `InvokeDynamicImageFilter` (5 arguments, `MAGICKCORE_MODULES_SUPPORT` and `#else` arms) to `module-filter.c` 9.68, `TagToFilterModuleName` and `FindImageFilterModule` `MagickPrivate` in `module-filter-private.h`; module.c 9.25 to 9.54 | owner |
 | 2026-12-04 | AMEND | S | Argument-count form, *Widened cache loader and one file per root*: a shared static that names the original's shared variables and a kept static loader may become `MagickPrivate` (definition line only, owner-named) and be declared in the accessors' private header; the new file's include block is the original's leading include run, a later Recipe OH private-header include the family does not name left out; when the roots together would put one new file below the original's score, each root goes to its own new file, one per commit, a stub-probed chain that may leave the original flat and may re-create a product folded back earlier | `color.c` (campaign B, M148 lane e): `QueryColorname` to `color-name.c` 9.68 with `ColorCacheReference`, `ColorSemaphoreReference` and `IsColorCacheInstantiated` `MagickPrivate` in `color-cache-private.h`; `IsEquivalentImage` to `color-equivalent.c` 9.68; color.c 9.68 to 10.0 (both roots in one file: 9.09) | owner |
 | 2026-12-04 | AMEND | AT | Step 6, *Return-tail run*: the tail after the `if` may be a run of statements ending in `return(R);`, copied whole after the moved arm; more than four parameters when the caller takes more than four (at most one more than the caller); a struct local set only partly before the `if` goes by value; a caller local only the arm uses is declared in the helper so a statement macro naming it still binds | `profile.c`'s `ApplyColorProfiles` (campaign B, M148 lane e): its `else` arm (cc 15, 113 lines) with the close/delete/return tail to `TransformImageColors`, 9.08 -> 9.17; the chain's next step (Recipe E step 7 in the helper) clears Complex and Large Method | owner |
+| 2026-12-06 | NEW | LN | Replace a String-Keyed Assignment Ladder by Name Tables: an `if`/`else if` ladder of `LocaleCompare(s,"K") == 0` tests (alone or joined by logical or) whose arms assign a constant to one of a few members of a struct held by pointer becomes, per member, a `static const` names array and a values array, a `{names, count}` table struct, one finder looping `LocaleCompare` up to the first match and a `Set` function returning whether a key matched; membership form for a condition of such tests alone; guard `FAIL` explained (the folded `== 0`s go, a value shared by synonyms is written once per synonym) by a table script and an MSVC-compiled differential harness logging every `LocaleCompare` call | `nt-feature.c`'s `NTAcquireTypeCache` (Windows session of campaign B, owner's "Yes, both files" of 2026-12-06): the token ladder 8.57 to 8.78 and the `AppleRoman` test to 9.21 in probes, 10.0 with the extractions that follow; `tools/win/nt_feature_token_harness.py`: 192 inputs, 0 mismatches | mandate (2026-10-24) |
