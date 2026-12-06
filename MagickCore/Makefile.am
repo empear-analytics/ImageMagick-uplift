@@ -896,6 +896,7 @@ MAGICKCORE_BASE_SRCS = \
 if WIN32_NATIVE_BUILD
 MAGICKCORE_PLATFORM_SRCS = \
   MagickCore/nt-base.c \
+  MagickCore/nt-base-ghostscript.c \
   MagickCore/nt-base.h \
   MagickCore/nt-base-private.h \
   MagickCore/nt-base-shared-private.h \
@@ -1454,6 +1455,7 @@ MAGICKCORE_EXTRA_DIST = \
   MagickCore/MagickCore.pc.in \
   MagickCore/libMagickCore.map \
   MagickCore/nt-base.c \
+  MagickCore/nt-base-ghostscript.c \
   MagickCore/nt-feature.c
 
 if MAGICKCORE_ZERO_CONFIGURATION_SUPPORT
