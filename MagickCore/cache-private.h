@@ -258,10 +258,25 @@ extern MagickPrivate ClassType
 extern MagickPrivate ColorspaceType
   GetPixelCacheColorspace(const Cache);
 
+typedef struct _VirtualPixelCacheQuery
+{
+  const Image
+    *image;
+
+  VirtualPixelMethod
+    virtual_pixel_method;
+
+  size_t
+    columns,
+    rows;
+
+  NexusInfo
+    *nexus_info;
+} VirtualPixelCacheQuery;
+
 extern MagickPrivate const Quantum
-  *GetVirtualPixelCacheNexus(const Image *,const VirtualPixelMethod,
-    const ssize_t,const ssize_t,const size_t,const size_t,NexusInfo *,
-    ExceptionInfo *) magick_hot_spot,
+  *GetVirtualPixelCacheNexus(const VirtualPixelCacheQuery *,const ssize_t,
+    const ssize_t,ExceptionInfo *) magick_hot_spot,
   *GetVirtualPixelsNexus(const Cache,NexusInfo *magick_restrict);
 
 extern MagickPrivate const void
@@ -280,12 +295,25 @@ extern MagickPrivate NexusInfo
   **AcquirePixelCacheNexus(const size_t),
   **DestroyPixelCacheNexus(NexusInfo **,const size_t);
 
+typedef struct _AuthenticPixelCacheRegion
+{
+  ssize_t
+    x,
+    y;
+
+  size_t
+    columns,
+    rows;
+
+  NexusInfo
+    *nexus_info;
+} AuthenticPixelCacheRegion;
+
 extern MagickPrivate Quantum
-  *GetAuthenticPixelCacheNexus(Image *,const ssize_t,const ssize_t,
-    const size_t,const size_t,NexusInfo *,ExceptionInfo *) magick_hot_spot,
-  *QueueAuthenticPixelCacheNexus(Image *,const ssize_t,const ssize_t,
-    const size_t,const size_t,const MagickBooleanType,NexusInfo *,
-    ExceptionInfo *) magick_hot_spot;
+  *GetAuthenticPixelCacheNexus(Image *,const AuthenticPixelCacheRegion *,
+    ExceptionInfo *) magick_hot_spot,
+  *QueueAuthenticPixelCacheNexus(Image *,const AuthenticPixelCacheRegion *,
+    const MagickBooleanType,ExceptionInfo *) magick_hot_spot;
 
 extern MagickPrivate size_t
   GetPixelCacheChannels(const Cache);

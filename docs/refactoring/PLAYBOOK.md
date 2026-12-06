@@ -2994,7 +2994,28 @@ merges code, not parameters.
    dereference is read the same way, its target unchanged between the read and the
    call. The block form also takes an initialiser of plain identifiers (the caller's own
    locals and parameters), as Recipe BP step 4 writes it (2026-11-19,
-   `HistogramKernelLaunch`, `3aec3f0b4`). When step 1's header form changes a call
+   `HistogramKernelLaunch`, `3aec3f0b4`).
+   *Element reads and reading calls* (mandate (2026-12-04), added for `cache-private.h`'s
+   `QueueAuthenticPixelCacheNexus`, `GetAuthenticPixelCacheNexus` and
+   `GetVirtualPixelCacheNexus` under the owner's ruling (1) of that day, please confirm).
+   The block form's initialiser may also hold, each copied character for character from
+   the old call's argument it replaces: (a) an element read through a member by a
+   subscript, `cache_info->nexus_info[id]`, whose index is a local or parameter that
+   nothing assigns in the caller after its declaration; (b) a cast of a dereference of a
+   pointer local, `(size_t) (*length)`; (c) a call to a function that writes nothing (no
+   store through a pointer, no file-scope state, no output; it may read and `assert`),
+   checked by reading its body, `GetImageThreadNexus(image)` or
+   `GetPixelCacheVirtualMethod(image)`. In the old form each of these was evaluated among
+   the arguments of the one call, in an order the compiler chooses, and directly before
+   it; in the block form it is evaluated directly before the same call with nothing
+   between, and the call's remaining arguments are identifiers, literals and the struct's
+   address, so no evaluation the old form held can observe the new order. An argument
+   whose evaluation has a side effect another argument could observe (`RandomX` and
+   `RandomY`, both advancing one random state) is never a member: choose the group
+   without it, so that it stays an argument of the same call beside the others it was
+   ordered with (`x` and `y` stay parameters of `GetVirtualPixelCacheNexus`, its group
+   being `image`, `virtual_pixel_method`, `columns`, `rows` and `nexus_info`), and each
+   compiler keeps evaluating them in its own argument order. When step 1's header form changes a call
    site inside a caller that no case reaches (`casemap.py` 0 for it and for each of its
    callers), while the bundled function itself is reached through another includer,
    that call site takes the checks of *Unreached functions: B and N* (items 1 to 4,
@@ -23960,6 +23981,13 @@ Recipe D and the other deduplication recipes, which change code, not comments.
 4. Run `sh tools/obj_identical.sh <file>`: `IDENTICAL`. Run `tools/ci_warnings.sh` and
    `tools/cxx_warnings.sh`: both `OK`. Check with `git diff` that every changed line
    starts with `%` and lies inside the one banner.
+5. *Ahead of a chain* (mandate (2026-12-04), added 2026-12-06 for `cache-view-region.c`'s
+   `QueueCacheViewAuthenticPixels`, please confirm). The duplication may also be one that
+   a later step of a stub-probed chain would raise: the probe shows the pair reported
+   once the later step adds its lines (a Recipe B struct declaration in two short
+   wrappers), and not reported with this rewording in place. The rewording is then
+   committed first, as its own step, with the probe's two scores in its message; steps
+   2 to 4 hold unchanged.
 
 **Before:**
 
@@ -33383,3 +33411,5 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-05 | AMEND | B | Step 8, *Coder callers*: step 1's header form takes callers in `coders/` and a function defined in both arms of a platform conditional, all changed in one commit; evidence: oracle on the reached coder functions, Mac object comparison of every changed `.c`, the unbuilt arm by `ci_gcc_mimic -D` or a stub translation unit of its text and the call blocks compared at `-O2` as C and C++, green Windows CI on the PR | `delegate-private.h`'s `FormatSanitizedDelegateOption` (campaign B, M149 lane h; 5 arguments, `MAGICKCORE_WINDOWS_SUPPORT` and `#else` definitions), called in `coders/pdf.c`'s `ReadPDFImage` and `coders/video.c`'s `ReadVIDEOImage` and `WriteVIDEOImage` | owner |
 | 2026-12-05 | AMEND | B | Step 8, *Unused-parameter macros* (a grouped `magick_unused(p)` parameter loses its wrapper and its `magick_unreferenced(p);`, `--calls` naming both gone) and *File-scope literal struct* (a group of literal arguments may be a `static const` object of file scope, one per changed call, when step 5's local would lower the caller's file) | `FormatSanitizedDelegateOption`'s unused `windows_format` / `non_windows_format` in each arm; `coders/video.c` 6.44 to 6.42 with step 5's locals, 6.44 with file-scope objects | mandate (2026-12-04) |
 | 2026-12-06 | AMEND | UB | *Windows-compiled arm form*: the body of an arm only Windows builds compile (`MAGICKCORE_WINDOWS_SUPPORT`, with or without `__MINGW32__`) moves into a fragment as in steps 3 and 4 although the Windows CI configuration compiles it; Mac reassembly, `obj_identical` and `pp_identical`, then an MSVC base/candidate comparison in the CI configuration that must print IDENTICAL with the arm shown compiled, and a green Windows CI run before the PR is ready | `configure-paths.c` (campaign B, M150): `GetConfigurePaths`'s Windows module-path block and LOCALAPPDATA fallback; probe 9.59 to 10.0; Recipe E on the same arms gave 9.09 (Code Duplication, String Heavy Function Arguments) | owner |
+| 2026-12-06 | AMEND | BW | Step 5, *Ahead of a chain*: the rewording may precede the step of a stub-probed chain that would raise the duplication, when the probe shows the pair reported after that step and not with the rewording in place; steps 2 to 4 unchanged | `cache-view-region.c` (campaign B, M150 lane a): the Recipe B bundles of `QueueAuthenticPixelCacheNexus` and `GetVirtualPixelCacheNexus` add a struct declaration to `QueueCacheViewAuthenticPixels` and `GetCacheViewVirtualPixels`, whose banners repeat the same parameter items: 9.68 -> 9.09 (Code Duplication) in the probe, 9.68 with the rewording | mandate (2026-12-04) |
+| 2026-12-06 | AMEND | B | Step 5, block form, *Element reads and reading calls*: the initialiser may also hold an element read through a member by a subscript whose index nothing assigns (`cache_info->nexus_info[id]`), a cast of a dereference of a pointer local (`(size_t) (*length)`), and a call to a function that writes nothing (read and `assert` only, checked by reading), each copied from the argument it replaces; the call's other arguments are identifiers, literals and the struct's address; an argument with a side effect another argument could observe (`RandomX`/`RandomY`) is never a member and stays an argument of the same call | `cache-private.h`'s `QueueAuthenticPixelCacheNexus`, `GetAuthenticPixelCacheNexus` and `GetVirtualPixelCacheNexus` (campaign B, M150 lane a; 8, 7 and 8 arguments, owner's ruling (1) of 2026-12-06), whose callers in `cache-methods.c` and `cache-view-region.c` pass `cache_info->nexus_info[id]`, `GetImageThreadNexus(image)` and `GetPixelCacheVirtualMethod(image)`, and whose virtual-pixel callers in `cache-virtual-private.h` pass `RandomX(...)`, `RandomY(...)` for `x` and `y` | mandate (2026-12-04) |

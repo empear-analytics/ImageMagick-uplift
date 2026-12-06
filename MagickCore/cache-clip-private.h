@@ -108,9 +108,14 @@ static MagickBooleanType ApplyNexusMaskPixels(Image *image,
   ssize_t
     y;
 
-  p=GetAuthenticPixelCacheNexus(image,nexus_info->region.x,nexus_info->region.y,
-    nexus_info->region.width,nexus_info->region.height,
-    nexus_info->virtual_nexus,exception);
+  {
+    const AuthenticPixelCacheRegion
+      region = { nexus_info->region.x, nexus_info->region.y,
+        nexus_info->region.width, nexus_info->region.height,
+        nexus_info->virtual_nexus };
+
+    p=GetAuthenticPixelCacheNexus(image,&region,exception);
+  }
   q=nexus_info->pixels;
   if ((p == (Quantum *) NULL) || (q == (Quantum *) NULL))
     return(MagickFalse);

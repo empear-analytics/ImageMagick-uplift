@@ -117,8 +117,10 @@ MagickExport Quantum *GetCacheViewAuthenticPixels(CacheView *cache_view,
   NexusInfo
     *nexus_info = GetCacheViewNexus(cache_view);
 
-  return(GetAuthenticPixelCacheNexus(cache_view->image,x,y,columns,rows,
-    nexus_info,exception));
+  const AuthenticPixelCacheRegion
+    region = { x, y, columns, rows, nexus_info };
+
+  return(GetAuthenticPixelCacheNexus(cache_view->image,&region,exception));
 }
 
 /*
@@ -272,8 +274,11 @@ MagickExport const Quantum *GetCacheViewVirtualPixels(
   NexusInfo
     *nexus_info = GetCacheViewNexus(cache_view);
 
-  return(GetVirtualPixelCacheNexus(cache_view->image,
-    cache_view->virtual_pixel_method,x,y,columns,rows,nexus_info,exception));
+  const VirtualPixelCacheQuery
+    query = { cache_view->image, cache_view->virtual_pixel_method, columns,
+      rows, nexus_info };
+
+  return(GetVirtualPixelCacheNexus(&query,x,y,exception));
 }
 
 static MagickBooleanType CopyOneCacheViewPixel(const CacheView *cache_view,
@@ -342,8 +347,12 @@ MagickExport MagickBooleanType GetOneCacheViewAuthenticPixel(
   assert(cache_view->signature == MagickCoreSignature);
   assert(id < (int) cache_view->number_threads);
   (void) memset(pixel,0,MaxPixelChannels*sizeof(*pixel));
-  q=GetAuthenticPixelCacheNexus(cache_view->image,x,y,1,1,
-    cache_view->nexus_info[id],exception);
+  {
+    const AuthenticPixelCacheRegion
+      region = { x, y, 1, 1, cache_view->nexus_info[id] };
+
+    q=GetAuthenticPixelCacheNexus(cache_view->image,&region,exception);
+  }
   return(CopyOneCacheViewPixel(cache_view,q,pixel));
 }
 
@@ -413,8 +422,13 @@ MagickExport MagickBooleanType GetOneCacheViewVirtualPixelInfo(
     *nexus_info = GetCacheViewNexus(cache_view);
 
   GetPixelInfo(cache_view->image,pixel);
-  p=GetVirtualPixelCacheNexus(cache_view->image,
-    cache_view->virtual_pixel_method,x,y,1,1,nexus_info,exception);
+  {
+    const VirtualPixelCacheQuery
+      query = { cache_view->image, cache_view->virtual_pixel_method, 1, 1,
+        nexus_info };
+
+    p=GetVirtualPixelCacheNexus(&query,x,y,exception);
+  }
   if (p == (const Quantum *) NULL)
     return(MagickFalse);
   GetPixelInfoPixel(cache_view->image,p,pixel);
@@ -465,8 +479,13 @@ MagickExport MagickBooleanType GetOneCacheViewVirtualMethodPixel(
   assert(cache_view->signature == MagickCoreSignature);
   assert(id < (int) cache_view->number_threads);
   (void) memset(pixel,0,MaxPixelChannels*sizeof(*pixel));
-  p=GetVirtualPixelCacheNexus(cache_view->image,virtual_pixel_method,x,y,1,1,
-    cache_view->nexus_info[id],exception);
+  {
+    const VirtualPixelCacheQuery
+      query = { cache_view->image, virtual_pixel_method, 1, 1,
+        cache_view->nexus_info[id] };
+
+    p=GetVirtualPixelCacheNexus(&query,x,y,exception);
+  }
   return(CopyOneCacheViewPixel(cache_view,p,pixel));
 }
 
@@ -486,14 +505,9 @@ MagickExport MagickBooleanType GetOneCacheViewVirtualMethodPixel(
 %        const ssize_t x,const ssize_t y,const size_t columns,
 %        const size_t rows,ExceptionInfo *exception)
 %
-%  A description of each parameter follows:
-%
-%    o cache_view: the cache view.
-%
-%    o x,y,columns,rows:  These values define the perimeter of a region of
-%      pixels.
-%
-%    o exception: return any errors or warnings in this structure.
+%  Its parameters are the cache view, the x,y,columns,rows values that define
+%  the perimeter of a region of pixels, and the structure that returns any
+%  errors or warnings.
 %
 */
 MagickExport Quantum *QueueCacheViewAuthenticPixels(CacheView *cache_view,
@@ -503,8 +517,11 @@ MagickExport Quantum *QueueCacheViewAuthenticPixels(CacheView *cache_view,
   NexusInfo
     *nexus_info = GetCacheViewNexus(cache_view);
 
-  return(QueueAuthenticPixelCacheNexus(cache_view->image,x,y,columns,rows,
-    MagickFalse,nexus_info,exception));
+  const AuthenticPixelCacheRegion
+    region = { x, y, columns, rows, nexus_info };
+
+  return(QueueAuthenticPixelCacheNexus(cache_view->image,&region,MagickFalse,
+    exception));
 }
 
 /*
