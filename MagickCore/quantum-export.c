@@ -93,6 +93,7 @@
 #include "MagickCore/quantum-export-index-float32bit-private.h"
 #include "MagickCore/quantum-export-indexalpha-1bit-private.h"
 #include "MagickCore/quantum-export-indexalpha-float32bit-private.h"
+#include "MagickCore/quantum-export-multispectral-8bit-private.h"
 #include "MagickCore/quantum-export-private.h"
 
 static inline unsigned char *GetExportPixels(const QuantumInfo *quantum_info,
