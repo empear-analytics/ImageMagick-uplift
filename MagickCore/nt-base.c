@@ -2827,6 +2827,36 @@ MagickExport int NTStatWide(const char *path,struct stat *attributes)
         } \
     }
 
+static size_t ReadCommandOutputPipe(HANDLE read_output,char *output,
+  size_t output_offset,DWORD size)
+{
+  while (size > 0)
+  {
+    char
+      buffer[MagickPathExtent];
+
+    DWORD
+      bytes_read;
+
+    if (ReadFile(read_output,buffer,MagickPathExtent-1,&bytes_read,NULL))
+      {
+        size_t
+          count;
+
+        count=MagickMin(MagickPathExtent-output_offset,
+          (size_t) bytes_read+1);
+        if (count > 0)
+          {
+            (void) CopyMagickString(output+output_offset,buffer,count);
+            output_offset+=count-1;
+          }
+      }
+    if (!PeekNamedPipe(read_output,NULL,0,NULL,&size,NULL))
+      break;
+  }
+  return(output_offset);
+}
+
 MagickPrivate int NTSystemCommand(const char *command,char *output)
 {
   char
@@ -2921,30 +2951,8 @@ MagickPrivate int NTSystemCommand(const char *command,char *output)
     if (read_output != (HANDLE) NULL)
       if (!PeekNamedPipe(read_output,NULL,0,NULL,&size,NULL))
         break;
-    while (size > 0)
-    {
-      char
-        buffer[MagickPathExtent];
-
-      DWORD
-        bytes_read;
-
-      if (ReadFile(read_output,buffer,MagickPathExtent-1,&bytes_read,NULL))
-        {
-          size_t
-            count;
-
-          count=MagickMin(MagickPathExtent-output_offset,
-            (size_t) bytes_read+1);
-          if (count > 0)
-            {
-              (void) CopyMagickString(output+output_offset,buffer,count);
-              output_offset+=count-1;
-            }
-        }
-      if (!PeekNamedPipe(read_output,NULL,0,NULL,&size,NULL))
-        break;
-    }
+    output_offset=ReadCommandOutputPipe(read_output,output,output_offset,
+      size);
   }
   if (status != WAIT_OBJECT_0)
     {
