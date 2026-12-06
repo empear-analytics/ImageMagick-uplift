@@ -361,6 +361,23 @@ static TypeInfo *AcquireWindowsTypeInfo(char *utf8)
   return(type_info);
 }
 
+static void SetWindowsTypeGlyphs(TypeInfo *type_info,const char *utf8,
+  const char *font_root)
+{
+  char
+    buffer[MagickPathExtent];
+
+  if (strchr(utf8,'\\') != (char *) NULL)
+    (void) CopyMagickString(buffer,utf8,MagickPathExtent);
+  else
+    {
+      (void) CopyMagickString(buffer,font_root,MagickPathExtent);
+      (void) ConcatenateMagickString(buffer,utf8,MagickPathExtent);
+    }
+  LocaleLower(buffer);
+  type_info->glyphs=ConstantString(buffer);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -393,7 +410,6 @@ MagickExport MagickBooleanType NTAcquireTypeCache(SplayTreeInfo *type_cache,
     res;
 
   char
-    buffer[MagickPathExtent],
     font_root[MagickPathExtent];
 
   DWORD
@@ -449,15 +465,7 @@ MagickExport MagickBooleanType NTAcquireTypeCache(SplayTreeInfo *type_cache,
         type_info=AcquireWindowsTypeInfo(utf8);
         WideCharToMultiByte(CP_UTF8,0,wide_value,-1,utf8,sizeof(utf8),NULL,
           NULL);
-        if (strchr(utf8,'\\') != (char *) NULL)
-          (void) CopyMagickString(buffer,utf8,MagickPathExtent);
-        else
-          {
-            (void) CopyMagickString(buffer,font_root,MagickPathExtent);
-            (void) ConcatenateMagickString(buffer,utf8,MagickPathExtent);
-          }
-        LocaleLower(buffer);
-        type_info->glyphs=ConstantString(buffer);
+        SetWindowsTypeGlyphs(type_info,utf8,font_root);
         status=AddValueToSplayTree(type_cache,type_info->name,type_info);
         if (status == MagickFalse)
           (void) ThrowMagickException(exception,GetMagickModule(),
