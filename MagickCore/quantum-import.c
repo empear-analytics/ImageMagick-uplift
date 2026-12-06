@@ -104,6 +104,7 @@
 #include "MagickCore/quantum-import-opacity-8bit-private.h"
 #include "MagickCore/quantum-import-opacity-integer32bit-private.h"
 #include "MagickCore/quantum-import-rgb-unpacked10bit-private.h"
+#include "MagickCore/quantum-import-rgb-12bit-private.h"
 #include "MagickCore/quantum-import-private.h"
 
 static inline const unsigned char *GetImportPixels(
