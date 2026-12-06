@@ -2806,8 +2806,6 @@ MagickExport int NTStatWide(const char *path,struct stat *attributes)
 %    o output: an optional buffer to store the output from stderr/stdout.
 %
 */
-MagickPrivate int NTSystemCommand(const char *command,char *output)
-{
 #define CleanupOutputHandles \
   if (read_output != (HANDLE) NULL) \
     { \
@@ -2829,6 +2827,8 @@ MagickPrivate int NTSystemCommand(const char *command,char *output)
         } \
     }
 
+MagickPrivate int NTSystemCommand(const char *command,char *output)
+{
   char
     *error,
     local_command[MagickPathExtent];
