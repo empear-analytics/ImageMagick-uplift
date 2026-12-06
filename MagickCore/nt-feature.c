@@ -282,24 +282,31 @@ static char *GetTypeFamilyExtent(TypeInfo *type_info,char *utf8)
   return(family_extent);
 }
 
-static void SetWindowsFontsFolder(char *font_root,const DWORD length)
+typedef struct _WindowsFontsFolder
 {
-  (void) ConcatenateMagickString(font_root,"\\fonts\\arial.ttf",
+  char
+    path[MagickPathExtent];
+} WindowsFontsFolder;
+
+static void SetWindowsFontsFolder(WindowsFontsFolder *folder,
+  const DWORD length)
+{
+  (void) ConcatenateMagickString(folder->path,"\\fonts\\arial.ttf",
     MagickPathExtent);
-  if (IsPathAccessible(font_root) != MagickFalse)
+  if (IsPathAccessible(folder->path) != MagickFalse)
     {
-      font_root[length-1]=0;
-      (void) ConcatenateMagickString(font_root,"\\fonts\\",MagickPathExtent);
+      folder->path[length-1]=0;
+      (void) ConcatenateMagickString(folder->path,"\\fonts\\",MagickPathExtent);
     }
   else
     {
-      font_root[length-1]=0;
-      (void) ConcatenateMagickString(font_root,"\\",MagickPathExtent);
+      folder->path[length-1]=0;
+      (void) ConcatenateMagickString(folder->path,"\\",MagickPathExtent);
     }
 }
 
-static MagickBooleanType OpenWindowsFontsKey(HKEY *reg_key,char *font_root,
-  const size_t extent)
+static MagickBooleanType OpenWindowsFontsKey(HKEY *reg_key,
+  WindowsFontsFolder *folder)
 {
   LONG
     res;
@@ -311,23 +318,23 @@ static MagickBooleanType OpenWindowsFontsKey(HKEY *reg_key,char *font_root,
   (*reg_key)=(HKEY) INVALID_HANDLE_VALUE;
   res=RegOpenKeyExA(HKEY_LOCAL_MACHINE,
     "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion",0,KEY_READ,reg_key);
-  length=(DWORD) (extent-1);
+  length=sizeof(folder->path)-1;
   if (res == ERROR_SUCCESS)
     res=RegQueryValueExA((*reg_key),"SystemRoot",NULL,&type,
-      (BYTE*) font_root,&length);
+      (BYTE*) folder->path,&length);
   if (res != ERROR_SUCCESS)
     {
       res=RegOpenKeyExA(HKEY_LOCAL_MACHINE,
         "SOFTWARE\\Microsoft\\Windows\\CurrentVersion",0,KEY_READ,reg_key);
       if (res == ERROR_SUCCESS)
         res=RegQueryValueExA((*reg_key),"SystemRoot",NULL,&type,
-          (BYTE*) font_root,&length);
+          (BYTE*) folder->path,&length);
     }
   if (res == ERROR_SUCCESS)
     res=RegOpenKeyExA((*reg_key),"Fonts",0,KEY_READ,reg_key);
   if (res != ERROR_SUCCESS)
     return(MagickFalse);
-  SetWindowsFontsFolder(font_root,length);
+  SetWindowsFontsFolder(folder,length);
   return(MagickTrue);
 }
 
@@ -367,7 +374,7 @@ static TypeInfo *AcquireWindowsTypeInfo(char *utf8)
 }
 
 static void SetWindowsTypeGlyphs(TypeInfo *type_info,const char *utf8,
-  const char *font_root)
+  const WindowsFontsFolder *folder)
 {
   char
     buffer[MagickPathExtent];
@@ -376,7 +383,7 @@ static void SetWindowsTypeGlyphs(TypeInfo *type_info,const char *utf8,
     (void) CopyMagickString(buffer,utf8,MagickPathExtent);
   else
     {
-      (void) CopyMagickString(buffer,font_root,MagickPathExtent);
+      (void) CopyMagickString(buffer,folder->path,MagickPathExtent);
       (void) ConcatenateMagickString(buffer,utf8,MagickPathExtent);
     }
   LocaleLower(buffer);
@@ -414,8 +421,8 @@ MagickExport MagickBooleanType NTAcquireTypeCache(SplayTreeInfo *type_cache,
   LONG
     res;
 
-  char
-    font_root[MagickPathExtent];
+  WindowsFontsFolder
+    fonts_folder;
 
   DWORD
     type;
@@ -427,7 +434,7 @@ MagickExport MagickBooleanType NTAcquireTypeCache(SplayTreeInfo *type_cache,
     Try to find the right Windows*\CurrentVersion key, the SystemRoot and
     then the Fonts key
   */
-  if (OpenWindowsFontsKey(&reg_key,font_root,sizeof(font_root)) == MagickFalse)
+  if (OpenWindowsFontsKey(&reg_key,&fonts_folder) == MagickFalse)
     return(MagickFalse);
 
   {
@@ -470,7 +477,7 @@ MagickExport MagickBooleanType NTAcquireTypeCache(SplayTreeInfo *type_cache,
         type_info=AcquireWindowsTypeInfo(utf8);
         WideCharToMultiByte(CP_UTF8,0,wide_value,-1,utf8,sizeof(utf8),NULL,
           NULL);
-        SetWindowsTypeGlyphs(type_info,utf8,font_root);
+        SetWindowsTypeGlyphs(type_info,utf8,&fonts_folder);
         status=AddValueToSplayTree(type_cache,type_info->name,type_info);
         if (status == MagickFalse)
           (void) ThrowMagickException(exception,GetMagickModule(),
