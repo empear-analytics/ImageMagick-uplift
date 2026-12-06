@@ -76,6 +76,7 @@
 #include "MagickCore/quantum-import-bgr-unpacked12bit-private.h"
 #include "MagickCore/quantum-import-bgr-long10bit-private.h"
 #include "MagickCore/quantum-import-bgr-integer32bit-private.h"
+#include "MagickCore/quantum-import-bgr-anydepth-private.h"
 #include "MagickCore/quantum-import-private.h"
 
 static inline const unsigned char *GetImportPixels(
