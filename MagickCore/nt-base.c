@@ -1041,12 +1041,12 @@ MagickExport MagickBooleanType NTLongPathsEnabled()
 %
 %  The format of the NTMapMemory method is:
 %
-%    MagickPrivate void *NTMapMemory(char *address,size_t length,int protection,
-%      int access,int file,MagickOffsetType offset)
+%    MagickPrivate void *NTMapMemory(const NTMapRequest request,size_t length,
+%      int file,MagickOffsetType offset)
 %
 */
-MagickPrivate void *NTMapMemory(char *address,size_t length,int protection,
-  int flags,int file,MagickOffsetType offset)
+MagickPrivate void *NTMapMemory(const NTMapRequest request,size_t length,
+  int file,MagickOffsetType offset)
 {
   DWORD
     access_mode,
@@ -1063,7 +1063,7 @@ MagickPrivate void *NTMapMemory(char *address,size_t length,int protection,
   void
     *map;
 
-  (void) address;
+  (void) request.address;
   access_mode=0;
   file_handle=INVALID_HANDLE_VALUE;
   low_length=(DWORD) (length & 0xFFFFFFFFUL);
@@ -1073,10 +1073,10 @@ MagickPrivate void *NTMapMemory(char *address,size_t length,int protection,
   low_offset=(DWORD) (offset & 0xFFFFFFFFUL);
   high_offset=(DWORD) ((offset >> 32) & 0xFFFFFFFFUL);
   protection_mode=0;
-  if (protection & PROT_WRITE)
+  if (request.protection & PROT_WRITE)
     {
       access_mode=FILE_MAP_WRITE;
-      if (!(flags & MAP_PRIVATE))
+      if (!(request.flags & MAP_PRIVATE))
         protection_mode=PAGE_READWRITE;
       else
         {
@@ -1085,12 +1085,12 @@ MagickPrivate void *NTMapMemory(char *address,size_t length,int protection,
         }
     }
   else
-    if (protection & PROT_READ)
+    if (request.protection & PROT_READ)
       {
         access_mode=FILE_MAP_READ;
         protection_mode=PAGE_READONLY;
       }
-  if ((file == -1) && (flags & MAP_ANONYMOUS))
+  if ((file == -1) && (request.flags & MAP_ANONYMOUS))
     file_handle=INVALID_HANDLE_VALUE;
   else
     file_handle=(HANDLE) _get_osfhandle(file);

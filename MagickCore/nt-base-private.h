@@ -200,10 +200,32 @@ extern MagickPrivate unsigned char
   *NTRegistryKeyLookup(const char *),
   *NTResourceToBlob(const char *);
 
+typedef struct _NTMapRequest
+{
+  char
+    *address;
+
+  int
+    protection,
+    flags;
+} NTMapRequest;
+
+static inline NTMapRequest NTMapRequestOf(char *address,int protection,
+  int flags)
+{
+  NTMapRequest
+    request;
+
+  request.address=address;
+  request.protection=protection;
+  request.flags=flags;
+  return(request);
+}
+
 extern MagickPrivate void
   *NTGetLibrarySymbol(void *,const char *),
   NTGhostscriptEXE(char *,int),
-  *NTMapMemory(char *,size_t,int,int,int,MagickOffsetType),
+  *NTMapMemory(const NTMapRequest,size_t,int,MagickOffsetType),
   *NTOpenLibrary(const char *),
   NTWindowsGenesis(void),
   NTWindowsTerminus(void);

@@ -40,7 +40,7 @@
 #  if !defined(mmap)
 #    define MAGICKCORE_HAVE_MMAP 1
 #    define mmap(address,length,protection,access,file,offset) \
-  NTMapMemory(address,length,protection,access,file,offset)
+  NTMapMemory(NTMapRequestOf(address,protection,access),length,file,offset)
 #  endif
 #  if !defined(munmap)
 #    define munmap(address,length)  NTUnmapMemory(address,length)
