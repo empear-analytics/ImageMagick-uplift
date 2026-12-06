@@ -1375,6 +1375,41 @@ static int NTLocateGhostscript(DWORD flags,
   return(status);
 }
 
+static void NTFindGhostscriptProduct(const GhostscriptVersionTargets *version,
+  int *flags,BOOL *is_64_bit_version)
+{
+  const char
+    **const product_family = version->product_family;
+
+  if ((*product_family) == (const char *) NULL)
+    {
+      (*flags)=0;
+#if defined(KEY_WOW64_32KEY)
+#if defined(_WIN64)
+      (*flags)=KEY_WOW64_64KEY;
+#else
+      (*flags)=KEY_WOW64_32KEY;
+#endif
+      (void) NTLocateGhostscript((*flags),version);
+      if ((*product_family) == (const char *) NULL)
+#if defined(_WIN64)
+        (*flags)=KEY_WOW64_32KEY;
+      else
+        (*is_64_bit_version)=TRUE;
+#else
+      (*flags)=KEY_WOW64_64KEY;
+#endif
+#endif
+    }
+  if ((*product_family) == (const char *) NULL)
+    {
+      (void) NTLocateGhostscript((*flags),version);
+#if !defined(_WIN64)
+      (*is_64_bit_version)=TRUE;
+#endif
+    }
+}
+
 typedef struct _GhostscriptStringTarget
 {
   BOOL
@@ -1476,33 +1511,7 @@ static MagickBooleanType NTGhostscriptGetString(const char *name,
   target.length=length;
   if (TryGhostscriptPathDLL(name,&target,&returned) != MagickFalse)
     return(returned);
-  if (product_family == (const char *) NULL)
-    {
-      flags=0;
-#if defined(KEY_WOW64_32KEY)
-#if defined(_WIN64)
-      flags=KEY_WOW64_64KEY;
-#else
-      flags=KEY_WOW64_32KEY;
-#endif
-      (void) NTLocateGhostscript(flags,&version);
-      if (product_family == (const char *) NULL)
-#if defined(_WIN64)
-        flags=KEY_WOW64_32KEY;
-      else
-        is_64_bit_version=TRUE;
-#else
-      flags=KEY_WOW64_64KEY;
-#endif
-#endif
-    }
-  if (product_family == (const char *) NULL)
-    {
-      (void) NTLocateGhostscript(flags,&version);
-#if !defined(_WIN64)
-      is_64_bit_version=TRUE;
-#endif
-    }
+  NTFindGhostscriptProduct(&version,&flags,&is_64_bit_version);
   if (product_family == (const char *) NULL)
     return(MagickFalse);
   if (is_64_bit != NULL)
