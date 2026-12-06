@@ -294,6 +294,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/compress.h \
   MagickCore/configure.c \
   MagickCore/configure-paths.c \
+  MagickCore/configure-paths-home-private.h \
   MagickCore/configure-paths-module-private.h \
   MagickCore/configure-paths-registry-private.h \
   MagickCore/configure-paths-uninstalled-private.h \
@@ -1169,6 +1170,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/composite-private.h \
   MagickCore/composite-row-private.h \
   MagickCore/configure-private.h \
+  MagickCore/configure-paths-home-private.h \
   MagickCore/configure-paths-module-private.h \
   MagickCore/configure-paths-registry-private.h \
   MagickCore/configure-paths-uninstalled-private.h \

@@ -81,3 +81,4 @@ MagickCore/module-filter-private.h 74d7fc84348197b6677dc470a429a325801c46dd  # m
 MagickCore/color-cache-private.h bd5cbe695143287e5b42e31c1335d19baeb0c324  # color.c's MagickPrivate ColorCacheReference/ColorSemaphoreReference/IsColorCacheInstantiated declarations; no function
 MagickCore/configure-paths-registry-private.h 9dd43e824524f9f80afc4192750e47fc29481027  # Recipe UB fragment: statements of GetConfigurePaths's MAGICKCORE_WINDOWS_SUPPORT registry arm under MAGICKCORE_INSTALLED_SUPPORT, no function
 MagickCore/configure-paths-module-private.h f8d8d4be6e364e2c7e3507c0834af0205f383bc4  # Recipe UB fragment: statements of GetConfigurePaths's MAGICKCORE_WINDOWS_SUPPORT module-path arm, no function
+MagickCore/configure-paths-home-private.h d5d9ce8bf18ad7fe6b842ab9ca2fa38363df23fb  # Recipe UB fragment: statements of GetConfigurePaths's MAGICKCORE_WINDOWS_SUPPORT || __MINGW32__ config-home fallback arm, no function

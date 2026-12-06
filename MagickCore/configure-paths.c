@@ -210,12 +210,7 @@ MagickExport LinkedListInfo *GetConfigurePaths(const char *filename,
 
     home=GetEnvironmentValue("XDG_CONFIG_HOME");
 #if defined(MAGICKCORE_WINDOWS_SUPPORT) || defined(__MINGW32__)
-    if (home == (char *) NULL)
-      home=GetEnvironmentValue("LOCALAPPDATA");
-    if (home == (char *) NULL)
-      home=GetEnvironmentValue("APPDATA");
-    if (home == (char *) NULL)
-      home=GetEnvironmentValue("USERPROFILE");
+#include "MagickCore/configure-paths-home-private.h"
 #endif
     AppendXDGConfigPath(paths,path,home);
     home=GetEnvironmentValue("HOME");
