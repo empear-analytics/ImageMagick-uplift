@@ -2917,6 +2917,39 @@ static int WaitForCommandProcess(const PROCESS_INFORMATION process_info,
   return(status);
 }
 
+static int FinishCommandProcess(const PROCESS_INFORMATION process_info,
+  HANDLE read_output,HANDLE write_output,char *output)
+{
+  char
+    *error;
+
+  DWORD
+    child_status,
+    last_error;
+
+  int
+    status;
+
+  status=WaitForCommandProcess(process_info,read_output,output);
+  if (status != WAIT_OBJECT_0)
+    {
+      CopyLastError;
+      CleanupOutputHandles;
+      return(status);
+    }
+  status=GetExitCodeProcess(process_info.hProcess,&child_status);
+  if (status == 0)
+    {
+      CopyLastError;
+      CleanupOutputHandles;
+      return(-1);
+    }
+  CloseHandle(process_info.hProcess);
+  CloseHandle(process_info.hThread);
+  CleanupOutputHandles;
+  return((int) child_status);
+}
+
 MagickPrivate int NTSystemCommand(const char *command,char *output)
 {
   char
@@ -2924,7 +2957,6 @@ MagickPrivate int NTSystemCommand(const char *command,char *output)
     local_command[MagickPathExtent];
 
   DWORD
-    child_status,
     last_error;
 
   int
@@ -2981,24 +3013,7 @@ MagickPrivate int NTSystemCommand(const char *command,char *output)
     *output='\0';
   if (asynchronous != MagickFalse)
     return(status == 0);
-  status=WaitForCommandProcess(process_info,read_output,output);
-  if (status != WAIT_OBJECT_0)
-    {
-      CopyLastError;
-      CleanupOutputHandles;
-      return(status);
-    }
-  status=GetExitCodeProcess(process_info.hProcess,&child_status);
-  if (status == 0)
-    {
-      CopyLastError;
-      CleanupOutputHandles;
-      return(-1);
-    }
-  CloseHandle(process_info.hProcess);
-  CloseHandle(process_info.hThread);
-  CleanupOutputHandles;
-  return((int) child_status);
+  return(FinishCommandProcess(process_info,read_output,write_output,output));
 }
 
 /*
