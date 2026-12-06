@@ -71,6 +71,7 @@
 #include "MagickCore/string_.h"
 #include "MagickCore/utility.h"
 #include "MagickCore/quantum-export-pop-private.h"
+#include "MagickCore/quantum-export-channel-private.h"
 #include "MagickCore/quantum-export-private.h"
 
 static inline unsigned char *GetExportPixels(const QuantumInfo *quantum_info,
