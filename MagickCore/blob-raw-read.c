@@ -331,6 +331,24 @@ static ssize_t ReadBlobZipStream(BlobInfo *magick_restrict blob_info,
 }
 #endif
 
+#if defined(MAGICKCORE_BZLIB_DELEGATE)
+static ssize_t ReadBlobBZipStream(BlobInfo *magick_restrict blob_info,
+  const size_t length,unsigned char *q,ssize_t count)
+{
+  int
+    status;
+
+  count=ReadBlobBZip(blob_info,length,q,count);
+  status=BZ_OK;
+  (void) BZ2_bzerror(blob_info->file_info.bzfile,&status);
+  if ((count != (ssize_t) length) && (status != BZ_OK))
+    ThrowBlobException(blob_info);
+  if ((count != (ssize_t) length) && (status == BZ_OK))
+    blob_info->eof=MagickTrue;
+  return(count);
+}
+#endif
+
 MagickExport ssize_t ReadBlob(Image *image,const size_t length,void *data)
 {
   BlobInfo
@@ -371,16 +389,7 @@ MagickExport ssize_t ReadBlob(Image *image,const size_t length,void *data)
     case BZipStream:
     {
 #if defined(MAGICKCORE_BZLIB_DELEGATE)
-      int
-        status;
-
-      count=ReadBlobBZip(blob_info,length,q,count);
-      status=BZ_OK;
-      (void) BZ2_bzerror(blob_info->file_info.bzfile,&status);
-      if ((count != (ssize_t) length) && (status != BZ_OK))
-        ThrowBlobException(blob_info);
-      if ((count != (ssize_t) length) && (status == BZ_OK))
-        blob_info->eof=MagickTrue;
+      count=ReadBlobBZipStream(blob_info,length,q,count);
 #endif
       break;
     }
