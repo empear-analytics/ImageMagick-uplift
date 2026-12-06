@@ -489,6 +489,38 @@ static MagickBooleanType TryGhostscriptPathDLL(const char *name,
   return(MagickTrue);
 }
 
+static unsigned char *GetGhostscriptRegistryValue(
+  const GhostscriptVersionTargets *version,const int flags,const char *name,
+  char *buffer)
+{
+  const int
+    root_index = *version->root_index;
+
+  const char
+    *const product_family = *version->product_family;
+
+  const int
+    major_version = *version->major_version,
+    minor_version = *version->minor_version,
+    patch_version = *version->patch_version;
+
+  unsigned char
+    *registry_value;
+
+  (void) FormatLocaleString(buffer,MagickPathExtent,"SOFTWARE\\%s\\%d.%.2d.%d",
+    product_family,major_version,minor_version,patch_version);
+  registry_value=NTGetRegistryValue(registry_roots[root_index].hkey,buffer,
+    flags,name);
+  if (registry_value == (unsigned char *) NULL)
+    {
+      (void) FormatLocaleString(buffer,MagickPathExtent,"SOFTWARE\\%s\\%d.%02d",
+        product_family,major_version,minor_version);
+      registry_value=NTGetRegistryValue(registry_roots[root_index].hkey,buffer,
+        flags,name);
+    }
+  return(registry_value);
+}
+
 static MagickBooleanType NTGhostscriptGetString(const char *name,
   BOOL *is_64_bit,char *value,const size_t length)
 {
@@ -535,17 +567,7 @@ static MagickBooleanType NTGhostscriptGetString(const char *name,
     return(MagickFalse);
   if (is_64_bit != NULL)
     *is_64_bit=is_64_bit_version;
-  (void) FormatLocaleString(buffer,MagickPathExtent,"SOFTWARE\\%s\\%d.%.2d.%d",
-    product_family,major_version,minor_version,patch_version);
-  registry_value=NTGetRegistryValue(registry_roots[root_index].hkey,buffer,
-    flags,name);
-  if (registry_value == (unsigned char *) NULL)
-    {
-      (void) FormatLocaleString(buffer,MagickPathExtent,"SOFTWARE\\%s\\%d.%02d",
-        product_family,major_version,minor_version);
-      registry_value=NTGetRegistryValue(registry_roots[root_index].hkey,buffer,
-        flags,name);
-    }
+  registry_value=GetGhostscriptRegistryValue(&version,flags,name,buffer);
   if (registry_value == (unsigned char *) NULL)
     return(MagickFalse);
   (void) CopyMagickString(value,(const char *) registry_value,length);
