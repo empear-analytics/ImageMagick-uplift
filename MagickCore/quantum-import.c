@@ -71,6 +71,7 @@
 #include "MagickCore/string_.h"
 #include "MagickCore/utility.h"
 #include "MagickCore/quantum-import-push-private.h"
+#include "MagickCore/quantum-import-channel-private.h"
 #include "MagickCore/quantum-import-private.h"
 
 static inline const unsigned char *GetImportPixels(
