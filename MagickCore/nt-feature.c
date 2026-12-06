@@ -326,6 +326,41 @@ static MagickBooleanType OpenWindowsFontsKey(HKEY *reg_key,char *font_root,
   return(MagickTrue);
 }
 
+static TypeInfo *AcquireWindowsTypeInfo(char *utf8)
+{
+  char
+    buffer[MagickPathExtent],
+    *family_extent,
+    *pos;
+
+  TypeInfo
+    *type_info;
+
+  type_info=(TypeInfo *) AcquireCriticalMemory(sizeof(*type_info));
+  (void) memset(type_info,0,sizeof(TypeInfo));
+  type_info->path=ConstantString("Windows Fonts");
+  type_info->signature=MagickCoreSignature;
+  (void) CopyMagickString(buffer,utf8,MagickPathExtent);
+  for (pos=buffer; *pos != 0; pos++)
+    if (*pos == ' ')
+      *pos = '-';
+  type_info->name=ConstantString(buffer);
+  type_info->description=ConstantString(utf8);
+  type_info->format=ConstantString("truetype");
+  type_info->stretch=NormalStretch;
+  type_info->style=NormalStyle;
+  type_info->weight=400;
+  /* Some fonts are known to require special encodings */
+  if (GetTypeTokenIndex(&AppleRomanTypeTable,type_info->name) <
+      AppleRomanTypeTable.count)
+    type_info->encoding=ConstantString("AppleRoman");
+  family_extent=GetTypeFamilyExtent(type_info,utf8);
+  (void) CopyMagickString(buffer,utf8,family_extent-utf8+1);
+  (void) StripMagickString(buffer);
+  type_info->family=ConstantString(buffer);
+  return(type_info);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -393,7 +428,6 @@ MagickExport MagickBooleanType NTAcquireTypeCache(SplayTreeInfo *type_cache,
     while (res != ERROR_NO_MORE_ITEMS)
       {
         char
-          *family_extent,
           *pos;
 
         DWORD
@@ -412,28 +446,7 @@ MagickExport MagickBooleanType NTAcquireTypeCache(SplayTreeInfo *type_cache,
         if ((pos=strstr(utf8," (TrueType)")) == (char*) NULL)
           continue;
         *pos='\0'; /* Remove (TrueType) from string */
-        type_info=(TypeInfo *) AcquireCriticalMemory(sizeof(*type_info));
-        (void) memset(type_info,0,sizeof(TypeInfo));
-        type_info->path=ConstantString("Windows Fonts");
-        type_info->signature=MagickCoreSignature;
-        (void) CopyMagickString(buffer,utf8,MagickPathExtent);
-        for (pos=buffer; *pos != 0; pos++)
-          if (*pos == ' ')
-            *pos = '-';
-        type_info->name=ConstantString(buffer);
-        type_info->description=ConstantString(utf8);
-        type_info->format=ConstantString("truetype");
-        type_info->stretch=NormalStretch;
-        type_info->style=NormalStyle;
-        type_info->weight=400;
-        /* Some fonts are known to require special encodings */
-        if (GetTypeTokenIndex(&AppleRomanTypeTable,type_info->name) <
-            AppleRomanTypeTable.count)
-          type_info->encoding=ConstantString("AppleRoman");
-        family_extent=GetTypeFamilyExtent(type_info,utf8);
-        (void) CopyMagickString(buffer,utf8,family_extent-utf8+1);
-        (void) StripMagickString(buffer);
-        type_info->family=ConstantString(buffer);
+        type_info=AcquireWindowsTypeInfo(utf8);
         WideCharToMultiByte(CP_UTF8,0,wide_value,-1,utf8,sizeof(utf8),NULL,
           NULL);
         if (strchr(utf8,'\\') != (char *) NULL)
