@@ -1,0 +1,210 @@
+/*
+  Copyright @ 1999 ImageMagick Studio LLC, a non-profit organization
+  dedicated to making software imaging solutions freely available.
+
+  You may not use this file except in compliance with the License.  You may
+  obtain a copy of the License at
+
+    https://imagemagick.org/license/
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+
+  MagickCore private quantum import methods: ImportAnyDepthRGBOQuantum to
+  ImportRGBFamilyQuantum; included by quantum-import.c only.
+*/
+#ifndef MAGICKCORE_QUANTUM_IMPORT_RGBO_ANYDEPTH_PRIVATE_H
+#define MAGICKCORE_QUANTUM_IMPORT_RGBO_ANYDEPTH_PRIVATE_H
+
+#if defined(__cplusplus) || defined(c_plusplus)
+extern "C" {
+#endif
+
+static void ImportAnyDepthRGBOQuantum(const Image *image,
+  QuantumInfo *quantum_info,const QuantumPixelSpan *span)
+{
+  const MagickSizeType
+    number_pixels = span->number_pixels;
+
+  const unsigned char
+    *magick_restrict p = span->p;
+
+  Quantum
+    *magick_restrict q = span->q;
+
+  QuantumAny
+    range;
+
+  ssize_t
+    x;
+
+  unsigned int
+    pixel;
+
+  range=GetQuantumRange(quantum_info->depth);
+  for (x=0; x < (ssize_t) number_pixels; x++)
+  {
+    p=PushQuantumPixel(quantum_info,p,&pixel);
+    SetPixelRed(image,ScaleAnyToQuantum(pixel,range),q);
+    p=PushQuantumPixel(quantum_info,p,&pixel);
+    SetPixelGreen(image,ScaleAnyToQuantum(pixel,range),q);
+    p=PushQuantumPixel(quantum_info,p,&pixel);
+    SetPixelBlue(image,ScaleAnyToQuantum(pixel,range),q);
+    p=PushQuantumPixel(quantum_info,p,&pixel);
+    SetPixelOpacity(image,ScaleAnyToQuantum(pixel,range),q);
+    q+=(ptrdiff_t) GetPixelChannels(image);
+  }
+}
+
+static void ImportOtherDepthRGBOQuantum(const Image *image,
+  QuantumInfo *quantum_info,const QuantumPixelSpan *span)
+{
+  switch (quantum_info->depth)
+  {
+    case 24:
+    {
+      if (quantum_info->format == FloatingPointQuantumFormat)
+        {
+          Import24BitFloatRGBOQuantum(image,quantum_info,span);
+          break;
+        }
+      magick_fallthrough;
+    }
+    case 64:
+    {
+      if (quantum_info->format == FloatingPointQuantumFormat)
+        {
+          Import64BitFloatRGBOQuantum(image,quantum_info,span);
+          break;
+        }
+      magick_fallthrough;
+    }
+    default:
+    {
+      ImportAnyDepthRGBOQuantum(image,quantum_info,span);
+      break;
+    }
+  }
+}
+
+static void ImportRGBOQuantum(const Image *image,QuantumInfo *quantum_info,
+  const QuantumPixelSpan *span)
+{
+  assert(image != (Image *) NULL);
+  assert(image->signature == MagickCoreSignature);
+  switch (quantum_info->depth)
+  {
+    case 8:
+    {
+      Import8BitRGBOQuantum(image,quantum_info,span);
+      break;
+    }
+    case 10:
+    {
+      Import10BitRGBOQuantum(image,quantum_info,span);
+      break;
+    }
+    case 16:
+    {
+      Import16BitRGBOQuantum(image,quantum_info,span);
+      break;
+    }
+    case 32:
+    {
+      Import32BitRGBOQuantum(image,quantum_info,span);
+      break;
+    }
+    default:
+    {
+      ImportOtherDepthRGBOQuantum(image,quantum_info,span);
+      break;
+    }
+  }
+}
+
+static void DisassociateQuantumAlpha(const Image *image,CacheView *image_view,
+  const MagickSizeType number_pixels)
+{
+  double
+    gamma,
+    Sa;
+
+  Quantum
+    *magick_restrict q;
+
+  ssize_t
+    x;
+
+  /*
+    Disassociate alpha.
+  */
+  q=GetAuthenticPixelQueue(image);
+  if (image_view != (CacheView *) NULL)
+    q=GetCacheViewAuthenticPixelQueue(image_view);
+  for (x=0; x < (ssize_t) number_pixels; x++)
+  {
+    ssize_t
+      i;
+
+    Sa=QuantumScale*(double) GetPixelAlpha(image,q);
+    gamma=MagickSafeReciprocal(Sa);
+    for (i=0; i < (ssize_t) GetPixelChannels(image); i++)
+    {
+      PixelChannel channel = GetPixelChannelChannel(image,i);
+      PixelTrait traits = GetPixelChannelTraits(image,channel);
+      if ((channel == AlphaPixelChannel) ||
+          ((traits & UpdatePixelTrait) == 0))
+        continue;
+      q[i]=ClampToQuantum(gamma*(double) q[i]);
+    }
+    q+=(ptrdiff_t) GetPixelChannels(image);
+  }
+}
+
+static inline MagickBooleanType IsCbYCrQuantumType(
+  const QuantumType quantum_type)
+{
+  return(((quantum_type == CbYCrQuantum) || (quantum_type == CbYCrAQuantum)) ?
+    MagickTrue : MagickFalse);
+}
+
+static void ImportRGBFamilyQuantum(const Image *image,QuantumInfo *quantum_info,
+  const QuantumType quantum_type,QuantumPixelSpan span)
+{
+  switch (quantum_type)
+  {
+    case BGRQuantum:
+    {
+      ImportBGRQuantum(image,quantum_info,&span);
+      break;
+    }
+    case RGBQuantum:
+    case CbYCrQuantum:
+    {
+      ImportRGBQuantum(image,quantum_info,&span);
+      break;
+    }
+    case RGBAQuantum:
+    case CbYCrAQuantum:
+    {
+      ImportRGBAQuantum(image,quantum_info,&span);
+      break;
+    }
+    case RGBOQuantum:
+    {
+      ImportRGBOQuantum(image,quantum_info,&span);
+      break;
+    }
+    default:
+      break;
+  }
+}
+
+#if defined(__cplusplus) || defined(c_plusplus)
+}
+#endif
+
+#endif
