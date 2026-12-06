@@ -23959,6 +23959,13 @@ Recipe D and the other deduplication recipes, which change code, not comments.
 4. Run `sh tools/obj_identical.sh <file>`: `IDENTICAL`. Run `tools/ci_warnings.sh` and
    `tools/cxx_warnings.sh`: both `OK`. Check with `git diff` that every changed line
    starts with `%` and lies inside the one banner.
+5. *Ahead of a chain* (mandate (2026-12-04), added 2026-12-06 for `cache-view-region.c`'s
+   `QueueCacheViewAuthenticPixels`, please confirm). The duplication may also be one that
+   a later step of a stub-probed chain would raise: the probe shows the pair reported
+   once the later step adds its lines (a Recipe B struct declaration in two short
+   wrappers), and not reported with this rewording in place. The rewording is then
+   committed first, as its own step, with the probe's two scores in its message; steps
+   2 to 4 hold unchanged.
 
 **Before:**
 
@@ -33382,3 +33389,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-05 | AMEND | B | Step 8, *Coder callers*: step 1's header form takes callers in `coders/` and a function defined in both arms of a platform conditional, all changed in one commit; evidence: oracle on the reached coder functions, Mac object comparison of every changed `.c`, the unbuilt arm by `ci_gcc_mimic -D` or a stub translation unit of its text and the call blocks compared at `-O2` as C and C++, green Windows CI on the PR | `delegate-private.h`'s `FormatSanitizedDelegateOption` (campaign B, M149 lane h; 5 arguments, `MAGICKCORE_WINDOWS_SUPPORT` and `#else` definitions), called in `coders/pdf.c`'s `ReadPDFImage` and `coders/video.c`'s `ReadVIDEOImage` and `WriteVIDEOImage` | owner |
 | 2026-12-05 | AMEND | B | Step 8, *Unused-parameter macros* (a grouped `magick_unused(p)` parameter loses its wrapper and its `magick_unreferenced(p);`, `--calls` naming both gone) and *File-scope literal struct* (a group of literal arguments may be a `static const` object of file scope, one per changed call, when step 5's local would lower the caller's file) | `FormatSanitizedDelegateOption`'s unused `windows_format` / `non_windows_format` in each arm; `coders/video.c` 6.44 to 6.42 with step 5's locals, 6.44 with file-scope objects | mandate (2026-12-04) |
 | 2026-12-06 | AMEND | UB | *Windows-compiled arm form*: the body of an arm only Windows builds compile (`MAGICKCORE_WINDOWS_SUPPORT`, with or without `__MINGW32__`) moves into a fragment as in steps 3 and 4 although the Windows CI configuration compiles it; Mac reassembly, `obj_identical` and `pp_identical`, then an MSVC base/candidate comparison in the CI configuration that must print IDENTICAL with the arm shown compiled, and a green Windows CI run before the PR is ready | `configure-paths.c` (campaign B, M150): `GetConfigurePaths`'s Windows module-path block and LOCALAPPDATA fallback; probe 9.59 to 10.0; Recipe E on the same arms gave 9.09 (Code Duplication, String Heavy Function Arguments) | owner |
+| 2026-12-06 | AMEND | BW | Step 5, *Ahead of a chain*: the rewording may precede the step of a stub-probed chain that would raise the duplication, when the probe shows the pair reported after that step and not with the rewording in place; steps 2 to 4 unchanged | `cache-view-region.c` (campaign B, M150 lane a): the Recipe B bundles of `QueueAuthenticPixelCacheNexus` and `GetVirtualPixelCacheNexus` add a struct declaration to `QueueCacheViewAuthenticPixels` and `GetCacheViewVirtualPixels`, whose banners repeat the same parameter items: 9.68 -> 9.09 (Code Duplication) in the probe, 9.68 with the rewording | mandate (2026-12-04) |
