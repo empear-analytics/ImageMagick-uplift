@@ -81,6 +81,13 @@ static GlobStepResult MatchGlobStep(const GlobStepTargets *targets,
   return(GlobStepAdvanced);
 }
 
+static inline MagickBooleanType IsGlobExpressionExhausted(const int ecode,
+  const int pcode)
+{
+  return(((ecode == 0) && (pcode != '*') && (pcode != '{')) ? MagickTrue :
+    MagickFalse);
+}
+
 static MagickBooleanType MatchGlobPattern(
   const char *magick_restrict expression,const char *magick_restrict pattern,
   const MagickBooleanType case_insensitive,const size_t depth)
@@ -94,7 +101,7 @@ static MagickBooleanType MatchGlobPattern(
       ecode = GetUTFCode(expression),
       pcode = GetUTFCode(pattern);
 
-    if ((ecode == 0) && (pcode != '*') && (pcode != '{'))
+    if (IsGlobExpressionExhausted(ecode,pcode) != MagickFalse)
       break;
     switch (MatchGlobStep(&targets,ecode,pcode,case_insensitive))
     {
