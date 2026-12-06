@@ -81,6 +81,7 @@
 #include "MagickCore/quantum-export-bgro-long10bit-private.h"
 #include "MagickCore/quantum-export-bgro-64bitfloat-private.h"
 #include "MagickCore/quantum-export-cmyk-16bit-private.h"
+#include "MagickCore/quantum-export-cmyk-anydepth-private.h"
 #include "MagickCore/quantum-export-private.h"
 
 static inline unsigned char *GetExportPixels(const QuantumInfo *quantum_info,
