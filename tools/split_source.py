@@ -74,7 +74,7 @@ def file_glyphs(f):
     """(letter, rows) for each letter of F's file name that the banner at the head of F draws; [] when the banner
     draws another number of letters."""
     art = banner_art(f)
-    word = re.sub(r"[^A-Z]", "", f.split("/")[-1][:-2].upper())
+    word = re.sub(r"[^A-Z]", "", os.path.basename(f)[:-2].upper())
     segs = letter_spans(art)
     if not art or len(segs) != len(word): return []
     return [(ch, tuple(r[a:b] for r in art)) for ch, (a, b) in zip(word, segs)]
