@@ -33,6 +33,17 @@ typedef enum
   GlobStepBrace
 } GlobStepResult;
 
+static GlobStepResult MatchGlobAnyStep(
+  const char *magick_restrict *expression,const char *magick_restrict *pattern,
+  const int ecode)
+{
+  if (ecode == 0)
+    return(GlobStepMismatch);
+  (*pattern)+=GetUTFOctets((*pattern));
+  (*expression)+=GetUTFOctets((*expression));
+  return(GlobStepAdvanced);
+}
+
 static GlobStepResult MatchGlobStep(const GlobStepTargets *targets,
   const int ecode,const int pcode,const MagickBooleanType case_insensitive)
 {
@@ -45,13 +56,7 @@ static GlobStepResult MatchGlobStep(const GlobStepTargets *targets,
     case '*':
       return(GlobStepStar);
     case '?':
-    {
-      if (ecode == 0)
-        return(GlobStepMismatch);
-      (*pattern)+=GetUTFOctets((*pattern));
-      (*expression)+=GetUTFOctets((*expression));
-      break;
-    }
+      return(MatchGlobAnyStep(expression,pattern,ecode));
     case '[':
     {
       if (GlobCharacterClass(expression,pattern,ecode) == MagickFalse)
