@@ -720,6 +720,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/quantum-import-bgr-long10bit-private.h \
   MagickCore/quantum-import-bgr-integer32bit-private.h \
   MagickCore/quantum-import-bgr-anydepth-private.h \
+  MagickCore/quantum-import-bgra-float16bit-private.h \
   MagickCore/quantum-import-private.h \
   MagickCore/random.c \
   MagickCore/random_.h \
@@ -1467,6 +1468,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/quantum-import-bgr-long10bit-private.h \
   MagickCore/quantum-import-bgr-integer32bit-private.h \
   MagickCore/quantum-import-bgr-anydepth-private.h \
+  MagickCore/quantum-import-bgra-float16bit-private.h \
   MagickCore/quantum-import-private.h \
   MagickCore/random-private.h \
   MagickCore/registry-private.h \
