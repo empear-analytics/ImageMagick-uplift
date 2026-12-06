@@ -486,14 +486,9 @@ MagickExport MagickBooleanType GetOneCacheViewVirtualMethodPixel(
 %        const ssize_t x,const ssize_t y,const size_t columns,
 %        const size_t rows,ExceptionInfo *exception)
 %
-%  A description of each parameter follows:
-%
-%    o cache_view: the cache view.
-%
-%    o x,y,columns,rows:  These values define the perimeter of a region of
-%      pixels.
-%
-%    o exception: return any errors or warnings in this structure.
+%  Its parameters are the cache view, the x,y,columns,rows values that define
+%  the perimeter of a region of pixels, and the structure that returns any
+%  errors or warnings.
 %
 */
 MagickExport Quantum *QueueCacheViewAuthenticPixels(CacheView *cache_view,
