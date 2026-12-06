@@ -2890,6 +2890,33 @@ static size_t ReadCommandOutputPipe(HANDLE read_output,char *output,
   return(output_offset);
 }
 
+static int WaitForCommandProcess(const PROCESS_INFORMATION process_info,
+  HANDLE read_output,char *output)
+{
+  int
+    status;
+
+  size_t
+    output_offset;
+
+  output_offset=0;
+  status=STATUS_TIMEOUT;
+  while (status == STATUS_TIMEOUT)
+  {
+    DWORD
+      size;
+
+    status=WaitForSingleObject(process_info.hProcess,1000);
+    size=0;
+    if (read_output != (HANDLE) NULL)
+      if (!PeekNamedPipe(read_output,NULL,0,NULL,&size,NULL))
+        break;
+    output_offset=ReadCommandOutputPipe(read_output,output,output_offset,
+      size);
+  }
+  return(status);
+}
+
 MagickPrivate int NTSystemCommand(const char *command,char *output)
 {
   char
@@ -2912,9 +2939,6 @@ MagickPrivate int NTSystemCommand(const char *command,char *output)
 
   PROCESS_INFORMATION
     process_info;
-
-  size_t
-    output_offset;
 
   STARTUPINFO
     startup_info;
@@ -2957,21 +2981,7 @@ MagickPrivate int NTSystemCommand(const char *command,char *output)
     *output='\0';
   if (asynchronous != MagickFalse)
     return(status == 0);
-  output_offset=0;
-  status=STATUS_TIMEOUT;
-  while (status == STATUS_TIMEOUT)
-  {
-    DWORD
-      size;
-
-    status=WaitForSingleObject(process_info.hProcess,1000);
-    size=0;
-    if (read_output != (HANDLE) NULL)
-      if (!PeekNamedPipe(read_output,NULL,0,NULL,&size,NULL))
-        break;
-    output_offset=ReadCommandOutputPipe(read_output,output,output_offset,
-      size);
-  }
+  status=WaitForCommandProcess(process_info,read_output,output);
   if (status != WAIT_OBJECT_0)
     {
       CopyLastError;
