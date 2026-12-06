@@ -1160,6 +1160,21 @@ MagickPrivate MagickBooleanType NTGetModulePath(const char *module,char *path)
 %      const GhostInfo *NTGhostscriptDLLVectors(void)
 %
 */
+static inline MagickBooleanType IsNewerGhostscriptVersion(
+  const GhostscriptVersionTargets *version,const int major,const int minor,
+  const int patch)
+{
+  int
+    *const major_version = version->major_version,
+    *const minor_version = version->minor_version,
+    *const patch_version = version->patch_version;
+
+  return(((major > *major_version) ||
+    ((major == *major_version) && (minor > *minor_version)) ||
+    ((minor == *minor_version) && (patch > *patch_version))) ?
+    MagickTrue : MagickFalse);
+}
+
 static int NTLocateGhostscript(DWORD flags,
   const GhostscriptVersionTargets *version)
 {
@@ -1240,9 +1255,7 @@ static int NTLocateGhostscript(DWORD flags,
             if (MagickSscanf(key,"%d.%d.%d",&major,&minor,&patch) != 3)
               if (MagickSscanf(key,"%d.%d",&major,&minor) != 2)
                 continue;
-            if ((major > *major_version) ||
-               ((major == *major_version) && (minor > *minor_version)) ||
-               ((minor == *minor_version) && (patch > *patch_version)))
+            if (IsNewerGhostscriptVersion(version,major,minor,patch) != MagickFalse)
               {
                 *root_index=j;
                 *product_family=products[i];
