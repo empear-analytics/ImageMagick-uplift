@@ -267,6 +267,70 @@ static ssize_t ReadBlobCustom(BlobInfo *magick_restrict blob_info,
   return(count);
 }
 
+#if defined(MAGICKCORE_ZLIB_DELEGATE)
+static ssize_t ReadBlobZipStream(BlobInfo *magick_restrict blob_info,
+  const size_t length,unsigned char *q,ssize_t count)
+{
+  int
+    c,
+    status;
+
+  switch (length)
+  {
+    default:
+    {
+      count=ReadBlobGzip(blob_info,length,q,count);
+      break;
+    }
+    case 4:
+    {
+      c=gzgetc(blob_info->file_info.gzfile);
+      if (c == EOF)
+        break;
+      *q++=(unsigned char) c;
+      count++;
+      magick_fallthrough;
+    }
+    case 3:
+    {
+      c=gzgetc(blob_info->file_info.gzfile);
+      if (c == EOF)
+        break;
+      *q++=(unsigned char) c;
+      count++;
+      magick_fallthrough;
+    }
+    case 2:
+    {
+      c=gzgetc(blob_info->file_info.gzfile);
+      if (c == EOF)
+        break;
+      *q++=(unsigned char) c;
+      count++;
+      magick_fallthrough;
+    }
+    case 1:
+    {
+      c=gzgetc(blob_info->file_info.gzfile);
+      if (c == EOF)
+        break;
+      *q++=(unsigned char) c;
+      count++;
+    }
+    case 0:
+      break;
+  }
+  status=Z_OK;
+  (void) gzerror(blob_info->file_info.gzfile,&status);
+  if ((count != (ssize_t) length) && (status != Z_OK))
+    ThrowBlobException(blob_info);
+  if (blob_info->eof == MagickFalse)
+    blob_info->eof=(MagickBooleanType)
+      (gzeof(blob_info->file_info.gzfile) != 0);
+  return(count);
+}
+#endif
+
 MagickExport ssize_t ReadBlob(Image *image,const size_t length,void *data)
 {
   BlobInfo
@@ -300,62 +364,7 @@ MagickExport ssize_t ReadBlob(Image *image,const size_t length,void *data)
     case ZipStream:
     {
 #if defined(MAGICKCORE_ZLIB_DELEGATE)
-      int
-        c,
-        status;
-
-      switch (length)
-      {
-        default:
-        {
-          count=ReadBlobGzip(blob_info,length,q,count);
-          break;
-        }
-        case 4:
-        {
-          c=gzgetc(blob_info->file_info.gzfile);
-          if (c == EOF)
-            break;
-          *q++=(unsigned char) c;
-          count++;
-          magick_fallthrough;
-        }
-        case 3:
-        {
-          c=gzgetc(blob_info->file_info.gzfile);
-          if (c == EOF)
-            break;
-          *q++=(unsigned char) c;
-          count++;
-          magick_fallthrough;
-        }
-        case 2:
-        {
-          c=gzgetc(blob_info->file_info.gzfile);
-          if (c == EOF)
-            break;
-          *q++=(unsigned char) c;
-          count++;
-          magick_fallthrough;
-        }
-        case 1:
-        {
-          c=gzgetc(blob_info->file_info.gzfile);
-          if (c == EOF)
-            break;
-          *q++=(unsigned char) c;
-          count++;
-        }
-        case 0:
-          break;
-      }
-      status=Z_OK;
-      (void) gzerror(blob_info->file_info.gzfile,&status);
-      if ((count != (ssize_t) length) && (status != Z_OK))
-        ThrowBlobException(blob_info);
-      if (blob_info->eof == MagickFalse)
-        blob_info->eof=(MagickBooleanType)
-          (gzeof(blob_info->file_info.gzfile) != 0);
+      count=ReadBlobZipStream(blob_info,length,q,count);
 #endif
       break;
     }
