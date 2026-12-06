@@ -90,6 +90,7 @@
 #include "MagickCore/quantum-import-cmyko-anydepth-private.h"
 #include "MagickCore/quantum-import-gray-10bit-private.h"
 #include "MagickCore/quantum-import-gray-16bit-private.h"
+#include "MagickCore/quantum-import-gray-24bitfloat-private.h"
 #include "MagickCore/quantum-import-private.h"
 
 static inline const unsigned char *GetImportPixels(
