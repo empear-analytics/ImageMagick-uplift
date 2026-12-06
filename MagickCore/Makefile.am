@@ -715,6 +715,47 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/quantum-export-rgbo-float16bit-private.h \
   MagickCore/quantum-export-rgbo-private.h \
   MagickCore/quantum-export-private.h \
+  MagickCore/quantum-import-push-private.h \
+  MagickCore/quantum-import-channel-private.h \
+  MagickCore/quantum-import-channel-integer32bit-private.h \
+  MagickCore/quantum-import-bgr-unpacked12bit-private.h \
+  MagickCore/quantum-import-bgr-long10bit-private.h \
+  MagickCore/quantum-import-bgr-integer32bit-private.h \
+  MagickCore/quantum-import-bgr-anydepth-private.h \
+  MagickCore/quantum-import-bgra-float16bit-private.h \
+  MagickCore/quantum-import-bgra-24bitfloat-private.h \
+  MagickCore/quantum-import-bgro-unpacked10bit-private.h \
+  MagickCore/quantum-import-bgro-8bit-private.h \
+  MagickCore/quantum-import-cbycry-unpacked10bit-private.h \
+  MagickCore/quantum-import-cmyk-integer32bit-private.h \
+  MagickCore/quantum-import-cmyk-anydepth-private.h \
+  MagickCore/quantum-import-cmyka-integer32bit-private.h \
+  MagickCore/quantum-import-cmyka-anydepth-private.h \
+  MagickCore/quantum-import-cmyko-float32bit-private.h \
+  MagickCore/quantum-import-cmyko-anydepth-private.h \
+  MagickCore/quantum-import-gray-10bit-private.h \
+  MagickCore/quantum-import-gray-16bit-private.h \
+  MagickCore/quantum-import-gray-24bitfloat-private.h \
+  MagickCore/quantum-import-grayalpha-1bit-private.h \
+  MagickCore/quantum-import-grayalpha-10bit-private.h \
+  MagickCore/quantum-import-grayalpha-float32bit-private.h \
+  MagickCore/quantum-import-grayalpha-64bitfloat-private.h \
+  MagickCore/quantum-import-index-4bit-private.h \
+  MagickCore/quantum-import-index-24bitfloat-private.h \
+  MagickCore/quantum-import-indexalpha-1bit-private.h \
+  MagickCore/quantum-import-indexalpha-integer32bit-private.h \
+  MagickCore/quantum-import-multispectral-float16bit-private.h \
+  MagickCore/quantum-import-multispectral-8bit-private.h \
+  MagickCore/quantum-import-opacity-8bit-private.h \
+  MagickCore/quantum-import-opacity-integer32bit-private.h \
+  MagickCore/quantum-import-rgb-unpacked10bit-private.h \
+  MagickCore/quantum-import-rgb-12bit-private.h \
+  MagickCore/quantum-import-rgb-8bit-private.h \
+  MagickCore/quantum-import-rgba-unpacked10bit-private.h \
+  MagickCore/quantum-import-rgba-32bit-private.h \
+  MagickCore/quantum-import-rgbo-unpacked10bit-private.h \
+  MagickCore/quantum-import-rgbo-integer32bit-private.h \
+  MagickCore/quantum-import-rgbo-anydepth-private.h \
   MagickCore/quantum-import-private.h \
   MagickCore/random.c \
   MagickCore/random_.h \
@@ -1457,6 +1498,47 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/quantum-export-rgbo-float16bit-private.h \
   MagickCore/quantum-export-rgbo-private.h \
   MagickCore/quantum-export-private.h \
+  MagickCore/quantum-import-push-private.h \
+  MagickCore/quantum-import-channel-private.h \
+  MagickCore/quantum-import-channel-integer32bit-private.h \
+  MagickCore/quantum-import-bgr-unpacked12bit-private.h \
+  MagickCore/quantum-import-bgr-long10bit-private.h \
+  MagickCore/quantum-import-bgr-integer32bit-private.h \
+  MagickCore/quantum-import-bgr-anydepth-private.h \
+  MagickCore/quantum-import-bgra-float16bit-private.h \
+  MagickCore/quantum-import-bgra-24bitfloat-private.h \
+  MagickCore/quantum-import-bgro-unpacked10bit-private.h \
+  MagickCore/quantum-import-bgro-8bit-private.h \
+  MagickCore/quantum-import-cbycry-unpacked10bit-private.h \
+  MagickCore/quantum-import-cmyk-integer32bit-private.h \
+  MagickCore/quantum-import-cmyk-anydepth-private.h \
+  MagickCore/quantum-import-cmyka-integer32bit-private.h \
+  MagickCore/quantum-import-cmyka-anydepth-private.h \
+  MagickCore/quantum-import-cmyko-float32bit-private.h \
+  MagickCore/quantum-import-cmyko-anydepth-private.h \
+  MagickCore/quantum-import-gray-10bit-private.h \
+  MagickCore/quantum-import-gray-16bit-private.h \
+  MagickCore/quantum-import-gray-24bitfloat-private.h \
+  MagickCore/quantum-import-grayalpha-1bit-private.h \
+  MagickCore/quantum-import-grayalpha-10bit-private.h \
+  MagickCore/quantum-import-grayalpha-float32bit-private.h \
+  MagickCore/quantum-import-grayalpha-64bitfloat-private.h \
+  MagickCore/quantum-import-index-4bit-private.h \
+  MagickCore/quantum-import-index-24bitfloat-private.h \
+  MagickCore/quantum-import-indexalpha-1bit-private.h \
+  MagickCore/quantum-import-indexalpha-integer32bit-private.h \
+  MagickCore/quantum-import-multispectral-float16bit-private.h \
+  MagickCore/quantum-import-multispectral-8bit-private.h \
+  MagickCore/quantum-import-opacity-8bit-private.h \
+  MagickCore/quantum-import-opacity-integer32bit-private.h \
+  MagickCore/quantum-import-rgb-unpacked10bit-private.h \
+  MagickCore/quantum-import-rgb-12bit-private.h \
+  MagickCore/quantum-import-rgb-8bit-private.h \
+  MagickCore/quantum-import-rgba-unpacked10bit-private.h \
+  MagickCore/quantum-import-rgba-32bit-private.h \
+  MagickCore/quantum-import-rgbo-unpacked10bit-private.h \
+  MagickCore/quantum-import-rgbo-integer32bit-private.h \
+  MagickCore/quantum-import-rgbo-anydepth-private.h \
   MagickCore/quantum-import-private.h \
   MagickCore/random-private.h \
   MagickCore/registry-private.h \
