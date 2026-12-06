@@ -26494,6 +26494,26 @@ working tree's headers (`HDRS=1` `tools/obj_identical.sh` and the preprocessed u
 `__LINE__`/`__FILE__` pinned, identical but for the `__FILE_NAME__` string of a moved
 `assert`, which now names the new header (as in `8529f7489`); plus the oracle on cases that
 reach the moved functions.
+Nested placement in a Form A header with an `extern "C"` pair (amendment, 2026-12-06,
+owner: "we amend rules when broken, we don't revert"; campaign B, M150 lane b,
+`quantum-import-private.h`): in a chain of leading-run carves of a header this recipe
+produced, that one `.c` file includes and that has no include block of its own, when one
+more `#include` in the `.c` file would lower the `.c` file's score (CodeScene counts the
+include lines into its first function: `quantum-import.c` keeps 9.68 with 35 of the chain's
+headers and becomes a *Large Method* at 36, 9.31), the carved header names the new header
+instead, as the last line of an include block of its own between its include guard's
+`#define` (and the blank line after it) and its `extern "C"` opener, followed by one blank
+line; a later step of the chain adds its line at the end of that block. The new header keeps
+its own `extern "C"` pair and its one includer is the carved header, which one `.c` file
+includes. The translation unit has the same tokens in the same order: the `.c` file's headers
+of the chain's earlier steps, then the carved header's nested ones in step order, then its
+remaining items (the pairs are empty in C; in C++ each item keeps C linkage). Step 4's proof
+is the carved-again form's: the `.c` file compiled against `HEAD`'s and the working tree's
+headers (`HDRS=1` `tools/obj_identical.sh` and the preprocessed unit, `__LINE__`/`__FILE__`
+pinned), identical but for the `__FILE_NAME__` strings of moved `assert`s, and identical
+with `__FILE_NAME__` pinned too; plus the oracle on the moved functions that cases reach.
+Step 1's bar holds, scored with the include block in the carved header (probe: seven such
+lines and the chain's last run, 10.0).
 Mid-file conditional form (mandate, 2026-11-19; campaign A round 36; owner 2026-11-20, "private
 headers may be ... included mid-file", read by the main session as covering mid-file includes
 in general, not only in X11 files, and flagged in the PR): Form A also applies to a `.c` file
@@ -33383,3 +33403,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-05 | AMEND | B | Step 8, *Coder callers*: step 1's header form takes callers in `coders/` and a function defined in both arms of a platform conditional, all changed in one commit; evidence: oracle on the reached coder functions, Mac object comparison of every changed `.c`, the unbuilt arm by `ci_gcc_mimic -D` or a stub translation unit of its text and the call blocks compared at `-O2` as C and C++, green Windows CI on the PR | `delegate-private.h`'s `FormatSanitizedDelegateOption` (campaign B, M149 lane h; 5 arguments, `MAGICKCORE_WINDOWS_SUPPORT` and `#else` definitions), called in `coders/pdf.c`'s `ReadPDFImage` and `coders/video.c`'s `ReadVIDEOImage` and `WriteVIDEOImage` | owner |
 | 2026-12-05 | AMEND | B | Step 8, *Unused-parameter macros* (a grouped `magick_unused(p)` parameter loses its wrapper and its `magick_unreferenced(p);`, `--calls` naming both gone) and *File-scope literal struct* (a group of literal arguments may be a `static const` object of file scope, one per changed call, when step 5's local would lower the caller's file) | `FormatSanitizedDelegateOption`'s unused `windows_format` / `non_windows_format` in each arm; `coders/video.c` 6.44 to 6.42 with step 5's locals, 6.44 with file-scope objects | mandate (2026-12-04) |
 | 2026-12-06 | AMEND | UB | *Windows-compiled arm form*: the body of an arm only Windows builds compile (`MAGICKCORE_WINDOWS_SUPPORT`, with or without `__MINGW32__`) moves into a fragment as in steps 3 and 4 although the Windows CI configuration compiles it; Mac reassembly, `obj_identical` and `pp_identical`, then an MSVC base/candidate comparison in the CI configuration that must print IDENTICAL with the arm shown compiled, and a green Windows CI run before the PR is ready | `configure-paths.c` (campaign B, M150): `GetConfigurePaths`'s Windows module-path block and LOCALAPPDATA fallback; probe 9.59 to 10.0; Recipe E on the same arms gave 9.09 (Code Duplication, String Heavy Function Arguments) | owner |
+| 2026-12-06 | AMEND | OH | *Nested placement in a Form A header with an `extern "C"` pair*: in a chain of leading-run carves of an OH-produced header that one `.c` file includes, once one more include in the `.c` file would lower its score, the carved header names each further new header as the last line of an include block of its own before its `extern "C"` opener; proof: `HDRS=1` object and preprocessed unit identical but for moved `assert`s' `__FILE_NAME__`, identical with it pinned, plus the oracle | `quantum-import-private.h` (campaign B, M150 lane b; 8.54, *Number of Functions*): 42 runs of four to six functions, each 10.0; `quantum-import.c` keeps 9.68 with 35 of the 41 new headers, a 36th makes its first function a *Large Method* (9.31); the carved header with the other six (probe: seven) in its own include block and the last run scores 10.0 | mandate (2026-10-24) |
