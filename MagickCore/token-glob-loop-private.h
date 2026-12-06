@@ -44,6 +44,15 @@ static GlobStepResult MatchGlobAnyStep(
   return(GlobStepAdvanced);
 }
 
+static GlobStepResult MatchGlobClassStep(
+  const char *magick_restrict *expression,const char *magick_restrict *pattern,
+  const int ecode)
+{
+  if (GlobCharacterClass(expression,pattern,ecode) == MagickFalse)
+    return(GlobStepMismatch);
+  return(GlobStepAdvanced);
+}
+
 static GlobStepResult MatchGlobStep(const GlobStepTargets *targets,
   const int ecode,const int pcode,const MagickBooleanType case_insensitive)
 {
@@ -58,11 +67,7 @@ static GlobStepResult MatchGlobStep(const GlobStepTargets *targets,
     case '?':
       return(MatchGlobAnyStep(expression,pattern,ecode));
     case '[':
-    {
-      if (GlobCharacterClass(expression,pattern,ecode) == MagickFalse)
-        return(GlobStepMismatch);
-      break;
-    }
+      return(MatchGlobClassStep(expression,pattern,ecode));
     case '{':
       return(GlobStepBrace);
 #if !defined(MAGICKCORE_WINDOWS_SUPPORT) || defined(__CYGWIN__)
