@@ -53,6 +53,28 @@ static GlobStepResult MatchGlobClassStep(
   return(GlobStepAdvanced);
 }
 
+static GlobStepResult MatchGlobLiteralStep(const GlobStepTargets *targets,
+  const int ecode,const int pcode,const MagickBooleanType case_insensitive)
+{
+  const char
+    *magick_restrict *expression = targets->expression,
+    *magick_restrict *pattern = targets->pattern;
+
+#if !defined(MAGICKCORE_WINDOWS_SUPPORT) || defined(__CYGWIN__)
+  if (pcode == '\\')
+    {
+      (*pattern)+=GetUTFOctets((*pattern));
+      if (GetUTFCode((*pattern)) == 0)
+        return(GlobStepMismatch);
+    }
+#endif
+  if (MatchGlobCharacter(ecode,pcode,case_insensitive) == MagickFalse)
+    return(GlobStepMismatch);
+  (*pattern)+=GetUTFOctets((*pattern));
+  (*expression)+=GetUTFOctets((*expression));
+  return(GlobStepAdvanced);
+}
+
 static GlobStepResult MatchGlobStep(const GlobStepTargets *targets,
   const int ecode,const int pcode,const MagickBooleanType case_insensitive)
 {
@@ -70,25 +92,9 @@ static GlobStepResult MatchGlobStep(const GlobStepTargets *targets,
       return(MatchGlobClassStep(expression,pattern,ecode));
     case '{':
       return(GlobStepBrace);
-#if !defined(MAGICKCORE_WINDOWS_SUPPORT) || defined(__CYGWIN__)
-    case '\\':
-    {
-      (*pattern)+=GetUTFOctets((*pattern));
-      if (GetUTFCode((*pattern)) == 0)
-        return(GlobStepMismatch);
-      magick_fallthrough;
-    }
-#endif
     default:
-    {
-      if (MatchGlobCharacter(ecode,pcode,case_insensitive) == MagickFalse)
-        return(GlobStepMismatch);
-      (*pattern)+=GetUTFOctets((*pattern));
-      (*expression)+=GetUTFOctets((*expression));
-      break;
-    }
+      return(MatchGlobLiteralStep(targets,ecode,pcode,case_insensitive));
   }
-  return(GlobStepAdvanced);
 }
 
 static inline MagickBooleanType IsGlobExpressionExhausted(const int ecode,
