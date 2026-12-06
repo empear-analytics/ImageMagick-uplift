@@ -1378,9 +1378,17 @@ static MagickBooleanType NTGhostscriptDLL(char *path,int length)
 
 static inline MagickBooleanType NTGhostscriptHasValidHandle()
 {
-  if ((nt_ghost_info.delete_instance == NULL) || (ghost_info.exit == NULL) ||
-      (nt_ghost_info.new_instance == NULL) || (ghost_info.set_stdio == NULL) ||
-      (ghost_info.init_with_args == NULL) || (ghost_info.revision == NULL))
+  if (nt_ghost_info.delete_instance == NULL)
+    return(MagickFalse);
+  if (ghost_info.exit == NULL)
+    return(MagickFalse);
+  if (nt_ghost_info.new_instance == NULL)
+    return(MagickFalse);
+  if (ghost_info.set_stdio == NULL)
+    return(MagickFalse);
+  if (ghost_info.init_with_args == NULL)
+    return(MagickFalse);
+  if (ghost_info.revision == NULL)
     return(MagickFalse);
   return(MagickTrue);
 }
