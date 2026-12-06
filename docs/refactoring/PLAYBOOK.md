@@ -32138,6 +32138,107 @@ the mandate of 2026-10-24.
 
 ---
 
+## Recipe AF - Wrap a Character Array Handed to Helpers in a One-Member Struct
+
+**Use when:** CodeScene reports *String Heavy Function Arguments* (a file-level ratio) on a
+file where one caller's `char` array local is handed, by name, to several `static` helpers
+of the file that take it as `char *` or `const char *` (and, where a helper measured it,
+its `sizeof` as an extent): `nt-feature.c`'s `font_root[MagickPathExtent]`, passed by
+`NTAcquireTypeCache` to `OpenWindowsFontsKey(&reg_key,font_root,sizeof(font_root))` and
+`SetWindowsTypeGlyphs(type_info,utf8,font_root)`, and on from `OpenWindowsFontsKey` to
+`SetWindowsFontsFolder(font_root,length)`, three of the file's string parameters.
+
+**Not covered by:** Recipe B, which bundles several parameters of one call into a struct
+of their values or pointers; here one array is the whole struct and the caller's own
+object changes type. Recipe E's extent form, which is how the array reached the helpers.
+Recipe S's ratio-finding chain form, which moves families of functions into other files
+and leaves each signature as it is.
+
+**How:**
+
+1. The array is a local `char v[N];` of one function `C`, with no initialiser, outside
+   every OpenMP region, in no `#if` branch the file's other uses are not in. `C` names
+   it only as a call argument to `static` helpers of the file, as `v` or as
+   `sizeof(v)` passed to an extent parameter; nowhere `&v`, `v[i]`, `*v` or another
+   use. Every helper that receives it uses its parameter only as an argument (cast or not)
+   to library calls and other such helpers, and as `p[i]` element accesses, and stores the pointer
+   nowhere (checked by reading each helper).
+2. Directly above the first helper, `typedef struct _S { char m[N]; } S;` (Magick
+   layout: the member on its own line), `N` the declaration's text unchanged, the type
+   and member named for what the array holds (`WindowsFontsFolder`, `path`).
+3. In `C`, `char v[N];` becomes `S s;` (its own declaration group, the other names of
+   the old group left in it); each call passes `&s` in place of `v`, and an argument
+   `sizeof(v)` goes with its parameter.
+4. Each helper's `char *v` becomes `S *s`, `const char *v` becomes `const S *s`; in its
+   body every use of `v` becomes `s->m` and a call handing `v` on to another such helper
+   hands on `s`; an `extent` parameter that was `sizeof(v)` goes, its uses becoming
+   `sizeof(s->m)`. Nothing else changes.
+5. Check by script that the only differences are the declarations of step 2 to 4, the
+   uses rewritten, and the extent arguments and parameters removed.
+6. `refactor_guard.py`: `OK`, or `WARN` with nothing but `sizeof` moved; `--calls`
+   unchanged. The MSVC object comparison (or `obj_identical.sh` for a file the Mac
+   compiles) shows the objects `IDENTICAL`, or differing only in stack offsets and
+   register choice; the CI warning checks add nothing.
+
+**Before:**
+
+```c
+static MagickBooleanType OpenWindowsFontsKey(HKEY *reg_key,char *font_root,
+  const size_t extent)
+...
+  length=extent-1;
+...
+  char
+    font_root[MagickPathExtent];
+...
+  if (OpenWindowsFontsKey(&reg_key,font_root,sizeof(font_root)) == MagickFalse)
+```
+
+**After:**
+
+```c
+typedef struct _WindowsFontsFolder
+{
+  char
+    path[MagickPathExtent];
+} WindowsFontsFolder;
+...
+static MagickBooleanType OpenWindowsFontsKey(HKEY *reg_key,
+  WindowsFontsFolder *folder)
+...
+  length=sizeof(folder->path)-1;
+...
+  WindowsFontsFolder
+    fonts_folder;
+...
+  if (OpenWindowsFontsKey(&reg_key,&fonts_folder) == MagickFalse)
+```
+
+**Careful:**
+
+- Why the behaviour is the same. A struct has no padding before its first member (C11
+  6.7.2.1p15), so `s->m` designates an array of the same `N` characters, at the start of
+  `s`; every library call and every element access reaches the same bytes, relative to
+  the array's start, that it reached in `v`. `sizeof(s->m)` is `N`, the value `sizeof(v)`
+  had, of the same type `size_t`, so an extent computed from it is unchanged.
+- The array had no initialiser and still has none: the bytes are indeterminate in both
+  until a call writes them, and nothing read them before (step 1 checked the uses).
+- The struct is a new local of the caller; only its address is handed on, so nothing is
+  copied. Its place on the stack may move, which code generation decides.
+- The ratio finding counts `S *` as a domain type, which is what the finding asks for: the
+  helpers now take a fonts folder, not a string.
+
+**Evidence level:** guard, with step 5's script and step 6's object comparison.
+
+**Provenance:** 2026-12-06, from `nt-feature.c` (the Windows session of campaign B, after
+the owner lifted the write-off, "Yes, both files", 2026-12-06): after Recipes LN, E and W
+the file stood at 9.68 with *String Heavy Function Arguments* alone (53 % as CodeScene
+counts them); wrapping `font_root` takes three string parameters and one extent away, the
+finding leaves and the file reaches 10.0 (cs-mcp 1.5.16). Added by Claude Code (Claude Opus 5.5) under the mandate of
+2026-10-24.
+
+---
+
 ## Catalogue changes
 
 | Date | Type | Recipe | Change | Evidence | Decided by |
@@ -32874,3 +32975,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-04 | AMEND | AT | Step 6, *Return-tail run*: the tail after the `if` may be a run of statements ending in `return(R);`, copied whole after the moved arm; more than four parameters when the caller takes more than four (at most one more than the caller); a struct local set only partly before the `if` goes by value; a caller local only the arm uses is declared in the helper so a statement macro naming it still binds | `profile.c`'s `ApplyColorProfiles` (campaign B, M148 lane e): its `else` arm (cc 15, 113 lines) with the close/delete/return tail to `TransformImageColors`, 9.08 -> 9.17; the chain's next step (Recipe E step 7 in the helper) clears Complex and Large Method | owner |
 | 2026-12-06 | NEW | LN | Replace a String-Keyed Assignment Ladder by Name Tables: an `if`/`else if` ladder of `LocaleCompare(s,"K") == 0` tests (alone or joined by logical or) whose arms assign a constant to one of a few members of a struct held by pointer becomes, per member, a `static const` names array and a values array, a `{names, count}` table struct, one finder looping `LocaleCompare` up to the first match and a `Set` function returning whether a key matched; membership form for a condition of such tests alone; guard `FAIL` explained (the folded `== 0`s go, a value shared by synonyms is written once per synonym) by a table script and an MSVC-compiled differential harness logging every `LocaleCompare` call | `nt-feature.c`'s `NTAcquireTypeCache` (Windows session of campaign B, owner's "Yes, both files" of 2026-12-06): the token ladder 8.57 to 8.78 and the `AppleRoman` test to 9.21 in probes, 10.0 with the extractions that follow; `tools/win/nt_feature_token_harness.py`: 192 inputs, 0 mismatches | mandate (2026-10-24) |
 | 2026-12-06 | AMEND | E | Step 4's extent form, *narrowing assignment*: when the block assigns an expression of the measured `sizeof(v)` to a narrower unsigned local, the moved expression takes an explicit cast to that local's type (`length=(DWORD) (extent-1);`), the conversion the assignment already made | `nt-feature.c`'s registry lookup moved into `OpenWindowsFontsKey` (Recipe W): `length=extent-1;` drew MSVC C4267 (`size_t` to `DWORD`), which CI's `/WX` makes an error; the constant `sizeof(font_root)-1` drew none | mandate (2026-10-24) |
+| 2026-12-06 | NEW | AF | Wrap a Character Array Handed to Helpers in a One-Member Struct: a caller's `char v[N]` local, named only as an argument to `static` helpers of the file (and as `sizeof(v)` for an extent), becomes a local of a new `typedef struct { char m[N]; }`; each helper takes `S *` (or `const S *`), its uses of `v` become `s->m`, an extent parameter goes and its uses become `sizeof(s->m)`; guard and object comparison (identical or stack offsets and registers only) | `nt-feature.c`'s `font_root` (Windows session of campaign B, owner's "Yes, both files" of 2026-12-06): after Recipes LN, E and W the file stood at 9.68 with *String Heavy Function Arguments* alone (53 %); the step takes three string parameters away and the file reaches 10.0 | mandate (2026-10-24) |
