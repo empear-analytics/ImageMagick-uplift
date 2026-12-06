@@ -1577,14 +1577,19 @@ static inline MagickBooleanType NTGhostscriptHasValidHandle()
   return(MagickTrue);
 }
 
+static void LockGhostscriptSemaphore(void)
+{
+  if (ghost_semaphore == (SemaphoreInfo *) NULL)
+    ActivateSemaphoreInfo(&ghost_semaphore);
+  LockSemaphoreInfo(ghost_semaphore);
+}
+
 MagickPrivate const GhostInfo *NTGhostscriptDLLVectors(void)
 {
   char
     path[MagickPathExtent];
 
-  if (ghost_semaphore == (SemaphoreInfo *) NULL)
-    ActivateSemaphoreInfo(&ghost_semaphore);
-  LockSemaphoreInfo(ghost_semaphore);
+  LockGhostscriptSemaphore();
   if (ghost_handle != (void *) NULL)
     {
       UnlockSemaphoreInfo(ghost_semaphore);
@@ -1671,9 +1676,7 @@ MagickPrivate void NTGhostscriptEXE(char *path,int length)
 
   if (*program == '\0')
     {
-      if (ghost_semaphore == (SemaphoreInfo *) NULL)
-        ActivateSemaphoreInfo(&ghost_semaphore);
-      LockSemaphoreInfo(ghost_semaphore);
+      LockGhostscriptSemaphore();
       if (*program == '\0')
         {
           if (NTGhostscriptGetString("GS_DLL",&is_64_bit_version,program,
@@ -1799,9 +1802,7 @@ MagickPrivate MagickBooleanType NTGhostscriptFonts(char *path,int length)
 */
 MagickPrivate void NTGhostscriptUnLoadDLL(void)
 {
-  if (ghost_semaphore == (SemaphoreInfo *) NULL)
-    ActivateSemaphoreInfo(&ghost_semaphore);
-  LockSemaphoreInfo(ghost_semaphore);
+  LockGhostscriptSemaphore();
   if (ghost_handle != (void *) NULL)
     {
       (void) lt_dlclose(ghost_handle);
