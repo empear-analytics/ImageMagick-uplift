@@ -199,22 +199,7 @@ MagickExport LinkedListInfo *GetConfigurePaths(const char *filename,
 #if defined(MAGICKCORE_INSTALLED_SUPPORT)
   AppendInstalledConfigurePaths(paths);
 #if defined(MAGICKCORE_WINDOWS_SUPPORT) && !(defined(MAGICKCORE_CONFIGURE_PATH) || defined(MAGICKCORE_SHARE_PATH))
-  {
-    unsigned char
-      *key_value;
-
-    /*
-      Locate file via registry key.
-    */
-    key_value=NTRegistryKeyLookup("ConfigurePath");
-    if (key_value != (unsigned char *) NULL)
-      {
-        (void) FormatLocaleString(path,MagickPathExtent,"%s%s",(char *)
-          key_value,DirectorySeparator);
-        (void) AppendValueToLinkedList(paths,ConstantString(path));
-        key_value=(unsigned char *) RelinquishMagickMemory(key_value);
-      }
-  }
+#include "MagickCore/configure-paths-registry-private.h"
 #endif
 #else
 #include "MagickCore/configure-paths-uninstalled-private.h"
