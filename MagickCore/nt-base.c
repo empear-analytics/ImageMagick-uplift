@@ -119,6 +119,16 @@
 %
 */
 #if defined(_DLL) && defined(ProvideDllMain)
+static void NTTrimModulePath(char *module_path,ssize_t count)
+{
+  for ( ; count > 0; count--)
+    if (module_path[count] == '\\')
+      {
+        module_path[count+1]='\0';
+        break;
+      }
+}
+
 static MagickBooleanType NTSetModulePathVariable(wchar_t *wide_path,
   char *module_path,char *path,ssize_t count)
 {
@@ -153,12 +163,7 @@ static MagickBooleanType NTPrependModulePath(wchar_t *wide_path,ssize_t count)
   if (count == 0)
     return(MagickTrue);
   module_path=create_utf8_string(wide_path);
-  for ( ; count > 0; count--)
-    if (module_path[count] == '\\')
-      {
-        module_path[count+1]='\0';
-        break;
-      }
+  NTTrimModulePath(module_path,count);
   path=(char *) NTAcquireQuantumMemory(MagickPathExtent,
     16*sizeof(*path));
   if (path == (char *) NULL)
