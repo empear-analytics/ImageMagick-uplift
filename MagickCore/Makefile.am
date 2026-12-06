@@ -559,6 +559,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/mutex.h \
   MagickCore/nt-base.h \
   MagickCore/nt-base-private.h \
+  MagickCore/nt-base-shared-private.h \
   MagickCore/nt-feature.h \
   MagickCore/opencl.c \
   MagickCore/opencl-environment.c \
@@ -897,6 +898,7 @@ MAGICKCORE_PLATFORM_SRCS = \
   MagickCore/nt-base.c \
   MagickCore/nt-base.h \
   MagickCore/nt-base-private.h \
+  MagickCore/nt-base-shared-private.h \
   MagickCore/nt-feature.c \
   MagickCore/nt-feature.h
 else
