@@ -282,6 +282,50 @@ static char *GetTypeFamilyExtent(TypeInfo *type_info,char *utf8)
   return(family_extent);
 }
 
+static MagickBooleanType OpenWindowsFontsKey(HKEY *reg_key,char *font_root,
+  const size_t extent)
+{
+  LONG
+    res;
+
+  DWORD
+    type,
+    length;
+
+  (*reg_key)=(HKEY) INVALID_HANDLE_VALUE;
+  res=RegOpenKeyExA(HKEY_LOCAL_MACHINE,
+    "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion",0,KEY_READ,reg_key);
+  length=(DWORD) (extent-1);
+  if (res == ERROR_SUCCESS)
+    res=RegQueryValueExA((*reg_key),"SystemRoot",NULL,&type,
+      (BYTE*) font_root,&length);
+  if (res != ERROR_SUCCESS)
+    {
+      res=RegOpenKeyExA(HKEY_LOCAL_MACHINE,
+        "SOFTWARE\\Microsoft\\Windows\\CurrentVersion",0,KEY_READ,reg_key);
+      if (res == ERROR_SUCCESS)
+        res=RegQueryValueExA((*reg_key),"SystemRoot",NULL,&type,
+          (BYTE*) font_root,&length);
+    }
+  if (res == ERROR_SUCCESS)
+    res=RegOpenKeyExA((*reg_key),"Fonts",0,KEY_READ,reg_key);
+  if (res != ERROR_SUCCESS)
+    return(MagickFalse);
+  (void) ConcatenateMagickString(font_root,"\\fonts\\arial.ttf",
+    MagickPathExtent);
+  if (IsPathAccessible(font_root) != MagickFalse)
+    {
+      font_root[length-1]=0;
+      (void) ConcatenateMagickString(font_root,"\\fonts\\",MagickPathExtent);
+    }
+  else
+    {
+      font_root[length-1]=0;
+      (void) ConcatenateMagickString(font_root,"\\",MagickPathExtent);
+    }
+  return(MagickTrue);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -318,8 +362,7 @@ MagickExport MagickBooleanType NTAcquireTypeCache(SplayTreeInfo *type_cache,
     font_root[MagickPathExtent];
 
   DWORD
-    type,
-    length;
+    type;
 
   MagickBooleanType
     status;
@@ -328,37 +371,8 @@ MagickExport MagickBooleanType NTAcquireTypeCache(SplayTreeInfo *type_cache,
     Try to find the right Windows*\CurrentVersion key, the SystemRoot and
     then the Fonts key
   */
-  reg_key=(HKEY) INVALID_HANDLE_VALUE;
-  res=RegOpenKeyExA(HKEY_LOCAL_MACHINE,
-    "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion",0,KEY_READ,&reg_key);
-  length=sizeof(font_root)-1;
-  if (res == ERROR_SUCCESS)
-    res=RegQueryValueExA(reg_key,"SystemRoot",NULL,&type,(BYTE*) font_root,
-      &length);
-  if (res != ERROR_SUCCESS)
-    {
-      res=RegOpenKeyExA(HKEY_LOCAL_MACHINE,
-        "SOFTWARE\\Microsoft\\Windows\\CurrentVersion",0,KEY_READ,&reg_key);
-      if (res == ERROR_SUCCESS)
-        res=RegQueryValueExA(reg_key,"SystemRoot",NULL,&type,(BYTE*) font_root,
-          &length);
-    }
-  if (res == ERROR_SUCCESS)
-    res=RegOpenKeyExA(reg_key,"Fonts",0,KEY_READ,&reg_key);
-  if (res != ERROR_SUCCESS)
+  if (OpenWindowsFontsKey(&reg_key,font_root,sizeof(font_root)) == MagickFalse)
     return(MagickFalse);
-  (void) ConcatenateMagickString(font_root,"\\fonts\\arial.ttf",
-    MagickPathExtent);
-  if (IsPathAccessible(font_root) != MagickFalse)
-    {
-      font_root[length-1]=0;
-      (void) ConcatenateMagickString(font_root,"\\fonts\\",MagickPathExtent);
-    }
-  else
-    {
-      font_root[length-1]=0;
-      (void) ConcatenateMagickString(font_root,"\\",MagickPathExtent);
-    }
 
   {
     TypeInfo
