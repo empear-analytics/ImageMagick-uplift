@@ -183,6 +183,15 @@ static const StretchType
     UltraExpandedStretch
   };
 
+static const char
+  *const AppleRomanTypeNames[] =
+  {
+    "Symbol",
+    "Wingdings",
+    "Wingdings-2",
+    "Wingdings-3"
+  };
+
 typedef struct _TypeTokenTable
 {
   const char
@@ -207,6 +216,11 @@ static const TypeTokenTable
   {
     TypeStretchNames,
     sizeof(TypeStretchNames)/sizeof(*TypeStretchNames)
+  },
+  AppleRomanTypeTable =
+  {
+    AppleRomanTypeNames,
+    sizeof(AppleRomanTypeNames)/sizeof(*AppleRomanTypeNames)
   };
 
 static size_t GetTypeTokenIndex(const TypeTokenTable *table,const char *token)
@@ -379,10 +393,8 @@ MagickExport MagickBooleanType NTAcquireTypeCache(SplayTreeInfo *type_cache,
         type_info->style=NormalStyle;
         type_info->weight=400;
         /* Some fonts are known to require special encodings */
-        if ((LocaleCompare(type_info->name, "Symbol") == 0) ||
-            (LocaleCompare(type_info->name, "Wingdings") == 0) ||
-            (LocaleCompare(type_info->name, "Wingdings-2") == 0) ||
-            (LocaleCompare(type_info->name, "Wingdings-3") == 0))
+        if (GetTypeTokenIndex(&AppleRomanTypeTable,type_info->name) <
+            AppleRomanTypeTable.count)
           type_info->encoding=ConstantString("AppleRoman");
         family_extent=utf8;
         for (q=utf8; *q != '\0'; )
