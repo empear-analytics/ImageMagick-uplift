@@ -851,8 +851,12 @@ static Quantum *QueueAuthenticPixelsCache(Image *image,const ssize_t x,
   cache_info=(CacheInfo *) image->cache;
   assert(cache_info->signature == MagickCoreSignature);
   assert(id < (int) cache_info->number_threads);
-  pixels=QueueAuthenticPixelCacheNexus(image,x,y,columns,rows,MagickFalse,
-    cache_info->nexus_info[id],exception);
+  {
+    const AuthenticPixelCacheRegion
+      region = { x, y, columns, rows, cache_info->nexus_info[id] };
+
+    pixels=QueueAuthenticPixelCacheNexus(image,&region,MagickFalse,exception);
+  }
   return(pixels);
 }
 
@@ -932,8 +936,12 @@ MagickExport Quantum *QueueAuthenticPixels(Image *image,const ssize_t x,
       return(pixels);
     }
   assert(id < (int) cache_info->number_threads);
-  pixels=QueueAuthenticPixelCacheNexus(image,x,y,columns,rows,MagickFalse,
-    cache_info->nexus_info[id],exception);
+  {
+    const AuthenticPixelCacheRegion
+      region = { x, y, columns, rows, cache_info->nexus_info[id] };
+
+    pixels=QueueAuthenticPixelCacheNexus(image,&region,MagickFalse,exception);
+  }
   return(pixels);
 }
 

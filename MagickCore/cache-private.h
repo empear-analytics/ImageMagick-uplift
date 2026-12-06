@@ -280,12 +280,25 @@ extern MagickPrivate NexusInfo
   **AcquirePixelCacheNexus(const size_t),
   **DestroyPixelCacheNexus(NexusInfo **,const size_t);
 
+typedef struct _AuthenticPixelCacheRegion
+{
+  ssize_t
+    x,
+    y;
+
+  size_t
+    columns,
+    rows;
+
+  NexusInfo
+    *nexus_info;
+} AuthenticPixelCacheRegion;
+
 extern MagickPrivate Quantum
   *GetAuthenticPixelCacheNexus(Image *,const ssize_t,const ssize_t,
     const size_t,const size_t,NexusInfo *,ExceptionInfo *) magick_hot_spot,
-  *QueueAuthenticPixelCacheNexus(Image *,const ssize_t,const ssize_t,
-    const size_t,const size_t,const MagickBooleanType,NexusInfo *,
-    ExceptionInfo *) magick_hot_spot;
+  *QueueAuthenticPixelCacheNexus(Image *,const AuthenticPixelCacheRegion *,
+    const MagickBooleanType,ExceptionInfo *) magick_hot_spot;
 
 extern MagickPrivate size_t
   GetPixelCacheChannels(const Cache);

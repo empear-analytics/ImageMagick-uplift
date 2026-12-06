@@ -449,6 +449,9 @@ MagickPrivate Quantum *GetAuthenticPixelCacheNexus(Image *image,const ssize_t x,
   const ssize_t y,const size_t columns,const size_t rows,NexusInfo *nexus_info,
   ExceptionInfo *exception)
 {
+  const AuthenticPixelCacheRegion
+    region = { x, y, columns, rows, nexus_info };
+
   CacheInfo
     *magick_restrict cache_info;
 
@@ -460,8 +463,7 @@ MagickPrivate Quantum *GetAuthenticPixelCacheNexus(Image *image,const ssize_t x,
   */
   assert(image != (Image *) NULL);
   assert(image->signature == MagickCoreSignature);
-  pixels=QueueAuthenticPixelCacheNexus(image,x,y,columns,rows,MagickTrue,
-    nexus_info,exception);
+  pixels=QueueAuthenticPixelCacheNexus(image,&region,MagickTrue,exception);
   if (pixels == (Quantum *) NULL)
     return((Quantum *) NULL);
   cache_info=(CacheInfo *) image->cache;
@@ -877,9 +879,20 @@ static inline MagickBooleanType IsOutsideCachePixel(const CacheInfo *cache_info,
 }
 
 MagickPrivate Quantum *QueueAuthenticPixelCacheNexus(Image *image,
-  const ssize_t x,const ssize_t y,const size_t columns,const size_t rows,
-  const MagickBooleanType clone,NexusInfo *nexus_info,ExceptionInfo *exception)
+  const AuthenticPixelCacheRegion *region,const MagickBooleanType clone,
+  ExceptionInfo *exception)
 {
+  const ssize_t
+    x = region->x,
+    y = region->y;
+
+  const size_t
+    columns = region->columns,
+    rows = region->rows;
+
+  NexusInfo
+    *const nexus_info = region->nexus_info;
+
   CacheInfo
     *magick_restrict cache_info;
 

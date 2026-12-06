@@ -498,8 +498,11 @@ MagickExport Quantum *QueueCacheViewAuthenticPixels(CacheView *cache_view,
   NexusInfo
     *nexus_info = GetCacheViewNexus(cache_view);
 
-  return(QueueAuthenticPixelCacheNexus(cache_view->image,x,y,columns,rows,
-    MagickFalse,nexus_info,exception));
+  const AuthenticPixelCacheRegion
+    region = { x, y, columns, rows, nexus_info };
+
+  return(QueueAuthenticPixelCacheNexus(cache_view->image,&region,MagickFalse,
+    exception));
 }
 
 /*
