@@ -97,30 +97,32 @@
 %
 %  The format of the AppendImageProfileProperty method is:
 %
-%      void AppendImageProfileProperty(Image *image,const char *profile,
-%        const char *property,const char *value,ExceptionInfo *exception)
+%      void AppendImageProfileProperty(Image *image,
+%        const ImageProfilePropertyEntry *entry,ExceptionInfo *exception)
 %
 %  A description of each parameter follows:
 %
 %    o image: the image.
 %
-%    o profile: the image profile name.
-%
-%    o property: the image property name.
-%
-%    o value: the property value to append.
+%    o entry: the image profile name (profile), the image property name
+%      (property) and the property value to append (value).
 %
 %    o exception: return any errors or warnings in this structure.
 %
 */
-MagickPrivate void AppendImageProfileProperty(Image *image,const char *profile,
-  const char *property,const char *value,ExceptionInfo *exception)
+MagickPrivate void AppendImageProfileProperty(Image *image,
+  const ImageProfilePropertyEntry *entry,ExceptionInfo *exception)
 {
   char
     *property_value;
 
   const char
     *current;
+
+  const char
+    *const profile = entry->profile,
+    *const property = entry->property,
+    *const value = entry->value;
 
   assert(image != (Image *) NULL);
   assert(image->signature == MagickCoreSignature);

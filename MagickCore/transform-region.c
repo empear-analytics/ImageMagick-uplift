@@ -127,10 +127,12 @@ static void AppendTransformProperty(const Image *image,
   char
     transform[MagickPathExtent];
 
+  const ImageProfilePropertyEntry
+    entry = { "hdrgm", "hdrgm:Transform", transform };
+
   (void) FormatLocaleString(transform,MagickPathExtent,format,
     (double) image->columns,(double) image->rows);
-  AppendImageProfileProperty(transform_image,"hdrgm","hdrgm:Transform",
-    transform,exception);
+  AppendImageProfileProperty(transform_image,&entry,exception);
 }
 
 static void SetFlipPage(Image *flip_image,RectangleInfo page)
