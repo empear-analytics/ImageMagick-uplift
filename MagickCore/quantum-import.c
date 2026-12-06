@@ -101,6 +101,7 @@
 #include "MagickCore/quantum-import-indexalpha-integer32bit-private.h"
 #include "MagickCore/quantum-import-multispectral-float16bit-private.h"
 #include "MagickCore/quantum-import-multispectral-8bit-private.h"
+#include "MagickCore/quantum-import-opacity-8bit-private.h"
 #include "MagickCore/quantum-import-private.h"
 
 static inline const unsigned char *GetImportPixels(
