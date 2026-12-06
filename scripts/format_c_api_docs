@@ -136,6 +136,7 @@ if ( ! GetOptions(
 	 'pixel-iterator.c',
 	 'pixel-wand.c',
 	 'profile.c',
+	 'profile-transform.c',
 	 'profile-sync.c',
 	 'quantize.c',
 	 'quantize-remap.c',
