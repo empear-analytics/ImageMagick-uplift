@@ -4134,6 +4134,16 @@ no `status`. T then B is two commits, of which the first adds a finding.
    its assignments and the call, as Recipe E step 7 does for a `void` function. The
    loop's counter goes by value. The block contains no `break` or `return` of its own,
    and no `continue` of a loop nested inside it changes.
+8. *Sequential form* (2026-12-06). A block of a loop that no OpenMP region holds, which
+   meets Recipe T's sequential form (its only write to a variable declared outside the
+   loop body is one status written as `v=c;`), takes steps 2 to 6 with T's inversion:
+   the helper's status starts at the other value, and the caller writes `if
+   (Helper(&name,...) != MagickFalse) v=c;`. Step 4's struct is then declared in the
+   loop body that holds the call. An array of the caller that the block writes only
+   through calls (`RegEnumKeyA(hkey,k,key,extent)`) and measures as `sizeof(v)` goes by
+   pointer with its size, as Recipe E step 4 allows: two parameters after the struct;
+   the size parameter takes a name the block does not already use (`key_extent`, the
+   block declaring its own `extent`).
 
 **Before:**
 
@@ -33011,3 +33021,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-06 | AMEND | P | *Bound-struct form*: a predicate whose expression reads `const` locals the function binds from its `const Name *name` parameter may take that struct and bind the same locals, when passing them would take it to five or more parameters; the expression is copied character for character | `nt-base.c`'s `NTLocateGhostscript` version test (four logical operators over `major`, `minor`, `patch` and three bound pointers: six parameters one by one) | mandate (2026-10-24) |
 | 2026-12-06 | AMEND | T | *Sequential form*: a loop with no OpenMP region whose body's block writes one status only as `v=c;` (`status=MagickTrue;`) takes T's steps, the helper's status starting at the other value and the caller writing `if (Helper(...) != MagickFalse) v=c;`; inputs past four may go as W step 5's expression and bound-struct forms | `nt-base.c`'s `NTLocateGhostscript`, whose key-enumeration body sets `status=MagickTrue` when a newer Ghostscript is found (nesting depth 6 with the loops around it); E refuses the write of `status`, T and AS assume an OpenMP loop | mandate (2026-10-24) |
 | 2026-12-06 | AMEND | MB | *Scalar and address-passed form*: a macro-bound local may be of pointer or arithmetic type as well as a struct, and its address may be passed, in the block or in the caller, to calls that keep no copy of it | `nt-base.c`'s `NTSystemCommand` pipe setup, which writes `HANDLE read_output, write_output` (named by `CleanupOutputHandles`) and members of `STARTUPINFO startup_info`, passing `&read_output` and `&write_output` to `CreatePipe`; O and I would write `(*v)` inside the macro body, E refuses three written variables | mandate (2026-10-24) |
+| 2026-12-06 | AMEND | U | *Sequential form*: a non-OpenMP loop's block that sets one status as `v=c;` takes U with T's sequential inversion; an array written through calls and measured by `sizeof` goes as pointer and size (E step 4), the size parameter renamed when the block already uses `extent` | `nt-base.c`'s `NTLocateGhostscript` registry-root block (`RegOpenKeyExA` and the key enumeration, nesting 5) reads `version`, `products`, `i`, `j` and `mode` and writes `key` through `RegEnumKeyA`: T with them as parameters needs seven | mandate (2026-10-24) |
