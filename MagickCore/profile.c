@@ -1221,18 +1221,18 @@ MagickExport void ResetImageProfileIterator(const Image *image)
   ResetSplayTreeIterator((SplayTreeInfo *) image->profiles);
 }
 
-static void SetProfileFromResource(Image *image,const char *name,
-  const unsigned char *p,const ssize_t count,ExceptionInfo *exception)
+static void SetProfileFromResource(const ProfileTarget *target,
+  const char *name,const unsigned char *p,const ssize_t count)
 {
-  const ProfileTarget
-    target = { image, exception };
+  ExceptionInfo
+    *const exception = target->exception;
 
   StringInfo
     *profile;
 
   profile=BlobToProfileStringInfo(name,p,(size_t) count,exception);
   if (profile != (StringInfo *) NULL)
-    (void) SetImageProfileInternal(&target,GetStringInfoName(profile),
+    (void) SetImageProfileInternal(target,GetStringInfoName(profile),
       profile,MagickTrue);
 }
 
