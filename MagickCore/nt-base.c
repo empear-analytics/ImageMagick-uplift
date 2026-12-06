@@ -3089,6 +3089,11 @@ static int FinishCommandProcess(const PROCESS_INFORMATION process_info,
   return((int) child_status);
 }
 
+static inline MagickBooleanType IsAsynchronousCommand(const char *command)
+{
+  return(command[strlen(command)-1] == '&' ? MagickTrue : MagickFalse);
+}
+
 MagickPrivate int NTSystemCommand(const char *command,char *output)
 {
   char
@@ -3122,7 +3127,7 @@ MagickPrivate int NTSystemCommand(const char *command,char *output)
   startup_info.dwFlags=STARTF_USESHOWWINDOW;
   startup_info.wShowWindow=SW_SHOWMINNOACTIVE;
   (void) CopyMagickString(local_command,command,MagickPathExtent);
-  asynchronous=command[strlen(command)-1] == '&' ? MagickTrue : MagickFalse;
+  asynchronous=IsAsynchronousCommand(command);
   if (asynchronous != MagickFalse)
     {
       local_command[strlen(command)-1]='\0';
