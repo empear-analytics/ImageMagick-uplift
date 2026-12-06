@@ -398,6 +398,41 @@ static ssize_t ReadBlobBZipStream(BlobInfo *magick_restrict blob_info,
 }
 #endif
 
+static ssize_t ReadBlobOtherStream(BlobInfo *magick_restrict blob_info,
+  const size_t length,unsigned char *q,ssize_t count)
+{
+  switch (blob_info->type)
+  {
+    case ZipStream:
+    {
+#if defined(MAGICKCORE_ZLIB_DELEGATE)
+      count=ReadBlobZipStream(blob_info,length,q,count);
+#endif
+      break;
+    }
+    case BZipStream:
+    {
+#if defined(MAGICKCORE_BZLIB_DELEGATE)
+      count=ReadBlobBZipStream(blob_info,length,q,count);
+#endif
+      break;
+    }
+    case BlobStream:
+    {
+      count=ReadBlobMemory(blob_info,length,q,count);
+      break;
+    }
+    case CustomStream:
+    {
+      count=ReadBlobCustom(blob_info,length,q,count);
+      break;
+    }
+    default:
+      break;
+  }
+  return(count);
+}
+
 MagickExport ssize_t ReadBlob(Image *image,const size_t length,void *data)
 {
   BlobInfo
@@ -428,32 +463,8 @@ MagickExport ssize_t ReadBlob(Image *image,const size_t length,void *data)
       count=ReadBlobFile(blob_info,length,q,count);
       break;
     }
-    case ZipStream:
-    {
-#if defined(MAGICKCORE_ZLIB_DELEGATE)
-      count=ReadBlobZipStream(blob_info,length,q,count);
-#endif
-      break;
-    }
-    case BZipStream:
-    {
-#if defined(MAGICKCORE_BZLIB_DELEGATE)
-      count=ReadBlobBZipStream(blob_info,length,q,count);
-#endif
-      break;
-    }
-    case BlobStream:
-    {
-      count=ReadBlobMemory(blob_info,length,q,count);
-      break;
-    }
-    case CustomStream:
-    {
-      count=ReadBlobCustom(blob_info,length,q,count);
-      break;
-    }
     default:
-      break;
+      return(ReadBlobOtherStream(blob_info,length,q,count));
   }
   return(count);
 }
