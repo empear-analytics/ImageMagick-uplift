@@ -445,12 +445,11 @@ MagickPrivate NexusInfo **DestroyPixelCacheNexus(NexusInfo **nexus_info,
 %
 */
 
-MagickPrivate Quantum *GetAuthenticPixelCacheNexus(Image *image,const ssize_t x,
-  const ssize_t y,const size_t columns,const size_t rows,NexusInfo *nexus_info,
-  ExceptionInfo *exception)
+MagickPrivate Quantum *GetAuthenticPixelCacheNexus(Image *image,
+  const AuthenticPixelCacheRegion *region,ExceptionInfo *exception)
 {
-  const AuthenticPixelCacheRegion
-    region = { x, y, columns, rows, nexus_info };
+  NexusInfo
+    *const nexus_info = region->nexus_info;
 
   CacheInfo
     *magick_restrict cache_info;
@@ -463,7 +462,7 @@ MagickPrivate Quantum *GetAuthenticPixelCacheNexus(Image *image,const ssize_t x,
   */
   assert(image != (Image *) NULL);
   assert(image->signature == MagickCoreSignature);
-  pixels=QueueAuthenticPixelCacheNexus(image,&region,MagickTrue,exception);
+  pixels=QueueAuthenticPixelCacheNexus(image,region,MagickTrue,exception);
   if (pixels == (Quantum *) NULL)
     return((Quantum *) NULL);
   cache_info=(CacheInfo *) image->cache;

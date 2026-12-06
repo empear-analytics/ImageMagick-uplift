@@ -295,8 +295,8 @@ typedef struct _AuthenticPixelCacheRegion
 } AuthenticPixelCacheRegion;
 
 extern MagickPrivate Quantum
-  *GetAuthenticPixelCacheNexus(Image *,const ssize_t,const ssize_t,
-    const size_t,const size_t,NexusInfo *,ExceptionInfo *) magick_hot_spot,
+  *GetAuthenticPixelCacheNexus(Image *,const AuthenticPixelCacheRegion *,
+    ExceptionInfo *) magick_hot_spot,
   *QueueAuthenticPixelCacheNexus(Image *,const AuthenticPixelCacheRegion *,
     const MagickBooleanType,ExceptionInfo *) magick_hot_spot;
 

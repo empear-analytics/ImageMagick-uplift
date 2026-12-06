@@ -117,8 +117,10 @@ MagickExport Quantum *GetCacheViewAuthenticPixels(CacheView *cache_view,
   NexusInfo
     *nexus_info = GetCacheViewNexus(cache_view);
 
-  return(GetAuthenticPixelCacheNexus(cache_view->image,x,y,columns,rows,
-    nexus_info,exception));
+  const AuthenticPixelCacheRegion
+    region = { x, y, columns, rows, nexus_info };
+
+  return(GetAuthenticPixelCacheNexus(cache_view->image,&region,exception));
 }
 
 /*
@@ -342,8 +344,12 @@ MagickExport MagickBooleanType GetOneCacheViewAuthenticPixel(
   assert(cache_view->signature == MagickCoreSignature);
   assert(id < (int) cache_view->number_threads);
   (void) memset(pixel,0,MaxPixelChannels*sizeof(*pixel));
-  q=GetAuthenticPixelCacheNexus(cache_view->image,x,y,1,1,
-    cache_view->nexus_info[id],exception);
+  {
+    const AuthenticPixelCacheRegion
+      region = { x, y, 1, 1, cache_view->nexus_info[id] };
+
+    q=GetAuthenticPixelCacheNexus(cache_view->image,&region,exception);
+  }
   return(CopyOneCacheViewPixel(cache_view,q,pixel));
 }
 
