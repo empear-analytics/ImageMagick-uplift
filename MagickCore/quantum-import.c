@@ -97,6 +97,7 @@
 #include "MagickCore/quantum-import-grayalpha-64bitfloat-private.h"
 #include "MagickCore/quantum-import-index-4bit-private.h"
 #include "MagickCore/quantum-import-index-24bitfloat-private.h"
+#include "MagickCore/quantum-import-indexalpha-1bit-private.h"
 #include "MagickCore/quantum-import-private.h"
 
 static inline const unsigned char *GetImportPixels(
