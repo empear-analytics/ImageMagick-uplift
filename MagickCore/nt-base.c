@@ -617,6 +617,39 @@ MagickPrivate int NTCloseLibrary(void *handle)
 %    o utf8: Specifies a handle to a previously loaded dynamic module.
 %
 */
+static wchar_t *NTCreateShortWidePath(const char *utf8,int count)
+{
+  wchar_t
+    *wide;
+
+  char
+    buffer[MagickPathExtent];
+
+  wchar_t
+    shortPath[MAX_PATH],
+    *longPath;
+
+  size_t
+    length;
+
+  (void) FormatLocaleString(buffer,MagickPathExtent,"\\\\?\\%s",utf8);
+  count+=4;
+  longPath=(wchar_t *) NTAcquireQuantumMemory((size_t) count,
+    sizeof(*longPath));
+  if (longPath == (wchar_t *) NULL)
+    return((wchar_t *) NULL);
+  count=MultiByteToWideChar(CP_UTF8,0,buffer,-1,longPath,count);
+  if (count != 0)
+    count=(int) GetShortPathNameW(longPath,shortPath,MAX_PATH);
+  longPath=(wchar_t *) RelinquishMagickMemory(longPath);
+  if ((count < 5) || (count >= MAX_PATH))
+    return((wchar_t *) NULL);
+  length=(size_t) count-3;
+  wide=(wchar_t *) NTAcquireQuantumMemory(length,sizeof(*wide));
+  wcscpy_s(wide,length,shortPath+4);
+  return(wide);
+}
+
 MagickExport wchar_t* NTCreateWidePath(const char *utf8)
 {
   int
@@ -628,34 +661,7 @@ MagickExport wchar_t* NTCreateWidePath(const char *utf8)
   count=MultiByteToWideChar(CP_UTF8,0,utf8,-1,NULL,0);
   if ((count > MAX_PATH) && (strncmp(utf8,"\\\\?\\",4) != 0) &&
       (NTLongPathsEnabled() == MagickFalse))
-    {
-      char
-        buffer[MagickPathExtent];
-
-      wchar_t
-        shortPath[MAX_PATH],
-        *longPath;
-
-      size_t
-        length;
-
-      (void) FormatLocaleString(buffer,MagickPathExtent,"\\\\?\\%s",utf8);
-      count+=4;
-      longPath=(wchar_t *) NTAcquireQuantumMemory((size_t) count,
-        sizeof(*longPath));
-      if (longPath == (wchar_t *) NULL)
-        return((wchar_t *) NULL);
-      count=MultiByteToWideChar(CP_UTF8,0,buffer,-1,longPath,count);
-      if (count != 0)
-        count=(int) GetShortPathNameW(longPath,shortPath,MAX_PATH);
-      longPath=(wchar_t *) RelinquishMagickMemory(longPath);
-      if ((count < 5) || (count >= MAX_PATH))
-        return((wchar_t *) NULL);
-      length=(size_t) count-3;
-      wide=(wchar_t *) NTAcquireQuantumMemory(length,sizeof(*wide));
-      wcscpy_s(wide,length,shortPath+4);
-      return(wide);
-    }
+    return(NTCreateShortWidePath(utf8,count));
   wide=(wchar_t *) NTAcquireQuantumMemory((size_t) count,sizeof(*wide));
   if ((wide != (wchar_t *) NULL) &&
       (MultiByteToWideChar(CP_UTF8,0,utf8,-1,wide,count) == 0))
