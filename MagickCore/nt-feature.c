@@ -261,6 +261,27 @@ static MagickBooleanType SetTypeInfoToken(TypeInfo *type_info,
   return(MagickFalse);
 }
 
+static char *GetTypeFamilyExtent(TypeInfo *type_info,char *utf8)
+{
+  char
+    *family_extent,
+    *q;
+
+  family_extent=utf8;
+  for (q=utf8; *q != '\0'; )
+    {
+      char
+        token[MagickPathExtent];
+
+      (void) GetNextToken(q,(const char **) &q,MagickPathExtent,token);
+      if (*token == '\0')
+        break;
+      if (SetTypeInfoToken(type_info,token) == MagickFalse)
+        family_extent=q;
+    }
+  return(family_extent);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -359,8 +380,7 @@ MagickExport MagickBooleanType NTAcquireTypeCache(SplayTreeInfo *type_cache,
       {
         char
           *family_extent,
-          *pos,
-          *q;
+          *pos;
 
         DWORD
           name_length,
@@ -396,18 +416,7 @@ MagickExport MagickBooleanType NTAcquireTypeCache(SplayTreeInfo *type_cache,
         if (GetTypeTokenIndex(&AppleRomanTypeTable,type_info->name) <
             AppleRomanTypeTable.count)
           type_info->encoding=ConstantString("AppleRoman");
-        family_extent=utf8;
-        for (q=utf8; *q != '\0'; )
-          {
-            char
-              token[MagickPathExtent];
-
-            (void) GetNextToken(q,(const char **) &q,MagickPathExtent,token);
-            if (*token == '\0')
-              break;
-            if (SetTypeInfoToken(type_info,token) == MagickFalse)
-              family_extent=q;
-          }
+        family_extent=GetTypeFamilyExtent(type_info,utf8);
         (void) CopyMagickString(buffer,utf8,family_extent-utf8+1);
         (void) StripMagickString(buffer);
         type_info->family=ConstantString(buffer);
