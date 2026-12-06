@@ -94,139 +94,7 @@
 
 #include "MagickCore/blob-info-private.h"
 #include "MagickCore/blob-io-private.h"
-
-/*
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%                                                                             %
-%                                                                             %
-%                                                                             %
-+  R e a d B l o b                                                            %
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%
-%  ReadBlob() reads data from the blob or image file and returns it.  It
-%  returns the number of bytes read. If length is zero, ReadBlob() returns
-%  zero and has no other results. If length is greater than MAGICK_SSIZE_MAX,
-%  the result is unspecified.
-%
-%  The format of the ReadBlob method is:
-%
-%      ssize_t ReadBlob(Image *image,const size_t length,void *data)
-%
-%  A description of each parameter follows:
-%
-%    o image: the image.
-%
-%    o length:  Specifies an integer representing the number of bytes to read
-%      from the file.
-%
-%    o data:  Specifies an area to place the information requested from the
-%      file.
-%
-*/
-static ssize_t ReadBlobFileTail(ssize_t count,unsigned char *q,
-  const size_t length,BlobInfo *magick_restrict blob_info)
-{
-  int
-    c;
-
-  switch (length)
-  {
-    default:
-    {
-      count=(ssize_t) fread(q,1,length,blob_info->file_info.file);
-      break;
-    }
-    case 2:
-    {
-      c=getc(blob_info->file_info.file);
-      if (c == EOF)
-        break;
-      *q++=(unsigned char) c;
-      count++;
-      magick_fallthrough;
-    }
-    case 1:
-    {
-      c=getc(blob_info->file_info.file);
-      if (c == EOF)
-        break;
-      *q++=(unsigned char) c;
-      count++;
-      magick_fallthrough;
-    }
-    case 0:
-      break;
-  }
-  return(count);
-}
-
-static ssize_t ReadBlobFileHead(ssize_t count,unsigned char *q,
-  const size_t length,BlobInfo *magick_restrict blob_info)
-{
-  int
-    c;
-
-  switch (length)
-  {
-    default:
-      return(ReadBlobFileTail(count,q,length,blob_info));
-    case 4:
-    {
-      c=getc(blob_info->file_info.file);
-      if (c == EOF)
-        break;
-      *q++=(unsigned char) c;
-      count++;
-      magick_fallthrough;
-    }
-    case 3:
-    {
-      c=getc(blob_info->file_info.file);
-      if (c == EOF)
-        break;
-      *q++=(unsigned char) c;
-      count++;
-      return(ReadBlobFileTail(count,q,2,blob_info));
-    }
-  }
-  return(count);
-}
-
-static ssize_t ReadBlobFile(BlobInfo *magick_restrict blob_info,
-  const size_t length,unsigned char *q,ssize_t count)
-{
-  count=ReadBlobFileHead(count,q,length,blob_info);
-  if ((count != (ssize_t) length) &&
-      (ferror(blob_info->file_info.file) != 0))
-    ThrowBlobException(blob_info);
-  return(count);
-}
-
-#if defined(MAGICKCORE_ZLIB_DELEGATE)
-static ssize_t ReadBlobGzip(BlobInfo *magick_restrict blob_info,
-  const size_t length,unsigned char *q,ssize_t count)
-{
-  size_t
-    i;
-
-  for (i=0; i < length; i+=(size_t) count)
-  {
-    count=(ssize_t) gzread(blob_info->file_info.gzfile,q+i,
-      (unsigned int) MagickMin(length-i,MagickMaxBufferExtent));
-    if (count <= 0)
-      {
-        count=0;
-        if (errno != EINTR)
-          break;
-      }
-  }
-  count=(ssize_t) i;
-  return(count);
-}
-#endif
+#include "MagickCore/blob-raw-read-stream-private.h"
 
 #if defined(MAGICKCORE_BZLIB_DELEGATE)
 static ssize_t ReadBlobBZip(BlobInfo *magick_restrict blob_info,
@@ -433,6 +301,37 @@ static ssize_t ReadBlobOtherStream(BlobInfo *magick_restrict blob_info,
   return(count);
 }
 
+/*
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%                                                                             %
+%                                                                             %
+%                                                                             %
++  R e a d B l o b                                                            %
+%                                                                             %
+%                                                                             %
+%                                                                             %
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+%  ReadBlob() reads data from the blob or image file and returns it.  It
+%  returns the number of bytes read. If length is zero, ReadBlob() returns
+%  zero and has no other results. If length is greater than MAGICK_SSIZE_MAX,
+%  the result is unspecified.
+%
+%  The format of the ReadBlob method is:
+%
+%      ssize_t ReadBlob(Image *image,const size_t length,void *data)
+%
+%  A description of each parameter follows:
+%
+%    o image: the image.
+%
+%    o length:  Specifies an integer representing the number of bytes to read
+%      from the file.
+%
+%    o data:  Specifies an area to place the information requested from the
+%      file.
+%
+*/
 MagickExport ssize_t ReadBlob(Image *image,const size_t length,void *data)
 {
   BlobInfo
