@@ -80,3 +80,4 @@ MagickCore/log-info-private.h d1dd752727bb12768062b29d6308494009f18887  # log.c'
 MagickCore/module-filter-private.h 74d7fc84348197b6677dc470a429a325801c46dd  # module.c's ModuleHandle typedef block and the MagickPrivate FindImageFilterModule/TagToFilterModuleName declarations; no function
 MagickCore/color-cache-private.h bd5cbe695143287e5b42e31c1335d19baeb0c324  # color.c's MagickPrivate ColorCacheReference/ColorSemaphoreReference/IsColorCacheInstantiated declarations; no function
 MagickCore/configure-paths-registry-private.h 9dd43e824524f9f80afc4192750e47fc29481027  # Recipe UB fragment: statements of GetConfigurePaths's MAGICKCORE_WINDOWS_SUPPORT registry arm under MAGICKCORE_INSTALLED_SUPPORT, no function
+MagickCore/configure-paths-module-private.h f8d8d4be6e364e2c7e3507c0834af0205f383bc4  # Recipe UB fragment: statements of GetConfigurePaths's MAGICKCORE_WINDOWS_SUPPORT module-path arm, no function

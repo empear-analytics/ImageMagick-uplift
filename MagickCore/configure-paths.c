@@ -222,42 +222,7 @@ MagickExport LinkedListInfo *GetConfigurePaths(const char *filename,
     AppendHomeConfigPath(paths,path,home);
   }
 #if defined(MAGICKCORE_WINDOWS_SUPPORT)
-  {
-    char
-      module_path[MagickPathExtent];
-
-#if defined(_MAGICKDLL_)
-    if ((NTGetModulePath("CORE_RL_MagickCore_.dll",module_path) != MagickFalse) ||
-        (NTGetModulePath("CORE_DB_MagickCore_.dll",module_path) != MagickFalse))
-      {
-        unsigned char
-          *key_value;
-
-        /*
-          Search module path.
-        */
-        (void) FormatLocaleString(path,MagickPathExtent,"%s%s",module_path,
-          DirectorySeparator);
-        key_value=NTRegistryKeyLookup("ConfigurePath");
-        if (key_value == (unsigned char *) NULL)
-          (void) AppendValueToLinkedList(paths,ConstantString(path));
-        else
-          key_value=(unsigned char *) RelinquishMagickMemory(key_value);
-      }
-#endif
-    if (NTGetModulePath("Magick.dll",module_path) != MagickFalse)
-      {
-        /*
-          Search PerlMagick module path.
-        */
-        (void) FormatLocaleString(path,MagickPathExtent,"%s%s",module_path,
-          DirectorySeparator);
-        (void) AppendValueToLinkedList(paths,ConstantString(path));
-        (void) FormatLocaleString(path,MagickPathExtent,"%s%s",module_path,
-          "\\inc\\lib\\auto\\Image\\Magick\\");
-        (void) AppendValueToLinkedList(paths,ConstantString(path));
-      }
-  }
+#include "MagickCore/configure-paths-module-private.h"
 #endif
   if (GetNumberOfElementsInLinkedList(paths) == 0)
     (void) ThrowMagickException(exception,GetMagickModule(),ConfigureWarning,
