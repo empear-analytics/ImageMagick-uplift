@@ -1646,30 +1646,16 @@ MagickPrivate void NTGhostscriptEXE(char *path,int length)
 %    o length: length of the path buffer.
 %
 */
-MagickPrivate MagickBooleanType NTGhostscriptFonts(char *path,int length)
+static MagickBooleanType NTGhostscriptFontPath(char *buffer,char *path,
+  int length)
 {
   char
-    buffer[MagickPathExtent],
-    *directory,
     filename[MagickPathExtent];
 
   char
     *p,
     *q;
 
-  *path='\0';
-  directory=GetEnvironmentValue("MAGICK_GHOSTSCRIPT_FONT_PATH");
-  if (directory != (char *) NULL)
-    {
-      (void) CopyMagickString(buffer,directory,MagickPathExtent);
-      directory=DestroyString(directory);
-    }
-  else
-    {
-      if (NTGhostscriptGetString("GS_LIB",NULL,buffer,
-            MagickPathExtent) == MagickFalse)
-        return(MagickFalse);
-    }
   for (p=buffer-1; p != (char *) NULL; p=strchr(p+1,DirectoryListSeparator))
   {
     (void) CopyMagickString(path,p+1,length+1);
@@ -1687,6 +1673,28 @@ MagickPrivate MagickBooleanType NTGhostscriptFonts(char *path,int length)
   }
   *path='\0';
   return(MagickFalse);
+}
+
+MagickPrivate MagickBooleanType NTGhostscriptFonts(char *path,int length)
+{
+  char
+    buffer[MagickPathExtent],
+    *directory;
+
+  *path='\0';
+  directory=GetEnvironmentValue("MAGICK_GHOSTSCRIPT_FONT_PATH");
+  if (directory != (char *) NULL)
+    {
+      (void) CopyMagickString(buffer,directory,MagickPathExtent);
+      directory=DestroyString(directory);
+    }
+  else
+    {
+      if (NTGhostscriptGetString("GS_LIB",NULL,buffer,
+            MagickPathExtent) == MagickFalse)
+        return(MagickFalse);
+    }
+  return(NTGhostscriptFontPath(buffer,path,length));
 }
 
 /*
