@@ -53,6 +53,13 @@
 .PARAMETER ExtraFlags
   Optional compiler flags appended after the solution's (for example /Ob0 to separate inlining
   decisions from what the code computes). Reported as a variant.
+.PARAMETER Split
+  Recipe S (a split into a new .c file): compare all sources as one unit, the objects at
+  the base against the objects at the candidate, functions matched by name across them.
+.PARAMETER ArmProbe
+  path:line at the candidate where an #error is planted (an arm in a file the commit does
+  not change, for example a header the split moves into a new unit); reported compiled or
+  NOT COMPILED like the per-hunk check.
 .PARAMETER BuildRoot
   The build root (default $env:IM_MSVC_ROOT, else F:\Code\refactoring_cases\im-msvc).
 
@@ -71,11 +78,18 @@ param(
   [string]$OutDir,
   [string]$VcVars = 'C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat',
   [switch]$NoArmCheck,
-  [string[]]$ExtraFlags = @()
+  [string[]]$ExtraFlags = @(),
+  [switch]$Split,
+  [string[]]$ArmProbe = @()
 )
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2
+# powershell -File passes a list as one comma-separated string: accept both forms
+$Files = @($Files | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
+$Config = @($Config | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
+$ExtraFlags = @($ExtraFlags | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
+$ArmProbe = @($ArmProbe | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
 if (-not $BuildRoot) { $BuildRoot = 'F:\Code\refactoring_cases\im-msvc' }
 $Repo = Join-Path $BuildRoot 'ImageMagick'
 $PlantTag = 'PLANTED_ARM_CHECK_7f3c'
@@ -149,6 +163,9 @@ function Get-SolutionFlags {
 # ---------------------------------------------------------------- dumps
 
 function ConvertTo-NormalSymbols([string]$s) {
+  # C++ decoration dropped: a function that loses `static` and gains an extern "C"
+  # declaration (MagickPrivate) keeps its code but changes its decorated name
+  $s = $s -replace '(?<![?\w])\?([A-Za-z_]\w*)@@[0-9A-Za-z_@$?]+', '$1'
   $s = $s -replace '\?\?_C@_[01](?:[0-9]|[A-P]+@)[A-P]+@', '??_C@_'
   $s = $s -replace '\$SG\d+', '$SG' -replace '\$LN\d+', '$LN'
   return $s
@@ -168,7 +185,7 @@ function Read-Dump([string]$Obj) {
     }
     if ($mode -eq 'disasm' -and $l -match '^\$LN\d+:\s*$') { $funcs[$cur].Add('$LN:'); continue }
     if ($l -match '^(\S.*):\s*$') {
-      $name = $Matches[1]; $k = $name; $n = 2
+      $name = ConvertTo-NormalSymbols ($Matches[1] -replace ' \(.*\)$', ''); $k = $name; $n = 2
       while ($funcs.Contains($k)) { $k = "$name#$n"; $n++ }
       $cur = $k; $funcs[$cur] = New-Object System.Collections.Generic.List[string]; $mode = 'disasm'; continue
     }
@@ -184,6 +201,26 @@ function Read-Dump([string]$Obj) {
     }
   }
   if ($block) { $relocs.Add(($block -join "`n")) }
+  [pscustomobject]@{ Funcs = $funcs; Relocs = @($relocs | Sort-Object) }
+}
+
+function Merge-Dumps([string[]]$Objs) {
+  # one function table over several objects (a split): an identical COMDAT emitted by
+  # more than one unit counts once; a same-named function with another body is kept as #n
+  if ($Objs.Count -eq 1) { return (Read-Dump $Objs[0]) }
+  $funcs = [ordered]@{}; $relocs = @()
+  foreach ($o in $Objs) {
+    $d = Read-Dump $o
+    foreach ($k in $d.Funcs.Keys) {
+      $name = $k -replace '#\d+$', ''; $key = $name; $n = 2; $dup = $false
+      while ($funcs.Contains($key)) {
+        if ((($funcs[$key]) -join "`n") -ceq (($d.Funcs[$k]) -join "`n")) { $dup = $true; break }
+        $key = "$name#$n"; $n++
+      }
+      if (-not $dup) { $funcs[$key] = $d.Funcs[$k] }
+    }
+    $relocs += $d.Relocs
+  }
   [pscustomobject]@{ Funcs = $funcs; Relocs = @($relocs | Sort-Object) }
 }
 
@@ -343,6 +380,7 @@ function Test-Arm($Point, $Sources) {
     if (-not $inComment -and $s -ne '' -and ($s -notmatch '^(/\*|\*|//|#)' -or $s -match '^#\s*include\b') -and $prev -notmatch '\\\s*$') { $at = $i; break }
     if ($opens) { $inComment = $true } elseif ($closes) { $inComment = $false }
   }
+  if ($Point.PSObject.Properties['Force'] -and $Point.Force) { $at = $Point.From }
   if ($at -lt 0) { return 'comment-only' }
   $orig = [IO.File]::ReadAllBytes($file)
   try {
@@ -446,19 +484,32 @@ try {
     }
   }
 
-  foreach ($s in $sources) {
-    $b = $res["$s|base"]; $c = $res["$s|cand"]
-    $report.Add(''); $report.Add("== $s")
-    if (-not $b -or -not $c) { $report.Add('file missing on one side; no comparison'); $verdicts += 'DIFFERENT'; continue }
-    $added = Get-AddedWarnings $b.Warn $c.Warn
-    $report.Add("warnings (/W4 = CI level): base $($b.Warn.Count), candidate $($c.Warn.Count), added $($added.Count)")
+  $units = @()
+  if ($Split) {
+    $units += [pscustomobject]@{ Name = ($sources -join ' + '); Leaf = 'split'
+      Base = @($sources | ForEach-Object { $res["$_|base"] } | Where-Object { $_ })
+      Cand = @($sources | ForEach-Object { $res["$_|cand"] } | Where-Object { $_ }) }
+  } else {
+    foreach ($s in $sources) {
+      $units += [pscustomobject]@{ Name = $s; Leaf = [IO.Path]::GetFileNameWithoutExtension($s)
+        Base = @($res["$s|base"] | Where-Object { $_ }); Cand = @($res["$s|cand"] | Where-Object { $_ }) }
+    }
+  }
+
+  foreach ($u in $units) {
+    $report.Add(''); $report.Add("== $($u.Name)")
+    if ($u.Base.Count -eq 0 -or $u.Cand.Count -eq 0) { $report.Add('file missing on one side; no comparison (a split needs -Split)'); $verdicts += 'DIFFERENT'; continue }
+    $bw = @($u.Base | ForEach-Object { $_.Warn }); $cw = @($u.Cand | ForEach-Object { $_.Warn })
+    $added = Get-AddedWarnings $bw $cw
+    $report.Add("warnings (/W4 = CI level): base $($bw.Count), candidate $($cw.Count), added $($added.Count)")
     foreach ($w in $added) { $report.Add("  + $w") }
 
-    if (Test-ObjBytes $b.Obj $c.Obj) {
+    if ($u.Base.Count -eq 1 -and $u.Cand.Count -eq 1 -and (Test-ObjBytes $u.Base[0].Obj $u.Cand[0].Obj)) {
       $report.Add('objects: byte-identical (COFF timestamp aside)'); $report.Add('VERDICT: IDENTICAL'); $verdicts += 'IDENTICAL'; continue
     }
-    $db = Read-Dump $b.Obj; $dc = Read-Dump $c.Obj
-    $leaf = [IO.Path]::GetFileNameWithoutExtension($s)
+    $db = Merge-Dumps @($u.Base | ForEach-Object { $_.Obj }); $dc = Merge-Dumps @($u.Cand | ForEach-Object { $_.Obj })
+    if ($Split) { $report.Add("split: base objects $($u.Base.Count), candidate objects $($u.Cand.Count); functions matched by name across objects, identical COMDAT copies counted once") }
+    $leaf = $u.Leaf
     foreach ($pair in @(@('base', $db), @('cand', $dc))) {
       $lines = foreach ($k in ($pair[1].Funcs.Keys | Sort-Object)) { "${k}:"; $pair[1].Funcs[$k] }
       [IO.File]::WriteAllLines((Join-Path $OutDir "$leaf.$($pair[0]).dis.txt"), [string[]](@($lines) + @('RELOCATIONS') + @($pair[1].Relocs)))
@@ -472,6 +523,10 @@ try {
       if ($r -lt 0) { $differ += $k } else { $lineImm += $r }
     }
     $relocSame = (($db.Relocs -join "`n`n") -ceq ($dc.Relocs -join "`n`n"))
+    if ($Split -and -not $relocSame -and $differ.Count -eq 0 -and $onlyB.Count -eq 0 -and $onlyC.Count -eq 0) {
+      # objects split in two carry their own .pdata/.xdata/data sections; the code matched
+      $relocSame = $true; $report.Add('relocation tables regrouped by the split (not compared)')
+    }
     $report.Add("functions: base $($db.Funcs.Count), candidate $($dc.Funcs.Count); __LINE__ immediates normalised: $lineImm")
     if ($onlyB.Count) { $report.Add("  only in base: $($onlyB -join ', ')") }
     if ($onlyC.Count) { $report.Add("  only in candidate: $($onlyC -join ', ')") }
@@ -504,6 +559,16 @@ try {
         $armResults += $arm
         $report.Add(("  {0} hunk {1} ({2}): {3}" -f $f, $p.Hunk, $p.Side, $arm))
       }
+    }
+  }
+  if ($ArmProbe.Count -gt 0) {
+    $report.Add(''); $report.Add('== arm probes (planted #error at a given candidate line)')
+    foreach ($a in $ArmProbe) {
+      $path, $line = $a -split ':(?=\d+$)', 2
+      $p = [pscustomobject]@{ Path = $path; Side = 'cand'; From = [int]$line; Count = 1; Hunk = "probe $a"; Force = $true }
+      $arm = Test-Arm $p @($sources)
+      $armResults += $arm
+      $report.Add(("  {0}: {1}" -f $a, $arm))
     }
   }
 } finally {
