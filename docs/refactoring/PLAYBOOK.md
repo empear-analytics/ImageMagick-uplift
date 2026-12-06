@@ -29131,6 +29131,36 @@ compiles (cc 24, *Complex Method*), and with the block in a fragment the header 
 10.0 in a probe. It rests on the owner's 2026-11-20 ruling that unbuilt `#else` code may move
 verbatim into a header.
 
+Windows-compiled arm form (mandate, 2026-12-06; campaign B, M150; rests on the owner's
+2026-12-03 rulings that Windows-only branches in campaign B's files may change by a catalogue
+recipe on MSVC evidence and that code-generation-only MSVC differences pass): the body of an
+arm that only Windows builds compile (`#if defined(MAGICKCORE_WINDOWS_SUPPORT)`, also
+`|| defined(__MINGW32__)`), which every campaign build and the Mac leave out, may move by
+step 3 and 4 although the Windows CI configuration compiles it, which relaxes step 2's
+condition for such an arm. Conditions:
+(a) the arm has no `#else` that a non-Windows build compiles, or only the arm's body moves
+and the directive lines stay, as in the *Arm form*; the body holds every `#if`/`#endif` pair
+it opens;
+(b) the fragment is made and named as in steps 3 and 4, byte for byte, and step 5's
+reassembly script, `obj_identical.sh` and `pp_identical.sh` run on the Mac (where the arm
+compiles away, they show that nothing else moved);
+(c) the commit carries `MSVC CHECK PENDING` and is queued in
+`docs/refactoring/WINDOWS-MSVC-CHECK.md`; the Windows machine's base/candidate object
+comparison in the CI configuration (`tools/win/msvc_obj_compare.ps1`) must print `IDENTICAL`
+with the arm shown compiled (a planted `#error` in the fragment fires), because `#include`
+is textual and nothing else changes; a `__MINGW32__` arm is then also compiled by the MSYS2
+CI job, which must stay green;
+(d) the PR is called ready only after a green Windows CI run.
+The case is `configure-paths.c`'s `GetConfigurePaths`: after the registry arm (*Arm form*),
+the `#if defined(MAGICKCORE_WINDOWS_SUPPORT)` module-path block and the
+`#if defined(MAGICKCORE_WINDOWS_SUPPORT) || defined(__MINGW32__)` LOCALAPPDATA/APPDATA/USERPROFILE
+fallback hold the function's remaining *Complex Method*; a probe with both in fragments
+scores 10.0 (9.68 with the module block alone). Recipe E on the same arms (M147-win's
+`5fd4dc808`) adds two functions with `char *` parameters to the file, which switches on *Code
+Duplication* between `AppendXDGConfigPath` and `AppendHomeConfigPath` and *String Heavy
+Function Arguments* (9.09 in a probe), and those twins differ only in format-string literals,
+which no recipe may change.
+
 **Before:** (`accelerate-histogram.c`, `ComputeEqualizeImage`)
 
 ```c
@@ -33351,3 +33381,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-05 | AMEND | S | Argument-count form, *Owner-ruled split with shared open and clone statics*: under an owner ruling that allows a named split and names statics to widen, further statics the moved root calls may become `MagickPrivate` (definition line only, also in a Recipe OH header) when step 2's shared form would split a writable file-scope variable of the original; declared in the split's declaration-only private header; a family-only static in an OH header moves with the family in preprocessed order; evidence `nm -m`, ordered comparison, per-function object comparison also with the conditional's macros, `ci_gcc_mimic`, oracle; every extra widening listed for the owner; Lane: g | `cache.c` (campaign B, M149 lane g): `PersistPixelCache` and three statics to `cache-persist.c` (9.68), `ClonePixelCacheRepository`, `OpenPixelCache`, `OpenPixelCacheOnDisk` widened beside the ruled `CopyOpenCLBuffer`; objects identical but constant-pool labels | owner |
 | 2026-12-05 | AMEND | B | Step 8, *Coder callers*: step 1's header form takes callers in `coders/` and a function defined in both arms of a platform conditional, all changed in one commit; evidence: oracle on the reached coder functions, Mac object comparison of every changed `.c`, the unbuilt arm by `ci_gcc_mimic -D` or a stub translation unit of its text and the call blocks compared at `-O2` as C and C++, green Windows CI on the PR | `delegate-private.h`'s `FormatSanitizedDelegateOption` (campaign B, M149 lane h; 5 arguments, `MAGICKCORE_WINDOWS_SUPPORT` and `#else` definitions), called in `coders/pdf.c`'s `ReadPDFImage` and `coders/video.c`'s `ReadVIDEOImage` and `WriteVIDEOImage` | owner |
 | 2026-12-05 | AMEND | B | Step 8, *Unused-parameter macros* (a grouped `magick_unused(p)` parameter loses its wrapper and its `magick_unreferenced(p);`, `--calls` naming both gone) and *File-scope literal struct* (a group of literal arguments may be a `static const` object of file scope, one per changed call, when step 5's local would lower the caller's file) | `FormatSanitizedDelegateOption`'s unused `windows_format` / `non_windows_format` in each arm; `coders/video.c` 6.44 to 6.42 with step 5's locals, 6.44 with file-scope objects | mandate (2026-12-04) |
+| 2026-12-06 | AMEND | UB | *Windows-compiled arm form*: the body of an arm only Windows builds compile (`MAGICKCORE_WINDOWS_SUPPORT`, with or without `__MINGW32__`) moves into a fragment as in steps 3 and 4 although the Windows CI configuration compiles it; Mac reassembly, `obj_identical` and `pp_identical`, then an MSVC base/candidate comparison in the CI configuration that must print IDENTICAL with the arm shown compiled, and a green Windows CI run before the PR is ready | `configure-paths.c` (campaign B, M150): `GetConfigurePaths`'s Windows module-path block and LOCALAPPDATA fallback; probe 9.59 to 10.0; Recipe E on the same arms gave 9.09 (Code Duplication, String Heavy Function Arguments) | mandate (2026-12-03) |
