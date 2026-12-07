@@ -13,7 +13,7 @@
   See the License for the specific language governing permissions and
   limitations under the License.
 
-  MagickCore private methods of compare-similarity-private.h: the FUZZ, MAE, MSE, NCC, PA and PDC similarity measures and the pixel metric row loop, from AccumulateFUZZPixel to GetPDCSimilarity, with the FUZZ and MAE measures in compare-similarity-fuzz-mae-private.h, the MEPP measure in compare-similarity-mepp-private.h and the MSE, NCC, PA and PDC measures in compare-similarity-mse-pdc-private.h, each named where it stood; included by that header only.
+  MagickCore private methods of compare-similarity-private.h: the FUZZ, MAE, MSE, NCC, PA and PDC similarity measures and the pixel metric row loop, from AccumulateFUZZPixel to GetPDCSimilarity, with the FUZZ and MAE measures in compare-similarity-fuzz-mae-private.h, the MEPP measure in compare-similarity-mepp-private.h and the MSE, NCC, PA and PDC measures in compare-similarity-mse-pdc-private.h and the per-metric dispatch of the row loop in compare-similarity-metric-row-private.h, each named where it stood; included by that header only.
 */
 #ifndef MAGICKCORE_COMPARE_SIMILARITY_METRIC_PRIVATE_H
 #define MAGICKCORE_COMPARE_SIMILARITY_METRIC_PRIVATE_H
@@ -28,119 +28,7 @@ extern "C" {
 
 #include "MagickCore/compare-similarity-mse-pdc-private.h"
 
-static magick_attribute((__always_inline__)) inline void
-  AccumulateMetricPixel(const MetricType metric,const double fuzz,
-  const ComparePixels *pixels,PixelMetricSums *sums)
-{
-  switch (metric)
-  {
-    case AbsoluteErrorMetric:
-    {
-      AccumulateAEPixel(pixels,fuzz,sums->similarity);
-      break;
-    }
-    case FuzzErrorMetric:
-    {
-      AccumulateFUZZPixel(pixels,fuzz,sums->similarity,
-        &sums->area);
-      break;
-    }
-    case MeanAbsoluteErrorMetric:
-    {
-      AccumulateMAEPixel(pixels,sums->similarity);
-      sums->area++;
-      break;
-    }
-    case MeanSquaredErrorMetric:
-    {
-      AccumulateMSEPixel(pixels,sums->similarity);
-      sums->area++;
-      break;
-    }
-    case PeakAbsoluteErrorMetric:
-    {
-      AccumulatePAPixel(pixels,sums->similarity);
-      break;
-    }
-    case PixelDifferenceCountErrorMetric:
-    default:
-    {
-      AccumulatePDCPixel(pixels,fuzz,sums->similarity);
-      break;
-    }
-  }
-}
-
-static magick_attribute((__always_inline__)) inline void
-  AccumulateMetricColumns(const MetricType metric,const PixelMetricRow *row,
-  PixelMetricSums *sums)
-{
-  const Image
-    *image = row->image,
-    *reconstruct_image = row->reconstruct_image;
-
-  const Quantum
-    *magick_restrict p = row->p,
-    *magick_restrict q = row->q;
-
-  ssize_t
-    x;
-
-  for (x=0; x < (ssize_t) row->columns; x++)
-  {
-    const ComparePixels pixels = { image, reconstruct_image, p, q };
-
-    if ((GetPixelReadMask(image,p) <= (QuantumRange/2)) ||
-        (GetPixelReadMask(reconstruct_image,q) <= (QuantumRange/2)))
-      {
-        p+=(ptrdiff_t) GetPixelChannels(image);
-        q+=(ptrdiff_t) GetPixelChannels(reconstruct_image);
-        continue;
-      }
-    AccumulateMetricPixel(metric,row->fuzz,&pixels,sums);
-    p+=(ptrdiff_t) GetPixelChannels(image);
-    q+=(ptrdiff_t) GetPixelChannels(reconstruct_image);
-  }
-}
-
-static inline void AccumulateMetricRow(const MetricType metric,
-  const PixelMetricRow *row,PixelMetricSums *sums)
-{
-  switch (metric)
-  {
-    case AbsoluteErrorMetric:
-    {
-      AccumulateMetricColumns(AbsoluteErrorMetric,row,sums);
-      break;
-    }
-    case FuzzErrorMetric:
-    {
-      AccumulateMetricColumns(FuzzErrorMetric,row,sums);
-      break;
-    }
-    case MeanAbsoluteErrorMetric:
-    {
-      AccumulateMetricColumns(MeanAbsoluteErrorMetric,row,sums);
-      break;
-    }
-    case MeanSquaredErrorMetric:
-    {
-      AccumulateMetricColumns(MeanSquaredErrorMetric,row,sums);
-      break;
-    }
-    case PeakAbsoluteErrorMetric:
-    {
-      AccumulateMetricColumns(PeakAbsoluteErrorMetric,row,sums);
-      break;
-    }
-    case PixelDifferenceCountErrorMetric:
-    default:
-    {
-      AccumulateMetricColumns(PixelDifferenceCountErrorMetric,row,sums);
-      break;
-    }
-  }
-}
+#include "MagickCore/compare-similarity-metric-row-private.h"
 
 static inline void MergeMetricValue(const MetricType metric,
   const double value,double *total)
