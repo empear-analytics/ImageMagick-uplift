@@ -3208,6 +3208,30 @@ merges code, not parameters.
    the macro, compared as objects, add no `/W4` warning, and the defining file's code
    differs only in the function itself (`NameOf` inlined at each expansion).
    `refactor_guard.py --calls` shows `+2` for `NameOf` and nothing else.
+   *Maker callers* (amendment, 2026-12-07, owner: "we amend rules when broken, we don't
+   revert"; campaign B, M152 lane c). Step 1's header form may also take the group by
+   value through a `static inline Name NameOf(...)` maker when step 5's local, in the
+   two-line, one-line or block form, would lower a caller's file (a *Large Method* from
+   the added lines, or *Code Duplication* between twin callers whose blocks grow alike:
+   `enhance-tone.c`'s `HaldClutRow` 10.0 to 9.57, `shear.c`'s `TransferPixelsForward`
+   and `TransferPixelsBackward` 10.0 to 9.38 with the block form). (a) The maker stands
+   directly below the typedef, takes the group's parameters in their old order, names and
+   types, and returns a `const` local of the type initialised from them member for member
+   (a struct with `const` members cannot be assigned). An earlier step's typedef may serve
+   under the shared-typedef form (`CompositePixelInfoPair` of
+   `composite-pixel-blend-private.h`). (b) The group becomes one parameter `const Name
+   name` at the position of its first member, and the body binds `const` locals of the
+   old names from `name.member` (step 3). (c) Each call passes `NameOf(...)` with the
+   group's old argument expressions, character for character and in their order, the
+   other arguments keeping theirs; each such expression is one step 4 or the block form's
+   *Element reads and reading calls* allow (an identifier, a member access, an address, a
+   cast, a call that writes nothing, `GetPixelAlpha(image,p)`), so evaluating the group
+   one call earlier changes no value. (d) The callee and the maker are inlined, so the
+   proof is the object: `HDRS=1 obj_identical.sh` on every file with a changed call,
+   IDENTICAL or differing only in code generation (register operands, the operand order
+   of a commutative instruction), read and quoted; an object that does more work per
+   call takes the 2026-12-04 timing rule. `refactor_guard.py --calls` shows `NameOf` up by
+   one per changed call and for the maker's definition, nothing else.
 
 **Before:**
 
@@ -33912,3 +33936,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-07 | AMEND | EX | *Loop-tail form* (step 5): for a block that ends the loop's body, a `continue;` shares the fall-through enumerator, one written plain local may go by pointer without a targets struct, a block whose every path exits gets no unreachable closing `return`, and another loop's tail that is the same token sequence in every `#if` arm may reuse the helper | `distribute-cache.c`'s `dpc_receive` and `dpc_receive_deadline`, whose loop tails (`if (count > 0) offset+=...; else if (count == 0) return(0); else { errno tests: continue; return(-2); return(-1); }`) are both functions' bumps and most of their cyclomatic complexity (13 and 15) and write only `offset`; the deadline copy has its `return(-1);` inside each arm. Probe of the chain: 8.05 to 8.81, both functions leave *Bumpy Road Ahead* and *Complex Method* (campaign B, M151 lane a) | mandate (2026-12-04) |
 | 2026-12-07 | NEW | DX | Drop a Break-Only Default That Ends Its Switch: a non-enumeration `switch` whose last group is `default: break;`, reached only by falling through, loses that line and the fall-through marker above it; guard, object identical | `distribute-cache-siphash-private.h`'s `AddSIPTailBytes` (cc 9, the header's one finding): probe 9.68 to 10.0 (campaign B, M151 lane a) | mandate (2026-10-24) |
 | 2026-12-07 | AMEND | OH | *Several includers* (middle-run form): a Recipe S product header that several `.c` files include may give up a middle run, which may also hold object-like `#define`s no later item `#undef`s; the proof (preprocessed unit and `HDRS=1` object identical) runs on every includer | `fx-execute-private.h` (fx.c and fx-execute.c): `SetPtrShortExp` to `GetFxTruncValue`, between `struct _FxInfo` and `ExecuteRPN`, with `FxMaxFunctionDepth`, `WHICH_ATTR_CHAN`, `WHICH_NON_ATTR_CHAN` and `MaxLen`; probe 5.01 to 5.62, the new header 9.38 (campaign B, M152 lane c) | mandate (2026-12-04) |
+| 2026-12-07 | AMEND | B | *Maker callers*: a `static inline` header function may take its group by value through a `static inline NameOf` maker below the typedef when step 5's local in any form would lower a caller's file (Large Method, Code Duplication between twin callers); the call passes `NameOf(...)` with the old expressions in order; proof `HDRS=1 obj_identical.sh` identical or code generation only | `composite-pixel-blend-area-private.h`'s `CompositePixelInfoAreaBlend` (6 arguments): the block form gave `enhance-tone.c` 10.0 -> 9.57 (`HaldClutRow` Large Method) and `shear.c` 10.0 -> 9.38 (Code Duplication); with the maker both stay 10.0, `shear.o` identical, `enhance-tone.o` one commutative `fmul` with swapped operands (campaign B, M152 lane c) | mandate (2026-12-04) |
