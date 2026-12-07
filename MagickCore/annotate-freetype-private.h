@@ -800,8 +800,8 @@ static void CompositeGlyphPixel(const GlyphRows *rows,const GlyphPixel *pixel,
       GetPixelInfo(image,&fill_color);
       GetFillColor(draw_info,&offset,&fill_color,exception);
       fill_opacity=fill_opacity*fill_color.alpha;
-      CompositePixelOver(image,&fill_color,fill_opacity,q,
-        GetPixelAlpha(image,q),q);
+      CompositePixelOver(image,CompositePixelOverPairOf(&fill_color,
+        fill_opacity,q,GetPixelAlpha(image,q)),q);
     }
   else
     BlendGlyphAlpha(image,fill_opacity,q);

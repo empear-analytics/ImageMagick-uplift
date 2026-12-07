@@ -114,11 +114,11 @@ static void DrawPolygonFillRow(const PolygonFill *polygon_fill,
         stroke_alpha=stroke_alpha >= AntialiasThreshold ? 1.0 : 0.0;
       }
     GetFillColor(draw_info,&offset,&fill_color,exception);
-    CompositePixelOver(image,&fill_color,fill_alpha*fill_color.alpha,q,
-      (double) GetPixelAlpha(image,q),q);
+    CompositePixelOver(image,CompositePixelOverPairOf(&fill_color,
+      fill_alpha*fill_color.alpha,q,(double) GetPixelAlpha(image,q)),q);
     GetStrokeColor(draw_info,&offset,&stroke_color,exception);
-    CompositePixelOver(image,&stroke_color,stroke_alpha*stroke_color.alpha,q,
-      (double) GetPixelAlpha(image,q),q);
+    CompositePixelOver(image,CompositePixelOverPairOf(&stroke_color,
+      stroke_alpha*stroke_color.alpha,q,(double) GetPixelAlpha(image,q)),q);
     q+=(ptrdiff_t) GetPixelChannels(image);
   }
 }

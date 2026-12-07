@@ -43,9 +43,43 @@ static inline double RoundToUnity(const double value)
   return(value < 0.0 ? 0.0 : (value > 1.0) ? 1.0 : value);
 }
 
-static inline void CompositePixelOver(const Image *image,const PixelInfo *p,
-  const double alpha,const Quantum *q,const double beta,Quantum *composite)
+typedef struct _CompositePixelOverPair
 {
+  const PixelInfo
+    *p;
+
+  const double
+    alpha;
+
+  const Quantum
+    *q;
+
+  const double
+    beta;
+} CompositePixelOverPair;
+
+static inline CompositePixelOverPair CompositePixelOverPairOf(
+  const PixelInfo *p,const double alpha,const Quantum *q,const double beta)
+{
+  const CompositePixelOverPair
+    pair = { p, alpha, q, beta };
+
+  return(pair);
+}
+
+static inline void CompositePixelOver(const Image *image,
+  const CompositePixelOverPair blend,Quantum *composite)
+{
+  const PixelInfo
+    *p = blend.p;
+
+  const Quantum
+    *q = blend.q;
+
+  const double
+    alpha = blend.alpha,
+    beta = blend.beta;
+
   double
     Da,
     gamma,
