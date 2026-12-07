@@ -196,6 +196,41 @@ static void SetSocketReceiveTimeout(SOCKET_TYPE file,double seconds)
 #endif
 }
 
+typedef enum
+{
+  DPCReceiveGoesOn,
+  DPCReceiveClosed,
+  DPCReceiveReset,
+  DPCReceiveFailed
+} DPCReceiveExit;
+
+static DPCReceiveExit AdvanceDPCReceive(const ssize_t count,
+  MagickOffsetType *offset)
+{
+  if (count > 0)
+    (*offset)+=(MagickOffsetType) count;
+  else
+    if (count == 0)
+      return(DPCReceiveClosed);
+    else
+      {
+#ifdef MAGICKCORE_HAVE_WINSOCK2
+        int wsa_err = WSAGetLastError();
+        if ((wsa_err == WSAEINTR) || (wsa_err == WSAEWOULDBLOCK))
+          return(DPCReceiveGoesOn);
+        if (wsa_err == WSAECONNRESET)
+          return(DPCReceiveReset);
+#else
+        if ((errno == EINTR) || (errno == EAGAIN) || (errno == EWOULDBLOCK))
+          return(DPCReceiveGoesOn);
+        if (errno == ECONNRESET)
+          return(DPCReceiveReset);
+#endif
+        return(DPCReceiveFailed);
+      }
+  return(DPCReceiveGoesOn);
+}
+
 static inline MagickOffsetType dpc_receive(SOCKET_TYPE file,
   const MagickSizeType length,unsigned char *magick_restrict message)
 {
@@ -205,27 +240,17 @@ static inline MagickOffsetType dpc_receive(SOCKET_TYPE file,
     MagickSizeType chunk = MagickMin(length-offset,(MagickSizeType)
       MagickMaxBufferExtent);
     ssize_t count = recv(file,(char *) message+offset,(LENGTH_TYPE) chunk,0);
-    if (count > 0)
-      offset+=(MagickOffsetType) count;
-    else
-      if (count == 0)
+    switch (AdvanceDPCReceive(count,&offset))
+    {
+      case DPCReceiveClosed:
         return(0);
-      else
-        {
-#ifdef MAGICKCORE_HAVE_WINSOCK2
-          int wsa_err = WSAGetLastError();
-          if ((wsa_err == WSAEINTR) || (wsa_err == WSAEWOULDBLOCK))
-            continue;
-          if (wsa_err == WSAECONNRESET)
-            return(-2);
-#else
-          if ((errno == EINTR) || (errno == EAGAIN) || (errno == EWOULDBLOCK))
-            continue;
-          if (errno == ECONNRESET)
-            return(-2);
-#endif
-          return(-1);
-        }
+      case DPCReceiveReset:
+        return(-2);
+      case DPCReceiveFailed:
+        return(-1);
+      default:
+        break;
+    }
   }
   return(offset);
 }
