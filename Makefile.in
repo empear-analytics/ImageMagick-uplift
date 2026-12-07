@@ -529,7 +529,7 @@ am__MagickCore_libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la_SOURC
 	MagickCore/statistic.h MagickCore/statistic-evaluate-private.h MagickCore/statistic-private.h \
 	MagickCore/stream.c MagickCore/stream-read.c MagickCore/stream.h \
 	MagickCore/stream-private.h MagickCore/stream-read-private.h MagickCore/stream-read-handlers-private.h MagickCore/stream-row-private.h MagickCore/stream-quantum-private.h MagickCore/stream-quantum-long-private.h MagickCore/stream-quantum-short-private.h MagickCore/stream-map-private.h MagickCore/stream-pixels-private.h MagickCore/string.c MagickCore/string-list.c MagickCore/string-value.c MagickCore/string-format.c MagickCore/string-escape.c MagickCore/string-doubles.c MagickCore/string-strip.c MagickCore/string-copy.c MagickCore/string-info.c MagickCore/string-argv.c MagickCore/string-si.c \
-	MagickCore/string_.h MagickCore/string-private.h MagickCore/string-list-print-private.h MagickCore/string-list-ascii-private.h MagickCore/string-interpret-private.h \
+	MagickCore/string_.h MagickCore/string-private.h MagickCore/string-list-print-private.h MagickCore/string-list-ascii-private.h MagickCore/string-list-hex-private.h MagickCore/string-interpret-private.h \
 	MagickCore/studio.h MagickCore/thread.c MagickCore/thread_.h \
 	MagickCore/thread-private.h MagickCore/timer.c \
 	MagickCore/timer.h MagickCore/timer-private.h \
@@ -6602,6 +6602,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/string-private.h \
   MagickCore/string-list-print-private.h \
   MagickCore/string-list-ascii-private.h \
+  MagickCore/string-list-hex-private.h \
   MagickCore/string-interpret-private.h \
   MagickCore/studio.h \
   MagickCore/thread.c \
@@ -7338,6 +7339,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/string-private.h \
   MagickCore/string-list-print-private.h \
   MagickCore/string-list-ascii-private.h \
+  MagickCore/string-list-hex-private.h \
   MagickCore/string-interpret-private.h \
   MagickCore/thread_.h \
   MagickCore/thread-private.h \
