@@ -902,8 +902,8 @@ static void HaldClutRow(MagickBooleanType *status,
     if ((*status) == MagickFalse)
       break;
     area=GetHaldArea(hald_image,point.y);
-    CompositePixelInfoAreaBlend(&pixel1,pixel1.alpha,&pixel2,pixel2.alpha,
-      area,&pixel3);
+    CompositePixelInfoAreaBlend(CompositePixelInfoPairOf(&pixel1,pixel1.alpha,
+      &pixel2,pixel2.alpha),area,&pixel3);
     offset+=cube_size;
     (*status)=InterpolatePixelInfo(hald_image,hald_view,hald_image->interpolate,
       fmod(offset,width),floor(offset/width),&pixel1,exception);
@@ -913,11 +913,11 @@ static void HaldClutRow(MagickBooleanType *status,
       fmod(offset+level,width),floor((offset+level)/width),&pixel2,exception);
     if ((*status) == MagickFalse)
       break;
-    CompositePixelInfoAreaBlend(&pixel1,pixel1.alpha,&pixel2,pixel2.alpha,
-      area,&pixel4);
+    CompositePixelInfoAreaBlend(CompositePixelInfoPairOf(&pixel1,pixel1.alpha,
+      &pixel2,pixel2.alpha),area,&pixel4);
     area=GetHaldArea(hald_image,point.z);
-    CompositePixelInfoAreaBlend(&pixel3,pixel3.alpha,&pixel4,pixel4.alpha,
-      area,&pixel);
+    CompositePixelInfoAreaBlend(CompositePixelInfoPairOf(&pixel3,pixel3.alpha,
+      &pixel4,pixel4.alpha),area,&pixel);
     SetHaldPixel(image,pixel,q);
     q+=(ptrdiff_t) GetPixelChannels(image);
   }

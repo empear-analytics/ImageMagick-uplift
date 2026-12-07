@@ -634,8 +634,8 @@ static Image *RenderRSVGImage(const ImageInfo *image_info,Image *image,
             fill_color.red*=gamma;
           }
 #endif
-          CompositePixelOver(image,&fill_color,fill_color.alpha,q,(double)
-            GetPixelAlpha(image,q),q);
+          CompositePixelOver(image,CompositePixelOverPairOf(&fill_color,
+            fill_color.alpha,q,(double) GetPixelAlpha(image,q)),q);
           q+=(ptrdiff_t) GetPixelChannels(image);
         }
         if (SyncAuthenticPixels(image,exception) == MagickFalse)

@@ -69,6 +69,63 @@ static inline void AccumulateMEPPPixel(const ComparePixels *pixels,
   }
 }
 
+typedef struct _MEPPRow
+{
+  const Image
+    *image,
+    *reconstruct_image;
+
+  const Quantum
+    *p,
+    *q;
+
+  size_t
+    columns;
+
+  double
+    *channel_similarity;
+} MEPPRow;
+
+static inline void AccumulateMEPPRow(const MEPPRow *row,
+  double *channel_mean_error,double *channel_maximum_error,
+  double *channel_area)
+{
+  const Image
+    *image = row->image,
+    *reconstruct_image = row->reconstruct_image;
+
+  const Quantum
+    *magick_restrict p = row->p,
+    *magick_restrict q = row->q;
+
+  const size_t
+    columns = row->columns;
+
+  double
+    *const channel_similarity = row->channel_similarity;
+
+  ssize_t
+    x;
+
+  for (x=0; x < (ssize_t) columns; x++)
+  {
+    const ComparePixels pixels = { image, reconstruct_image, p, q };
+
+    if ((GetPixelReadMask(image,p) <= (QuantumRange/2)) ||
+        (GetPixelReadMask(reconstruct_image,q) <= (QuantumRange/2)))
+      {
+        p+=(ptrdiff_t) GetPixelChannels(image);
+        q+=(ptrdiff_t) GetPixelChannels(reconstruct_image);
+        continue;
+      }
+    AccumulateMEPPPixel(&pixels,channel_similarity,
+      channel_mean_error,channel_maximum_error);
+    (*channel_area)++;
+    p+=(ptrdiff_t) GetPixelChannels(image);
+    q+=(ptrdiff_t) GetPixelChannels(reconstruct_image);
+  }
+}
+
 typedef struct _MEPPErrors
 {
   double
@@ -113,6 +170,51 @@ static inline void NormalizeMEPPSimilarity(Image *image,
   image->error.normalized_maximum_error=maximum_error;
 }
 
+typedef struct _MEPPTotals
+{
+  double
+    *similarity,
+    *mean_error,
+    *maximum_error;
+} MEPPTotals;
+
+static inline void MergeMEPPRow(const MEPPRow *row,
+  const double channel_mean_error,const double channel_maximum_error,
+  const MEPPTotals *totals)
+{
+  const Image
+    *image = row->image,
+    *reconstruct_image = row->reconstruct_image;
+
+  const double
+    *channel_similarity = row->channel_similarity;
+
+  double
+    *const similarity = totals->similarity,
+    *const mean_error = totals->mean_error,
+    *const maximum_error = totals->maximum_error;
+
+  ssize_t
+    j;
+
+  for (j=0; j < (ssize_t) GetPixelChannels(image); j++)
+  {
+    PixelChannel channel = GetPixelChannelChannel(image,j);
+    PixelTrait traits = GetPixelChannelTraits(image,channel);
+    PixelTrait reconstruct_traits = GetPixelChannelTraits(reconstruct_image,
+      channel);
+    if (((traits & UpdatePixelTrait) == 0) ||
+        ((reconstruct_traits & UpdatePixelTrait) == 0))
+      continue;
+    similarity[j]+=channel_similarity[j];
+  }
+  similarity[CompositePixelChannel]+=
+    channel_similarity[CompositePixelChannel];
+  (*mean_error)+=channel_mean_error;
+  if (channel_maximum_error > (*maximum_error))
+    (*maximum_error)=channel_maximum_error;
+}
+
 static inline MagickBooleanType GetMEPPSimilarity(Image *image,
   const Image *reconstruct_image,double *similarity,ExceptionInfo *exception)
 {
@@ -150,69 +252,40 @@ static inline MagickBooleanType GetMEPPSimilarity(Image *image,
 #endif
   for (y=0; y < (ssize_t) rows; y++)
   {
-    const Quantum
-      *magick_restrict p,
-      *magick_restrict q;
-
     double
       channel_area = 0.0,
       channel_similarity[MaxPixelChannels+1] = { 0.0 },
       channel_maximum_error = maximum_error,
       channel_mean_error = 0.0;
 
-    ssize_t
-      x;
+    MEPPRow
+      row;
+
+    const MEPPTotals
+      totals = { similarity, &mean_error, &maximum_error };
 
     if (status == MagickFalse)
       continue;
-    p=GetCacheViewVirtualPixels(image_view,0,y,columns,1,exception);
-    q=GetCacheViewVirtualPixels(reconstruct_view,0,y,columns,1,exception);
-    if ((p == (const Quantum *) NULL) || (q == (const Quantum *) NULL))
+    row.p=GetCacheViewVirtualPixels(image_view,0,y,columns,1,exception);
+    row.q=GetCacheViewVirtualPixels(reconstruct_view,0,y,columns,1,exception);
+    if ((row.p == (const Quantum *) NULL) ||
+        (row.q == (const Quantum *) NULL))
       {
         status=MagickFalse;
         continue;
       }
-    for (x=0; x < (ssize_t) columns; x++)
-    {
-      const ComparePixels pixels = { image, reconstruct_image, p, q };
-
-      if ((GetPixelReadMask(image,p) <= (QuantumRange/2)) ||
-          (GetPixelReadMask(reconstruct_image,q) <= (QuantumRange/2)))
-        {
-          p+=(ptrdiff_t) GetPixelChannels(image);
-          q+=(ptrdiff_t) GetPixelChannels(reconstruct_image);
-          continue;
-        }
-      AccumulateMEPPPixel(&pixels,channel_similarity,
-        &channel_mean_error,&channel_maximum_error);
-      channel_area++;
-      p+=(ptrdiff_t) GetPixelChannels(image);
-      q+=(ptrdiff_t) GetPixelChannels(reconstruct_image);
-    }
+    row.image=image;
+    row.reconstruct_image=reconstruct_image;
+    row.columns=columns;
+    row.channel_similarity=channel_similarity;
+    AccumulateMEPPRow(&row,&channel_mean_error,&channel_maximum_error,
+      &channel_area);
 #if defined(MAGICKCORE_OPENMP_SUPPORT)
     #pragma omp critical (MagickCore_GetMEPPSimilarity)
 #endif
     {
-      ssize_t
-        j;
-
       area+=channel_area;
-      for (j=0; j < (ssize_t) GetPixelChannels(image); j++)
-      {
-        PixelChannel channel = GetPixelChannelChannel(image,j);
-        PixelTrait traits = GetPixelChannelTraits(image,channel);
-        PixelTrait reconstruct_traits = GetPixelChannelTraits(reconstruct_image,
-          channel);
-        if (((traits & UpdatePixelTrait) == 0) ||
-            ((reconstruct_traits & UpdatePixelTrait) == 0))
-          continue;
-        similarity[j]+=channel_similarity[j];
-      }
-      similarity[CompositePixelChannel]+=
-        channel_similarity[CompositePixelChannel];
-      mean_error+=channel_mean_error;
-      if (channel_maximum_error > maximum_error)
-        maximum_error=channel_maximum_error;
+      MergeMEPPRow(&row,channel_mean_error,channel_maximum_error,&totals);
     }
   }
   reconstruct_view=DestroyCacheView(reconstruct_view);

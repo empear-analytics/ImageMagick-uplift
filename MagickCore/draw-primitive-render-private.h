@@ -599,8 +599,8 @@ static MagickStatusType DrawPointPrimitive(const DrawPrimitiveContext *context,
   if (q == (Quantum *) NULL)
     return(status);
   GetFillColor(draw_info,&offset,&fill_color,exception);
-  CompositePixelOver(image,&fill_color,(double) fill_color.alpha,q,(double)
-    GetPixelAlpha(image,q),q);
+  CompositePixelOver(image,CompositePixelOverPairOf(&fill_color,
+    (double) fill_color.alpha,q,(double) GetPixelAlpha(image,q)),q);
   status&=(MagickStatusType) SyncCacheViewAuthenticPixels(image_view,
     exception);
   return(status);
