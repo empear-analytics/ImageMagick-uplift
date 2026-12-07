@@ -517,52 +517,71 @@ static inline MagickBooleanType AccumulatePHASEScanRow(const PHASEScan *scan,
   return(MagickTrue);
 }
 
-static inline MagickBooleanType GetPHASESimilarity(const Image *image,
-  const Image *reconstruct_image,double *similarity,ExceptionInfo *exception)
+typedef struct _PHASELoop
 {
-  CacheView
-    *edge_reconstruct_view,
-    *edge_view,
-    *image_view,
-    *reconstruct_view;
-
-  double
-    area = 0,
-    correlation[MaxPixelChannels+1] = { 0.0 },
-    image_sum[MaxPixelChannels+1] = { 0.0 },
-    image_sum_squared[MaxPixelChannels+1] = { 0.0 },
-    reconstruct_sum[MaxPixelChannels+1] = { 0.0 },
-    reconstruct_sum_squared[MaxPixelChannels+1] = { 0.0 };
+  const Image
+    *image,
+    *reconstruct_image;
 
   Image
     *edge_image,
     *edge_reconstruct;
 
-  MagickBooleanType
-    status = MagickTrue;
+  CacheView
+    *image_view,
+    *reconstruct_view,
+    *edge_view,
+    *edge_reconstruct_view;
 
   size_t
-    columns = 0,
-    rows = 0;
+    columns,
+    rows;
+
+  ExceptionInfo
+    *exception;
+
+  double
+    *correlation,
+    *image_sum,
+    *image_sum_squared,
+    *reconstruct_sum,
+    *reconstruct_sum_squared;
+} PHASELoop;
+
+static inline void AccumulatePHASELoop(const PHASELoop *loop,
+  MagickBooleanType *status,double *area)
+{
+  const Image
+    *image = loop->image,
+    *reconstruct_image = loop->reconstruct_image;
+
+  Image
+    *const edge_image = loop->edge_image,
+    *const edge_reconstruct = loop->edge_reconstruct;
+
+  CacheView
+    *const image_view = loop->image_view,
+    *const reconstruct_view = loop->reconstruct_view,
+    *const edge_view = loop->edge_view,
+    *const edge_reconstruct_view = loop->edge_reconstruct_view;
+
+  const size_t
+    columns = loop->columns,
+    rows = loop->rows;
+
+  ExceptionInfo
+    *const exception = loop->exception;
+
+  double
+    *const correlation = loop->correlation,
+    *const image_sum = loop->image_sum,
+    *const image_sum_squared = loop->image_sum_squared,
+    *const reconstruct_sum = loop->reconstruct_sum,
+    *const reconstruct_sum_squared = loop->reconstruct_sum_squared;
 
   ssize_t
     y;
 
-  const PHASEEdgeSurfaces
-    edges = { &edge_image, &edge_reconstruct };
-
-  /*
-    Compute a Pearson-correlation similarity between two Laplacian-of-
-    Gaussian edge surfaces.
-  */
-  SetImageCompareBounds(image,reconstruct_image,&columns,&rows);
-  if (AcquirePHASEEdges(image,reconstruct_image,exception,&edges) ==
-      MagickFalse)
-    return(MagickFalse);
-  image_view=AcquireVirtualCacheView(image,exception);
-  reconstruct_view=AcquireVirtualCacheView(reconstruct_image,exception);
-  edge_view=AcquireVirtualCacheView(edge_image,exception);
-  edge_reconstruct_view=AcquireVirtualCacheView(edge_reconstruct,exception);
 #if defined(MAGICKCORE_OPENMP_SUPPORT)
   #pragma omp parallel for schedule(static) shared(status) \
     magick_number_threads(edge_image,edge_reconstruct,rows,1)
@@ -591,16 +610,70 @@ static inline MagickBooleanType GetPHASESimilarity(const Image *image,
         image_view, reconstruct_view, edge_view, edge_reconstruct_view,
         columns, y, exception };
 
-    if (AccumulatePHASEScanRow(&scan,&sums,&channel_area,&status) ==
+    if (AccumulatePHASEScanRow(&scan,&sums,&channel_area,&(*status)) ==
         MagickFalse)
       continue;
 #if defined(MAGICKCORE_OPENMP_SUPPORT)
     #pragma omp critical (MagickCore_GetPHASESimilarity)
 #endif
     {
-      area+=channel_area;
+      (*area)+=channel_area;
       MergePHASERow(&sums,&totals);
     }
+  }
+}
+
+static inline MagickBooleanType GetPHASESimilarity(const Image *image,
+  const Image *reconstruct_image,double *similarity,ExceptionInfo *exception)
+{
+  CacheView
+    *edge_reconstruct_view,
+    *edge_view,
+    *image_view,
+    *reconstruct_view;
+
+  double
+    area = 0,
+    correlation[MaxPixelChannels+1] = { 0.0 },
+    image_sum[MaxPixelChannels+1] = { 0.0 },
+    image_sum_squared[MaxPixelChannels+1] = { 0.0 },
+    reconstruct_sum[MaxPixelChannels+1] = { 0.0 },
+    reconstruct_sum_squared[MaxPixelChannels+1] = { 0.0 };
+
+  Image
+    *edge_image,
+    *edge_reconstruct;
+
+  MagickBooleanType
+    status = MagickTrue;
+
+  size_t
+    columns = 0,
+    rows = 0;
+
+  const PHASEEdgeSurfaces
+    edges = { &edge_image, &edge_reconstruct };
+
+  /*
+    Compute a Pearson-correlation similarity between two Laplacian-of-
+    Gaussian edge surfaces.
+  */
+  SetImageCompareBounds(image,reconstruct_image,&columns,&rows);
+  if (AcquirePHASEEdges(image,reconstruct_image,exception,&edges) ==
+      MagickFalse)
+    return(MagickFalse);
+  image_view=AcquireVirtualCacheView(image,exception);
+  reconstruct_view=AcquireVirtualCacheView(reconstruct_image,exception);
+  edge_view=AcquireVirtualCacheView(edge_image,exception);
+  edge_reconstruct_view=AcquireVirtualCacheView(edge_reconstruct,exception);
+  {
+    const PHASELoop
+      loop = { image, reconstruct_image, edge_image, edge_reconstruct,
+        image_view, reconstruct_view, edge_view, edge_reconstruct_view,
+        columns, rows, exception, correlation, image_sum, image_sum_squared,
+        reconstruct_sum, reconstruct_sum_squared };
+
+    AccumulatePHASELoop(&loop,&status,&area);
   }
   edge_reconstruct_view=DestroyCacheView(edge_reconstruct_view);
   edge_view=DestroyCacheView(edge_view);
