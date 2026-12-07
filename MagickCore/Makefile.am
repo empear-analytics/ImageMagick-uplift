@@ -378,6 +378,11 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/distribute-cache.c \
   MagickCore/distribute-cache.h \
   MagickCore/distribute-cache-private.h \
+  MagickCore/distribute-cache-registry-private.h \
+  MagickCore/distribute-cache-registry-write-metacontent-private.h \
+  MagickCore/distribute-cache-registry-write-pixels-private.h \
+  MagickCore/distribute-cache-siphash-private.h \
+  MagickCore/distribute-cache-receive-stubs-private.h \
   MagickCore/draw.c \
   MagickCore/draw-pattern.c \
   MagickCore/draw-primitive.c \
@@ -1317,6 +1322,11 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/distort-private.h \
   MagickCore/distort-map-private.h \
   MagickCore/distribute-cache-private.h \
+  MagickCore/distribute-cache-registry-private.h \
+  MagickCore/distribute-cache-registry-write-metacontent-private.h \
+  MagickCore/distribute-cache-registry-write-pixels-private.h \
+  MagickCore/distribute-cache-siphash-private.h \
+  MagickCore/distribute-cache-receive-stubs-private.h \
   MagickCore/draw-private.h \
   MagickCore/draw-core-private.h \
   MagickCore/draw-mvg-private.h \
