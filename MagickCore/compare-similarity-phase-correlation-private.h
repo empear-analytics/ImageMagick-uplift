@@ -432,6 +432,91 @@ static inline void MergePHASERow(const PHASEPixelTargets *sums,
   }
 }
 
+typedef struct _PHASEScan
+{
+  const Image
+    *image,
+    *reconstruct_image;
+
+  Image
+    *edge_image,
+    *edge_reconstruct;
+
+  CacheView
+    *image_view,
+    *reconstruct_view,
+    *edge_view,
+    *edge_reconstruct_view;
+
+  size_t
+    columns;
+
+  ssize_t
+    y;
+
+  ExceptionInfo
+    *exception;
+} PHASEScan;
+
+static inline MagickBooleanType AccumulatePHASEScanRow(const PHASEScan *scan,
+  const PHASEPixelTargets *sums,double *channel_area,MagickBooleanType *status)
+{
+  const Image
+    *image = scan->image,
+    *reconstruct_image = scan->reconstruct_image;
+
+  Image
+    *edge_image = scan->edge_image,
+    *edge_reconstruct = scan->edge_reconstruct;
+
+  CacheView
+    *image_view = scan->image_view,
+    *reconstruct_view = scan->reconstruct_view,
+    *edge_view = scan->edge_view,
+    *edge_reconstruct_view = scan->edge_reconstruct_view;
+
+  const size_t
+    columns = scan->columns;
+
+  const ssize_t
+    y = scan->y;
+
+  ExceptionInfo
+    *exception = scan->exception;
+
+  const Quantum
+    *magick_restrict p,
+    *magick_restrict pm,
+    *magick_restrict q,
+    *magick_restrict qm;
+
+  PHASERow
+    row;
+
+  if ((*status) == MagickFalse)
+    return(MagickFalse);
+  pm=GetCacheViewVirtualPixels(image_view,0,y,columns,1,exception);
+  qm=GetCacheViewVirtualPixels(reconstruct_view,0,y,columns,1,exception);
+  p=GetCacheViewVirtualPixels(edge_view,0,y,columns,1,exception);
+  q=GetCacheViewVirtualPixels(edge_reconstruct_view,0,y,columns,1,exception);
+  if (IsPhaseRowMissing(p,q,pm,qm) != MagickFalse)
+    {
+      (*status)=MagickFalse;
+      return(MagickFalse);
+    }
+  row.image=image;
+  row.reconstruct_image=reconstruct_image;
+  row.edge_image=edge_image;
+  row.edge_reconstruct=edge_reconstruct;
+  row.p=p;
+  row.pm=pm;
+  row.q=q;
+  row.qm=qm;
+  row.columns=columns;
+  AccumulatePHASERow(&row,&(*sums),&(*channel_area));
+  return(MagickTrue);
+}
+
 static inline MagickBooleanType GetPHASESimilarity(const Image *image,
   const Image *reconstruct_image,double *similarity,ExceptionInfo *exception)
 {
@@ -484,12 +569,6 @@ static inline MagickBooleanType GetPHASESimilarity(const Image *image,
 #endif
   for (y=0; y < (ssize_t) rows; y++)
   {
-    const Quantum
-      *magick_restrict p,
-      *magick_restrict pm,
-      *magick_restrict q,
-      *magick_restrict qm;
-
     double
       channel_area = 0,
       channel_correlation[MaxPixelChannels+1] = { 0.0 },
@@ -507,30 +586,14 @@ static inline MagickBooleanType GetPHASESimilarity(const Image *image,
       totals = { correlation, image_sum, image_sum_squared, reconstruct_sum,
         reconstruct_sum_squared };
 
-    PHASERow
-      row;
+    const PHASEScan
+      scan = { image, reconstruct_image, edge_image, edge_reconstruct,
+        image_view, reconstruct_view, edge_view, edge_reconstruct_view,
+        columns, y, exception };
 
-    if (status == MagickFalse)
+    if (AccumulatePHASEScanRow(&scan,&sums,&channel_area,&status) ==
+        MagickFalse)
       continue;
-    pm=GetCacheViewVirtualPixels(image_view,0,y,columns,1,exception);
-    qm=GetCacheViewVirtualPixels(reconstruct_view,0,y,columns,1,exception);
-    p=GetCacheViewVirtualPixels(edge_view,0,y,columns,1,exception);
-    q=GetCacheViewVirtualPixels(edge_reconstruct_view,0,y,columns,1,exception);
-    if (IsPhaseRowMissing(p,q,pm,qm) != MagickFalse)
-      {
-        status=MagickFalse;
-        continue;
-      }
-    row.image=image;
-    row.reconstruct_image=reconstruct_image;
-    row.edge_image=edge_image;
-    row.edge_reconstruct=edge_reconstruct;
-    row.p=p;
-    row.pm=pm;
-    row.q=q;
-    row.qm=qm;
-    row.columns=columns;
-    AccumulatePHASERow(&row,&sums,&channel_area);
 #if defined(MAGICKCORE_OPENMP_SUPPORT)
     #pragma omp critical (MagickCore_GetPHASESimilarity)
 #endif
