@@ -43,8 +43,7 @@ static inline uint64_t AddSIPTailBytes(uint64_t b,const uint8_t *message,
     case 4: b|=((uint64_t) message[3]) << 24; magick_fallthrough;
     case 3: b|=((uint64_t) message[2]) << 16; magick_fallthrough;
     case 2: b|=((uint64_t) message[1]) << 8; magick_fallthrough;
-    case 1: b|=((uint64_t) message[0]); magick_fallthrough;
-    default: break;
+    case 1: b|=((uint64_t) message[0]);
   }
   return(b);
 }
