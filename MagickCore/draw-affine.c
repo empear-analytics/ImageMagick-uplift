@@ -313,8 +313,12 @@ static void DrawAffineRowPixels(const AffineRowInput *input,
     if ((*status) == MagickFalse)
       break;
     GetPixelInfoPixel(image,q,&composite);
-    CompositePixelInfoOver(&pixel,pixel.alpha,&composite,composite.alpha,
-      &composite);
+    {
+      const CompositePixelInfoPair
+        pair = { &pixel, pixel.alpha, &composite, composite.alpha };
+
+      CompositePixelInfoOver(&pair,&composite);
+    }
     SetPixelViaPixelInfo(image,&composite,q);
     q+=(ptrdiff_t) GetPixelChannels(image);
   }

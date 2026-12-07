@@ -174,8 +174,12 @@ static void DrawGradientRow(Image *image,const GradientRowInput *row,
 
       GetSpreadGradientColor(&spread,&offset,&composite);
     }
-    CompositePixelInfoOver(&composite,composite.alpha,&pixel,pixel.alpha,
-      &pixel);
+    {
+      const CompositePixelInfoPair
+        pair = { &composite, composite.alpha, &pixel, pixel.alpha };
+
+      CompositePixelInfoOver(&pair,&pixel);
+    }
     SetPixelViaPixelInfo(image,&pixel,q);
     q+=(ptrdiff_t) GetPixelChannels(image);
   }

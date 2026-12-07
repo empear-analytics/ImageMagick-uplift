@@ -470,8 +470,8 @@ static Image *ReadPANGOImage(const ImageInfo *image_info,
       fill_color.blue*=gamma;
       fill_color.green*=gamma;
       fill_color.red*=gamma;
-      CompositePixelOver(image,&fill_color,fill_color.alpha,q,(double)
-        GetPixelAlpha(image,q),q);
+      CompositePixelOver(image,CompositePixelOverPairOf(&fill_color,
+        fill_color.alpha,q,(double) GetPixelAlpha(image,q)),q);
       q+=(ptrdiff_t) GetPixelChannels(image);
     }
     if (SyncAuthenticPixels(image,exception) == MagickFalse)

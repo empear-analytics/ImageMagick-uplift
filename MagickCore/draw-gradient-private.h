@@ -117,8 +117,9 @@ static PixelInfo GetPadGradientColor(const GradientInfo *gradient,
         i--;
         alpha=(offset-gradient->stops[i].offset)/
           (gradient->stops[j].offset-gradient->stops[i].offset);
-        CompositePixelInfoBlend(&gradient->stops[i].color,1.0-alpha,
-          &gradient->stops[j].color,alpha,&composite);
+        CompositePixelInfoBlend(CompositePixelInfoPairOf(
+          &gradient->stops[i].color,1.0-alpha,&gradient->stops[j].color,alpha),
+          &composite);
       }
   return(composite);
 }
@@ -183,8 +184,8 @@ static PixelInfo BlendRepeatGradientStops(const RepeatGradientInfo *repeat_info,
       i=0;
       j=(ssize_t) gradient->number_stops-1L;
     }
-  CompositePixelInfoBlend(&gradient->stops[i].color,1.0-alpha,
-    &gradient->stops[j].color,alpha,&composite);
+  CompositePixelInfoBlend(CompositePixelInfoPairOf(&gradient->stops[i].color,
+    1.0-alpha,&gradient->stops[j].color,alpha),&composite);
   return(composite);
 }
 
