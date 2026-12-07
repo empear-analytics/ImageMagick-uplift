@@ -560,23 +560,33 @@ static inline fxFltType GetIntensity (FxInfo * pfx, ssize_t ImgNum, const fxFltT
   return QuantumScale * GetPixelIntensity (img, quantum_pixel);
 }
 
+static inline fxFltType GetColourConstantValue (ElementT * pel,
+  const PixelChannel channel)
+{
+  fxFltType
+    regA;
+
+  switch (channel) { default:
+    case (PixelChannel) 0:
+      regA = pel->val;
+      break;
+    case (PixelChannel) 1:
+      regA = pel->val1;
+      break;
+    case (PixelChannel) 2:
+      regA = pel->val2;
+      break;
+  }
+  return(regA);
+}
+
 static inline fxFltType GetElementValue (ElementT * pel, const PixelChannel channel)
 {
   fxFltType
     regA;
 
   if (pel->type == etColourConstant) {
-    switch (channel) { default:
-      case (PixelChannel) 0:
-        regA = pel->val;
-        break;
-      case (PixelChannel) 1:
-        regA = pel->val1;
-        break;
-      case (PixelChannel) 2:
-        regA = pel->val2;
-        break;
-    }
+    regA = GetColourConstantValue (pel, channel);
   } else {
     regA = pel->val;
   }
