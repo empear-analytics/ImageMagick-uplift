@@ -1,0 +1,373 @@
+/*
+  Copyright @ 1999 ImageMagick Studio LLC, a non-profit organization
+  dedicated to making software imaging solutions freely available.
+
+  You may not use this file except in compliance with the License.  You may
+  obtain a copy of the License at
+
+    https://imagemagick.org/license/
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+
+  MagickCore private helpers of ExecuteRPN: the items of its run-time that
+  the headers named above this one in fx-execute-private.h do not hold;
+  included by fx-execute-private.h only.
+*/
+#ifndef MAGICKCORE_FX_EXECUTE_HELPERS_PRIVATE_H
+#define MAGICKCORE_FX_EXECUTE_HELPERS_PRIVATE_H
+
+#if defined(__cplusplus) || defined(c_plusplus)
+extern "C" {
+#endif
+
+
+
+
+
+
+static inline fxFltType GetImageZeroCacheValueU0 (const RpnPixelInputs * in,
+  Image * pimg, fxFltType regA)
+{
+  FxInfo
+    *const pfx = in->pfx;
+
+  ElementT
+    *const pel = in->pel;
+
+  const PixelChannel
+    channel = in->channel;
+
+  const ssize_t
+    imgx = in->imgx,
+    imgy = in->imgy;
+
+  const Quantum * pv = GetCacheViewVirtualPixels (
+                 pfx->Imgs[0].View, imgx, imgy, 1,1, pfx->exception);
+  if (!pv) {
+    (void) ThrowMagickException (
+      pfx->exception, GetMagickModule(), OptionError,
+      "fU0 can't get cache", "%i", 0);
+    return(regA);
+  }
+  regA = QuantumScale * (double) pv[pimg->channel_map[WHICH_NON_ATTR_CHAN].offset];
+  return(regA);
+}
+
+static inline fxFltType GetPixelValueSV (const RpnPixelInputs * in,
+  const fxImgXYT xy, const ssize_t ImgNum, fxFltType regA)
+{
+  FxInfo
+    *const pfx = in->pfx;
+
+  ElementT
+    *const pel = in->pel;
+
+  const PixelChannel
+    channel = in->channel;
+
+  const ssize_t
+    imgx = in->imgx,
+    imgy = in->imgy;
+
+  const Quantum * pv = GetCacheViewVirtualPixels (
+                         pfx->Imgs[ImgNum].View, imgx, imgy, 1,1, pfx->exception);
+  if (!pv) {
+    (void) ThrowMagickException (
+      pfx->exception, GetMagickModule(), OptionError,
+      "fV can't get cache", "%lu", (unsigned long) ImgNum);
+    return(regA);
+  }
+
+  if ((int) pel->channel_qual < 0) {
+    if (IsHslChannelQualifier(pel->channel_qual) != MagickFalse) {
+      regA = GetHslInt (pfx, ImgNum, &xy, pel->channel_qual);
+      return(regA);
+    } else if (pel->channel_qual == INTENSITY_CHANNEL) {
+      regA = GetIntensity (pfx, ImgNum, (double) imgx, (double) imgy);
+      return(regA);
+    }
+  }
+
+  regA = QuantumScale * (double)
+    pv[pfx->Images[ImgNum]->channel_map[WHICH_NON_ATTR_CHAN].offset];
+  return(regA);
+}
+
+static inline fxFltType GetImageZeroValueU0 (const RpnFirstImageInputs * in,
+  fxFltType regA)
+{
+  FxInfo
+    *const pfx = in->pfx;
+
+  ElementT
+    *const pel = in->pel;
+
+  const Quantum
+    *const p = in->p;
+
+  Image
+    *const pimg = in->pimg;
+
+  const PixelChannel
+    channel = in->channel;
+
+  const ssize_t
+    imgx = in->imgx,
+    imgy = in->imgy;
+
+  RpnPixelInputs
+    rpn_in;
+
+  if (pfx->ImgNum==0) {
+    regA = QuantumScale * (double) p[pimg->channel_map[WHICH_NON_ATTR_CHAN].offset];
+  } else {
+    rpn_in.pfx=pfx;
+    rpn_in.pel=pel;
+    rpn_in.channel=channel;
+    rpn_in.imgx=imgx;
+    rpn_in.imgy=imgy;
+    regA = GetImageZeroCacheValueU0 (&rpn_in, pimg, regA);
+  }
+  return(regA);
+}
+
+static inline fxFltType GetQualifiedValueU0 (const RpnFirstImageInputs * in,
+  const fxImgXYT xy, fxFltType regA)
+{
+  FxInfo
+    *const pfx = in->pfx;
+
+  ElementT
+    *const pel = in->pel;
+
+  const Quantum
+    *const p = in->p;
+
+  Image
+    *const pimg = in->pimg;
+
+  const PixelChannel
+    channel = in->channel;
+
+  const ssize_t
+    imgx = in->imgx,
+    imgy = in->imgy;
+
+  if (pel->channel_qual == NO_CHAN_QUAL || pel->channel_qual == THIS_CHANNEL) {
+    RpnFirstImageInputs
+      first_in;
+
+    first_in.pfx=pfx;
+    first_in.pel=pel;
+    first_in.p=p;
+    first_in.pimg=pimg;
+    first_in.channel=channel;
+    first_in.imgx=imgx;
+    first_in.imgy=imgy;
+    regA = GetImageZeroValueU0 (&first_in, regA);
+  } else if (IsHslChannelQualifier(pel->channel_qual) != MagickFalse) {
+    regA = GetHslInt (pfx, 0, &xy, pel->channel_qual);
+    return(regA);
+  } else if (pel->channel_qual == INTENSITY_CHANNEL) {
+    regA = GetIntensity (pfx, 0, (fxFltType) imgx, (fxFltType) imgy);
+  }
+  return(regA);
+}
+
+typedef struct _RpnInterpInputs
+{
+  FxInfo
+    *pfx;
+
+  ElementT
+    *pel;
+
+  PixelChannel
+    channel;
+
+  ssize_t
+    ImgNum;
+
+  fxFltType
+    fx,
+    fy;
+} RpnInterpInputs;
+
+static inline fxFltType GetInterpolatedValueUP (const RpnInterpInputs * in,
+  fxFltType regA)
+{
+  FxInfo
+    *const pfx = in->pfx;
+
+  ElementT
+    *const pel = in->pel;
+
+  const PixelChannel
+    channel = in->channel;
+
+  const ssize_t
+    ImgNum = in->ImgNum;
+
+  const fxFltType
+    fx = in->fx,
+    fy = in->fy;
+
+  if ((int) pel->channel_qual < 0) {
+    if (IsHslChannelQualifier(pel->channel_qual) != MagickFalse) {
+      const fxFltXYT fxy = { fx, fy };
+      regA = GetHslFlt (pfx, ImgNum, &fxy, pel->channel_qual);
+      return(regA);
+    } else if (pel->channel_qual == INTENSITY_CHANNEL) {
+      regA = GetIntensity (pfx, ImgNum, fx, fy);
+      return(regA);
+    }
+  }
+
+  {
+    double v;
+    Image * imUP = pfx->Images[ImgNum];
+    if (! InterpolatePixelChannel (imUP, pfx->Imgs[ImgNum].View, WHICH_NON_ATTR_CHAN,
+            imUP->interpolate, (double) fx, (double) fy, &v, pfx->exception))
+    {
+      (void) ThrowMagickException (
+        pfx->exception, GetMagickModule(), OptionError,
+        "fUP can't get interpolate", "%lu", (unsigned long) ImgNum);
+      return(regA);
+    }
+    regA = v * QuantumScale;
+  }
+
+  return(regA);
+}
+
+static inline void CheckRunTimeAddress (FxInfo * pfx, const int i)
+{
+  if (i < 0) {
+    (void) ThrowMagickException (
+      pfx->exception, GetMagickModule(), OptionError,
+      "Bad run-time address", "%i", i);
+  }
+}
+
+typedef struct _PopInputs
+{
+  FxInfo
+    *pfx;
+
+  fxRtT
+    *pfxrt;
+
+  ElementT
+    *pel;
+
+  int
+    i;
+} PopInputs;
+
+typedef struct _PopTargets
+{
+  fxFltType
+    *regA,
+    *regB,
+    *regC,
+    *regD,
+    *regE;
+} PopTargets;
+
+static inline void PopArguments (const PopInputs * pop, const PopTargets * targets)
+{
+  FxInfo
+    *const pfx = pop->pfx;
+
+  fxRtT
+    *const pfxrt = pop->pfxrt;
+
+  ElementT
+    *const pel = pop->pel;
+
+  const int
+    i = pop->i;
+
+  fxFltType
+    *const regA = targets->regA,
+    *const regB = targets->regB,
+    *const regC = targets->regC,
+    *const regD = targets->regD,
+    *const regE = targets->regE;
+
+  switch (pel->number_args) {
+      case 0:
+        break;
+      case 1:
+        (*regA) = PopVal (pfx, pfxrt, i);
+        break;
+      case 2:
+        (*regB) = PopVal (pfx, pfxrt, i);
+        (*regA) = PopVal (pfx, pfxrt, i);
+        break;
+      case 3:
+        (*regC) = PopVal (pfx, pfxrt, i);
+        (*regB) = PopVal (pfx, pfxrt, i);
+        (*regA) = PopVal (pfx, pfxrt, i);
+        break;
+      case 4:
+        (*regD) = PopVal (pfx, pfxrt, i);
+        (*regC) = PopVal (pfx, pfxrt, i);
+        (*regB) = PopVal (pfx, pfxrt, i);
+        (*regA) = PopVal (pfx, pfxrt, i);
+        break;
+      case 5:
+        (*regE) = PopVal (pfx, pfxrt, i);
+        (*regD) = PopVal (pfx, pfxrt, i);
+        (*regC) = PopVal (pfx, pfxrt, i);
+        (*regB) = PopVal (pfx, pfxrt, i);
+        (*regA) = PopVal (pfx, pfxrt, i);
+        break;
+      default:
+        (void) ThrowMagickException (
+          pfx->exception, GetMagickModule(), OptionError,
+          "Too many args:", "%i", pel->number_args);
+        break;
+    }
+}
+
+static inline MagickBooleanType IsAttrStatisticsChannel(
+  const ChannelStatistics *cs,const PixelChannel channel)
+{
+  return(((cs != (ChannelStatistics *) NULL) && (channel > 0)) ?
+    MagickTrue : MagickFalse);
+}
+
+static inline fxFltType GetFxModValue (fxFltType regA, fxFltType regB)
+{
+          if (regB == 0) {
+            regA = 0;
+          } else {
+            regA = regA - floor((double) (regA/regB))*regB;
+          }
+  return(regA);
+}
+
+static inline fxFltType GetFxClampValue (fxFltType regA)
+{
+          if (regA < 0) regA = 0.0;
+          else if (regA > 1.0) regA = 1.0;
+  return(regA);
+}
+
+static inline fxFltType GetFxTruncValue (fxFltType regA)
+{
+          if (regA >= 0) regA = floor ((double) regA);
+          else regA = ceil ((double) regA);
+  return(regA);
+}
+
+#if defined(__cplusplus) || defined(c_plusplus)
+}
+#endif
+
+#endif
