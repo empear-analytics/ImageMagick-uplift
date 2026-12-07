@@ -391,6 +391,47 @@ static inline MagickBooleanType CheckPHASEArea(const Image *image,
   return(MagickTrue);
 }
 
+typedef struct _PHASETotals
+{
+  double
+    *correlation,
+    *image_sum,
+    *image_sum_squared,
+    *reconstruct_sum,
+    *reconstruct_sum_squared;
+} PHASETotals;
+
+static inline void MergePHASERow(const PHASEPixelTargets *sums,
+  const PHASETotals *totals)
+{
+  const double
+    *const channel_correlation = *sums->channel_correlation,
+    *const channel_image_sum = *sums->channel_image_sum,
+    *const channel_image_sum_squared = *sums->channel_image_sum_squared,
+    *const channel_reconstruct_sum = *sums->channel_reconstruct_sum,
+    *const channel_reconstruct_sum_squared =
+      *sums->channel_reconstruct_sum_squared;
+
+  double
+    *const correlation = totals->correlation,
+    *const image_sum = totals->image_sum,
+    *const image_sum_squared = totals->image_sum_squared,
+    *const reconstruct_sum = totals->reconstruct_sum,
+    *const reconstruct_sum_squared = totals->reconstruct_sum_squared;
+
+  ssize_t
+    i;
+
+  for (i=0; i <= (ssize_t) MaxPixelChannels; i++)
+  {
+    correlation[i]+=channel_correlation[i];
+    image_sum[i]+=channel_image_sum[i];
+    image_sum_squared[i]+=channel_image_sum_squared[i];
+    reconstruct_sum[i]+=channel_reconstruct_sum[i];
+    reconstruct_sum_squared[i]+=channel_reconstruct_sum_squared[i];
+  }
+}
+
 static inline MagickBooleanType GetPHASESimilarity(const Image *image,
   const Image *reconstruct_image,double *similarity,ExceptionInfo *exception)
 {
@@ -462,11 +503,12 @@ static inline MagickBooleanType GetPHASESimilarity(const Image *image,
         &channel_reconstruct_sum, &channel_reconstruct_sum_squared,
         &channel_correlation };
 
+    const PHASETotals
+      totals = { correlation, image_sum, image_sum_squared, reconstruct_sum,
+        reconstruct_sum_squared };
+
     PHASERow
       row;
-
-    ssize_t
-      i;
 
     if (status == MagickFalse)
       continue;
@@ -494,14 +536,7 @@ static inline MagickBooleanType GetPHASESimilarity(const Image *image,
 #endif
     {
       area+=channel_area;
-      for (i=0; i <= (ssize_t) MaxPixelChannels; i++)
-      {
-        correlation[i]+=channel_correlation[i];
-        image_sum[i]+=channel_image_sum[i];
-        image_sum_squared[i]+=channel_image_sum_squared[i];
-        reconstruct_sum[i]+=channel_reconstruct_sum[i];
-        reconstruct_sum_squared[i]+=channel_reconstruct_sum_squared[i];
-      }
+      MergePHASERow(&sums,&totals);
     }
   }
   edge_reconstruct_view=DestroyCacheView(edge_reconstruct_view);
