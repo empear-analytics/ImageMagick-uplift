@@ -369,6 +369,17 @@ static inline void ImageStatKurtosis (const ImageStatInputs *attr, fxFltType *re
   }
 }
 
+static inline ssize_t CheckImageStatImgNum (FxInfo * pfx, ssize_t ImgNum)
+{
+  if (ImgNum < 0)
+    {
+      (void) ThrowMagickException(pfx->exception,GetMagickModule(),
+        OptionError,"NoSuchImage","%lu",(unsigned long) ImgNum);
+      ImgNum=0;
+    }
+  return(ImgNum);
+}
+
 static inline fxFltType ImageStat (
   FxInfo * pfx, ssize_t ImgNum, PixelChannel channel, ImgAttrE ia)
 {
@@ -377,12 +388,7 @@ static inline fxFltType ImageStat (
   MagickBooleanType NeedRelinq = MagickFalse;
   ImageStatInputs attr;
 
-  if (ImgNum < 0)
-    {
-      (void) ThrowMagickException(pfx->exception,GetMagickModule(),
-        OptionError,"NoSuchImage","%lu",(unsigned long) ImgNum);
-      ImgNum=0;
-    }
+  ImgNum=CheckImageStatImgNum (pfx, ImgNum);
 
   if (pfx->GotStats) {
     channel=CheckStatisticsChannel (pfx, channel);
