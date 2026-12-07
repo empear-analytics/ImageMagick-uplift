@@ -1102,7 +1102,6 @@ static void ServeDPCConnections(SOCKET_TYPE server_socket,int status)
         CLOSE_SOCKET(*client_socket_ptr);
         RelinquishDPCClient(MagickTrue);
         RelinquishMagickMemory(client_socket_ptr);
-        continue;
       }
 #elif defined(_MSC_VER)
     if (CreateThread(0,0,DistributePixelCacheConnectionHandler,(void*) client_socket_ptr,
