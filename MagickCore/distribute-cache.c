@@ -1110,7 +1110,6 @@ static void ServeDPCConnections(SOCKET_TYPE server_socket,int status)
         CLOSE_SOCKET(*client_socket_ptr);
         RelinquishDPCClient(MagickTrue);
         RelinquishMagickMemory(client_socket_ptr);
-        continue;
       }
 #else
     Not implemented!
