@@ -435,27 +435,70 @@ static inline uint64_t GenerateSessionKey(const char *shared_secret,
   return(SIPHash24(key,nonce,length));
 }
 
+static MagickBooleanType ConnectDPCSocket(const char *hostname,const int port,
+  SOCKET_TYPE *client_socket,ExceptionInfo *exception)
+{
+  char
+    *message,
+    service[MagickPathExtent];
+
+  int
+    status;
+
+  struct addrinfo
+    hints,
+    *result;
+
+  (void) memset(&hints,0,sizeof(hints));
+  hints.ai_family=AF_INET;
+  hints.ai_socktype=SOCK_STREAM;
+  hints.ai_flags=AI_PASSIVE;
+  (void) FormatLocaleString(service,MagickPathExtent,"%d",port);
+  status=getaddrinfo(hostname,service,&hints,&result);
+  if (status != 0)
+    {
+      (void) ThrowMagickException(exception,GetMagickModule(),CacheError,
+        "DistributedPixelCache","'%s': %s",hostname,gai_strerror(status));
+      return(MagickFalse);
+    }
+  *client_socket=(SOCKET_TYPE) socket(result->ai_family,result->ai_socktype,
+    result->ai_protocol);
+  if (*client_socket == -1)
+    {
+      freeaddrinfo(result);
+      message=GetExceptionMessage(errno);
+      (void) ThrowMagickException(exception,GetMagickModule(),CacheError,
+        "DistributedPixelCache","'%s': %s",hostname,message);
+      message=DestroyString(message);
+      return(MagickFalse);
+    }
+  status=connect(*client_socket,result->ai_addr,(socklen_t) result->ai_addrlen);
+  freeaddrinfo(result);
+  if (status == -1)
+    {
+      CLOSE_SOCKET(*client_socket);
+      message=GetExceptionMessage(errno);
+      (void) ThrowMagickException(exception,GetMagickModule(),CacheError,
+        "DistributedPixelCache","'%s': %s",hostname,message);
+      message=DestroyString(message);
+      return(MagickFalse);
+    }
+  return(MagickTrue);
+}
+
 static int ConnectPixelCacheServer(const char *hostname,const int port,
   uint64_t *session_key,ExceptionInfo *exception)
 {
 #if defined(MAGICKCORE_HAVE_DISTRIBUTE_CACHE)
   char
     *message,
-    service[MagickPathExtent],
     *shared_secret;
-
-  int
-    status;
 
   SOCKET_TYPE
     client_socket;
 
   ssize_t
     count;
-
-  struct addrinfo
-    hints,
-    *result;
 
   unsigned char
     nonce[DPCSessionKeyLength];
@@ -467,40 +510,8 @@ static int ConnectPixelCacheServer(const char *hostname,const int port,
 #if defined(MAGICKCORE_HAVE_WINSOCK2)
   InitializeWinsock2(MagickTrue);
 #endif
-  (void) memset(&hints,0,sizeof(hints));
-  hints.ai_family=AF_INET;
-  hints.ai_socktype=SOCK_STREAM;
-  hints.ai_flags=AI_PASSIVE;
-  (void) FormatLocaleString(service,MagickPathExtent,"%d",port);
-  status=getaddrinfo(hostname,service,&hints,&result);
-  if (status != 0)
-    {
-      (void) ThrowMagickException(exception,GetMagickModule(),CacheError,
-        "DistributedPixelCache","'%s': %s",hostname,gai_strerror(status));
-      return(-1);
-    }
-  client_socket=(SOCKET_TYPE) socket(result->ai_family,result->ai_socktype,
-    result->ai_protocol);
-  if (client_socket == -1)
-    {
-      freeaddrinfo(result);
-      message=GetExceptionMessage(errno);
-      (void) ThrowMagickException(exception,GetMagickModule(),CacheError,
-        "DistributedPixelCache","'%s': %s",hostname,message);
-      message=DestroyString(message);
-      return(-1);
-    }
-  status=connect(client_socket,result->ai_addr,(socklen_t) result->ai_addrlen);
-  freeaddrinfo(result);
-  if (status == -1)
-    {
-      CLOSE_SOCKET(client_socket);
-      message=GetExceptionMessage(errno);
-      (void) ThrowMagickException(exception,GetMagickModule(),CacheError,
-        "DistributedPixelCache","'%s': %s",hostname,message);
-      message=DestroyString(message);
-      return(-1);
-    }
+  if (ConnectDPCSocket(hostname,port,&client_socket,exception) == MagickFalse)
+    return(-1);
   /*
     Receive server nonce.
   */
