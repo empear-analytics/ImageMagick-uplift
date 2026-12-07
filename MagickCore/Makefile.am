@@ -90,10 +90,14 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/accelerate-kernels-private.h \
   MagickCore/accelerate-kernels-blur-private.h \
   MagickCore/accelerate-kernels-contraststretch-private.h \
+  MagickCore/accelerate-kernels-contraststretchapply-private.h \
   MagickCore/accelerate-kernels-despeckle-private.h \
+  MagickCore/accelerate-kernels-despecklepass2-private.h \
   MagickCore/accelerate-kernels-equalize-private.h \
   MagickCore/accelerate-kernels-function-private.h \
+  MagickCore/accelerate-kernels-functioncompute-private.h \
   MagickCore/accelerate-kernels-localcontrast-private.h \
+  MagickCore/accelerate-kernels-localcontrastcolumn-private.h \
   MagickCore/accelerate-kernels-modulate-private.h \
   MagickCore/accelerate-kernels-motionblur-private.h \
   MagickCore/accelerate-kernels-noise-private.h \
@@ -1139,10 +1143,14 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/accelerate-kernels-private.h \
   MagickCore/accelerate-kernels-blur-private.h \
   MagickCore/accelerate-kernels-contraststretch-private.h \
+  MagickCore/accelerate-kernels-contraststretchapply-private.h \
   MagickCore/accelerate-kernels-despeckle-private.h \
+  MagickCore/accelerate-kernels-despecklepass2-private.h \
   MagickCore/accelerate-kernels-equalize-private.h \
   MagickCore/accelerate-kernels-function-private.h \
+  MagickCore/accelerate-kernels-functioncompute-private.h \
   MagickCore/accelerate-kernels-localcontrast-private.h \
+  MagickCore/accelerate-kernels-localcontrastcolumn-private.h \
   MagickCore/accelerate-kernels-modulate-private.h \
   MagickCore/accelerate-kernels-motionblur-private.h \
   MagickCore/accelerate-kernels-noise-private.h \
