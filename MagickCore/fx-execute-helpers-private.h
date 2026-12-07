@@ -454,6 +454,16 @@ static inline ssize_t ChkImgNum (FxInfo * pfx, fxFltType f)
   ) ? (channel == CompositePixelChannel ? RedPixelChannel: channel) \
     : pel->channel_qual
 
+static inline fxFltType SelectHslComponent (const PixelChannel channel,
+  const double hue, const double saturation, const double lightness)
+{
+  if (channel == HUE_CHANNEL)   return hue;
+  if (channel == SAT_CHANNEL)   return saturation;
+  if (channel == LIGHT_CHANNEL) return lightness;
+
+  return 0.0;
+}
+
 static inline fxFltType GetHslFlt (FxInfo * pfx, ssize_t ImgNum, const fxFltXYT * fxy,
   PixelChannel channel)
 {
@@ -482,11 +492,7 @@ static inline fxFltType GetHslFlt (FxInfo * pfx, ssize_t ImgNum, const fxFltXYT 
     red, green, blue,
     &hue, &saturation, &lightness);
 
-  if (channel == HUE_CHANNEL)   return hue;
-  if (channel == SAT_CHANNEL)   return saturation;
-  if (channel == LIGHT_CHANNEL) return lightness;
-
-  return 0.0;
+  return(SelectHslComponent (channel, hue, saturation, lightness));
 }
 
 static inline fxFltType GetHslInt (FxInfo * pfx, ssize_t ImgNum, const fxImgXYT * xy, PixelChannel channel)
