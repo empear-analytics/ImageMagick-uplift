@@ -640,6 +640,7 @@ MagickExport void DistributePixelCacheServer(const int magick_unused(port),
 }
 #else
 #include "MagickCore/distribute-cache-registry-private.h"
+#include "MagickCore/distribute-cache-registry-write-pixels-private.h"
 
 static void LockDPCSemaphore(void)
 {
