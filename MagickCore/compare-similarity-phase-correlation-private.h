@@ -244,6 +244,15 @@ typedef struct _PHASECorrelationSums
     *reconstruct_sum_squared;
 } PHASECorrelationSums;
 
+static inline double ClampPHASEPearson(double pearson)
+{
+  if (pearson < -1.0)
+    pearson=(-1.0);
+  if (pearson > 1.0)
+    pearson=1.0;
+  return(pearson);
+}
+
 static inline double GetPHASEPearson(const PHASECorrelationSums *sums,
   const ssize_t j)
 {
@@ -277,11 +286,7 @@ static inline double GetPHASEPearson(const PHASECorrelationSums *sums,
       denominator=sqrt(image_variance)*sqrt(reconstruct_variance);
       pearson=denominator < MagickEpsilon ? 0.0 : numerator/denominator;
     }
-  if (pearson < -1.0)
-    pearson=(-1.0);
-  if (pearson > 1.0)
-    pearson=1.0;
-  return(pearson);
+  return(ClampPHASEPearson(pearson));
 }
 
 typedef struct _PHASEReduction
