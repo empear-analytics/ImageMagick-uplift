@@ -1867,13 +1867,6 @@ MagickPrivate MagickOffsetType ReadDistributePixelCachePixels(
   DistributeCacheInfo *server_info,const RectangleInfo *region,
   const MagickSizeType length,unsigned char *magick_restrict pixels)
 {
-  MagickOffsetType
-    count;
-
-  unsigned char
-    message[MagickPathExtent],
-    *p;
-
   /*
     Read distributed pixel cache pixels.
   */
@@ -1883,22 +1876,7 @@ MagickPrivate MagickOffsetType ReadDistributePixelCachePixels(
   assert(pixels != (unsigned char *) NULL);
   if (length > (MagickSizeType) MAGICK_SSIZE_MAX)
     return(-1);
-  p=message;
-  *p++='r';
-  (void) memcpy(p,&server_info->session_key,sizeof(server_info->session_key));
-  p+=(ptrdiff_t) sizeof(server_info->session_key);
-  (void) memcpy(p,&region->width,sizeof(region->width));
-  p+=(ptrdiff_t) sizeof(region->width);
-  (void) memcpy(p,&region->height,sizeof(region->height));
-  p+=(ptrdiff_t) sizeof(region->height);
-  (void) memcpy(p,&region->x,sizeof(region->x));
-  p+=(ptrdiff_t) sizeof(region->x);
-  (void) memcpy(p,&region->y,sizeof(region->y));
-  p+=(ptrdiff_t) sizeof(region->y);
-  (void) memcpy(p,&length,sizeof(length));
-  p+=(ptrdiff_t) sizeof(length);
-  count=dpc_send(server_info->file,(MagickSizeType) (p-message),message);
-  if (count != (MagickOffsetType) (p-message))
+  if (SendDistributeCacheRequest(server_info,'r',region,length) == MagickFalse)
     return(-1);
   return(dpc_receive(server_info->file,length,pixels));
 }
