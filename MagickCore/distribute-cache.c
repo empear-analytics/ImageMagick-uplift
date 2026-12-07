@@ -1511,12 +1511,8 @@ static MagickBooleanType AcceptDPCClient(SOCKET_TYPE server_socket,
   return(MagickFalse);
 }
 
-MagickExport void DistributePixelCacheServer(const int port,
-  ExceptionInfo *exception)
+static void ServeDPCConnections(SOCKET_TYPE server_socket,int status)
 {
-  int
-    status;
-
 #if defined(MAGICKCORE_THREAD_SUPPORT)
   pthread_attr_t
     attributes;
@@ -1530,35 +1526,6 @@ MagickExport void DistributePixelCacheServer(const int port,
   Not implemented!
 #endif
 
-  SOCKET_TYPE
-    server_socket;
-
-  struct addrinfo
-    *p;
-
-  struct addrinfo
-    *result;
-
-  /*
-    Launch distributed pixel cache server.
-  */
-  assert(exception != (ExceptionInfo *) NULL);
-  assert(exception->signature == MagickCoreSignature);
-  magick_unreferenced(exception);
-  dpc_shared_secret=GetPolicyValue("cache:shared-secret");
-  if (dpc_shared_secret == (char *) NULL)
-    ThrowFatalException(CacheFatalError,"no shared secret");
-#if defined(MAGICKCORE_HAVE_WINSOCK2)
-  InitializeWinsock2(MagickFalse);
-#endif
-  result=ResolveDPCServer(port);
-  BindDPCServerSocket(result,&server_socket,&p);
-  if (p == (struct addrinfo *) NULL)
-    ThrowFatalException(CacheFatalError,"UnableToBind");
-  freeaddrinfo(result);
-  status=listen(server_socket,DPCPendingConnections);
-  if (status != 0)
-    ThrowFatalException(CacheFatalError,"UnableToListen");
 #if defined(MAGICKCORE_THREAD_SUPPORT)
   pthread_attr_init(&attributes);
   pthread_attr_setdetachstate(&attributes,PTHREAD_CREATE_DETACHED);
@@ -1602,6 +1569,44 @@ MagickExport void DistributePixelCacheServer(const int port,
     Not implemented!
 #endif
   }
+}
+
+MagickExport void DistributePixelCacheServer(const int port,
+  ExceptionInfo *exception)
+{
+  int
+    status;
+
+  SOCKET_TYPE
+    server_socket;
+
+  struct addrinfo
+    *p;
+
+  struct addrinfo
+    *result;
+
+  /*
+    Launch distributed pixel cache server.
+  */
+  assert(exception != (ExceptionInfo *) NULL);
+  assert(exception->signature == MagickCoreSignature);
+  magick_unreferenced(exception);
+  dpc_shared_secret=GetPolicyValue("cache:shared-secret");
+  if (dpc_shared_secret == (char *) NULL)
+    ThrowFatalException(CacheFatalError,"no shared secret");
+#if defined(MAGICKCORE_HAVE_WINSOCK2)
+  InitializeWinsock2(MagickFalse);
+#endif
+  result=ResolveDPCServer(port);
+  BindDPCServerSocket(result,&server_socket,&p);
+  if (p == (struct addrinfo *) NULL)
+    ThrowFatalException(CacheFatalError,"UnableToBind");
+  freeaddrinfo(result);
+  status=listen(server_socket,DPCPendingConnections);
+  if (status != 0)
+    ThrowFatalException(CacheFatalError,"UnableToListen");
+  ServeDPCConnections(server_socket,status);
 }
 #endif
 
