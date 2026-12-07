@@ -41,6 +41,10 @@ and how the two stay out of each other's way.
 (owner, 2026-10-04). The write-off was lifted on 2026-12-06 (AGENTS.md): they are
 refactored without oracle coverage, the Windows-only two on MSVC evidence.
 
+**Reassigned 2026-12-07 (owner, AGENTS.md):** campaign A's 36 headers then below 10.0
+(the `accelerate-kernels-*`, `colorspace-*`, `compare-similarity-*`, `composite-*` and
+`fx-execute` private headers listed there) are campaign B's from that date.
+
 A file made by a split (Recipe S) belongs to the campaign that owns the original. Each
 campaign also takes its own headers (`<name>.h`, `<name>-private.h`, split headers) to 10
 (owner, 2026-11-30). Change
