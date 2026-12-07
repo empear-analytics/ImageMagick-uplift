@@ -43,9 +43,85 @@ static inline double RoundToUnity(const double value)
   return(value < 0.0 ? 0.0 : (value > 1.0) ? 1.0 : value);
 }
 
+typedef struct _CompositePixelOverTerms
+{
+  const PixelInfo
+    *p;
+
+  const Quantum
+    *q;
+
+  double
+    alpha,
+    beta,
+    Da,
+    gamma,
+    Sa;
+} CompositePixelOverTerms;
+
+static inline void CompositePixelOverChannel(
+  const CompositePixelOverTerms *terms,const PixelChannel channel,
+  const ssize_t i,Quantum *composite)
+{
+  const PixelInfo
+    *const p = terms->p;
+
+  const Quantum
+    *const q = terms->q;
+
+  const double
+    alpha = terms->alpha,
+    beta = terms->beta,
+    Da = terms->Da,
+    gamma = terms->gamma,
+    Sa = terms->Sa;
+
+  switch (channel)
+  {
+    case RedPixelChannel:
+    {
+      composite[i]=ClampToQuantum(gamma*MagickOver_((double) p->red,alpha,
+        (double) q[i],beta));
+      break;
+    }
+    case GreenPixelChannel:
+    {
+      composite[i]=ClampToQuantum(gamma*MagickOver_((double) p->green,alpha,
+        (double) q[i],beta));
+      break;
+    }
+    case BluePixelChannel:
+    {
+      composite[i]=ClampToQuantum(gamma*MagickOver_((double) p->blue,alpha,
+        (double) q[i],beta));
+      break;
+    }
+    case BlackPixelChannel:
+    {
+      composite[i]=ClampToQuantum(gamma*MagickOver_((double) p->black,alpha,
+        (double) q[i],beta));
+      break;
+    }
+    case AlphaPixelChannel:
+    {
+      composite[i]=ClampToQuantum((double) QuantumRange*
+        RoundToUnity(Sa+Da-Sa*Da));
+      break;
+    }
+    default:
+    {
+      composite[i]=q[i];
+      break;
+    }
+  }
+}
+
 static inline void CompositePixelOver(const Image *image,const PixelInfo *p,
   const double alpha,const Quantum *q,const double beta,Quantum *composite)
 {
+  CompositePixelOverTerms
+    terms;
+
   double
     Da,
     gamma,
@@ -61,6 +137,13 @@ static inline void CompositePixelOver(const Image *image,const PixelInfo *p,
   Da=QuantumScale*beta;
   gamma=Sa+Da-Sa*Da;
   gamma=MagickSafeReciprocal(gamma);
+  terms.p=p;
+  terms.q=q;
+  terms.alpha=alpha;
+  terms.beta=beta;
+  terms.Da=Da;
+  terms.gamma=gamma;
+  terms.Sa=Sa;
   for (i=0; i < (ssize_t) GetPixelChannels(image); i++)
   {
     PixelChannel
@@ -73,44 +156,7 @@ static inline void CompositePixelOver(const Image *image,const PixelInfo *p,
     traits=GetPixelChannelTraits(image,channel);
     if (traits == UndefinedPixelTrait)
       continue;
-    switch (channel)
-    {
-      case RedPixelChannel:
-      {
-        composite[i]=ClampToQuantum(gamma*MagickOver_((double) p->red,alpha,
-          (double) q[i],beta));
-        break;
-      }
-      case GreenPixelChannel:
-      {
-        composite[i]=ClampToQuantum(gamma*MagickOver_((double) p->green,alpha,
-          (double) q[i],beta));
-        break;
-      }
-      case BluePixelChannel:
-      {
-        composite[i]=ClampToQuantum(gamma*MagickOver_((double) p->blue,alpha,
-          (double) q[i],beta));
-        break;
-      }
-      case BlackPixelChannel:
-      {
-        composite[i]=ClampToQuantum(gamma*MagickOver_((double) p->black,alpha,
-          (double) q[i],beta));
-        break;
-      }
-      case AlphaPixelChannel:
-      {
-        composite[i]=ClampToQuantum((double) QuantumRange*
-          RoundToUnity(Sa+Da-Sa*Da));
-        break;
-      }
-      default:
-      {
-        composite[i]=q[i];
-        break;
-      }
-    }
+    CompositePixelOverChannel(&terms,channel,i,composite);
   }
 }
 
