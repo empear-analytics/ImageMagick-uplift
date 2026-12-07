@@ -1447,6 +1447,40 @@ static struct addrinfo *ResolveDPCServer(const int port)
   return(result);
 }
 
+static void BindDPCServerSocket(struct addrinfo *result,
+  SOCKET_TYPE *server_socket,struct addrinfo **p)
+{
+  int
+    status;
+
+  *server_socket=(SOCKET_TYPE) 0;
+  for ((*p)=result; (*p) != NULL; (*p)=(*p)->ai_next)
+  {
+    int
+      one = 1;
+
+    *server_socket=(SOCKET_TYPE) socket((*p)->ai_family,(*p)->ai_socktype,
+      (*p)->ai_protocol);
+    if (*server_socket == -1)
+      continue;
+    status=setsockopt(*server_socket,SOL_SOCKET,SO_REUSEADDR,(char *) &one,
+      (socklen_t) sizeof(one));
+    if (status == -1)
+      {
+        CLOSE_SOCKET(*server_socket);
+        continue;
+      }
+    SetSocketReceiveTimeout(*server_socket,5.0);
+    status=bind(*server_socket,(*p)->ai_addr,(socklen_t) (*p)->ai_addrlen);
+    if (status == -1)
+      {
+        CLOSE_SOCKET(*server_socket);
+        continue;
+      }
+    break;
+  }
+}
+
 MagickExport void DistributePixelCacheServer(const int port,
   ExceptionInfo *exception)
 {
@@ -1491,32 +1525,7 @@ MagickExport void DistributePixelCacheServer(const int port,
   InitializeWinsock2(MagickFalse);
 #endif
   result=ResolveDPCServer(port);
-  server_socket=(SOCKET_TYPE) 0;
-  for (p=result; p != NULL; p=p->ai_next)
-  {
-    int
-      one = 1;
-
-    server_socket=(SOCKET_TYPE) socket(p->ai_family,p->ai_socktype,
-      p->ai_protocol);
-    if (server_socket == -1)
-      continue;
-    status=setsockopt(server_socket,SOL_SOCKET,SO_REUSEADDR,(char *) &one,
-      (socklen_t) sizeof(one));
-    if (status == -1)
-      {
-        CLOSE_SOCKET(server_socket);
-        continue;
-      }
-    SetSocketReceiveTimeout(server_socket,5.0);
-    status=bind(server_socket,p->ai_addr,(socklen_t) p->ai_addrlen);
-    if (status == -1)
-      {
-        CLOSE_SOCKET(server_socket);
-        continue;
-      }
-    break;
-  }
+  BindDPCServerSocket(result,&server_socket,&p);
   if (p == (struct addrinfo *) NULL)
     ThrowFatalException(CacheFatalError,"UnableToBind");
   freeaddrinfo(result);
