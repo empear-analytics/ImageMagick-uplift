@@ -252,10 +252,6 @@ static inline MagickBooleanType GetMEPPSimilarity(Image *image,
 #endif
   for (y=0; y < (ssize_t) rows; y++)
   {
-    const Quantum
-      *magick_restrict p,
-      *magick_restrict q;
-
     double
       channel_area = 0.0,
       channel_similarity[MaxPixelChannels+1] = { 0.0 },
@@ -270,17 +266,16 @@ static inline MagickBooleanType GetMEPPSimilarity(Image *image,
 
     if (status == MagickFalse)
       continue;
-    p=GetCacheViewVirtualPixels(image_view,0,y,columns,1,exception);
-    q=GetCacheViewVirtualPixels(reconstruct_view,0,y,columns,1,exception);
-    if ((p == (const Quantum *) NULL) || (q == (const Quantum *) NULL))
+    row.p=GetCacheViewVirtualPixels(image_view,0,y,columns,1,exception);
+    row.q=GetCacheViewVirtualPixels(reconstruct_view,0,y,columns,1,exception);
+    if ((row.p == (const Quantum *) NULL) ||
+        (row.q == (const Quantum *) NULL))
       {
         status=MagickFalse;
         continue;
       }
     row.image=image;
     row.reconstruct_image=reconstruct_image;
-    row.p=p;
-    row.q=q;
     row.columns=columns;
     row.channel_similarity=channel_similarity;
     AccumulateMEPPRow(&row,&channel_mean_error,&channel_maximum_error,
