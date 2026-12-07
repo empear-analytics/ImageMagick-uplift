@@ -24,12 +24,19 @@
 extern "C" {
 #endif
 
+static inline void TrimShortExpAt (FxInfo *pfx, const int c)
+{
+  char *p;
+
+  p = strchr(pfx->ShortExp, c);
+  if (p) (void) CopyMagickString(p, "...", 4);
+}
+
 static inline char * SetPtrShortExp (FxInfo *pfx, char *pExp, size_t len)
 {
   #define MaxLen 20
 
   size_t slen;
-  char *p;
 
   *pfx->ShortExp = '\0';
 
@@ -40,11 +47,9 @@ static inline char * SetPtrShortExp (FxInfo *pfx, char *pExp, size_t len)
       (void) CopyMagickString(pfx->ShortExp + MaxLen, "...", 4);
     }
 
-    p = strchr(pfx->ShortExp, '\n');
-    if (p) (void) CopyMagickString(p, "...", 4);
+    TrimShortExpAt(pfx, '\n');
 
-    p = strchr(pfx->ShortExp, '\r');
-    if (p) (void) CopyMagickString(p, "...", 4);
+    TrimShortExpAt(pfx, '\r');
   }
 
   return pfx->ShortExp;
