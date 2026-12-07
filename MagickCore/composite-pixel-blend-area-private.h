@@ -23,10 +23,17 @@
 extern "C" {
 #endif
 
-static inline void CompositePixelInfoAreaBlend(const PixelInfo *p,
-  const double alpha,const PixelInfo *q,const double beta,const double area,
-  PixelInfo *composite)
+static inline void CompositePixelInfoAreaBlend(
+  const CompositePixelInfoPair blend,const double area,PixelInfo *composite)
 {
+  const PixelInfo
+    *p = blend.p,
+    *q = blend.q;
+
+  const double
+    alpha = blend.alpha,
+    beta = blend.beta;
+
   const CompositePixelInfoPair
     pair = { p, (double) (1.0-area)*alpha, q, (double) (area*beta) };
 

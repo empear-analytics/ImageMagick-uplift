@@ -38,6 +38,15 @@ typedef struct _CompositePixelInfoPair
     beta;
 } CompositePixelInfoPair;
 
+static inline CompositePixelInfoPair CompositePixelInfoPairOf(
+  const PixelInfo *p,const double alpha,const PixelInfo *q,const double beta)
+{
+  const CompositePixelInfoPair
+    pair = { p, alpha, q, beta };
+
+  return(pair);
+}
+
 static inline void CompositePixelInfoPlus(const CompositePixelInfoPair *pair,
   PixelInfo *composite)
 {
