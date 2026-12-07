@@ -97,3 +97,18 @@ The round adds 24 refactor commits and 3 playbook commits. No caller file droppe
 - **composite:** `composite-pixel-over-private.h` (9.68). To 10.0 by Recipe B, but its callers are campaign B files (annotate, draw, `coders/svg.c`, `coders/pango.c`). `composite-channel-private.h` and `composite-pixel-blend-area-private.h`: no route found.
 - **`fx-execute-private.h`** (5.62): partial only.
 - **The 40 campaign A `.c` files at 9.68** stay at their plateau, held only by MagickExport arity (owner, 2026-12-04: "No, keep public API").
+
+## After PR #148 (added by campaign B, 2026-12-07)
+
+The owner reassigned these headers to campaign B on 2026-12-07 (AGENTS.md `ac42d19fd`), and
+campaign B's M152 lane c (PR #148) refactored five of them independently. The owner merged
+#148 first. The merge of `main` into this branch (`4efec3dda`) keeps main's
+`compare-similarity-mepp`, `-metric`, `-phase`, `composite-pixel-over`, `fx-execute` and
+`fx-execute-helpers` private headers (mepp, metric, phase and over at 10.0; fx-execute 5.62
+on both sides) and drops this round's carves of them: the five
+`compare-similarity-accumulate-*` headers and `fx-execute-{element,stat-attr,stat,tables,value}`.
+What this round still brings is the three colorspace steps, the six kernel fragment re-cuts and
+the three playbook changes. Owner questions 3 (composite-pixel-over's CMYK rise) and the
+compare/fx parts of the result table above no longer apply. The owner ruled on 2026-12-07 that
+the kernel headers below 10.0 are final plateaus and that no further re-cut is to be done; this
+round's six re-cuts predate that ruling.
