@@ -166,53 +166,21 @@ MagickExport MagickBooleanType GetMagickSeekableStream(
 %    o exception: return any errors or warnings in this structure.
 %
 */
-MagickExport void *CropImageToHBITMAP(Image *image,
-  const RectangleInfo *geometry,ExceptionInfo *exception)
+static MagickBooleanType IsCropGeometryOutsideImage(const Image *image,
+  const RectangleInfo *geometry)
 {
-#define CropImageTag  "Crop/Image"
+  return((MagickBooleanType) (((geometry->x+(ssize_t) geometry->width) < 0) ||
+      ((geometry->y+(ssize_t) geometry->height) < 0) ||
+      (geometry->x >= (ssize_t) image->columns) ||
+      (geometry->y >= (ssize_t) image->rows)));
+}
 
-  BITMAP
-    bitmap;
-
-  HBITMAP
-    bitmapH;
-
-  HANDLE
-    bitmap_bitsH;
-
-  MagickBooleanType
-    proceed;
-
+static RectangleInfo ClipCropGeometryToImage(const Image *image,
+  const RectangleInfo *geometry)
+{
   RectangleInfo
     page;
 
-  const Quantum
-    *p;
-
-  RGBQUAD
-    *q;
-
-  RGBQUAD
-    *bitmap_bits;
-
-  ssize_t
-    y;
-
-  /*
-    Check crop geometry.
-  */
-  assert(image != (const Image *) NULL);
-  assert(image->signature == MagickCoreSignature);
-  if (IsEventLogging() != MagickFalse)
-    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",image->filename);
-  assert(geometry != (const RectangleInfo *) NULL);
-  assert(exception != (ExceptionInfo *) NULL);
-  assert(exception->signature == MagickCoreSignature);
-  if (((geometry->x+(ssize_t) geometry->width) < 0) ||
-      ((geometry->y+(ssize_t) geometry->height) < 0) ||
-      (geometry->x >= (ssize_t) image->columns) ||
-      (geometry->y >= (ssize_t) image->rows))
-    ThrowImageException(OptionError,"GeometryDoesNotContainImage");
   page=(*geometry);
   if ((page.x+(ssize_t) page.width) > (ssize_t) image->columns)
     page.width=image->columns-page.x;
@@ -228,32 +196,26 @@ MagickExport void *CropImageToHBITMAP(Image *image,
       page.height+=page.y;
       page.y=0;
     }
+  return(page);
+}
 
-  if ((page.width == 0) || (page.height == 0))
-    ThrowImageException(OptionError,"GeometryDimensionsAreZero");
-  /*
-    Initialize crop image attributes.
-  */
-  bitmap.bmType         = 0;
-  bitmap.bmWidth        = (LONG) page.width;
-  bitmap.bmHeight       = (LONG) page.height;
-  bitmap.bmWidthBytes   = bitmap.bmWidth * 4;
-  bitmap.bmPlanes       = 1;
-  bitmap.bmBitsPixel    = 32;
-  bitmap.bmBits         = NULL;
+static ssize_t CopyCropPixelsToBitmap(Image *image,const RectangleInfo page,
+  RGBQUAD *bitmap_bits,ExceptionInfo *exception)
+{
+#define CropImageTag  "Crop/Image"
 
-  bitmap_bitsH=(HANDLE) GlobalAlloc(GMEM_MOVEABLE | GMEM_DDESHARE,page.width*
-    page.height*bitmap.bmBitsPixel);
-  if (bitmap_bitsH == NULL)
-    return(NULL);
-  bitmap_bits=(RGBQUAD *) GlobalLock((HGLOBAL) bitmap_bitsH);
-  if ( bitmap.bmBits == NULL )
-    bitmap.bmBits = bitmap_bits;
-  if (IssRGBCompatibleColorspace(image->colorspace) == MagickFalse)
-    SetImageColorspace(image,sRGBColorspace,exception);
-  /*
-    Extract crop image.
-  */
+  MagickBooleanType
+    proceed;
+
+  const Quantum
+    *p;
+
+  RGBQUAD
+    *q;
+
+  ssize_t
+    y;
+
   q=bitmap_bits;
   for (y=0; y < (ssize_t) page.height; y++)
   {
@@ -278,6 +240,75 @@ MagickExport void *CropImageToHBITMAP(Image *image,
     if (proceed == MagickFalse)
       break;
   }
+  return(y);
+}
+
+static MagickBooleanType IsCropPageEmpty(const RectangleInfo page)
+{
+  return(((page.width == 0) || (page.height == 0)) ? MagickTrue : MagickFalse);
+}
+
+MagickExport void *CropImageToHBITMAP(Image *image,
+  const RectangleInfo *geometry,ExceptionInfo *exception)
+{
+  BITMAP
+    bitmap;
+
+  HBITMAP
+    bitmapH;
+
+  HANDLE
+    bitmap_bitsH;
+
+  RectangleInfo
+    page;
+
+  RGBQUAD
+    *bitmap_bits;
+
+  ssize_t
+    y;
+
+  /*
+    Check crop geometry.
+  */
+  assert(image != (const Image *) NULL);
+  assert(image->signature == MagickCoreSignature);
+  if (IsEventLogging() != MagickFalse)
+    (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",image->filename);
+  assert(geometry != (const RectangleInfo *) NULL);
+  assert(exception != (ExceptionInfo *) NULL);
+  assert(exception->signature == MagickCoreSignature);
+  if (IsCropGeometryOutsideImage(image,geometry) != MagickFalse)
+    ThrowImageException(OptionError,"GeometryDoesNotContainImage");
+  page=ClipCropGeometryToImage(image,geometry);
+
+  if (IsCropPageEmpty(page) != MagickFalse)
+    ThrowImageException(OptionError,"GeometryDimensionsAreZero");
+  /*
+    Initialize crop image attributes.
+  */
+  bitmap.bmType         = 0;
+  bitmap.bmWidth        = (LONG) page.width;
+  bitmap.bmHeight       = (LONG) page.height;
+  bitmap.bmWidthBytes   = bitmap.bmWidth * 4;
+  bitmap.bmPlanes       = 1;
+  bitmap.bmBitsPixel    = 32;
+  bitmap.bmBits         = NULL;
+
+  bitmap_bitsH=(HANDLE) GlobalAlloc(GMEM_MOVEABLE | GMEM_DDESHARE,page.width*
+    page.height*bitmap.bmBitsPixel);
+  if (bitmap_bitsH == NULL)
+    return(NULL);
+  bitmap_bits=(RGBQUAD *) GlobalLock((HGLOBAL) bitmap_bitsH);
+  if ( bitmap.bmBits == NULL )
+    bitmap.bmBits = bitmap_bits;
+  if (IssRGBCompatibleColorspace(image->colorspace) == MagickFalse)
+    SetImageColorspace(image,sRGBColorspace,exception);
+  /*
+    Extract crop image.
+  */
+  y=CopyCropPixelsToBitmap(image,page,bitmap_bits,exception);
   if (y < (ssize_t) page.height)
     {
       GlobalUnlock((HGLOBAL) bitmap_bitsH);
@@ -315,6 +346,35 @@ MagickExport void *CropImageToHBITMAP(Image *image,
 %    o image: the image to convert.
 %
 */
+static void CopyImagePixelsToBitmap(const Image *image,RGBQUAD *q,
+  ExceptionInfo *exception)
+{
+  ssize_t
+    x;
+
+  const Quantum
+    *p;
+
+  ssize_t
+    y;
+
+  for (y=0; y < (ssize_t) image->rows; y++)
+  {
+    p=GetVirtualPixels(image,0,y,image->columns,1,exception);
+    if (p == (const Quantum *) NULL)
+      break;
+    for (x=0; x < (ssize_t) image->columns; x++)
+    {
+      q->rgbRed=ScaleQuantumToChar(GetPixelRed(image,p));
+      q->rgbGreen=ScaleQuantumToChar(GetPixelGreen(image,p));
+      q->rgbBlue=ScaleQuantumToChar(GetPixelBlue(image,p));
+      q->rgbReserved=0;
+      p+=(ptrdiff_t) GetPixelChannels(image);
+      q++;
+    }
+  }
+}
+
 MagickExport void *ImageToHBITMAP(Image *image,ExceptionInfo *exception)
 {
   BITMAP
@@ -326,12 +386,6 @@ MagickExport void *ImageToHBITMAP(Image *image,ExceptionInfo *exception)
   HBITMAP
     bitmapH;
 
-  ssize_t
-    x;
-
-  const Quantum
-    *p;
-
   RGBQUAD
     *q;
 
@@ -340,9 +394,6 @@ MagickExport void *ImageToHBITMAP(Image *image,ExceptionInfo *exception)
 
   size_t
     length;
-
-  ssize_t
-    y;
 
   (void) memset(&bitmap,0,sizeof(bitmap));
   bitmap.bmType=0;
@@ -370,21 +421,7 @@ MagickExport void *ImageToHBITMAP(Image *image,ExceptionInfo *exception)
   if (bitmap.bmBits == NULL)
     bitmap.bmBits=bitmap_bits;
   (void) SetImageColorspace(image,sRGBColorspace,exception);
-  for (y=0; y < (ssize_t) image->rows; y++)
-  {
-    p=GetVirtualPixels(image,0,y,image->columns,1,exception);
-    if (p == (const Quantum *) NULL)
-      break;
-    for (x=0; x < (ssize_t) image->columns; x++)
-    {
-      q->rgbRed=ScaleQuantumToChar(GetPixelRed(image,p));
-      q->rgbGreen=ScaleQuantumToChar(GetPixelGreen(image,p));
-      q->rgbBlue=ScaleQuantumToChar(GetPixelBlue(image,p));
-      q->rgbReserved=0;
-      p+=(ptrdiff_t) GetPixelChannels(image);
-      q++;
-    }
-  }
+  CopyImagePixelsToBitmap(image,q,exception);
   bitmap.bmBits=bitmap_bits;
   bitmapH=CreateBitmapIndirect(&bitmap);
   if (bitmapH == NULL)

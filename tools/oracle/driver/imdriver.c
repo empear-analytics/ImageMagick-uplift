@@ -2798,7 +2798,16 @@ static int ProfileCmd(int argc,char **argv,ExceptionInfo *exception)
         v=strchr(property,':');
         if (v == (char *) NULL) continue;
         *v++='\0';
+#if defined(IMDRIVER_IMAGE_PROFILE_PROPERTY_ENTRY)
+        {
+          /* build.sh defines this when the build's profile-private.h declares
+             the struct */
+          const ImageProfilePropertyEntry entry = { value, property, v };
+          AppendImageProfileProperty(image,&entry,exception);
+        }
+#else
         AppendImageProfileProperty(image,value,property,v,exception);
+#endif
         v=(char *) GetImageProperty(image,property,exception);
         (void) printf("  %s = %s\n",property,v != (char *) NULL ? v : "(null)");
       }

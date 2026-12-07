@@ -1,0 +1,212 @@
+/*
+  Copyright @ 1999 ImageMagick Studio LLC, a non-profit organization
+  dedicated to making software imaging solutions freely available.
+
+  You may not use this file except in compliance with the License.  You may
+  obtain a copy of the License at
+
+    https://imagemagick.org/license/
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+
+  MagickCore private quantum export methods: ExportRGBOQuantum to
+  ExportBGRGrayFamilyQuantum; included by quantum-export.c only.
+*/
+#ifndef MAGICKCORE_QUANTUM_EXPORT_RGBO_PRIVATE_H
+#define MAGICKCORE_QUANTUM_EXPORT_RGBO_PRIVATE_H
+
+#if defined(__cplusplus) || defined(c_plusplus)
+extern "C" {
+#endif
+
+static void ExportRGBOQuantum(const Image *image,QuantumInfo *quantum_info,
+  const QuantumPixelSpan *span)
+{
+  switch (quantum_info->depth)
+  {
+    case 8:
+    {
+      Export8BitRGBOQuantum(image,quantum_info,span);
+      break;
+    }
+    case 10:
+    {
+      Export10BitRGBOQuantum(image,quantum_info,span);
+      break;
+    }
+    case 16:
+    {
+      Export16BitRGBOQuantum(image,quantum_info,span);
+      break;
+    }
+    case 32:
+    {
+      Export32BitRGBOQuantum(image,quantum_info,span);
+      break;
+    }
+    case 64:
+    {
+      if (quantum_info->format == FloatingPointQuantumFormat)
+        {
+          Export64BitFloatRGBOQuantum(image,quantum_info,span);
+          break;
+        }
+      magick_fallthrough;
+    }
+    default:
+    {
+      ExportAnyDepthRGBOQuantum(image,quantum_info,span);
+      break;
+    }
+  }
+}
+
+static void SwapRedGreenQuantum(const Image *image,CacheView *image_view,
+  const MagickSizeType number_pixels)
+{
+  Quantum
+    quantum;
+
+  Quantum
+    *magick_restrict r;
+
+  ssize_t
+    x;
+
+  if (image_view == (CacheView *) NULL)
+    r=GetAuthenticPixelQueue(image);
+  else
+    r=GetCacheViewAuthenticPixelQueue(image_view);
+  for (x=0; x < (ssize_t) number_pixels; x++)
+  {
+    quantum=GetPixelRed(image,r);
+    SetPixelRed(image,GetPixelGreen(image,r),r);
+    SetPixelGreen(image,quantum,r);
+    r+=(ptrdiff_t) GetPixelChannels(image);
+  }
+}
+
+static void AssociateQuantumAlpha(const Image *image,CacheView *image_view)
+{
+  double
+    Sa;
+
+  Quantum
+    *magick_restrict r;
+
+  ssize_t
+    x;
+
+  /*
+    Associate alpha.
+  */
+  if (image_view == (CacheView *) NULL)
+    r=GetAuthenticPixelQueue(image);
+  else
+    r=GetCacheViewAuthenticPixelQueue(image_view);
+  for (x=0; x < (ssize_t) image->columns; x++)
+  {
+    ssize_t
+      i;
+
+    Sa=QuantumScale*(double) GetPixelAlpha(image,r);
+    for (i=0; i < (ssize_t) GetPixelChannels(image); i++)
+    {
+      PixelChannel channel = GetPixelChannelChannel(image,i);
+      PixelTrait traits = GetPixelChannelTraits(image,channel);
+      if ((traits & UpdatePixelTrait) == 0)
+        continue;
+      r[i]=ClampToQuantum(Sa*(double) r[i]);
+    }
+    r+=(ptrdiff_t) GetPixelChannels(image);
+  }
+}
+
+static inline MagickBooleanType IsCbYCrQuantumType(
+  const QuantumType quantum_type)
+{
+  return(((quantum_type == CbYCrQuantum) || (quantum_type == CbYCrAQuantum)) ?
+    MagickTrue : MagickFalse);
+}
+
+static void ExportRGBFamilyQuantum(const Image *image,QuantumInfo *quantum_info,
+  const QuantumType quantum_type,QuantumPixelSpan span)
+{
+  switch (quantum_type)
+  {
+    case BGRQuantum:
+    {
+      ExportBGRQuantum(image,quantum_info,&span);
+      break;
+    }
+    case RGBQuantum:
+    case CbYCrQuantum:
+    {
+      ExportRGBQuantum(image,quantum_info,&span);
+      break;
+    }
+    case RGBAQuantum:
+    case CbYCrAQuantum:
+    {
+      ExportRGBAQuantum(image,quantum_info,&span);
+      break;
+    }
+    case RGBOQuantum:
+    {
+      ExportRGBOQuantum(image,quantum_info,&span);
+      break;
+    }
+    default:
+      break;
+  }
+}
+
+static void ExportBGRGrayFamilyQuantum(const Image *image,
+  QuantumInfo *quantum_info,const QuantumType quantum_type,
+  QuantumPixelSpan span)
+{
+  switch (quantum_type)
+  {
+    case BGRAQuantum:
+    {
+      ExportBGRAQuantum(image,quantum_info,&span);
+      break;
+    }
+    case BGROQuantum:
+    {
+      ExportBGROQuantum(image,quantum_info,&span);
+      break;
+    }
+    case GrayQuantum:
+    {
+      ExportGrayQuantum(image,quantum_info,&span);
+      break;
+    }
+    case GrayAlphaQuantum:
+    {
+      ExportGrayAlphaQuantum(image,quantum_info,&span);
+      break;
+    }
+    case RedQuantum:
+    case CyanQuantum:
+    {
+      ExportPixelChannel(image,quantum_info,&span,RedPixelChannel);
+      break;
+    }
+    default:
+    {
+      ExportRGBFamilyQuantum(image,quantum_info,quantum_type,span);
+      break;
+    }
+  }
+}
+
+#if defined(__cplusplus) || defined(c_plusplus)
+}
+#endif
+
+#endif

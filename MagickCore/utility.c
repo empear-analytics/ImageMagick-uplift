@@ -370,18 +370,7 @@ MagickExport MagickBooleanType GetPathTemplate(char *path)
   FormatPathTemplate(path,directory);
   directory=DestroyString(directory);
 #if defined(MAGICKCORE_WINDOWS_SUPPORT)
-  {
-    char
-      *p;
-
-    /*
-      Ghostscript does not like backslashes so we need to replace them. The
-      forward slash also works under Windows.
-    */
-    for (p=(path[1] == *DirectorySeparator ? path+2 : path); *p != '\0'; p++)
-      if (*p == *DirectorySeparator)
-        *p='/';
-  }
+#include "MagickCore/utility-windows-template-private.h"
 #endif
   return(MagickTrue);
 }

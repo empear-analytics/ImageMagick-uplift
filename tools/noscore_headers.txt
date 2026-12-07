@@ -18,6 +18,7 @@ MagickCore/animate-private.h 320dab7ba985d8f6fe8adc159b57428f228a42ce  # declara
 MagickCore/annotate-private.h dc6ede4f864d86b7fdef189a435b78bd97d1bb82  # declarations only
 MagickCore/blob-info-private.h 01070d79f80193346cc4b83331fb09237c3dbdc3  # macros, a union and structs (blob.c's define and typedef blocks)
 MagickCore/blob-private.h 7e08e6884804d639e534a980bb2c9c071a6faa7c  # enums, macros and declarations
+MagickCore/cache-persist-private.h d4f614a3956b8308ad632ccd985528845ea13098  # cache.c's MagickPrivate ClonePixelCacheRepository/OpenPixelCache/OpenPixelCacheOnDisk/CopyOpenCLBuffer declarations for cache-persist.c; no function
 MagickCore/cache-view-private.h d2528c021f5b0744a302e2982e032e75562f53c9  # struct _CacheView alone (cache-view.c's typedef block), no function
 MagickCore/coder-private.h 228dd338c5b9319afb4d23af8df8cb113eab55b8  # declarations only
 MagickCore/configure-paths-uninstalled-private.h 91b18ca4af277bdc89793b04923b061b10f6dea9  # Recipe UB fragment: statements of the #else arm of GetConfigurePaths's #if defined(MAGICKCORE_INSTALLED_SUPPORT), no function
@@ -47,7 +48,7 @@ MagickCore/opencl-private.h 3142689ede806483fc5aa3e706622def96f89c3d  # structs,
 MagickCore/option-mnemonic-private.h fd63b28cf78bf13ab75af9e982c7c07afc52e07a  # option.c's static const OptionInfo mnemonic tables and the MetaPixelChannelBit macro (Recipe OH carve), no function
 MagickCore/option-private.h a7e73d8e7dce2bb2267cc8c473e0919fbfab515e  # declarations only
 MagickCore/pixel-private.h 202c0bdceb89b581bc8c3b1d9eea6176f16b1e82  # declarations only
-MagickCore/profile-private.h 96c7e56b4d37a4ff4bdd86b37a4790aee75d5bd7  # declarations only
+MagickCore/profile-private.h 27c45b8e9f89d745c011dc7d1d990f6c971ec3f6  # declarations only
 MagickCore/property-set-8bim-private.h 574b3c73c9a00945f3f5e51061ed7641b85be982  # Recipe UB fragment: an #if 0 block of SetImageProperty's switch, no function
 MagickCore/property-set-exif-fx-private.h 80f4a8a74b50b0356d5498efe2defe9f11753abb  # Recipe UB fragment: an #if 0 block of SetImageProperty's switch, no function
 MagickCore/property-set-iptc-private.h 5fba6243527b87602fb74ab97cb660d2391446e5  # Recipe UB fragment: an #if 0 block of SetImageProperty's switch, no function
@@ -78,3 +79,8 @@ MagickCore/draw-mvg-private.h a19ca626136a5b60f100f86094d4c6a6ea2a2689  # draw.c
 MagickCore/log-info-private.h d1dd752727bb12768062b29d6308494009f18887  # log.c's LogHandlerType enum and struct _LogInfo, and the GetLogInfo declaration; no function
 MagickCore/module-filter-private.h 74d7fc84348197b6677dc470a429a325801c46dd  # module.c's ModuleHandle typedef block and the MagickPrivate FindImageFilterModule/TagToFilterModuleName declarations; no function
 MagickCore/color-cache-private.h bd5cbe695143287e5b42e31c1335d19baeb0c324  # color.c's MagickPrivate ColorCacheReference/ColorSemaphoreReference/IsColorCacheInstantiated declarations; no function
+MagickCore/configure-paths-registry-private.h 9dd43e824524f9f80afc4192750e47fc29481027  # Recipe UB fragment: statements of GetConfigurePaths's MAGICKCORE_WINDOWS_SUPPORT registry arm under MAGICKCORE_INSTALLED_SUPPORT, no function
+MagickCore/configure-paths-module-private.h f8d8d4be6e364e2c7e3507c0834af0205f383bc4  # Recipe UB fragment: statements of GetConfigurePaths's MAGICKCORE_WINDOWS_SUPPORT module-path arm, no function
+MagickCore/configure-paths-home-private.h d5d9ce8bf18ad7fe6b842ab9ca2fa38363df23fb  # Recipe UB fragment: statements of GetConfigurePaths's MAGICKCORE_WINDOWS_SUPPORT || __MINGW32__ config-home fallback arm, no function
+MagickCore/module-registry-path-private.h 05f316b381fb4e62217fd3b36e70fae736b0b6bf  # Recipe UB fragment: statements of the #if defined(MAGICKCORE_WINDOWS_SUPPORT) arm in GetMagickModulePath's #else of #if defined(MAGICKCORE_CODER_PATH), no function
+MagickCore/utility-windows-template-private.h 389d360377edcaeb792e0ba77146665550260758  # Recipe UB fragment: statements of GetPathTemplate's MAGICKCORE_WINDOWS_SUPPORT backslash-to-slash arm, no function

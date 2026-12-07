@@ -38,7 +38,8 @@ and how the two stay out of each other's way.
 `locale.c`, `log.c`, `policy.c`, `type.c`).
 
 **Neither:** `nt-base.c`, `nt-feature.c`, `vms.c` and `distribute-cache.c`, written off
-(owner, 2026-10-04).
+(owner, 2026-10-04). The write-off was lifted on 2026-12-06 (AGENTS.md): they are
+refactored without oracle coverage, the Windows-only two on MSVC evidence.
 
 A file made by a split (Recipe S) belongs to the campaign that owns the original. Each
 campaign also takes its own headers (`<name>.h`, `<name>-private.h`, split headers) to 10

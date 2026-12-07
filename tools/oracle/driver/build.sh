@@ -18,6 +18,10 @@ TOP=$(sed -n 's/^abs_top_srcdir = //p' Makefile)
 if grep -q '_LeastSquaresSystem' "$TOP/MagickCore/matrix-private.h"; then
   CPPFLAGS="$CPPFLAGS -DIMDRIVER_LEAST_SQUARES_ADD_TERMS"
 fi
+# AppendImageProfileProperty takes a struct from M150 on (Recipe B); likewise
+if grep -q '_ImageProfilePropertyEntry' "$TOP/MagickCore/profile-private.h"; then
+  CPPFLAGS="$CPPFLAGS -DIMDRIVER_IMAGE_PROFILE_PROPERTY_ENTRY"
+fi
 $CC $CFLAGS $CPPFLAGS -I"$B" -I"$TOP" -c "$SRC/imdriver.c" -o utilities/imdriver.o
 ./libtool --silent --tag=CC --mode=link $CC $CFLAGS $(sed -n 's/^LDFLAGS = //p' Makefile) \
   -o utilities/imdriver utilities/imdriver.o MagickCore/libMagickCore-7.*.la
