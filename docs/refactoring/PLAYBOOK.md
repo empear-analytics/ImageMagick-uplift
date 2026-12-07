@@ -16602,6 +16602,24 @@ share one expression and whose other exit is `break;`; Recipe LC, whose block ha
 5. Where the block stood, write `switch (Helper(...))` with one `case` per exit that is not
    the fall-through, holding the exit's original statement unchanged (`continue;`,
    `return(R);`), and `default: break;`. `continue;` in the `switch` continues `Lp`, as it did.
+   *Loop-tail form* (2026-12-07). When the block is the tail of `Lp`'s body (no
+   statement of the body follows it), four relaxations hold. (a) A `continue;` of `Lp`
+   in the block goes where falling off the block goes (Recipe TC's argument: both reach
+   `Lp`'s next test), so it becomes `return(<fall-through enumerator>);` and the
+   caller's `switch` has no `case` for it. (b) When the caller declares no targets
+   struct, the one plain local of the caller that the block writes and the caller reads
+   afterwards (its next iteration included) may go by pointer alone, under Recipe O
+   step 2 (Recipe CR step 2's single-pointer form); at most four parameters still.
+   (c) When every path through the block ends at an exit (its last statement is a
+   `return(R);`), the new function, and a function step 7 makes from such a block, ends
+   with that exit's `return(<enumerator>);` and gets no closing `return(<fall-through
+   enumerator>);`, which no path could reach (MSVC C4702). (d) *Another copy*: the tail
+   of another sequential loop's body in the same file may call an existing helper of
+   this step through the same `switch`, one commit per caller (Recipe W step 7), when
+   it is, in every arm of each `#if` it holds, the same token sequence after
+   preprocessing as the block the helper was cut from, with the same `R`s; a statement
+   that ends both arms of an `#if`/`#else` may stand inside each arm in one copy and
+   after the `#endif` in the other. Check the token sequences of each arm by script.
 6. Check by reading that every exit has its enumerator, that each `case` holds the text of
    its exit, and every argument against its parameter.
 7. Pass-through (2026-11-13, the helper's own branch). When the block is the whole body of
@@ -33798,3 +33816,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-06 | AMEND | U | *Sequential form*: a non-OpenMP loop's block that sets one status as `v=c;` takes U with T's sequential inversion; an array written through calls and measured by `sizeof` goes as pointer and size (E step 4), the size parameter renamed when the block already uses `extent` | `nt-base.c`'s `NTLocateGhostscript` registry-root block (`RegOpenKeyExA` and the key enumeration, nesting 5) reads `version`, `products`, `i`, `j` and `mode` and writes `key` through `RegEnumKeyA`: T with them as parameters needs seven | owner |
 | 2026-12-06 | AMEND | B | *Macro caller, by value*: a MagickPrivate function whose only call stands in a platform renaming macro of a private header takes the group by value through a `static inline` `NameOf` maker beside the typedef, since a macro expansion cannot declare the struct local and a compound literal does not compile as C++ (MSVC `/TP`) | `nt-base.c`'s `NTMapMemory` (`blob-info-private.h`'s `mmap`; 6 -> 4 arguments, file 9.68 -> 10.0); guard PASS, `--calls` +2 for `NTMapRequestOf` only; MSVC object compare over 113 objects, /W4 added 0, only `NTMapMemory` and `MapBlob` differ (register allocation) | owner |
 | 2026-12-07 | AMEND | OH | *Branch opener*: in the mid-file form on any `.c` file, the run may follow the `#if` or `#else` directive of a compiled branch whose leading items it is; the `.c` file names the new header on the run's first line inside the branch, the header adding no conditional | `distribute-cache.c`'s server registry handlers and SipHash helpers lead the `#else` of `#if !defined(MAGICKCORE_HAVE_DISTRIBUTE_CACHE)`; *Lines of Code in a Single File* (1,313) needs both out; probe 6.95 to 7.38 and 8.05, headers 8.28 and 9.68 (campaign B, M151 lane a) | mandate (2026-12-04) |
+| 2026-12-07 | AMEND | EX | *Loop-tail form* (step 5): for a block that ends the loop's body, a `continue;` shares the fall-through enumerator, one written plain local may go by pointer without a targets struct, a block whose every path exits gets no unreachable closing `return`, and another loop's tail that is the same token sequence in every `#if` arm may reuse the helper | `distribute-cache.c`'s `dpc_receive` and `dpc_receive_deadline`, whose loop tails (`if (count > 0) offset+=...; else if (count == 0) return(0); else { errno tests: continue; return(-2); return(-1); }`) are both functions' bumps and most of their cyclomatic complexity (13 and 15) and write only `offset`; the deadline copy has its `return(-1);` inside each arm. Probe of the chain: 8.05 to 8.81, both functions leave *Bumpy Road Ahead* and *Complex Method* (campaign B, M151 lane a) | mandate (2026-12-04) |
