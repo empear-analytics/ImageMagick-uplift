@@ -69,6 +69,63 @@ static inline void AccumulateMEPPPixel(const ComparePixels *pixels,
   }
 }
 
+typedef struct _MEPPRow
+{
+  const Image
+    *image,
+    *reconstruct_image;
+
+  const Quantum
+    *p,
+    *q;
+
+  size_t
+    columns;
+
+  double
+    *channel_similarity;
+} MEPPRow;
+
+static inline void AccumulateMEPPRow(const MEPPRow *row,
+  double *channel_mean_error,double *channel_maximum_error,
+  double *channel_area)
+{
+  const Image
+    *image = row->image,
+    *reconstruct_image = row->reconstruct_image;
+
+  const Quantum
+    *magick_restrict p = row->p,
+    *magick_restrict q = row->q;
+
+  const size_t
+    columns = row->columns;
+
+  double
+    *const channel_similarity = row->channel_similarity;
+
+  ssize_t
+    x;
+
+  for (x=0; x < (ssize_t) columns; x++)
+  {
+    const ComparePixels pixels = { image, reconstruct_image, p, q };
+
+    if ((GetPixelReadMask(image,p) <= (QuantumRange/2)) ||
+        (GetPixelReadMask(reconstruct_image,q) <= (QuantumRange/2)))
+      {
+        p+=(ptrdiff_t) GetPixelChannels(image);
+        q+=(ptrdiff_t) GetPixelChannels(reconstruct_image);
+        continue;
+      }
+    AccumulateMEPPPixel(&pixels,channel_similarity,
+      channel_mean_error,channel_maximum_error);
+    (*channel_area)++;
+    p+=(ptrdiff_t) GetPixelChannels(image);
+    q+=(ptrdiff_t) GetPixelChannels(reconstruct_image);
+  }
+}
+
 typedef struct _MEPPErrors
 {
   double
@@ -160,8 +217,8 @@ static inline MagickBooleanType GetMEPPSimilarity(Image *image,
       channel_maximum_error = maximum_error,
       channel_mean_error = 0.0;
 
-    ssize_t
-      x;
+    MEPPRow
+      row;
 
     if (status == MagickFalse)
       continue;
@@ -172,23 +229,14 @@ static inline MagickBooleanType GetMEPPSimilarity(Image *image,
         status=MagickFalse;
         continue;
       }
-    for (x=0; x < (ssize_t) columns; x++)
-    {
-      const ComparePixels pixels = { image, reconstruct_image, p, q };
-
-      if ((GetPixelReadMask(image,p) <= (QuantumRange/2)) ||
-          (GetPixelReadMask(reconstruct_image,q) <= (QuantumRange/2)))
-        {
-          p+=(ptrdiff_t) GetPixelChannels(image);
-          q+=(ptrdiff_t) GetPixelChannels(reconstruct_image);
-          continue;
-        }
-      AccumulateMEPPPixel(&pixels,channel_similarity,
-        &channel_mean_error,&channel_maximum_error);
-      channel_area++;
-      p+=(ptrdiff_t) GetPixelChannels(image);
-      q+=(ptrdiff_t) GetPixelChannels(reconstruct_image);
-    }
+    row.image=image;
+    row.reconstruct_image=reconstruct_image;
+    row.p=p;
+    row.q=q;
+    row.columns=columns;
+    row.channel_similarity=channel_similarity;
+    AccumulateMEPPRow(&row,&channel_mean_error,&channel_maximum_error,
+      &channel_area);
 #if defined(MAGICKCORE_OPENMP_SUPPORT)
     #pragma omp critical (MagickCore_GetMEPPSimilarity)
 #endif
