@@ -380,6 +380,12 @@ static inline ssize_t CheckImageStatImgNum (FxInfo * pfx, ssize_t ImgNum)
   return(ImgNum);
 }
 
+static inline void ReleaseImageStatStatistics (
+  const MagickBooleanType NeedRelinq, ChannelStatistics * cs)
+{
+  if (NeedRelinq) cs = (ChannelStatistics *)RelinquishMagickMemory (cs);
+}
+
 static inline fxFltType ImageStat (
   FxInfo * pfx, ssize_t ImgNum, PixelChannel channel, ImgAttrE ia)
 {
@@ -418,7 +424,7 @@ static inline fxFltType ImageStat (
         break;
       }
   }
-  if (NeedRelinq) cs = (ChannelStatistics *)RelinquishMagickMemory (cs);
+  ReleaseImageStatStatistics (NeedRelinq, cs);
 
   return ret;
 }
