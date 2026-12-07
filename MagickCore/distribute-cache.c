@@ -1481,6 +1481,36 @@ static void BindDPCServerSocket(struct addrinfo *result,
   }
 }
 
+static MagickBooleanType AcceptDPCClient(SOCKET_TYPE server_socket,
+  SOCKET_TYPE **client_socket_ptr)
+{
+  struct sockaddr_in
+    address;
+
+  socklen_t
+    length = (socklen_t) sizeof(address);
+
+  (*client_socket_ptr)=(SOCKET_TYPE *) AcquireMagickMemory(sizeof(SOCKET_TYPE));
+  if ((*client_socket_ptr) == NULL)
+    return(MagickTrue);  /* skip connection */
+  *(*client_socket_ptr)=(SOCKET_TYPE) accept(server_socket,(struct sockaddr *)
+    &address,&length);
+  if (*(*client_socket_ptr) == -1)
+    {
+      (*client_socket_ptr)=(SOCKET_TYPE *) RelinquishMagickMemory(
+        (*client_socket_ptr));
+      return(MagickTrue);
+    }
+  if (AcquireDPCClientWorker() == MagickFalse)
+    {
+      CLOSE_SOCKET(*(*client_socket_ptr));
+      (*client_socket_ptr)=(SOCKET_TYPE *) RelinquishMagickMemory(
+        (*client_socket_ptr));
+      return(MagickTrue);
+    }
+  return(MagickFalse);
+}
+
 MagickExport void DistributePixelCacheServer(const int port,
   ExceptionInfo *exception)
 {
@@ -1508,9 +1538,6 @@ MagickExport void DistributePixelCacheServer(const int port,
 
   struct addrinfo
     *result;
-
-  struct sockaddr_in
-    address;
 
   /*
     Launch distributed pixel cache server.
@@ -1541,27 +1568,8 @@ MagickExport void DistributePixelCacheServer(const int port,
     SOCKET_TYPE
       *client_socket_ptr;
 
-    socklen_t
-      length = (socklen_t) sizeof(address);
-
-    client_socket_ptr=(SOCKET_TYPE *) AcquireMagickMemory(sizeof(SOCKET_TYPE));
-    if (client_socket_ptr == NULL)
-      continue;  /* skip connection */
-    *client_socket_ptr=(SOCKET_TYPE) accept(server_socket,(struct sockaddr *)
-      &address,&length);
-    if (*client_socket_ptr == -1)
-      {
-        client_socket_ptr=(SOCKET_TYPE *) RelinquishMagickMemory(
-          client_socket_ptr);
-        continue;
-      }
-    if (AcquireDPCClientWorker() == MagickFalse)
-      {
-        CLOSE_SOCKET(*client_socket_ptr);
-        client_socket_ptr=(SOCKET_TYPE *) RelinquishMagickMemory(
-          client_socket_ptr);
-        continue;
-      }
+    if (AcceptDPCClient(server_socket,&client_socket_ptr) != MagickFalse)
+      continue;
     SetSocketReceiveTimeout(*client_socket_ptr,5.0);
     if (status == -1)
       {
