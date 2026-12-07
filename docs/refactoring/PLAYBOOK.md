@@ -726,6 +726,12 @@ blocks of nested logic). Each bump is a missing function.
    unchanged; in the new function `sizeof(v)` would measure the pointer, which is why
    that one expression stays in the caller (as in Recipe P's leading-operand form). The
    block uses the array in no other way than as a pointer argument and in that `sizeof`.
+   *Narrowing assignment* (2026-12-06): when the block assigns an expression of that
+   `sizeof(v)` to a narrower unsigned local (`nt-feature.c`'s `DWORD length;` and
+   `length=sizeof(font_root)-1;`), the moved expression takes an explicit cast to the
+   local's type, `length=(DWORD) (extent-1);`. The constant expression drew no warning;
+   the same expression of a `size_t` parameter draws MSVC C4267, an error under CI's
+   `/WX`. The cast performs the conversion the assignment performed, on the same value.
    When the block was the whole braced body of a `case`, its declarations all moving
    with it, the braces around the call and the `break;` left behind may go: they
    scoped only those declarations.
@@ -1094,6 +1100,16 @@ character for character, in the form above, and the site becomes
 `(Pred(...) != MagickFalse) && c`. The operands still evaluate left to right, and `c`
 only when `a && b` is true, as before. Only a prefix of the chain moves: never an
 operand from its middle or its end, and never across a mix of `&&` and `||`.
+
+**Bound-struct form** (2026-12-06). The expression may read `const` locals that the
+function binds at the top of its body from the members of its own `const Name *name`
+parameter (Recipe B step 3), when passing them one by one would take the predicate to five
+or more parameters. The predicate then takes `const Name *name` in their place and binds
+the locals it reads with the same declarations and initialisers, as Recipe W step 5's
+bound-struct form does; the expression is copied character for character. Each binding
+reads the member the caller's binding read, from a struct nothing writes, so each operand
+sees the value it saw (`nt-base.c`'s `IsNewerGhostscriptVersion`, which binds
+`major_version`, `minor_version` and `patch_version` from `GhostscriptVersionTargets`).
 
 **Evidence level:** guard.
 
@@ -2634,6 +2650,17 @@ inside an OpenMP region; Recipe G, which removes one level of nesting, not the b
 7. Where the block stood, write
    `if (Helper(...) == MagickFalse) status=MagickFalse;`, and check every argument
    against its parameter by reading.
+   *Sequential form* (2026-12-06). The same steps serve a loop that no OpenMP region
+   holds, when the only variable declared outside the loop body that the block writes is
+   one status `v`, written only as `v=c;` of one constant (`status=MagickTrue;` in
+   `nt-base.c`'s Ghostscript version scan, which sets the flag when a newer version is
+   found): the helper's local starts at the other value (`MagickFalse`), the block's
+   `v=c;` stays, a `continue;` of the loop in a block that ends the body becomes
+   `return(status);` (step 4), and the caller writes `if (Helper(...) != MagickFalse)
+   v=c;`. Inputs that would take the helper past four parameters may go as Recipe W step
+   5 allows: a side-effect-free expression the block only reads as one value parameter
+   (`products[i]`), and `const` locals bound from the caller's `const Name *name` as that
+   struct, bound again in the helper.
 
 **Before:**
 
@@ -3158,6 +3185,29 @@ merges code, not parameters.
    run and no statement can write it, so each call receives the literals it passed; with
    the function inlined, the compiler reads the members at compile time, and only the
    order of the literals in the string pool may change.
+   *Macro caller, by value* (mandate (2026-11-19), added 2026-12-06 for `nt-base.c`'s
+   `NTMapMemory`; owner 2026-12-06, "amendments are ok"). A function of the *MagickPrivate form* whose only
+   call stands in a function-like macro of a private header, which renames a POSIX call
+   for one platform (`blob-info-private.h`'s `mmap`, defined under
+   `MAGICKCORE_WINDOWS_SUPPORT` as `NTMapMemory(address,...)`), may take the group by
+   value, since a macro expansion cannot declare step 4's local and a compound literal
+   does not compile as C++ (MSVC builds MagickCore with `/TP`). (a) The typedef of
+   step 2, and one `static inline Name NameOf(...)` that takes the group's parameters in
+   their old order and returns the struct filled member by member (one assignment per
+   member, nothing else), stand together directly above the prototype's `extern` block,
+   inside every conditional that holds it. (b) The group becomes one parameter
+   `const Name name` at the position of its first member, the body reads `name.member`,
+   and the macro passes `NameOf(...)` with the group's macro parameters in their old
+   order; every other macro parameter keeps its place. (c) Every argument the macro
+   receives at every expansion (`git grep -w` of the macro's name, listed in the
+   message) is an identifier, a literal, a cast of these or arithmetic on them, so the
+   reordering and the extra call cannot change a value or a side effect. (d) The
+   function is never taken by address (`git grep -w` lists only its definition, its
+   prototype and the macro). (e) Code no Linux build compiles is measured by the
+   MSVC object comparison of `docs/refactoring/WINDOWS-MSVC-CHECK.md`: the defining file and each file that expands
+   the macro, compared as objects, add no `/W4` warning, and the defining file's code
+   differs only in the function itself (`NameOf` inlined at each expansion).
+   `refactor_guard.py --calls` shows `+2` for `NameOf` and nothing else.
 
 **Before:**
 
@@ -4302,6 +4352,16 @@ no `status`. T then B is two commits, of which the first adds a finding.
    its assignments and the call, as Recipe E step 7 does for a `void` function. The
    loop's counter goes by value. The block contains no `break` or `return` of its own,
    and no `continue` of a loop nested inside it changes.
+8. *Sequential form* (2026-12-06). A block of a loop that no OpenMP region holds, which
+   meets Recipe T's sequential form (its only write to a variable declared outside the
+   loop body is one status written as `v=c;`), takes steps 2 to 6 with T's inversion:
+   the helper's status starts at the other value, and the caller writes `if
+   (Helper(&name,...) != MagickFalse) v=c;`. Step 4's struct is then declared in the
+   loop body that holds the call. An array of the caller that the block writes only
+   through calls (`RegEnumKeyA(hkey,k,key,extent)`) and measures as `sizeof(v)` goes by
+   pointer with its size, as Recipe E step 4 allows: two parameters after the struct;
+   the size parameter takes a name the block does not already use (`key_extent`, the
+   block declaring its own `extent`).
 
 **Before:**
 
@@ -10329,6 +10389,17 @@ defined inside the caller).
 7. Check by script that each macro's `#define` text is byte for byte the same before and
    after, and that the new function's text is the block's text plus the declarations of
    step 4 and the assignments of step 5.
+8. *Scalar and address-passed form* (2026-12-06). A `v` of step 2 may be of any object
+   type that is not an array: a pointer or arithmetic type as well as a struct
+   (`nt-base.c`'s `HANDLE read_output, write_output`, named by `CleanupOutputHandles`),
+   "every member set" then reading "set on every path to the block". Its address may
+   also be passed, by the block or by the caller outside it, as an argument of calls
+   that keep no copy of it (checked by reading the callee's contract; Recipe O step 2's
+   exception): inside the block `&v` then names the local, which the call fills in the
+   caller's stead before the copy out (`CreatePipe(&read_output,&write_output,NULL,0)`);
+   outside it the caller's own calls (`GetStartupInfo(&startup_info)`,
+   `CreateProcess(...,&startup_info,...)`) run before or after the new function, never
+   during it, so the `caller_v` pointer is still the only one in use while it runs.
 
 **Before:**
 
@@ -32669,6 +32740,275 @@ Lane: c
 
 ---
 
+## Recipe LN - Replace a String-Keyed Assignment Ladder by Name Tables
+
+**Use when:** CodeScene reports *Complex Method*, *Bumpy Road Ahead* or *Complex
+Conditional* on a function holding an `if`/`else if` ladder in which every test compares
+one string with string literals through `LocaleCompare(s,"K") == 0` (alone, or two or
+more joined by `||`) and every arm assigns one constant to one member of a struct the
+function holds by pointer, the members few and fixed by the arm (`nt-feature.c`'s
+`NTAcquireTypeCache`: twenty-four keys setting `type_info->style`, `->weight` or
+`->stretch`, then `else family_extent=q;`, cc 45 with the loop around it); or, in its
+*membership form*, a condition that is only such tests joined by `||` (the same function's
+`Symbol`/`Wingdings` test before `type_info->encoding=...`, a *Complex Conditional*).
+
+**Not covered by:** Recipe KT, KS and KR, whose keys are integer `switch` labels; Recipe
+KM and PK, whose arms stand in a first-letter `switch` and parse or share one body; Recipe
+EM, whose chain compares an integer with enumeration constants; Recipe P, which names the
+condition but keeps every comparison in one function (the predicate stays a *Complex
+Conditional* and the ladder a *Complex Method*); Recipe SD and SW, which split the ladder
+into shorter ladders of the same shape.
+
+**How:**
+
+1. The ladder (or condition) lies outside every OpenMP region and holds no `#if` line.
+   Every test is `LocaleCompare(s,"K") == 0` with the same expression `s` first (a local,
+   parameter or member that nothing in the ladder writes), the literal second, joined
+   only by `||` and parentheses. Every arm but the last `else` is one assignment
+   `p->m=c;` (spaces around `=` aside), `p` the same pointer, `m` one of a few members,
+   `c` an enumeration constant or an integer literal; the last `else` may hold any one
+   statement `X`. No key appears twice, case folded (the keys are distinct, so at most
+   one test can be true and the order of the arms is not observable, but it is kept).
+2. For each member `m`, in the order of its first arm, write two `static const` arrays
+   directly above the function (above its banner): `static const char *const MNames[]`
+   holding every key of an arm assigning `m`, in source order, and an array of `m`'s
+   declared type (`StyleType`, `size_t`) holding, at the same index, the constant that
+   key's arm assigns. A test of two keys joined by `||` gives two elements, the value
+   written twice. Membership form: one names array, the condition's keys in order.
+3. Above the first use, once per file: `typedef struct _T { const char *const *names;
+   size_t count; } T;`, one `static const T` per names array (`{ MNames,
+   sizeof(MNames)/sizeof(*MNames) }`), and the finder `static size_t Find(const T *table,
+   const char *s)` holding `size_t i;` and `for (i=0; i < table->count; i++) if
+   (LocaleCompare(s,table->names[i]) == 0) break;` then `return(i);`.
+4. Ladder form: a `static MagickBooleanType Set(P *p,const char *s)` that, for each
+   member in order, does `i=Find(&MTable,s); if (i < MTable.count) { p->m=MValues[i];
+   return(MagickTrue); }`, and ends `return(MagickFalse);`. The ladder becomes `if
+   (Set(p,s) == MagickFalse)` followed by `X` (or nothing when there was no last
+   `else`). Membership form: the condition becomes `Find(&Table,s) < Table.count`.
+5. Check by script that each names array and its values array have the same length,
+   that each key stands once, at the index of the constant its arm assigned, and that
+   nothing else in the file changed.
+6. A harness compiled with the target's compiler takes the old ladder (or condition)
+   and the new tables and functions verbatim from the two revisions, replaces
+   `LocaleCompare` with a recorder that logs every call's two arguments before
+   comparing, and runs both on every key, the key in upper case, lower case and mixed
+   case, prefixes, extensions and other names of the domain: results, assignments and
+   the logged call sequences must be equal for every input
+   (`tools/win/nt_feature_token_harness.py` for `nt-feature.c`).
+7. `refactor_guard.py`: `FAIL` with exactly `0` removed (number of tests less two: the
+   finder's `== 0` and its `i=0`, written once per file; membership form, once the
+   finder exists: number of tests), and each constant shared by `n` keys added `n-1`
+   times; no string literal moves. `--calls`: `LocaleCompare` down by the tests less
+   one (the finder's), `Find` and `Set` added. The guard is explained by steps 5 and 6.
+8. One form per commit: the ladder first (it adds the finder), then each membership
+   condition. The CI warning checks (MSVC `/W4` for Windows-only files) add nothing.
+
+**Before:**
+
+```c
+            if (LocaleCompare(token,"Italic") == 0)
+              type_info->style=ItalicStyle;
+            else if (LocaleCompare(token,"Oblique") == 0)
+              type_info->style=ObliqueStyle;
+            else if (LocaleCompare(token,"Bold") == 0)
+              type_info->weight=700;
+            ...
+            else if ((LocaleCompare(token,"Heavy") == 0) ||
+                     (LocaleCompare(token,"Black") == 0))
+              type_info->weight=900;
+            else if (LocaleCompare(token,"Condensed") == 0)
+              type_info->stretch = CondensedStretch;
+            ...
+            else
+              family_extent=q;
+```
+
+**After:**
+
+```c
+static const char
+  *const TypeStyleNames[] =
+  {
+    "Italic",
+    "Oblique"
+  };
+
+static const StyleType
+  TypeStyles[] =
+  {
+    ItalicStyle,
+    ObliqueStyle
+  };
+...
+static size_t GetTypeTokenIndex(const TypeTokenTable *table,const char *token)
+{
+  size_t
+    i;
+
+  for (i=0; i < table->count; i++)
+    if (LocaleCompare(token,table->names[i]) == 0)
+      break;
+  return(i);
+}
+
+static MagickBooleanType SetTypeInfoToken(TypeInfo *type_info,
+  const char *token)
+{
+  size_t
+    i;
+
+  i=GetTypeTokenIndex(&TypeStyleTable,token);
+  if (i < TypeStyleTable.count)
+    {
+      type_info->style=TypeStyles[i];
+      return(MagickTrue);
+    }
+  ...
+  return(MagickFalse);
+}
+...
+            if (SetTypeInfoToken(type_info,token) == MagickFalse)
+              family_extent=q;
+```
+
+**Careful:**
+
+- Why the behaviour is the same. `||` and the `else if` chain evaluate their tests left
+  to right and stop at the first true one; the finder calls `LocaleCompare(s,key)` on the
+  same keys in the same order (member by member, each member's keys in source order, which
+  is the ladder's order when each member's arms are contiguous, as step 2 writes them; when
+  they are not, the keys are still distinct, so the first true test is the only true one
+  and the assignment made is the same) and stops at the first that returns `0`. The arm
+  that matched assigned its constant to `p->m`; `Set` assigns the value stored at the
+  matched key's index, the same constant (step 5) converted to `m`'s declared type, which
+  is the conversion the assignment made. No match runs `X`, as the last `else` did; the
+  membership condition is true exactly when one key matched, as the `||` was.
+- `LocaleCompare` reads its arguments and returns a value; it writes nothing the next call
+  reads, so the number of calls (one fewer or more when the ladder's order differs) could
+  only be seen through its result, which step 6 compares call by call.
+- The literals: each key is still written once; the only `0`s that go are the
+  `== 0` of the folded tests, now one `== 0` in the finder; a value shared by synonyms is
+  written once per synonym. The tables are new `static const` data; no existing table
+  changes.
+- Speed: a loop over at most a few dozen keys in place of the same number of calls, per
+  font or per token, outside every pixel loop.
+
+**Evidence level:** guard, explained by step 5's script and step 6's harness run with the
+target's compiler; for Windows-only files the MSVC object comparison of
+`tools/win/msvc_obj_compare.ps1` reports the changed functions and the arm compiled.
+
+**Provenance:** 2026-12-06, from `nt-feature.c`'s `NTAcquireTypeCache` (the Windows
+session of campaign B, after the owner lifted the `nt-feature.c` write-off, "Yes, both
+files", 2026-12-06): the font-name token ladder (twenty-four keys, three members) and the
+`AppleRoman` membership test. Probes (cs-mcp 1.5.16): the ladder form 8.57 to 8.78 in
+place, the membership form 8.78 to 9.21; with the extractions that follow (Recipes E, W
+and AF) the file reaches 10.0. An earlier attempt with one table and sentinel entries
+changed `== 0` into `!= 0` and was dropped. Added by Claude Code (Claude Opus 5.5) under
+the mandate of 2026-10-24; confirmed by the owner 2026-12-06 ("Yes, confirm both").
+
+---
+
+## Recipe AF - Wrap a Character Array Handed to Helpers in a One-Member Struct
+
+**Use when:** CodeScene reports *String Heavy Function Arguments* (a file-level ratio) on a
+file where one caller's `char` array local is handed, by name, to several `static` helpers
+of the file that take it as `char *` or `const char *` (and, where a helper measured it,
+its `sizeof` as an extent): `nt-feature.c`'s `font_root[MagickPathExtent]`, passed by
+`NTAcquireTypeCache` to `OpenWindowsFontsKey(&reg_key,font_root,sizeof(font_root))` and
+`SetWindowsTypeGlyphs(type_info,utf8,font_root)`, and on from `OpenWindowsFontsKey` to
+`SetWindowsFontsFolder(font_root,length)`, three of the file's string parameters.
+
+**Not covered by:** Recipe B, which bundles several parameters of one call into a struct
+of their values or pointers; here one array is the whole struct and the caller's own
+object changes type. Recipe E's extent form, which is how the array reached the helpers.
+Recipe S's ratio-finding chain form, which moves families of functions into other files
+and leaves each signature as it is.
+
+**How:**
+
+1. The array is a local `char v[N];` of one function `C`, with no initialiser, outside
+   every OpenMP region, in no `#if` branch the file's other uses are not in. `C` names
+   it only as a call argument to `static` helpers of the file, as `v` or as
+   `sizeof(v)` passed to an extent parameter; nowhere `&v`, `v[i]`, `*v` or another
+   use. Every helper that receives it uses its parameter only as an argument (cast or not)
+   to library calls and other such helpers, and as `p[i]` element accesses, and stores the pointer
+   nowhere (checked by reading each helper).
+2. Directly above the first helper, `typedef struct _S { char m[N]; } S;` (Magick
+   layout: the member on its own line), `N` the declaration's text unchanged, the type
+   and member named for what the array holds (`WindowsFontsFolder`, `path`).
+3. In `C`, `char v[N];` becomes `S s;` (its own declaration group, the other names of
+   the old group left in it); each call passes `&s` in place of `v`, and an argument
+   `sizeof(v)` goes with its parameter.
+4. Each helper's `char *v` becomes `S *s`, `const char *v` becomes `const S *s`; in its
+   body every use of `v` becomes `s->m` and a call handing `v` on to another such helper
+   hands on `s`; an `extent` parameter that was `sizeof(v)` goes, its uses becoming
+   `sizeof(s->m)`. Nothing else changes.
+5. Check by script that the only differences are the declarations of step 2 to 4, the
+   uses rewritten, and the extent arguments and parameters removed.
+6. `refactor_guard.py`: `OK`, or `WARN` with nothing but `sizeof` moved; `--calls`
+   unchanged. The MSVC object comparison (or `obj_identical.sh` for a file the Mac
+   compiles) shows the objects `IDENTICAL`, or differing only in stack offsets and
+   register choice; the CI warning checks add nothing.
+
+**Before:**
+
+```c
+static MagickBooleanType OpenWindowsFontsKey(HKEY *reg_key,char *font_root,
+  const size_t extent)
+...
+  length=extent-1;
+...
+  char
+    font_root[MagickPathExtent];
+...
+  if (OpenWindowsFontsKey(&reg_key,font_root,sizeof(font_root)) == MagickFalse)
+```
+
+**After:**
+
+```c
+typedef struct _WindowsFontsFolder
+{
+  char
+    path[MagickPathExtent];
+} WindowsFontsFolder;
+...
+static MagickBooleanType OpenWindowsFontsKey(HKEY *reg_key,
+  WindowsFontsFolder *folder)
+...
+  length=sizeof(folder->path)-1;
+...
+  WindowsFontsFolder
+    fonts_folder;
+...
+  if (OpenWindowsFontsKey(&reg_key,&fonts_folder) == MagickFalse)
+```
+
+**Careful:**
+
+- Why the behaviour is the same. A struct has no padding before its first member (C11
+  6.7.2.1p15), so `s->m` designates an array of the same `N` characters, at the start of
+  `s`; every library call and every element access reaches the same bytes, relative to
+  the array's start, that it reached in `v`. `sizeof(s->m)` is `N`, the value `sizeof(v)`
+  had, of the same type `size_t`, so an extent computed from it is unchanged.
+- The array had no initialiser and still has none: the bytes are indeterminate in both
+  until a call writes them, and nothing read them before (step 1 checked the uses).
+- The struct is a new local of the caller; only its address is handed on, so nothing is
+  copied. Its place on the stack may move, which code generation decides.
+- The ratio finding counts `S *` as a domain type, which is what the finding asks for: the
+  helpers now take a fonts folder, not a string.
+
+**Evidence level:** guard, with step 5's script and step 6's object comparison.
+
+**Provenance:** 2026-12-06, from `nt-feature.c` (the Windows session of campaign B, after
+the owner lifted the write-off, "Yes, both files", 2026-12-06): after Recipes LN, E and W
+the file stood at 9.68 with *String Heavy Function Arguments* alone (53 % as CodeScene
+counts them); wrapping `font_root` takes three string parameters and one extent away, the
+finding leaves and the file reaches 10.0 (cs-mcp 1.5.16). Added by Claude Code (Claude Opus 5.5) under the mandate of
+2026-10-24; confirmed by the owner 2026-12-06 ("Yes, confirm both").
+
+---
+
 ## Catalogue changes
 
 | Date | Type | Recipe | Change | Evidence | Decided by |
@@ -33434,3 +33774,11 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-06 | AMEND | BW | Step 5, *Ahead of a chain*: the rewording may precede the step of a stub-probed chain that would raise the duplication, when the probe shows the pair reported after that step and not with the rewording in place; steps 2 to 4 unchanged | `cache-view-region.c` (campaign B, M150 lane a): the Recipe B bundles of `QueueAuthenticPixelCacheNexus` and `GetVirtualPixelCacheNexus` add a struct declaration to `QueueCacheViewAuthenticPixels` and `GetCacheViewVirtualPixels`, whose banners repeat the same parameter items: 9.68 -> 9.09 (Code Duplication) in the probe, 9.68 with the rewording | mandate (2026-12-04) |
 | 2026-12-06 | AMEND | B | Step 5, block form, *Element reads and reading calls*: the initialiser may also hold an element read through a member by a subscript whose index nothing assigns (`cache_info->nexus_info[id]`), a cast of a dereference of a pointer local (`(size_t) (*length)`), and a call to a function that writes nothing (read and `assert` only, checked by reading), each copied from the argument it replaces; the call's other arguments are identifiers, literals and the struct's address; an argument with a side effect another argument could observe (`RandomX`/`RandomY`) is never a member and stays an argument of the same call | `cache-private.h`'s `QueueAuthenticPixelCacheNexus`, `GetAuthenticPixelCacheNexus` and `GetVirtualPixelCacheNexus` (campaign B, M150 lane a; 8, 7 and 8 arguments, owner's ruling (1) of 2026-12-06), whose callers in `cache-methods.c` and `cache-view-region.c` pass `cache_info->nexus_info[id]`, `GetImageThreadNexus(image)` and `GetPixelCacheVirtualMethod(image)`, and whose virtual-pixel callers in `cache-virtual-private.h` pass `RandomX(...)`, `RandomY(...)` for `x` and `y` | mandate (2026-12-04) |
 | 2026-12-06 | AMEND | OH | *Nested placement in a Form A header with an `extern "C"` pair*: in a chain of leading-run carves of an OH-produced header that one `.c` file includes, once one more include in the `.c` file would lower its score, the carved header names each further new header as the last line of an include block of its own before its `extern "C"` opener; proof: `HDRS=1` object and preprocessed unit identical but for moved `assert`s' `__FILE_NAME__`, identical with it pinned, plus the oracle | `quantum-import-private.h` (campaign B, M150 lane b; 8.54, *Number of Functions*): 42 runs of four to six functions, each 10.0; `quantum-import.c` keeps 9.68 with 35 of the 41 new headers, a 36th makes its first function a *Large Method* (9.31); the carved header with the other six (probe: seven) in its own include block and the last run scores 10.0 | mandate (2026-10-24) |
+| 2026-12-06 | NEW | LN | Replace a String-Keyed Assignment Ladder by Name Tables: an `if`/`else if` ladder of `LocaleCompare(s,"K") == 0` tests (alone or joined by logical or) whose arms assign a constant to one of a few members of a struct held by pointer becomes, per member, a `static const` names array and a values array, a `{names, count}` table struct, one finder looping `LocaleCompare` up to the first match and a `Set` function returning whether a key matched; membership form for a condition of such tests alone; guard `FAIL` explained (the folded `== 0`s go, a value shared by synonyms is written once per synonym) by a table script and an MSVC-compiled differential harness logging every `LocaleCompare` call | `nt-feature.c`'s `NTAcquireTypeCache` (Windows session of campaign B, owner's "Yes, both files" of 2026-12-06): the token ladder 8.57 to 8.78 and the `AppleRoman` test to 9.21 in probes, 10.0 with the extractions that follow; `tools/win/nt_feature_token_harness.py`: 192 inputs, 0 mismatches | owner |
+| 2026-12-06 | AMEND | E | Step 4's extent form, *narrowing assignment*: when the block assigns an expression of the measured `sizeof(v)` to a narrower unsigned local, the moved expression takes an explicit cast to that local's type (`length=(DWORD) (extent-1);`), the conversion the assignment already made | `nt-feature.c`'s registry lookup moved into `OpenWindowsFontsKey` (Recipe W): `length=extent-1;` drew MSVC C4267 (`size_t` to `DWORD`), which CI's `/WX` makes an error; the constant `sizeof(font_root)-1` drew none | owner |
+| 2026-12-06 | NEW | AF | Wrap a Character Array Handed to Helpers in a One-Member Struct: a caller's `char v[N]` local, named only as an argument to `static` helpers of the file (and as `sizeof(v)` for an extent), becomes a local of a new `typedef struct { char m[N]; }`; each helper takes `S *` (or `const S *`), its uses of `v` become `s->m`, an extent parameter goes and its uses become `sizeof(s->m)`; guard and object comparison (identical or stack offsets and registers only) | `nt-feature.c`'s `font_root` (Windows session of campaign B, owner's "Yes, both files" of 2026-12-06): after Recipes LN, E and W the file stood at 9.68 with *String Heavy Function Arguments* alone (53 %); the step takes three string parameters away and the file reaches 10.0 | owner |
+| 2026-12-06 | AMEND | P | *Bound-struct form*: a predicate whose expression reads `const` locals the function binds from its `const Name *name` parameter may take that struct and bind the same locals, when passing them would take it to five or more parameters; the expression is copied character for character | `nt-base.c`'s `NTLocateGhostscript` version test (four logical operators over `major`, `minor`, `patch` and three bound pointers: six parameters one by one) | owner |
+| 2026-12-06 | AMEND | T | *Sequential form*: a loop with no OpenMP region whose body's block writes one status only as `v=c;` (`status=MagickTrue;`) takes T's steps, the helper's status starting at the other value and the caller writing `if (Helper(...) != MagickFalse) v=c;`; inputs past four may go as W step 5's expression and bound-struct forms | `nt-base.c`'s `NTLocateGhostscript`, whose key-enumeration body sets `status=MagickTrue` when a newer Ghostscript is found (nesting depth 6 with the loops around it); E refuses the write of `status`, T and AS assume an OpenMP loop | owner |
+| 2026-12-06 | AMEND | MB | *Scalar and address-passed form*: a macro-bound local may be of pointer or arithmetic type as well as a struct, and its address may be passed, in the block or in the caller, to calls that keep no copy of it | `nt-base.c`'s `NTSystemCommand` pipe setup, which writes `HANDLE read_output, write_output` (named by `CleanupOutputHandles`) and members of `STARTUPINFO startup_info`, passing `&read_output` and `&write_output` to `CreatePipe`; O and I would write `(*v)` inside the macro body, E refuses three written variables | owner |
+| 2026-12-06 | AMEND | U | *Sequential form*: a non-OpenMP loop's block that sets one status as `v=c;` takes U with T's sequential inversion; an array written through calls and measured by `sizeof` goes as pointer and size (E step 4), the size parameter renamed when the block already uses `extent` | `nt-base.c`'s `NTLocateGhostscript` registry-root block (`RegOpenKeyExA` and the key enumeration, nesting 5) reads `version`, `products`, `i`, `j` and `mode` and writes `key` through `RegEnumKeyA`: T with them as parameters needs seven | owner |
+| 2026-12-06 | AMEND | B | *Macro caller, by value*: a MagickPrivate function whose only call stands in a platform renaming macro of a private header takes the group by value through a `static inline` `NameOf` maker beside the typedef, since a macro expansion cannot declare the struct local and a compound literal does not compile as C++ (MSVC `/TP`) | `nt-base.c`'s `NTMapMemory` (`blob-info-private.h`'s `mmap`; 6 -> 4 arguments, file 9.68 -> 10.0); guard PASS, `--calls` +2 for `NTMapRequestOf` only; MSVC object compare over 113 objects, /W4 added 0, only `NTMapMemory` and `MapBlob` differ (register allocation) | owner |

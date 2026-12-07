@@ -579,6 +579,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/mutex.h \
   MagickCore/nt-base.h \
   MagickCore/nt-base-private.h \
+  MagickCore/nt-base-shared-private.h \
   MagickCore/nt-feature.h \
   MagickCore/opencl.c \
   MagickCore/opencl-environment.c \
@@ -1003,8 +1004,12 @@ MAGICKCORE_BASE_SRCS = \
 if WIN32_NATIVE_BUILD
 MAGICKCORE_PLATFORM_SRCS = \
   MagickCore/nt-base.c \
+  MagickCore/nt-base-wide.c \
+  MagickCore/nt-base-command.c \
+  MagickCore/nt-base-ghostscript.c \
   MagickCore/nt-base.h \
   MagickCore/nt-base-private.h \
+  MagickCore/nt-base-shared-private.h \
   MagickCore/nt-feature.c \
   MagickCore/nt-feature.h
 else
@@ -1663,6 +1668,9 @@ MAGICKCORE_EXTRA_DIST = \
   MagickCore/MagickCore.pc.in \
   MagickCore/libMagickCore.map \
   MagickCore/nt-base.c \
+  MagickCore/nt-base-wide.c \
+  MagickCore/nt-base-command.c \
+  MagickCore/nt-base-ghostscript.c \
   MagickCore/nt-feature.c
 
 if MAGICKCORE_ZERO_CONFIGURATION_SUPPORT

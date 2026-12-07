@@ -66,6 +66,7 @@
 #include <ntsecapi.h>
 #include <wincrypt.h>
 #endif
+#include "MagickCore/nt-base-shared-private.h"
 
 /*
   Define declarations.
@@ -73,161 +74,6 @@
 #if !defined(MAP_FAILED)
 #define MAP_FAILED      ((void *)(LONG_PTR)-1)
 #endif
-#define MaxWideByteExtent  100
-
-/*
-  Typedef declarations.
-*/
-
-/*
-  We need to make sure only one instance is created for each process and that
-  is why we wrap the new/delete instance methods.
-
-  From: http://www.ghostscript.com/doc/current/API.htm
-    "The Win32 DLL gsdll32.dll can be used by multiple programs simultaneously,
-     but only once within each process"
-*/
-typedef struct _NTGhostInfo
-{
-  void
-    (MagickDLLCall *delete_instance)(gs_main_instance *);
-
-  int
-    (MagickDLLCall *new_instance)(gs_main_instance **,void *);
-
-  MagickBooleanType
-    has_instance;
-} NTGhostInfo;
-
-/*
-  Static declarations.
-*/
-static NTGhostInfo
-  nt_ghost_info;
-
-static GhostInfo
-  ghost_info;
-
-static void
-  *ghost_handle = (void *) NULL;
-
-static SemaphoreInfo
-  *ghost_semaphore = (SemaphoreInfo *) NULL;
-
-struct
-{
-  const HKEY
-    hkey;
-
-  const char
-    *name;
-}
-const registry_roots[2] =
-{
-  { HKEY_CURRENT_USER,  "HKEY_CURRENT_USER"  },
-  { HKEY_LOCAL_MACHINE, "HKEY_LOCAL_MACHINE" }
-};
-
-/*
-  External declarations.
-*/
-static void MagickDLLCall NTGhostscriptDeleteInstance(
-  gs_main_instance *instance)
-{
-  LockSemaphoreInfo(ghost_semaphore);
-  nt_ghost_info.delete_instance(instance);
-  nt_ghost_info.has_instance=MagickFalse;
-  UnlockSemaphoreInfo(ghost_semaphore);
-}
-
-static int MagickDLLCall NTGhostscriptNewInstance(gs_main_instance **pinstance,
-  void *caller_handle)
-{
-  int
-    status;
-
-  LockSemaphoreInfo(ghost_semaphore);
-  status=-1;
-  if (nt_ghost_info.has_instance == MagickFalse)
-    {
-      status=nt_ghost_info.new_instance(pinstance,caller_handle);
-      if (status >= 0)
-        nt_ghost_info.has_instance=MagickTrue;
-    }
-  UnlockSemaphoreInfo(ghost_semaphore);
-  return(status);
-}
-
-static inline char *create_utf8_string(const wchar_t *wide)
-{
-  char
-    *utf8;
-
-  int
-    count;
-
-  count=WideCharToMultiByte(CP_UTF8,0,wide,-1,NULL,0,NULL,NULL);
-  if (count == 0)
-    return((char *) NULL);
-  utf8=(char *) NTAcquireQuantumMemory(count+1,sizeof(*utf8));
-  if (utf8 == (char *) NULL)
-    return((char *) NULL);
-  count=WideCharToMultiByte(CP_UTF8,0,wide,-1,utf8,count,NULL,NULL);
-  if (count == 0)
-    {
-      utf8=(char *) RelinquishMagickMemory(utf8);
-      return((char *) NULL);
-    }
-  utf8[count]=0;
-  return(utf8);
-}
-
-static unsigned char *NTGetRegistryValue(HKEY root,const char *key,DWORD flags,
-  const char *name)
-{
-  unsigned char
-    *value;
-
-  HKEY
-    registry_key;
-
-  DWORD
-    size,
-    type;
-
-  LSTATUS
-    status;
-
-  wchar_t
-    wide_name[MaxWideByteExtent];
-
-  value=(unsigned char *) NULL;
-  status=RegOpenKeyExA(root,key,0,(KEY_READ | flags),&registry_key);
-  if (status != ERROR_SUCCESS)
-    return(value);
-  if (MultiByteToWideChar(CP_UTF8,0,name,-1,wide_name,MaxWideByteExtent) == 0)
-    {
-      RegCloseKey(registry_key);
-      return(value);
-    }
-  status=RegQueryValueExW(registry_key,wide_name,0,&type,0,&size);
-  if ((status == ERROR_SUCCESS) && (type == REG_SZ))
-    {
-      LPBYTE
-        wide;
-
-      wide=(LPBYTE) NTAcquireQuantumMemory((const size_t) size,sizeof(*wide));
-      if (wide != (LPBYTE) NULL)
-        {
-          status=RegQueryValueExW(registry_key,wide_name,0,&type,wide,&size);
-          if ((status == ERROR_SUCCESS) && (type == REG_SZ))
-            value=(unsigned char *) create_utf8_string((const wchar_t *) wide);
-          wide=(LPBYTE) RelinquishMagickMemory(wide);
-        }
-    }
-  RegCloseKey(registry_key);
-  return(value);
-}
 
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -273,15 +119,76 @@ static unsigned char *NTGetRegistryValue(HKEY root,const char *key,DWORD flags,
 %
 */
 #if defined(_DLL) && defined(ProvideDllMain)
+static void NTTrimModulePath(char *module_path,ssize_t count)
+{
+  for ( ; count > 0; count--)
+    if (module_path[count] == '\\')
+      {
+        module_path[count+1]='\0';
+        break;
+      }
+}
+
+static MagickBooleanType NTSetModulePathVariable(wchar_t *wide_path,
+  char *module_path,char *path,ssize_t count)
+{
+  if ((strlen(module_path)+count+1) < (16*MagickPathExtent-1))
+    {
+      char
+        *variable;
+
+      variable=(char *) NTAcquireQuantumMemory(MagickPathExtent,
+        16*sizeof(*variable));
+      if (variable == (char *) NULL)
+        {
+          path=DestroyString(path);
+          module_path=DestroyString(module_path);
+          wide_path=(wchar_t *) RelinquishMagickMemory(wide_path);
+          return(MagickFalse);
+        }
+      (void) FormatLocaleString(variable,16*MagickPathExtent,
+        "%s;%s",module_path,path);
+      SetEnvironmentVariable("PATH",variable);
+      variable=DestroyString(variable);
+    }
+  return(MagickTrue);
+}
+
+static MagickBooleanType NTPrependModulePath(wchar_t *wide_path,ssize_t count)
+{
+  char
+    *module_path,
+    *path;
+
+  if (count == 0)
+    return(MagickTrue);
+  module_path=create_utf8_string(wide_path);
+  NTTrimModulePath(module_path,count);
+  path=(char *) NTAcquireQuantumMemory(MagickPathExtent,
+    16*sizeof(*path));
+  if (path == (char *) NULL)
+    {
+      module_path=DestroyString(module_path);
+      wide_path=(wchar_t *) RelinquishMagickMemory(wide_path);
+      return(MagickFalse);
+    }
+  count=(ssize_t) GetEnvironmentVariable("PATH",path,16*
+    MagickPathExtent);
+  if ((count != 0) && (strstr(path,module_path) == (char *) NULL))
+    if (NTSetModulePathVariable(wide_path,module_path,path,count) ==
+          MagickFalse)
+      return(MagickFalse);
+  path=DestroyString(path);
+  module_path=DestroyString(module_path);
+  return(MagickTrue);
+}
+
 BOOL WINAPI DllMain(HINSTANCE handle,DWORD reason,LPVOID lpvReserved)
 {
   switch (reason)
   {
     case DLL_PROCESS_ATTACH:
     {
-      char
-        *module_path;
-
       ssize_t
         count;
 
@@ -294,53 +201,8 @@ BOOL WINAPI DllMain(HINSTANCE handle,DWORD reason,LPVOID lpvReserved)
       if (wide_path == (wchar_t *) NULL)
         return(FALSE);
       count=(ssize_t) GetModuleFileNameW(handle,wide_path,MagickPathExtent);
-      if (count != 0)
-        {
-          char
-            *path;
-
-          module_path=create_utf8_string(wide_path);
-          for ( ; count > 0; count--)
-            if (module_path[count] == '\\')
-              {
-                module_path[count+1]='\0';
-                break;
-              }
-          path=(char *) NTAcquireQuantumMemory(MagickPathExtent,
-            16*sizeof(*path));
-          if (path == (char *) NULL)
-            {
-              module_path=DestroyString(module_path);
-              wide_path=(wchar_t *) RelinquishMagickMemory(wide_path);
-              return(FALSE);
-            }
-          count=(ssize_t) GetEnvironmentVariable("PATH",path,16*
-            MagickPathExtent);
-          if ((count != 0) && (strstr(path,module_path) == (char *) NULL))
-            {
-              if ((strlen(module_path)+count+1) < (16*MagickPathExtent-1))
-                {
-                  char
-                    *variable;
-
-                  variable=(char *) NTAcquireQuantumMemory(MagickPathExtent,
-                    16*sizeof(*variable));
-                  if (variable == (char *) NULL)
-                    {
-                      path=DestroyString(path);
-                      module_path=DestroyString(module_path);
-                      wide_path=(wchar_t *) RelinquishMagickMemory(wide_path);
-                      return(FALSE);
-                    }
-                  (void) FormatLocaleString(variable,16*MagickPathExtent,
-                    "%s;%s",module_path,path);
-                  SetEnvironmentVariable("PATH",variable);
-                  variable=DestroyString(variable);
-                }
-            }
-          path=DestroyString(path);
-          module_path=DestroyString(module_path);
-        }
+      if (NTPrependModulePath(wide_path,count) == MagickFalse)
+        return(FALSE);
       wide_path=(wchar_t *) RelinquishMagickMemory(wide_path);
       break;
     }
@@ -603,6 +465,46 @@ MagickPrivate int NTCloseLibrary(void *handle)
 %    o utf8: Specifies a handle to a previously loaded dynamic module.
 %
 */
+static wchar_t *NTCreateShortWidePath(const char *utf8,int count)
+{
+  wchar_t
+    *wide;
+
+  char
+    buffer[MagickPathExtent];
+
+  wchar_t
+    shortPath[MAX_PATH],
+    *longPath;
+
+  size_t
+    length;
+
+  (void) FormatLocaleString(buffer,MagickPathExtent,"\\\\?\\%s",utf8);
+  count+=4;
+  longPath=(wchar_t *) NTAcquireQuantumMemory((size_t) count,
+    sizeof(*longPath));
+  if (longPath == (wchar_t *) NULL)
+    return((wchar_t *) NULL);
+  count=MultiByteToWideChar(CP_UTF8,0,buffer,-1,longPath,count);
+  if (count != 0)
+    count=(int) GetShortPathNameW(longPath,shortPath,MAX_PATH);
+  longPath=(wchar_t *) RelinquishMagickMemory(longPath);
+  if ((count < 5) || (count >= MAX_PATH))
+    return((wchar_t *) NULL);
+  length=(size_t) count-3;
+  wide=(wchar_t *) NTAcquireQuantumMemory(length,sizeof(*wide));
+  wcscpy_s(wide,length,shortPath+4);
+  return(wide);
+}
+
+static inline MagickBooleanType IsShortWidePathNeeded(const char *utf8,
+  const int count)
+{
+  return(((count > MAX_PATH) && (strncmp(utf8,"\\\\?\\",4) != 0) &&
+    (NTLongPathsEnabled() == MagickFalse)) ? MagickTrue : MagickFalse);
+}
+
 MagickExport wchar_t* NTCreateWidePath(const char *utf8)
 {
   int
@@ -612,36 +514,8 @@ MagickExport wchar_t* NTCreateWidePath(const char *utf8)
     *wide;
 
   count=MultiByteToWideChar(CP_UTF8,0,utf8,-1,NULL,0);
-  if ((count > MAX_PATH) && (strncmp(utf8,"\\\\?\\",4) != 0) &&
-      (NTLongPathsEnabled() == MagickFalse))
-    {
-      char
-        buffer[MagickPathExtent];
-
-      wchar_t
-        shortPath[MAX_PATH],
-        *longPath;
-
-      size_t
-        length;
-
-      (void) FormatLocaleString(buffer,MagickPathExtent,"\\\\?\\%s",utf8);
-      count+=4;
-      longPath=(wchar_t *) NTAcquireQuantumMemory((size_t) count,
-        sizeof(*longPath));
-      if (longPath == (wchar_t *) NULL)
-        return((wchar_t *) NULL);
-      count=MultiByteToWideChar(CP_UTF8,0,buffer,-1,longPath,count);
-      if (count != 0)
-        count=(int) GetShortPathNameW(longPath,shortPath,MAX_PATH);
-      longPath=(wchar_t *) RelinquishMagickMemory(longPath);
-      if ((count < 5) || (count >= MAX_PATH))
-        return((wchar_t *) NULL);
-      length=(size_t) count-3;
-      wide=(wchar_t *) NTAcquireQuantumMemory(length,sizeof(*wide));
-      wcscpy_s(wide,length,shortPath+4);
-      return(wide);
-    }
+  if (IsShortWidePathNeeded(utf8,count) != MagickFalse)
+    return(NTCreateShortWidePath(utf8,count));
   wide=(wchar_t *) NTAcquireQuantumMemory((size_t) count,sizeof(*wide));
   if ((wide != (wchar_t *) NULL) &&
       (MultiByteToWideChar(CP_UTF8,0,utf8,-1,wide,count) == 0))
@@ -962,51 +836,6 @@ MagickPrivate MagickBooleanType NTGetExecutionPath(char *path,
   return(MagickTrue);
 }
 
-/*
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%   N T G e t L a s t E r r o r M e s s a g e                                 %
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%
-%  NTGetLastErrorMessage() returns the last error that occurred.
-%
-%  The format of the NTGetLastErrorMessage method is:
-%
-%      char *NTGetLastErrorMessage(DWORD last_error)
-%
-%  A description of each parameter follows:
-%
-%    o last_error: The value of GetLastError.
-%
-*/
-static char *NTGetLastErrorMessage(DWORD last_error)
-{
-  char
-    *reason;
-
-  int
-    status;
-
-  LPVOID
-    buffer = (LPVOID) NULL;
-
-  status=FormatMessage(FORMAT_MESSAGE_ALLOCATE_BUFFER |
-    FORMAT_MESSAGE_FROM_SYSTEM,NULL,last_error,
-    MAKELANGID(LANG_NEUTRAL,SUBLANG_DEFAULT),(LPTSTR) &buffer,0,NULL);
-  if (!status)
-    reason=AcquireString("An unknown error occurred");
-  else
-    {
-      reason=AcquireString((const char *) buffer);
-      LocalFree(buffer);
-    }
-  return(reason);
-}
 
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -1125,531 +954,7 @@ MagickPrivate MagickBooleanType NTGetModulePath(const char *module,char *path)
   return(MagickTrue);
 }
 
-/*
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%   N T G h o s t s c r i p t D L L V e c t o r s                             %
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%
-%  NTGhostscriptDLLVectors() returns a GhostInfo structure that includes
-%  function vectors to invoke Ghostscript DLL functions. A null pointer is
-%  returned if there is an error when loading the DLL or retrieving the
-%  function vectors.
-%
-%  The format of the NTGhostscriptDLLVectors method is:
-%
-%      const GhostInfo *NTGhostscriptDLLVectors(void)
-%
-*/
-static int NTLocateGhostscript(DWORD flags,int *root_index,
-  const char **product_family,int *major_version,int *minor_version,
-  int *patch_version)
-{
-  int
-    i;
-
-  MagickBooleanType
-    status;
-
-  static const char
-    *products[2] =
-    {
-      "Artifex Ghostscript",
-      "GPL Ghostscript"
-    };
-
-  /*
-    Find the most recent version of Ghostscript.
-  */
-  status=MagickFalse;
-  *root_index=0;
-  *product_family=NULL;
-  *major_version=5;
-  *minor_version=49; /* min version of Ghostscript is 5.50 */
-  for (i=0; i < (ssize_t) (sizeof(products)/sizeof(products[0])); i++)
-  {
-    char
-      key[MagickPathExtent];
-
-    HKEY
-      hkey;
-
-    int
-      j;
-
-    REGSAM
-      mode;
-
-    (void) FormatLocaleString(key,MagickPathExtent,"SOFTWARE\\%s",products[i]);
-    for (j=0; j < (ssize_t) (sizeof(registry_roots)/sizeof(registry_roots[0]));
-         j++)
-    {
-      mode=KEY_READ | flags;
-      if (RegOpenKeyExA(registry_roots[j].hkey,key,0,mode,&hkey) ==
-            ERROR_SUCCESS)
-        {
-          DWORD
-            extent;
-
-          int
-            k;
-
-          /*
-            Now enumerate the keys.
-          */
-          extent=sizeof(key)/sizeof(char);
-          for (k=0; RegEnumKeyA(hkey,k,key,extent) == ERROR_SUCCESS; k++)
-          {
-            int
-              major,
-              minor,
-              patch;
-
-            major=0;
-            minor=0;
-            patch=0;
-            if (MagickSscanf(key,"%d.%d.%d",&major,&minor,&patch) != 3)
-              if (MagickSscanf(key,"%d.%d",&major,&minor) != 2)
-                continue;
-            if ((major > *major_version) ||
-               ((major == *major_version) && (minor > *minor_version)) ||
-               ((minor == *minor_version) && (patch > *patch_version)))
-              {
-                *root_index=j;
-                *product_family=products[i];
-                *major_version=major;
-                *minor_version=minor;
-                *patch_version=patch;
-                status=MagickTrue;
-              }
-         }
-         (void) RegCloseKey(hkey);
-       }
-    }
-  }
-  if (status == MagickFalse)
-    {
-      *major_version=0;
-      *minor_version=0;
-      *patch_version=0;
-    }
-  (void) LogMagickEvent(ConfigureEvent,GetMagickModule(),"Ghostscript (%s) "
-    "version %d.%d.%d",*product_family,*major_version,*minor_version,*patch_version);
-  return(status);
-}
-
-static MagickBooleanType NTGhostscriptGetString(const char *name,
-  BOOL *is_64_bit,char *value,const size_t length)
-{
-  char
-    buffer[MagickPathExtent],
-    *directory;
-
-  static const char
-    *product_family = (const char *) NULL;
-
-  static BOOL
-    is_64_bit_version = FALSE;
-
-  static int
-    flags = 0,
-    major_version = 0,
-    minor_version = 0,
-    patch_version = 0,
-    root_index = 0;
-
-  unsigned char
-    *registry_value;
-
-  /*
-    Get a string from the installed Ghostscript.
-  */
-  *value='\0';
-  directory=(char *) NULL;
-  if (LocaleCompare(name,"GS_DLL") == 0)
-    {
-      directory=GetEnvironmentValue("MAGICK_GHOSTSCRIPT_PATH");
-      if (directory != (char *) NULL)
-        {
-          (void) FormatLocaleString(buffer,MagickPathExtent,"%s%sgsdll64.dll",
-            directory,DirectorySeparator);
-          if (IsPathAccessible(buffer) != MagickFalse)
-            {
-              directory=DestroyString(directory);
-              (void) CopyMagickString(value,buffer,length);
-              if (is_64_bit != NULL)
-                *is_64_bit=TRUE;
-              return(MagickTrue);
-            }
-          (void) FormatLocaleString(buffer,MagickPathExtent,"%s%sgsdll32.dll",
-            directory,DirectorySeparator);
-          if (IsPathAccessible(buffer) != MagickFalse)
-            {
-              directory=DestroyString(directory);
-              (void) CopyMagickString(value,buffer,length);
-              if (is_64_bit != NULL)
-                *is_64_bit=FALSE;
-              return(MagickTrue);
-            }
-          return(MagickFalse);
-        }
-    }
-  if (product_family == (const char *) NULL)
-    {
-      flags=0;
-#if defined(KEY_WOW64_32KEY)
-#if defined(_WIN64)
-      flags=KEY_WOW64_64KEY;
-#else
-      flags=KEY_WOW64_32KEY;
-#endif
-      (void) NTLocateGhostscript(flags,&root_index,&product_family,
-        &major_version,&minor_version,&patch_version);
-      if (product_family == (const char *) NULL)
-#if defined(_WIN64)
-        flags=KEY_WOW64_32KEY;
-      else
-        is_64_bit_version=TRUE;
-#else
-      flags=KEY_WOW64_64KEY;
-#endif
-#endif
-    }
-  if (product_family == (const char *) NULL)
-    {
-      (void) NTLocateGhostscript(flags,&root_index,&product_family,
-        &major_version,&minor_version,&patch_version);
-#if !defined(_WIN64)
-      is_64_bit_version=TRUE;
-#endif
-    }
-  if (product_family == (const char *) NULL)
-    return(MagickFalse);
-  if (is_64_bit != NULL)
-    *is_64_bit=is_64_bit_version;
-  (void) FormatLocaleString(buffer,MagickPathExtent,"SOFTWARE\\%s\\%d.%.2d.%d",
-    product_family,major_version,minor_version,patch_version);
-  registry_value=NTGetRegistryValue(registry_roots[root_index].hkey,buffer,
-    flags,name);
-  if (registry_value == (unsigned char *) NULL)
-    {
-      (void) FormatLocaleString(buffer,MagickPathExtent,"SOFTWARE\\%s\\%d.%02d",
-        product_family,major_version,minor_version);
-      registry_value=NTGetRegistryValue(registry_roots[root_index].hkey,buffer,
-        flags,name);
-    }
-  if (registry_value == (unsigned char *) NULL)
-    return(MagickFalse);
-  (void) CopyMagickString(value,(const char *) registry_value,length);
-  registry_value=(unsigned char *) RelinquishMagickMemory(registry_value);
-  (void) LogMagickEvent(ConfigureEvent,GetMagickModule(),
-    "registry: \"%s\\%s\\%s\"=\"%s\"",registry_roots[root_index].name,
-    buffer,name,value);
-  return(MagickTrue);
-}
-
-static MagickBooleanType NTGhostscriptDLL(char *path,int length)
-{
-  static char
-    dll[MagickPathExtent] = { "" };
-
-  static BOOL
-    is_64_bit;
-
-  *path='\0';
-  if ((*dll == '\0') &&
-      (NTGhostscriptGetString("GS_DLL",&is_64_bit,dll,sizeof(dll)) != MagickTrue))
-    return(MagickFalse);
-#if defined(_WIN64)
-  if (!is_64_bit)
-    return(MagickFalse);
-#else
-  if (is_64_bit)
-    return(MagickFalse);
-#endif
-  (void) CopyMagickString(path,dll,length);
-  return(MagickTrue);
-}
-
-static inline MagickBooleanType NTGhostscriptHasValidHandle()
-{
-  if ((nt_ghost_info.delete_instance == NULL) || (ghost_info.exit == NULL) ||
-      (nt_ghost_info.new_instance == NULL) || (ghost_info.set_stdio == NULL) ||
-      (ghost_info.init_with_args == NULL) || (ghost_info.revision == NULL))
-    return(MagickFalse);
-  return(MagickTrue);
-}
-
-MagickPrivate const GhostInfo *NTGhostscriptDLLVectors(void)
-{
-  char
-    path[MagickPathExtent];
-
-  if (ghost_semaphore == (SemaphoreInfo *) NULL)
-    ActivateSemaphoreInfo(&ghost_semaphore);
-  LockSemaphoreInfo(ghost_semaphore);
-  if (ghost_handle != (void *) NULL)
-    {
-      UnlockSemaphoreInfo(ghost_semaphore);
-      if (NTGhostscriptHasValidHandle() == MagickTrue)
-        return(&ghost_info);
-      return((GhostInfo *) NULL);
-    }
-  if (NTGhostscriptDLL(path,sizeof(path)) != MagickTrue)
-    {
-      UnlockSemaphoreInfo(ghost_semaphore);
-      return((GhostInfo *) NULL);
-    }
-  ghost_handle=lt_dlopen(path);
-  if (ghost_handle == (void *) NULL)
-    {
-      UnlockSemaphoreInfo(ghost_semaphore);
-      return((GhostInfo *) NULL);
-    }
-  (void) memset((void *) &nt_ghost_info,0,sizeof(NTGhostInfo));
-  nt_ghost_info.delete_instance=(void (MagickDLLCall *)(gs_main_instance *)) (
-    lt_dlsym(ghost_handle,"gsapi_delete_instance"));
-  nt_ghost_info.new_instance=(int (MagickDLLCall *)(gs_main_instance **,
-    void *)) (lt_dlsym(ghost_handle,"gsapi_new_instance"));
-  nt_ghost_info.has_instance=MagickFalse;
-  (void) memset((void *) &ghost_info,0,sizeof(GhostInfo));
-  ghost_info.delete_instance=NTGhostscriptDeleteInstance;
-  ghost_info.exit=(int (MagickDLLCall *)(gs_main_instance*))
-    lt_dlsym(ghost_handle,"gsapi_exit");
-  ghost_info.init_with_args=(int (MagickDLLCall *)(gs_main_instance *,int,
-    char **)) (lt_dlsym(ghost_handle,"gsapi_init_with_args"));
-  ghost_info.new_instance=NTGhostscriptNewInstance;
-  ghost_info.run_string=(int (MagickDLLCall *)(gs_main_instance *,const char *,
-    int,int *)) (lt_dlsym(ghost_handle,"gsapi_run_string"));
-  ghost_info.set_arg_encoding=(int (MagickDLLCall*)(gs_main_instance*, int)) (
-    lt_dlsym(ghost_handle, "gsapi_set_arg_encoding"));
-  ghost_info.set_stdio=(int (MagickDLLCall *)(gs_main_instance *,int(
-    MagickDLLCall *)(void *,char *,int),int(MagickDLLCall *)(void *,
-    const char *,int),int(MagickDLLCall *)(void *,const char *,int)))
-    (lt_dlsym(ghost_handle,"gsapi_set_stdio"));
-  ghost_info.revision=(int (MagickDLLCall *)(gsapi_revision_t *,int)) (
-    lt_dlsym(ghost_handle,"gsapi_revision"));
-  UnlockSemaphoreInfo(ghost_semaphore);
-  if (NTGhostscriptHasValidHandle() == MagickTrue)
-    return(&ghost_info);
-  return((GhostInfo *) NULL);
-}
 
-/*
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%   N T G h o s t s c r i p t E X E                                           %
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%
-%  NTGhostscriptEXE() obtains the path to the latest Ghostscript executable.
-%  The method returns FALSE if a full path value is not obtained and returns
-%  a default path of gswin32c.exe.
-%
-%  The format of the NTGhostscriptEXE method is:
-%
-%      void NTGhostscriptEXE(char *path,int length)
-%
-%  A description of each parameter follows:
-%
-%    o path: return the Ghostscript executable path here.
-%
-%    o length: length of buffer.
-%
-*/
-MagickPrivate void NTGhostscriptEXE(char *path,int length)
-{
-  char
-    *p;
-
-  static char
-    program[MagickPathExtent] = { "" };
-
-  static BOOL
-    is_64_bit_version = FALSE;
-
-  if (*program == '\0')
-    {
-      if (ghost_semaphore == (SemaphoreInfo *) NULL)
-        ActivateSemaphoreInfo(&ghost_semaphore);
-      LockSemaphoreInfo(ghost_semaphore);
-      if (*program == '\0')
-        {
-          if (NTGhostscriptGetString("GS_DLL",&is_64_bit_version,program,
-                sizeof(program)) == MagickFalse)
-            {
-              UnlockSemaphoreInfo(ghost_semaphore);
-#if defined(_WIN64)
-              (void) CopyMagickString(program,"gswin64c.exe",sizeof(program));
-#else
-              (void) CopyMagickString(program,"gswin32c.exe",sizeof(program));
-#endif
-              (void) CopyMagickString(path,program,length);
-              return;
-            }
-          p=strrchr(program,'\\');
-          if (p != (char *) NULL)
-            {
-              p++;
-              *p='\0';
-              (void) ConcatenateMagickString(program,is_64_bit_version ?
-                "gswin64c.exe" : "gswin32c.exe",sizeof(program));
-            }
-        }
-      UnlockSemaphoreInfo(ghost_semaphore);
-    }
-  (void) CopyMagickString(path,program,length);
-}
-
-/*
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%   N T G h o s t s c r i p t F o n t s                                       %
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%
-%  NTGhostscriptFonts() obtains the path to the Ghostscript fonts.  The method
-%  returns false if it cannot determine the font path.
-%
-%  The format of the NTGhostscriptFonts method is:
-%
-%      MagickBooleanType NTGhostscriptFonts(char *path,int length)
-%
-%  A description of each parameter follows:
-%
-%    o path: return the font path here.
-%
-%    o length: length of the path buffer.
-%
-*/
-MagickPrivate MagickBooleanType NTGhostscriptFonts(char *path,int length)
-{
-  char
-    buffer[MagickPathExtent],
-    *directory,
-    filename[MagickPathExtent];
-
-  char
-    *p,
-    *q;
-
-  *path='\0';
-  directory=GetEnvironmentValue("MAGICK_GHOSTSCRIPT_FONT_PATH");
-  if (directory != (char *) NULL)
-    {
-      (void) CopyMagickString(buffer,directory,MagickPathExtent);
-      directory=DestroyString(directory);
-    }
-  else
-    {
-      if (NTGhostscriptGetString("GS_LIB",NULL,buffer,
-            MagickPathExtent) == MagickFalse)
-        return(MagickFalse);
-    }
-  for (p=buffer-1; p != (char *) NULL; p=strchr(p+1,DirectoryListSeparator))
-  {
-    (void) CopyMagickString(path,p+1,length+1);
-    q=strchr(path,DirectoryListSeparator);
-    if (q != (char *) NULL)
-      *q='\0';
-    (void) FormatLocaleString(filename,MagickPathExtent,"%s%sfonts.dir",path,
-      DirectorySeparator);
-    if (IsPathAccessible(filename) != MagickFalse)
-      return(MagickTrue);
-    (void) FormatLocaleString(filename,MagickPathExtent,"%s%sn019003l.pfb",path,
-      DirectorySeparator);
-    if (IsPathAccessible(filename) != MagickFalse)
-      return(MagickTrue);
-  }
-  *path='\0';
-  return(MagickFalse);
-}
-
-/*
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%   N T G h o s t s c r i p t U n L o a d D L L                               %
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%
-%  NTGhostscriptUnLoadDLL() unloads the Ghostscript DLL and returns TRUE if
-%  it succeeds.
-%
-%  The format of the NTGhostscriptUnLoadDLL method is:
-%
-%      int NTGhostscriptUnLoadDLL(void)
-%
-*/
-MagickPrivate void NTGhostscriptUnLoadDLL(void)
-{
-  if (ghost_semaphore == (SemaphoreInfo *) NULL)
-    ActivateSemaphoreInfo(&ghost_semaphore);
-  LockSemaphoreInfo(ghost_semaphore);
-  if (ghost_handle != (void *) NULL)
-    {
-      (void) lt_dlclose(ghost_handle);
-      ghost_handle=(void *) NULL;
-      (void) memset((void *) &ghost_info,0,sizeof(GhostInfo));
-    }
-  UnlockSemaphoreInfo(ghost_semaphore);
-  RelinquishSemaphoreInfo(&ghost_semaphore);
-}
-
-/*
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%   N T I s L i n k W i d e                                                   %
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%
-%  NTIsSymlinkWide() returns a boolean value indicating whether the specified path
-%  is a a link.
-%
-%  The format of the NTIsSymlinkWide method is:
-%
-%      MagickBooleanType NTIsSymlinkWide(const char *path)
-%
-%  A description of each parameter follows:
-%
-%    o path: the file path.
-%
-*/
-MagickExport MagickBooleanType NTIsSymlinkWide(const char *path)
-{
-  DWORD
-    attributes;
-
-  wchar_t
-    *path_wide;
-
-  path_wide=NTCreateWidePath(path);
-  attributes=GetFileAttributesW(path_wide);
-  if (attributes == INVALID_FILE_ATTRIBUTES)
-    return(MagickFalse);
-  return(((attributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0) ? MagickTrue : 
-    MagickFalse);
-}
 
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -1736,12 +1041,12 @@ MagickExport MagickBooleanType NTLongPathsEnabled()
 %
 %  The format of the NTMapMemory method is:
 %
-%    MagickPrivate void *NTMapMemory(char *address,size_t length,int protection,
-%      int access,int file,MagickOffsetType offset)
+%    MagickPrivate void *NTMapMemory(const NTMapRequest request,size_t length,
+%      int file,MagickOffsetType offset)
 %
 */
-MagickPrivate void *NTMapMemory(char *address,size_t length,int protection,
-  int flags,int file,MagickOffsetType offset)
+MagickPrivate void *NTMapMemory(const NTMapRequest request,size_t length,
+  int file,MagickOffsetType offset)
 {
   DWORD
     access_mode,
@@ -1758,7 +1063,7 @@ MagickPrivate void *NTMapMemory(char *address,size_t length,int protection,
   void
     *map;
 
-  (void) address;
+  (void) request.address;
   access_mode=0;
   file_handle=INVALID_HANDLE_VALUE;
   low_length=(DWORD) (length & 0xFFFFFFFFUL);
@@ -1768,10 +1073,10 @@ MagickPrivate void *NTMapMemory(char *address,size_t length,int protection,
   low_offset=(DWORD) (offset & 0xFFFFFFFFUL);
   high_offset=(DWORD) ((offset >> 32) & 0xFFFFFFFFUL);
   protection_mode=0;
-  if (protection & PROT_WRITE)
+  if (request.protection & PROT_WRITE)
     {
       access_mode=FILE_MAP_WRITE;
-      if (!(flags & MAP_PRIVATE))
+      if (!(request.flags & MAP_PRIVATE))
         protection_mode=PAGE_READWRITE;
       else
         {
@@ -1780,12 +1085,12 @@ MagickPrivate void *NTMapMemory(char *address,size_t length,int protection,
         }
     }
   else
-    if (protection & PROT_READ)
+    if (request.protection & PROT_READ)
       {
         access_mode=FILE_MAP_READ;
         protection_mode=PAGE_READONLY;
       }
-  if ((file == -1) && (flags & MAP_ANONYMOUS))
+  if ((file == -1) && (request.flags & MAP_ANONYMOUS))
     file_handle=INVALID_HANDLE_VALUE;
   else
     file_handle=(HANDLE) _get_osfhandle(file);
@@ -1965,176 +1270,6 @@ MagickPrivate void *NTOpenLibrary(const char *filename)
   return(handle);
 }
 
-/*
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%  N T O p e n F i l e W i d e                                                %
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%
-%  NTOpenFileWide() opens a file and returns a file pointer.
-%
-%  The format of the NTOpenFileWide method is:
-%
-%      FILE *NTOpenFileWide(const char* path, const char* mode)
-%
-%  A description of each parameter follows:
-%
-%    o path: the file path.
-%
-%    o mode: the file open mode.
-%
-*/
-static inline wchar_t *create_wchar_mode(const char *mode)
-{
-  int
-    count;
-
-  wchar_t
-    *wide;
-
-  count=MultiByteToWideChar(CP_UTF8,0,mode,-1,NULL,0);
-  wide=(wchar_t *) AcquireQuantumMemory((size_t) count+1,
-    sizeof(*wide));
-  if (wide == (wchar_t *) NULL)
-    return((wchar_t *) NULL);
-  if (MultiByteToWideChar(CP_UTF8,0,mode,-1,wide,count) == 0)
-    {
-      wide=(wchar_t *) RelinquishMagickMemory(wide);
-      return((wchar_t *) NULL);
-    }
-  /* Specifies that the file is not inherited by child processes */
-  wide[count] = L'\0';
-  wide[count-1] = L'N';
-  return(wide);
-}
-
-MagickExport FILE *NTOpenFileWide(const char* path, const char* mode)
-{
-  FILE
-    *file;
-
-  wchar_t
-    *mode_wide,
-    *path_wide;
-
-  path_wide=NTCreateWidePath(path);
-  if (path_wide == (wchar_t *) NULL)
-    return((FILE *) NULL);
-  mode_wide=create_wchar_mode(mode);
-  if (mode_wide == (wchar_t *) NULL)
-    {
-      path_wide=(wchar_t *) RelinquishMagickMemory(path_wide);
-      return((FILE *) NULL);
-    }
-  if (_wfopen_s(&file,path_wide,mode_wide) != 0)
-    file=(FILE *) NULL;
-  mode_wide=(wchar_t *) RelinquishMagickMemory(mode_wide);
-  path_wide=(wchar_t *) RelinquishMagickMemory(path_wide);
-  return(file);
-}
-
-/*
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%  N T O p e n P i p e W i d e                                                %
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%
-%  NTOpenPipeWide() opens a pipe and returns a file pointer.
-%
-%  The format of the NTOpenPipeWide method is:
-%
-%      FILE *NTOpenPipeWide(const char* command, const char* type)
-%
-%  A description of each parameter follows:
-%
-%    o command: the command to execute.
-%
-%    o type: the file open mode.
-%
-*/
-MagickExport FILE *NTOpenPipeWide(const char *command,const char *type)
-{
-  FILE
-    *file;
-
-  int
-    length;
-
-  wchar_t
-    *command_wide,
-    type_wide[5];
-
-  file=(FILE *) NULL;
-  length=MultiByteToWideChar(CP_UTF8,0,type,-1,type_wide,5);
-  if (length == 0)
-    return(file);
-  length=MultiByteToWideChar(CP_UTF8,0,command,-1,NULL,0);
-  if (length == 0)
-    return(file);
-  command_wide=(wchar_t *) AcquireQuantumMemory((size_t) length,
-    sizeof(*command_wide));
-  if (command_wide == (wchar_t *) NULL)
-    return(file);
-  length=MultiByteToWideChar(CP_UTF8,0,command,-1,command_wide,length);
-  if (length != 0)
-    file=_wpopen(command_wide,type_wide);
-  command_wide=(wchar_t *) RelinquishMagickMemory(command_wide);
-  return(file);
-}
-
-/*
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%  N T O p e n W i d e                                                        %
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%
-%  NTOpenWide() opens the file specified by path and mode.
-%
-%  The format of the NTOpenWide method is:
-%
-%      FILE *NTOpenWide(const char* path, const char* mode)
-%
-%  A description of each parameter follows:
-%
-%    o path: the file path.
-%
-%    o flags: the file open flags.
-%
-%    o mode: the file open mode.
-%
-*/
-MagickExport int NTOpenWide(const char* path,int flags,mode_t mode)
-{
-  int
-    file_handle,
-    status;
-
-  wchar_t
-    *path_wide;
-
-  path_wide=NTCreateWidePath(path);
-  if (path_wide == (wchar_t *) NULL)
-    return(-1);
-  /* O_NOINHERIT specifies that the file is not inherited by child processes */
-  status=_wsopen_s(&file_handle,path_wide,flags | O_NOINHERIT,_SH_DENYNO,mode);
-  path_wide=(wchar_t *) RelinquishMagickMemory(path_wide);
-  return(status == 0 ? file_handle : -1);
-}
 
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -2185,93 +1320,6 @@ MagickPrivate struct dirent *NTReadDirectory(DIR *entry)
   return(&entry->file_info);
 }
 
-/*
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%    N T R e a l P a t h W i d e                                              %
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%
-%  NTRealPathWide returns the absolute path of the specified path.
-%
-%  The format of the NTRealPathWide method is:
-%
-%      char *NTRealPathWide(const char *path)
-%
-%  A description of each parameter follows:
-%
-%    o path: the file path.
-%
-*/
-static inline wchar_t* resolve_symlink(const wchar_t* path)
-{
-  DWORD
-    link_length;
-
-  HANDLE
-    file_handle;
-
-  wchar_t
-    *link;
-
-  file_handle=CreateFileW(path,GENERIC_READ,FILE_SHARE_READ |FILE_SHARE_WRITE |
-    FILE_SHARE_DELETE,NULL,OPEN_EXISTING,FILE_FLAG_BACKUP_SEMANTICS,NULL);
-  if (file_handle == INVALID_HANDLE_VALUE)
-    return((wchar_t *) NULL);
-  link_length=GetFinalPathNameByHandleW(file_handle,NULL,0,
-    FILE_NAME_NORMALIZED);
-  link=(wchar_t *) AcquireQuantumMemory(link_length,sizeof(wchar_t));
-  if (link == (wchar_t *) NULL)
-    {
-      CloseHandle(file_handle);
-      return((wchar_t *) NULL);
-    }
-  GetFinalPathNameByHandleW(file_handle,link,link_length,FILE_NAME_NORMALIZED);
-  CloseHandle(file_handle);
-  return(link);
-}
-
-MagickExport char *NTRealPathWide(const char *path)
-{
-  char
-    *real_path;
-
-  wchar_t
-    *wide_real_path,
-    *wide_path;
-
-  wide_path=NTCreateWidePath(path);
-  wide_real_path=resolve_symlink(wide_path);
-  if (wide_real_path == (wchar_t*) NULL)
-    {
-      DWORD
-        full_path_length;
-
-      full_path_length=GetFullPathNameW(wide_path,0,NULL,NULL);
-      wide_real_path=(wchar_t *) AcquireQuantumMemory(full_path_length,
-        sizeof(wchar_t));
-      if (wide_real_path == (wchar_t*) NULL)
-        {
-          wide_path=(wchar_t *) RelinquishMagickMemory(wide_path);
-          return((char*) NULL);
-        }
-      GetFullPathNameW(wide_path,full_path_length,wide_real_path,NULL);
-    }
-  wide_path=(wchar_t *) RelinquishMagickMemory(wide_path);
-  /*
-    Remove \\?\ prefix for POSIX-like behavior.
-  */
-  if (wcsncmp(wide_real_path,L"\\\\?\\",4) == 0)
-    real_path=create_utf8_string(wide_real_path+4);
-  else
-    real_path=create_utf8_string(wide_real_path);
-  wide_real_path=(wchar_t *) RelinquishMagickMemory(wide_real_path);
-  return(real_path);
-}
 
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -2322,91 +1370,6 @@ MagickPrivate unsigned char *NTRegistryKeyLookup(const char *subkey)
   return(value);
 }
 
-/*
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%   N T R e m o v e W i d e                                                   %
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%
-%  NTRemoveWide() removes the specified file.
-%
-%  The format of the NTRemoveWide method is:
-%
-%      int NTRemoveWide(const char *path)
-%
-%  A description of each parameter follows:
-%
-%    o path: the file path.
-%
-*/
-MagickExport int NTRemoveWide(const char *path)
-{
-  int
-    status;
-
-  wchar_t
-    *path_wide;
-
-  path_wide=NTCreateWidePath(path);
-  if (path_wide == (wchar_t *) NULL)
-    return(-1);
-  status=_wremove(path_wide);
-  path_wide=(wchar_t *) RelinquishMagickMemory(path_wide);
-  return(status);
-}
-
-/*
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%   N T R e n a m e W i d e                                                   %
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%
-%  NTRenameWide() renames a file.
-%
-%  The format of the NTRenameWide method is:
-%
-%      int NTRenameWide(const char *source, const char *destination)
-%
-%  A description of each parameter follows:
-%
-%    o source: the source file path.
-%
-%    o destination: the destination file path.
-%
-*/
-MagickExport int NTRenameWide(const char* source, const char* destination)
-{
- int
-   status;
-
-  wchar_t
-    *destination_wide,
-    *source_wide;
-
-  source_wide=NTCreateWidePath(source);
-  if (source_wide == (wchar_t *) NULL)
-    return(-1);
-  destination_wide=NTCreateWidePath(destination);
-  if (destination_wide == (wchar_t *) NULL)
-    {
-      source_wide=(wchar_t *) RelinquishMagickMemory(source_wide);
-      return(-1);
-    }
-  status=_wrename(source_wide,destination_wide);
-  destination_wide=(wchar_t *) RelinquishMagickMemory(destination_wide);
-  source_wide=(wchar_t *) RelinquishMagickMemory(source_wide);
-  return(status);
-}
 
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -2543,357 +1506,7 @@ MagickPrivate unsigned char *NTResourceToBlob(const char *id)
   return(blob);
 }
 
-/*
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%   NT S e t F i l e T i m e s t a m p                                        %
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%
-%  NTSetFileTimestamp() sets the file timestamps for a specified file.
-%
-%  The format of the NTSetFileTimestamp method is:
-%
-%      int NTSetFileTimestamp(const char *path, struct stat *attributes)
-%
-%  A description of each parameter follows:
-%
-%    o path: the file path.
-%
-%    o attributes: the file attributes.
-%
-*/
-MagickExport int NTSetFileTimestamp(const char *path, struct stat *attributes)
-{
-  HANDLE
-    handle;
-
-  int
-    status;
-
-  wchar_t
-    *path_wide;
-
-  status=(-1);
-  path_wide=NTCreateWidePath(path);
-  if (path_wide == (WCHAR *) NULL)
-    return(status);
-  handle=CreateFileW(path_wide,FILE_WRITE_ATTRIBUTES,FILE_SHARE_WRITE |
-    FILE_SHARE_READ,NULL,OPEN_EXISTING,0,NULL);
-  if (handle != (HANDLE) NULL)
-    {
-      FILETIME
-        creation_time,
-        last_access_time,
-        last_write_time;
-
-      ULARGE_INTEGER
-        date_time;
-
-      date_time.QuadPart=(ULONGLONG) (attributes->st_ctime*10000000LL)+
-        116444736000000000LL;
-      creation_time.dwLowDateTime=date_time.LowPart;
-      creation_time.dwHighDateTime=date_time.HighPart;
-      date_time.QuadPart=(ULONGLONG) (attributes->st_atime*10000000LL)+
-        116444736000000000LL;
-      last_access_time.dwLowDateTime=date_time.LowPart;
-      last_access_time.dwHighDateTime=date_time.HighPart;
-      date_time.QuadPart=(ULONGLONG) (attributes->st_mtime*10000000LL)+
-        116444736000000000LL;
-      last_write_time.dwLowDateTime=date_time.LowPart;
-      last_write_time.dwHighDateTime=date_time.HighPart;
-      status=SetFileTime(handle,&creation_time,&last_access_time,&last_write_time);
-      CloseHandle(handle);
-      status=0;
-    }
-  path_wide=(WCHAR *) RelinquishMagickMemory(path_wide);
-  return(status);
-}
 
-/*
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%   N T S t a t W i d e                                                       %
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%
-%  NTStatWide() gets the file attributes for a specified file.
-%
-%  The format of the NTStatWide method is:
-%
-%      int NTStatWide(const char *path,struct stat *attributes)
-%
-%  A description of each parameter follows:
-%
-%    o path: the file path.
-%
-%    o attributes: the file attributes.
-%
-*/
-
-static inline _ino_t MapFileIndexToIno(uint64_t fileIndex)
-{
-  fileIndex^=fileIndex >> 33;
-  fileIndex*=0xff51afd7ed558ccdULL;
-  fileIndex^=fileIndex >> 33;
-  fileIndex*=0xc4ceb9fe1a85ec53ULL;
-  fileIndex^=fileIndex >> 33;
-  return((_ino_t) fileIndex);
-}
-
-MagickExport int NTStatWide(const char *path,struct stat *attributes)
-{
-#ifndef S_IFDIR
-  #define S_IFDIR 0040000 /* directory */
-#endif
-#ifndef S_IFREG
-  #define S_IFREG 0100000 /* regular file */
-#endif
-#ifndef S_IRUSR
-  #define S_IRUSR 0000400 /* owner has read permission */
-#endif
-#ifndef S_IWUSR
-  #define S_IWUSR 0000200 /* owner has write permission */
-#endif
-#ifndef S_IXUSR
-  #define S_IXUSR 0000100 /* owner has execute/search permission */
-#endif
-
-  int
-    status;
-
-  wchar_t
-    *path_wide;
-
-  path_wide=NTCreateWidePath(path);
-  if (path_wide == (WCHAR *) NULL)
-    return(-1);
-  status=wstat(path_wide,attributes);
-  if (status == 0)
-    {
-      HANDLE handle = CreateFileW(path_wide,FILE_READ_ATTRIBUTES,
-        FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,NULL,
-        OPEN_EXISTING,FILE_FLAG_BACKUP_SEMANTICS,NULL);
-      if (handle != INVALID_HANDLE_VALUE)
-        {
-          BY_HANDLE_FILE_INFORMATION
-            file_info;
-
-          /*
-            POSIX emulation of Windows file attributes.
-          */
-          if (GetFileInformationByHandle(handle,&file_info) != 0)
-            {
-              attributes->st_dev=(dev_t) file_info.dwVolumeSerialNumber;
-              attributes->st_ino=MapFileIndexToIno((((uint64_t)
-                file_info.nFileIndexHigh) << 32) | (uint64_t)
-                file_info.nFileIndexLow);
-              attributes->st_mode=0;
-              if ((file_info.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0)
-                attributes->st_mode|=S_IFDIR | S_IRUSR | S_IWUSR | S_IXUSR;
-              else
-                attributes->st_mode|=S_IFREG | S_IRUSR | S_IWUSR;
-              if ((file_info.dwFileAttributes & FILE_ATTRIBUTE_READONLY) != 0)
-                attributes->st_mode&=~S_IWUSR;
-            }
-          CloseHandle(handle);
-        }
-  }
-  path_wide=(WCHAR *) RelinquishMagickMemory(path_wide);
-  return(status);
-}
-
-/*
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%   N T S y s t e m C o m m a n d                                             %
-%                                                                             %
-%                                                                             %
-%                                                                             %
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%
-%  NTSystemCommand() executes the specified command and waits until it
-%  terminates.  The returned value is the exit status of the command.
-%
-%  The format of the NTSystemCommand method is:
-%
-%      int NTSystemCommand(MagickFalse,const char *command)
-%
-%  A description of each parameter follows:
-%
-%    o command: This string is the command to execute.
-%
-%    o output: an optional buffer to store the output from stderr/stdout.
-%
-*/
-MagickPrivate int NTSystemCommand(const char *command,char *output)
-{
-#define CleanupOutputHandles \
-  if (read_output != (HANDLE) NULL) \
-    { \
-       CloseHandle(read_output); \
-       read_output=(HANDLE) NULL; \
-       CloseHandle(write_output); \
-       write_output=(HANDLE) NULL; \
-    }
-
-#define CopyLastError \
-  last_error=GetLastError(); \
-  if (output != (char *) NULL) \
-    { \
-      error=NTGetLastErrorMessage(last_error); \
-      if (error != (char *) NULL) \
-        { \
-          (void) CopyMagickString(output,error,MagickPathExtent); \
-          error=DestroyString(error); \
-        } \
-    }
-
-  char
-    *error,
-    local_command[MagickPathExtent];
-
-  DWORD
-    child_status,
-    last_error;
-
-  int
-    status;
-
-  MagickBooleanType
-    asynchronous;
-
-  HANDLE
-    read_output,
-    write_output;
-
-  PROCESS_INFORMATION
-    process_info;
-
-  size_t
-    output_offset;
-
-  STARTUPINFO
-    startup_info;
-
-  if (command == (char *) NULL)
-    return(-1);
-  read_output=(HANDLE) NULL;
-  write_output=(HANDLE) NULL;
-  GetStartupInfo(&startup_info);
-  startup_info.dwFlags=STARTF_USESHOWWINDOW;
-  startup_info.wShowWindow=SW_SHOWMINNOACTIVE;
-  (void) CopyMagickString(local_command,command,MagickPathExtent);
-  asynchronous=command[strlen(command)-1] == '&' ? MagickTrue : MagickFalse;
-  if (asynchronous != MagickFalse)
-    {
-      local_command[strlen(command)-1]='\0';
-      startup_info.wShowWindow=SW_SHOWDEFAULT;
-    }
-  else
-    {
-      if (command[strlen(command)-1] == '|')
-        local_command[strlen(command)-1]='\0';
-      else
-        startup_info.wShowWindow=SW_HIDE;
-      read_output=(HANDLE) NULL;
-      if (output != (char *) NULL)
-        {
-          if (CreatePipe(&read_output,&write_output,NULL,0))
-            {
-              if (SetHandleInformation(write_output,HANDLE_FLAG_INHERIT,
-                  HANDLE_FLAG_INHERIT))
-                {
-                  startup_info.dwFlags|=STARTF_USESTDHANDLES;
-                  startup_info.hStdOutput=write_output;
-                  startup_info.hStdError=write_output;
-                }
-              else
-                CleanupOutputHandles;
-            }
-          else
-            read_output=(HANDLE) NULL;
-        }
-    }
-  status=CreateProcess((LPCTSTR) NULL,local_command,(LPSECURITY_ATTRIBUTES)
-    NULL,(LPSECURITY_ATTRIBUTES) NULL,(BOOL) TRUE,(DWORD)
-    NORMAL_PRIORITY_CLASS,(LPVOID) NULL,(LPCSTR) NULL,&startup_info,
-    &process_info);
-  if (status == 0)
-    {
-      CopyLastError;
-      CleanupOutputHandles;
-      return(last_error == ERROR_FILE_NOT_FOUND ? 127 : -1);
-    }
-  if (output != (char *) NULL)
-    *output='\0';
-  if (asynchronous != MagickFalse)
-    return(status == 0);
-  output_offset=0;
-  status=STATUS_TIMEOUT;
-  while (status == STATUS_TIMEOUT)
-  {
-    DWORD
-      size;
-
-    status=WaitForSingleObject(process_info.hProcess,1000);
-    size=0;
-    if (read_output != (HANDLE) NULL)
-      if (!PeekNamedPipe(read_output,NULL,0,NULL,&size,NULL))
-        break;
-    while (size > 0)
-    {
-      char
-        buffer[MagickPathExtent];
-
-      DWORD
-        bytes_read;
-
-      if (ReadFile(read_output,buffer,MagickPathExtent-1,&bytes_read,NULL))
-        {
-          size_t
-            count;
-
-          count=MagickMin(MagickPathExtent-output_offset,
-            (size_t) bytes_read+1);
-          if (count > 0)
-            {
-              (void) CopyMagickString(output+output_offset,buffer,count);
-              output_offset+=count-1;
-            }
-        }
-      if (!PeekNamedPipe(read_output,NULL,0,NULL,&size,NULL))
-        break;
-    }
-  }
-  if (status != WAIT_OBJECT_0)
-    {
-      CopyLastError;
-      CleanupOutputHandles;
-      return(status);
-    }
-  status=GetExitCodeProcess(process_info.hProcess,&child_status);
-  if (status == 0)
-    {
-      CopyLastError;
-      CleanupOutputHandles;
-      return(-1);
-    }
-  CloseHandle(process_info.hProcess);
-  CloseHandle(process_info.hThread);
-  CleanupOutputHandles;
-  return((int) child_status);
-}
 
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

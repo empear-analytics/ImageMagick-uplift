@@ -105,6 +105,291 @@ MagickExport MagickBooleanType NTIsMagickConflict(const char *magick)
   return(status);
 }
 
+static const char
+  *const TypeStyleNames[] =
+  {
+    "Italic",
+    "Oblique"
+  };
+
+static const StyleType
+  TypeStyles[] =
+  {
+    ItalicStyle,
+    ObliqueStyle
+  };
+
+static const char
+  *const TypeWeightNames[] =
+  {
+    "Bold",
+    "Thin",
+    "ExtraLight",
+    "UltraLight",
+    "Light",
+    "Normal",
+    "Regular",
+    "Medium",
+    "SemiBold",
+    "DemiBold",
+    "ExtraBold",
+    "UltraBold",
+    "Heavy",
+    "Black"
+  };
+
+static const size_t
+  TypeWeights[] =
+  {
+    700,
+    100,
+    200,
+    200,
+    300,
+    400,
+    400,
+    500,
+    600,
+    600,
+    800,
+    800,
+    900,
+    900
+  };
+
+static const char
+  *const TypeStretchNames[] =
+  {
+    "Condensed",
+    "Expanded",
+    "ExtraCondensed",
+    "ExtraExpanded",
+    "SemiCondensed",
+    "SemiExpanded",
+    "UltraCondensed",
+    "UltraExpanded"
+  };
+
+static const StretchType
+  TypeStretches[] =
+  {
+    CondensedStretch,
+    ExpandedStretch,
+    ExtraCondensedStretch,
+    ExtraExpandedStretch,
+    SemiCondensedStretch,
+    SemiExpandedStretch,
+    UltraCondensedStretch,
+    UltraExpandedStretch
+  };
+
+static const char
+  *const AppleRomanTypeNames[] =
+  {
+    "Symbol",
+    "Wingdings",
+    "Wingdings-2",
+    "Wingdings-3"
+  };
+
+typedef struct _TypeTokenTable
+{
+  const char
+    *const *names;
+
+  size_t
+    count;
+} TypeTokenTable;
+
+static const TypeTokenTable
+  TypeStyleTable =
+  {
+    TypeStyleNames,
+    sizeof(TypeStyleNames)/sizeof(*TypeStyleNames)
+  },
+  TypeWeightTable =
+  {
+    TypeWeightNames,
+    sizeof(TypeWeightNames)/sizeof(*TypeWeightNames)
+  },
+  TypeStretchTable =
+  {
+    TypeStretchNames,
+    sizeof(TypeStretchNames)/sizeof(*TypeStretchNames)
+  },
+  AppleRomanTypeTable =
+  {
+    AppleRomanTypeNames,
+    sizeof(AppleRomanTypeNames)/sizeof(*AppleRomanTypeNames)
+  };
+
+static size_t GetTypeTokenIndex(const TypeTokenTable *table,const char *token)
+{
+  size_t
+    i;
+
+  for (i=0; i < table->count; i++)
+    if (LocaleCompare(token,table->names[i]) == 0)
+      break;
+  return(i);
+}
+
+static MagickBooleanType SetTypeInfoToken(TypeInfo *type_info,
+  const char *token)
+{
+  size_t
+    i;
+
+  i=GetTypeTokenIndex(&TypeStyleTable,token);
+  if (i < TypeStyleTable.count)
+    {
+      type_info->style=TypeStyles[i];
+      return(MagickTrue);
+    }
+  i=GetTypeTokenIndex(&TypeWeightTable,token);
+  if (i < TypeWeightTable.count)
+    {
+      type_info->weight=TypeWeights[i];
+      return(MagickTrue);
+    }
+  i=GetTypeTokenIndex(&TypeStretchTable,token);
+  if (i < TypeStretchTable.count)
+    {
+      type_info->stretch=TypeStretches[i];
+      return(MagickTrue);
+    }
+  return(MagickFalse);
+}
+
+static char *GetTypeFamilyExtent(TypeInfo *type_info,char *utf8)
+{
+  char
+    *family_extent,
+    *q;
+
+  family_extent=utf8;
+  for (q=utf8; *q != '\0'; )
+    {
+      char
+        token[MagickPathExtent];
+
+      (void) GetNextToken(q,(const char **) &q,MagickPathExtent,token);
+      if (*token == '\0')
+        break;
+      if (SetTypeInfoToken(type_info,token) == MagickFalse)
+        family_extent=q;
+    }
+  return(family_extent);
+}
+
+typedef struct _WindowsFontsFolder
+{
+  char
+    path[MagickPathExtent];
+} WindowsFontsFolder;
+
+static void SetWindowsFontsFolder(WindowsFontsFolder *folder,
+  const DWORD length)
+{
+  (void) ConcatenateMagickString(folder->path,"\\fonts\\arial.ttf",
+    MagickPathExtent);
+  if (IsPathAccessible(folder->path) != MagickFalse)
+    {
+      folder->path[length-1]=0;
+      (void) ConcatenateMagickString(folder->path,"\\fonts\\",MagickPathExtent);
+    }
+  else
+    {
+      folder->path[length-1]=0;
+      (void) ConcatenateMagickString(folder->path,"\\",MagickPathExtent);
+    }
+}
+
+static MagickBooleanType OpenWindowsFontsKey(HKEY *reg_key,
+  WindowsFontsFolder *folder)
+{
+  LONG
+    res;
+
+  DWORD
+    type,
+    length;
+
+  (*reg_key)=(HKEY) INVALID_HANDLE_VALUE;
+  res=RegOpenKeyExA(HKEY_LOCAL_MACHINE,
+    "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion",0,KEY_READ,reg_key);
+  length=sizeof(folder->path)-1;
+  if (res == ERROR_SUCCESS)
+    res=RegQueryValueExA((*reg_key),"SystemRoot",NULL,&type,
+      (BYTE*) folder->path,&length);
+  if (res != ERROR_SUCCESS)
+    {
+      res=RegOpenKeyExA(HKEY_LOCAL_MACHINE,
+        "SOFTWARE\\Microsoft\\Windows\\CurrentVersion",0,KEY_READ,reg_key);
+      if (res == ERROR_SUCCESS)
+        res=RegQueryValueExA((*reg_key),"SystemRoot",NULL,&type,
+          (BYTE*) folder->path,&length);
+    }
+  if (res == ERROR_SUCCESS)
+    res=RegOpenKeyExA((*reg_key),"Fonts",0,KEY_READ,reg_key);
+  if (res != ERROR_SUCCESS)
+    return(MagickFalse);
+  SetWindowsFontsFolder(folder,length);
+  return(MagickTrue);
+}
+
+static TypeInfo *AcquireWindowsTypeInfo(char *utf8)
+{
+  char
+    buffer[MagickPathExtent],
+    *family_extent,
+    *pos;
+
+  TypeInfo
+    *type_info;
+
+  type_info=(TypeInfo *) AcquireCriticalMemory(sizeof(*type_info));
+  (void) memset(type_info,0,sizeof(TypeInfo));
+  type_info->path=ConstantString("Windows Fonts");
+  type_info->signature=MagickCoreSignature;
+  (void) CopyMagickString(buffer,utf8,MagickPathExtent);
+  for (pos=buffer; *pos != 0; pos++)
+    if (*pos == ' ')
+      *pos = '-';
+  type_info->name=ConstantString(buffer);
+  type_info->description=ConstantString(utf8);
+  type_info->format=ConstantString("truetype");
+  type_info->stretch=NormalStretch;
+  type_info->style=NormalStyle;
+  type_info->weight=400;
+  /* Some fonts are known to require special encodings */
+  if (GetTypeTokenIndex(&AppleRomanTypeTable,type_info->name) <
+      AppleRomanTypeTable.count)
+    type_info->encoding=ConstantString("AppleRoman");
+  family_extent=GetTypeFamilyExtent(type_info,utf8);
+  (void) CopyMagickString(buffer,utf8,family_extent-utf8+1);
+  (void) StripMagickString(buffer);
+  type_info->family=ConstantString(buffer);
+  return(type_info);
+}
+
+static void SetWindowsTypeGlyphs(TypeInfo *type_info,const char *utf8,
+  const WindowsFontsFolder *folder)
+{
+  char
+    buffer[MagickPathExtent];
+
+  if (strchr(utf8,'\\') != (char *) NULL)
+    (void) CopyMagickString(buffer,utf8,MagickPathExtent);
+  else
+    {
+      (void) CopyMagickString(buffer,folder->path,MagickPathExtent);
+      (void) ConcatenateMagickString(buffer,utf8,MagickPathExtent);
+    }
+  LocaleLower(buffer);
+  type_info->glyphs=ConstantString(buffer);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -136,13 +421,11 @@ MagickExport MagickBooleanType NTAcquireTypeCache(SplayTreeInfo *type_cache,
   LONG
     res;
 
-  char
-    buffer[MagickPathExtent],
-    font_root[MagickPathExtent];
+  WindowsFontsFolder
+    fonts_folder;
 
   DWORD
-    type,
-    length;
+    type;
 
   MagickBooleanType
     status;
@@ -151,37 +434,8 @@ MagickExport MagickBooleanType NTAcquireTypeCache(SplayTreeInfo *type_cache,
     Try to find the right Windows*\CurrentVersion key, the SystemRoot and
     then the Fonts key
   */
-  reg_key=(HKEY) INVALID_HANDLE_VALUE;
-  res=RegOpenKeyExA(HKEY_LOCAL_MACHINE,
-    "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion",0,KEY_READ,&reg_key);
-  length=sizeof(font_root)-1;
-  if (res == ERROR_SUCCESS)
-    res=RegQueryValueExA(reg_key,"SystemRoot",NULL,&type,(BYTE*) font_root,
-      &length);
-  if (res != ERROR_SUCCESS)
-    {
-      res=RegOpenKeyExA(HKEY_LOCAL_MACHINE,
-        "SOFTWARE\\Microsoft\\Windows\\CurrentVersion",0,KEY_READ,&reg_key);
-      if (res == ERROR_SUCCESS)
-        res=RegQueryValueExA(reg_key,"SystemRoot",NULL,&type,(BYTE*) font_root,
-          &length);
-    }
-  if (res == ERROR_SUCCESS)
-    res=RegOpenKeyExA(reg_key,"Fonts",0,KEY_READ,&reg_key);
-  if (res != ERROR_SUCCESS)
+  if (OpenWindowsFontsKey(&reg_key,&fonts_folder) == MagickFalse)
     return(MagickFalse);
-  (void) ConcatenateMagickString(font_root,"\\fonts\\arial.ttf",
-    MagickPathExtent);
-  if (IsPathAccessible(font_root) != MagickFalse)
-    {
-      font_root[length-1]=0;
-      (void) ConcatenateMagickString(font_root,"\\fonts\\",MagickPathExtent);
-    }
-  else
-    {
-      font_root[length-1]=0;
-      (void) ConcatenateMagickString(font_root,"\\",MagickPathExtent);
-    }
 
   {
     TypeInfo
@@ -202,9 +456,7 @@ MagickExport MagickBooleanType NTAcquireTypeCache(SplayTreeInfo *type_cache,
     while (res != ERROR_NO_MORE_ITEMS)
       {
         char
-          *family_extent,
-          *pos,
-          *q;
+          *pos;
 
         DWORD
           name_length,
@@ -222,95 +474,10 @@ MagickExport MagickBooleanType NTAcquireTypeCache(SplayTreeInfo *type_cache,
         if ((pos=strstr(utf8," (TrueType)")) == (char*) NULL)
           continue;
         *pos='\0'; /* Remove (TrueType) from string */
-        type_info=(TypeInfo *) AcquireCriticalMemory(sizeof(*type_info));
-        (void) memset(type_info,0,sizeof(TypeInfo));
-        type_info->path=ConstantString("Windows Fonts");
-        type_info->signature=MagickCoreSignature;
-        (void) CopyMagickString(buffer,utf8,MagickPathExtent);
-        for (pos=buffer; *pos != 0; pos++)
-          if (*pos == ' ')
-            *pos = '-';
-        type_info->name=ConstantString(buffer);
-        type_info->description=ConstantString(utf8);
-        type_info->format=ConstantString("truetype");
-        type_info->stretch=NormalStretch;
-        type_info->style=NormalStyle;
-        type_info->weight=400;
-        /* Some fonts are known to require special encodings */
-        if ((LocaleCompare(type_info->name, "Symbol") == 0) ||
-            (LocaleCompare(type_info->name, "Wingdings") == 0) ||
-            (LocaleCompare(type_info->name, "Wingdings-2") == 0) ||
-            (LocaleCompare(type_info->name, "Wingdings-3") == 0))
-          type_info->encoding=ConstantString("AppleRoman");
-        family_extent=utf8;
-        for (q=utf8; *q != '\0'; )
-          {
-            char
-              token[MagickPathExtent];
-
-            (void) GetNextToken(q,(const char **) &q,MagickPathExtent,token);
-            if (*token == '\0')
-              break;
-            if (LocaleCompare(token,"Italic") == 0)
-              type_info->style=ItalicStyle;
-            else if (LocaleCompare(token,"Oblique") == 0)
-              type_info->style=ObliqueStyle;
-            else if (LocaleCompare(token,"Bold") == 0)
-              type_info->weight=700;
-            else if (LocaleCompare(token,"Thin") == 0)
-              type_info->weight=100;
-            else if ((LocaleCompare(token,"ExtraLight") == 0) ||
-                      (LocaleCompare(token,"UltraLight") == 0))
-              type_info->weight=200;
-            else if (LocaleCompare(token,"Light") == 0)
-              type_info->weight=300;
-            else if ((LocaleCompare(token,"Normal") == 0) ||
-                     (LocaleCompare(token,"Regular") == 0))
-              type_info->weight=400;
-            else if (LocaleCompare(token,"Medium") == 0)
-              type_info->weight=500;
-            else if ((LocaleCompare(token,"SemiBold") == 0) ||
-                     (LocaleCompare(token,"DemiBold") == 0))
-              type_info->weight=600;
-            else if ((LocaleCompare(token,"ExtraBold") == 0) ||
-                     (LocaleCompare(token,"UltraBold") == 0))
-              type_info->weight=800;
-            else if ((LocaleCompare(token,"Heavy") == 0) ||
-                     (LocaleCompare(token,"Black") == 0))
-              type_info->weight=900;
-            else if (LocaleCompare(token,"Condensed") == 0)
-              type_info->stretch = CondensedStretch;
-            else if (LocaleCompare(token,"Expanded") == 0)
-              type_info->stretch = ExpandedStretch;
-            else if (LocaleCompare(token,"ExtraCondensed") == 0)
-              type_info->stretch = ExtraCondensedStretch;
-            else if (LocaleCompare(token,"ExtraExpanded") == 0)
-              type_info->stretch = ExtraExpandedStretch;
-            else if (LocaleCompare(token,"SemiCondensed") == 0)
-              type_info->stretch = SemiCondensedStretch;
-            else if (LocaleCompare(token,"SemiExpanded") == 0)
-              type_info->stretch = SemiExpandedStretch;
-            else if (LocaleCompare(token,"UltraCondensed") == 0)
-              type_info->stretch = UltraCondensedStretch;
-            else if (LocaleCompare(token,"UltraExpanded") == 0)
-              type_info->stretch = UltraExpandedStretch;
-            else
-              family_extent=q;
-          }
-        (void) CopyMagickString(buffer,utf8,family_extent-utf8+1);
-        (void) StripMagickString(buffer);
-        type_info->family=ConstantString(buffer);
+        type_info=AcquireWindowsTypeInfo(utf8);
         WideCharToMultiByte(CP_UTF8,0,wide_value,-1,utf8,sizeof(utf8),NULL,
           NULL);
-        if (strchr(utf8,'\\') != (char *) NULL)
-          (void) CopyMagickString(buffer,utf8,MagickPathExtent);
-        else
-          {
-            (void) CopyMagickString(buffer,font_root,MagickPathExtent);
-            (void) ConcatenateMagickString(buffer,utf8,MagickPathExtent);
-          }
-        LocaleLower(buffer);
-        type_info->glyphs=ConstantString(buffer);
+        SetWindowsTypeGlyphs(type_info,utf8,&fonts_folder);
         status=AddValueToSplayTree(type_cache,type_info->name,type_info);
         if (status == MagickFalse)
           (void) ThrowMagickException(exception,GetMagickModule(),
