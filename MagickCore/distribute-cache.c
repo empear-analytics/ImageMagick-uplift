@@ -204,6 +204,23 @@ typedef enum
   DPCReceiveFailed
 } DPCReceiveExit;
 
+static DPCReceiveExit ClassifyDPCReceiveError(void)
+{
+#ifdef MAGICKCORE_HAVE_WINSOCK2
+  int wsa_err = WSAGetLastError();
+  if ((wsa_err == WSAEINTR) || (wsa_err == WSAEWOULDBLOCK))
+    return(DPCReceiveGoesOn);
+  if (wsa_err == WSAECONNRESET)
+    return(DPCReceiveReset);
+#else
+  if ((errno == EINTR) || (errno == EAGAIN) || (errno == EWOULDBLOCK))
+    return(DPCReceiveGoesOn);
+  if (errno == ECONNRESET)
+    return(DPCReceiveReset);
+#endif
+  return(DPCReceiveFailed);
+}
+
 static DPCReceiveExit AdvanceDPCReceive(const ssize_t count,
   MagickOffsetType *offset)
 {
@@ -213,21 +230,7 @@ static DPCReceiveExit AdvanceDPCReceive(const ssize_t count,
     if (count == 0)
       return(DPCReceiveClosed);
     else
-      {
-#ifdef MAGICKCORE_HAVE_WINSOCK2
-        int wsa_err = WSAGetLastError();
-        if ((wsa_err == WSAEINTR) || (wsa_err == WSAEWOULDBLOCK))
-          return(DPCReceiveGoesOn);
-        if (wsa_err == WSAECONNRESET)
-          return(DPCReceiveReset);
-#else
-        if ((errno == EINTR) || (errno == EAGAIN) || (errno == EWOULDBLOCK))
-          return(DPCReceiveGoesOn);
-        if (errno == ECONNRESET)
-          return(DPCReceiveReset);
-#endif
-        return(DPCReceiveFailed);
-      }
+      return(ClassifyDPCReceiveError());
   return(DPCReceiveGoesOn);
 }
 
