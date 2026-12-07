@@ -34,22 +34,27 @@ static inline void TrimShortExpAt (FxInfo *pfx, const int c)
 
   #define MaxLen 20
 
-static inline char * SetPtrShortExp (FxInfo *pfx, char *pExp, size_t len)
+static inline void CopyShortExp (FxInfo *pfx, char *pExp)
 {
   size_t slen;
 
+  slen = CopyMagickString(pfx->ShortExp, pExp, MagickPathExtent);
+
+  if (slen > MaxLen) {
+    (void) CopyMagickString(pfx->ShortExp + MaxLen, "...", 4);
+  }
+
+  TrimShortExpAt(pfx, '\n');
+
+  TrimShortExpAt(pfx, '\r');
+}
+
+static inline char * SetPtrShortExp (FxInfo *pfx, char *pExp, size_t len)
+{
   *pfx->ShortExp = '\0';
 
   if (pExp && len) {
-    slen = CopyMagickString(pfx->ShortExp, pExp, MagickPathExtent);
-
-    if (slen > MaxLen) {
-      (void) CopyMagickString(pfx->ShortExp + MaxLen, "...", 4);
-    }
-
-    TrimShortExpAt(pfx, '\n');
-
-    TrimShortExpAt(pfx, '\r');
+    CopyShortExp(pfx, pExp);
   }
 
   return pfx->ShortExp;
