@@ -599,6 +599,12 @@ typedef struct _RpnPixelInputs
     imgy;
 } RpnPixelInputs;
 
+static inline ssize_t SelectFuncPImgNum (ElementT * pel, ssize_t ImgNum)
+{
+  if (pel->operator_index == fVP) ImgNum = 1;
+  return(ImgNum);
+}
+
 static inline fxFltType ExecuteFuncP (const RpnPixelInputs * in, fxFltType regA,
   const fxFltType regB)
 {
@@ -618,7 +624,7 @@ static inline fxFltType ExecuteFuncP (const RpnPixelInputs * in, fxFltType regA,
   /* 2 args are: x, y */
   fxFltType fx, fy;
   ssize_t ImgNum = pfx->ImgNum;
-  if (pel->operator_index == fVP) ImgNum = 1;
+  ImgNum = SelectFuncPImgNum (pel, ImgNum);
   if (pel->is_relative) {
     fx = imgx + regA;
     fy = imgy + regB;
