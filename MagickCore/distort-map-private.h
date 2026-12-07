@@ -641,8 +641,8 @@ static MagickBooleanType ResampleDistortPixel(const DistortPixelInput *input,
       if ( validity < 1.0 ) {
         /* Do a blend of sample color and invalid pixel */
         /* should this be a 'Blend', or an 'Over' compose */
-        CompositePixelInfoBlend(pixel,validity,&invalid,(1.0-validity),
-          pixel);
+        CompositePixelInfoBlend(CompositePixelInfoPairOf(pixel,validity,
+          &invalid,(1.0-validity)),pixel);
       }
       SetPixelViaPixelInfo(distort_image,pixel,q);
     }
