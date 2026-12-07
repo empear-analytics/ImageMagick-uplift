@@ -3065,6 +3065,19 @@ which pass the block's *written* variables by pointer and leave its inputs as pa
    members its own text reads (each filled with the others, from the variable of its
    name), the block reads them as `name->member`, and each inner call passes `name`
    where it passed `&name`.
+   One block alone (2026-12-07; mandate (2026-11-19), please confirm): the loop-body
+   form holds when the block is the only statement of the loop body this recipe moves
+   (`CompositePixelOver`'s channel `switch` in `composite-pixel-over-private.h`), in a
+   function with no OpenMP region of its own: the local is declared among the
+   function's declarations and filled once before the loop, when nothing in the loop
+   writes a member's variable (`tools/sibling_fill_check.py` prints `OK`). In a
+   `static inline` per-pixel callee the place of the fill steers the compiler's
+   inlining, so time both: filled in the loop body, `CompositePixelOverChannel` stayed
+   out of line in the OpenMP -O2 build (+7.5 % sRGBA to +9.7 % CMYK inclusive Ir in
+   `DrawPolygonPrimitive`); filled before the loop, it is inlined. A step whose region
+   Ir still rises over the 0.01 % cap on a reaching case is disclosed with base and
+   candidate Ir per case in its message for the owner to decide (ruling of 2026-12-04);
+   the cap itself is unchanged.
    The statements of one function body are siblings in the same sense (2026-11-10): a
    later block that holds an earlier sibling's call and runs to the end of the
    function (Recipe E step 7's value form, each moved in its own commit) may take that
@@ -30304,3 +30317,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-11-30 | NEW | GR | Merge Iterator Row Loops into One Generic Row Function with Per-Iterator Adapters: a family of public iterators whose parallel row loops differ only in which views they fetch, the callback type and the sync form share a row record (views, adapter, sync, the callback as `void (*)(void)`, context), one generic row function (fetch helper, adapter call, sync), one driver and one prologue (asserts, null callback, storage class); each iterator becomes its record and one call; guard level for unreached iterators (`obj_modulo.sh` and `omp_obj_modulo.py` with the new functions listed, the only literal change the moved asserts' `__func__`) | `image-view.c`'s five iterators (campaign B, M145 lane b round 4), none reached: after W, AP and PC the file held at 8.33 (*Complex Method* on three iterators, *Code Duplication*); a probe of the end state 9.68 | owner |
 | 2026-11-30 | WORDING | GR | Step 7: the guard flags a GR step needs (`--fnptr` for the callback, `--renamed` for a replaced PC helper or a removed W helper) and the object difference allowed in an iterator converted earlier (its call of the shared prologue or driver changing only by inlining or cloning, its text unchanged, the diff quoted) | `image-view.c`'s `TransferImageViewIterator` and `UpdateImageViewIterator` steps (campaign B, M145 lane b round 4) | mandate (2026-10-24) |
 | 2026-12-03 | AMEND | OH | Middle-run form, *Code Duplication* and *Primitive Obsession*: the form also takes these file-level findings when a stub probe of the chain leaves the carved header and every new header at 10.0, as the upstream shared mid-file form does; a run may be one twin of a duplicated set (one twin per header, not merged) or the header's first item after its `extern "C"` opener; wider than the OpenCL mid-file reading (whole family only) | `compare-similarity-metric-private.h` (campaign A, W57 round 40, lane d): 8.28 with *Overall Code Complexity*, *Code Duplication* (the five formula-different accumulators `AccumulateFUZZPixel`, `AccumulateMAEPixel`, `AccumulateMSEPixel`, `AccumulatePAPixel` and `AccumulatePDCPixel`, called only by `AccumulateMetricPixel`) and *Primitive Obsession*; carving the five one by one probes 8.54, 8.54, 8.54, 9.68, 10.0, every new header 10.0 | mandate (2026-11-19) |
+| 2026-12-07 | AMEND | N | Step 8, *one block alone*: the loop-body form's fill before the loop also serves a loop body from which only one block moves, in a function with no OpenMP region; in a `static inline` per-pixel callee both fill placements are timed, and a step whose region Ir still rises over the 0.01 % cap is disclosed with its per-case Ir in the message for the owner to decide (ruling of 2026-12-04; the cap is unchanged) | `composite-pixel-over-private.h`'s `CompositePixelOver` (campaign A, W57 lane d): the channel `switch` as `CompositePixelOverChannel`, probe 9.38 to 9.68; with the fill in the loop body the helper stayed out of line (+7.5 % sRGBA to +9.7 % CMYK `DrawPolygonPrimitive` Ir), with the fill before the loop the RGB, gray and meta-channel cases are unchanged and CMYK rises +0.18 % | mandate (2026-11-19) |
