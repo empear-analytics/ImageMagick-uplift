@@ -135,6 +135,97 @@ static inline void AccumulatePHASEPixel(const PHASEPixel *phase,
   }
 }
 
+typedef struct _PHASERow
+{
+  const Image
+    *image,
+    *reconstruct_image;
+
+  Image
+    *edge_image,
+    *edge_reconstruct;
+
+  const Quantum
+    *p,
+    *pm,
+    *q,
+    *qm;
+
+  size_t
+    columns;
+} PHASERow;
+
+static inline void AccumulatePHASERow(const PHASERow *row,
+  const PHASEPixelTargets *sums,double *channel_area)
+{
+  const Image
+    *image = row->image,
+    *reconstruct_image = row->reconstruct_image;
+
+  Image
+    *const edge_image = row->edge_image,
+    *const edge_reconstruct = row->edge_reconstruct;
+
+  const Quantum
+    *magick_restrict p = row->p,
+    *magick_restrict pm = row->pm,
+    *magick_restrict q = row->q,
+    *magick_restrict qm = row->qm;
+
+  const size_t
+    columns = row->columns;
+
+  double
+    (*const channel_image_sum)[MaxPixelChannels+1] =
+      sums->channel_image_sum,
+    (*const channel_image_sum_squared)[MaxPixelChannels+1] =
+      sums->channel_image_sum_squared,
+    (*const channel_reconstruct_sum)[MaxPixelChannels+1] =
+      sums->channel_reconstruct_sum,
+    (*const channel_reconstruct_sum_squared)[MaxPixelChannels+1] =
+      sums->channel_reconstruct_sum_squared,
+    (*const channel_correlation)[MaxPixelChannels+1] =
+      sums->channel_correlation;
+
+  ssize_t
+    x;
+
+  for (x=0; x < (ssize_t) columns; x++)
+  {
+    PHASEPixel
+      phase;
+
+    PHASEPixelTargets
+      targets;
+
+    if ((GetPixelReadMask(image,pm) <= (QuantumRange/2)) ||
+        (GetPixelReadMask(reconstruct_image,qm) <= (QuantumRange/2)))
+      {
+        p+=(ptrdiff_t) GetPixelChannels(edge_image);
+        q+=(ptrdiff_t) GetPixelChannels(edge_reconstruct);
+        pm+=(ptrdiff_t) GetPixelChannels(image);
+        qm+=(ptrdiff_t) GetPixelChannels(reconstruct_image);
+        continue;
+      }
+    phase.edge_image=edge_image;
+    phase.edge_reconstruct=edge_reconstruct;
+    phase.p=p;
+    phase.q=q;
+    targets.channel_image_sum=channel_image_sum;
+    targets.channel_image_sum_squared=channel_image_sum_squared;
+    targets.channel_reconstruct_sum=channel_reconstruct_sum;
+    targets.channel_reconstruct_sum_squared=
+      channel_reconstruct_sum_squared;
+    targets.channel_correlation=channel_correlation;
+    AccumulatePHASEPixel(&phase,&targets);
+    (*channel_area)++;
+    p+=(ptrdiff_t) GetPixelChannels(edge_image);
+    q+=(ptrdiff_t) GetPixelChannels(edge_reconstruct);
+    pm+=(ptrdiff_t) GetPixelChannels(image);
+    qm+=(ptrdiff_t) GetPixelChannels(reconstruct_image);
+  }
+}
+
 typedef struct _PHASECorrelationSums
 {
   double
@@ -366,9 +457,16 @@ static inline MagickBooleanType GetPHASESimilarity(const Image *image,
       channel_reconstruct_sum[MaxPixelChannels+1] = { 0.0 },
       channel_reconstruct_sum_squared[MaxPixelChannels+1] = { 0.0 };
 
+    const PHASEPixelTargets
+      sums = { &channel_image_sum, &channel_image_sum_squared,
+        &channel_reconstruct_sum, &channel_reconstruct_sum_squared,
+        &channel_correlation };
+
+    PHASERow
+      row;
+
     ssize_t
-      i,
-      x;
+      i;
 
     if (status == MagickFalse)
       continue;
@@ -381,40 +479,16 @@ static inline MagickBooleanType GetPHASESimilarity(const Image *image,
         status=MagickFalse;
         continue;
       }
-    for (x=0; x < (ssize_t) columns; x++)
-    {
-      PHASEPixel
-        phase;
-
-      PHASEPixelTargets
-        targets;
-
-      if ((GetPixelReadMask(image,pm) <= (QuantumRange/2)) ||
-          (GetPixelReadMask(reconstruct_image,qm) <= (QuantumRange/2)))
-        {
-          p+=(ptrdiff_t) GetPixelChannels(edge_image);
-          q+=(ptrdiff_t) GetPixelChannels(edge_reconstruct);
-          pm+=(ptrdiff_t) GetPixelChannels(image);
-          qm+=(ptrdiff_t) GetPixelChannels(reconstruct_image);
-          continue;
-        }
-      phase.edge_image=edge_image;
-      phase.edge_reconstruct=edge_reconstruct;
-      phase.p=p;
-      phase.q=q;
-      targets.channel_image_sum=(&channel_image_sum);
-      targets.channel_image_sum_squared=(&channel_image_sum_squared);
-      targets.channel_reconstruct_sum=(&channel_reconstruct_sum);
-      targets.channel_reconstruct_sum_squared=
-        (&channel_reconstruct_sum_squared);
-      targets.channel_correlation=(&channel_correlation);
-      AccumulatePHASEPixel(&phase,&targets);
-      channel_area++;
-      p+=(ptrdiff_t) GetPixelChannels(edge_image);
-      q+=(ptrdiff_t) GetPixelChannels(edge_reconstruct);
-      pm+=(ptrdiff_t) GetPixelChannels(image);
-      qm+=(ptrdiff_t) GetPixelChannels(reconstruct_image);
-    }
+    row.image=image;
+    row.reconstruct_image=reconstruct_image;
+    row.edge_image=edge_image;
+    row.edge_reconstruct=edge_reconstruct;
+    row.p=p;
+    row.pm=pm;
+    row.q=q;
+    row.qm=qm;
+    row.columns=columns;
+    AccumulatePHASERow(&row,&sums,&channel_area);
 #if defined(MAGICKCORE_OPENMP_SUPPORT)
     #pragma omp critical (MagickCore_GetPHASESimilarity)
 #endif
