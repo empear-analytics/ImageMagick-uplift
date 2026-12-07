@@ -1138,6 +1138,60 @@ static void RelinquishDPCClient(const MagickBooleanType unauthenticated)
   UnlockSemaphoreInfo(dpc_semaphore);
 }
 
+static MagickBooleanType NegotiateDPCSessionKey(SOCKET_TYPE client_socket,
+  uint64_t *session_key)
+{
+  MagickOffsetType
+    count;
+
+  RandomInfo
+    *random_info;
+
+  StringInfo
+    *entropy;
+
+  uint64_t
+    key;
+
+  unsigned char
+    nonce[DPCSessionKeyLength];
+
+  /*
+    Generate random nonce.
+  */
+  random_info=AcquireRandomInfo();
+  entropy=GetRandomKey(random_info,sizeof(nonce));
+  (void) memcpy(nonce,GetStringInfoDatum(entropy),sizeof(nonce));
+  entropy=DestroyStringInfo(entropy);
+  random_info=DestroyRandomInfo(random_info);
+  /*
+    Derive session key.
+  */
+  (*session_key)=GenerateSessionKey(dpc_shared_secret,nonce,sizeof(nonce));
+  /*
+    Send nonce to client.
+  */
+  count=dpc_send(client_socket,sizeof(nonce),nonce);
+  if (count != (MagickOffsetType) sizeof(nonce))
+    {
+      CLOSE_SOCKET(client_socket);
+      RelinquishDPCClient(MagickTrue);
+      return(MagickFalse);
+    }
+  /*
+    Receive client's keyed hash.
+  */
+  count=dpc_receive_deadline(client_socket,sizeof(key),(unsigned char *) &key,
+    (double) time((time_t *) NULL)+5.0);
+  if ((count != (MagickOffsetType) sizeof(key)) || (key != (*session_key)))
+    {
+      CLOSE_SOCKET(client_socket);
+      RelinquishDPCClient(MagickTrue);
+      return(MagickFalse);
+    }
+  return(MagickTrue);
+}
+
 static HANDLER_RETURN_TYPE DistributePixelCacheConnectionHandler(void *socket_arg)
 {
   ExceptionInfo
@@ -1150,9 +1204,6 @@ static HANDLER_RETURN_TYPE DistributePixelCacheConnectionHandler(void *socket_ar
   MagickOffsetType
     count;
 
-  RandomInfo
-    *random_info;
-
   SOCKET_TYPE
     client_socket,
     *client_socket_ptr = (SOCKET_TYPE *) socket_arg;
@@ -1160,52 +1211,17 @@ static HANDLER_RETURN_TYPE DistributePixelCacheConnectionHandler(void *socket_ar
   SplayTreeInfo
     *registry;
 
-  StringInfo
-    *entropy;
-
   uint64_t
     key,
     session_key;
 
   unsigned char
-    command,
-    nonce[DPCSessionKeyLength];
+    command;
 
   client_socket=(*client_socket_ptr);
   client_socket_ptr=(SOCKET_TYPE *) RelinquishMagickMemory(client_socket_ptr);
-  /*
-    Generate random nonce.
-  */
-  random_info=AcquireRandomInfo();
-  entropy=GetRandomKey(random_info,sizeof(nonce));
-  (void) memcpy(nonce,GetStringInfoDatum(entropy),sizeof(nonce));
-  entropy=DestroyStringInfo(entropy);
-  random_info=DestroyRandomInfo(random_info);
-  /*
-    Derive session key.
-  */
-  session_key=GenerateSessionKey(dpc_shared_secret,nonce,sizeof(nonce));
-  /*
-    Send nonce to client.
-  */
-  count=dpc_send(client_socket,sizeof(nonce),nonce);
-  if (count != (MagickOffsetType) sizeof(nonce))
-    {
-      CLOSE_SOCKET(client_socket);
-      RelinquishDPCClient(MagickTrue);
-      return(HANDLER_RETURN_VALUE);
-    }
-  /*
-    Receive client's keyed hash.
-  */
-  count=dpc_receive_deadline(client_socket,sizeof(key),(unsigned char *) &key,
-    (double) time((time_t *) NULL)+5.0);
-  if ((count != (MagickOffsetType) sizeof(key)) || (key != session_key))
-    {
-      CLOSE_SOCKET(client_socket);
-      RelinquishDPCClient(MagickTrue);
-      return(HANDLER_RETURN_VALUE);
-    }
+  if (NegotiateDPCSessionKey(client_socket,&session_key) == MagickFalse)
+    return(HANDLER_RETURN_VALUE);
   AuthenticateDPCClient();
   authenticated=MagickTrue;
   exception=AcquireExceptionInfo();
