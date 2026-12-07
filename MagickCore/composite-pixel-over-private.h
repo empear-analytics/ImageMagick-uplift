@@ -138,9 +138,17 @@ static inline CompositePixelInfoPair CompositePixelInfoPairOf(
   return(pair);
 }
 
-static inline void CompositePixelInfoOver(const PixelInfo *p,const double alpha,
-  const PixelInfo *q,const double beta,PixelInfo *composite)
+static inline void CompositePixelInfoOver(const CompositePixelInfoPair *pair,
+  PixelInfo *composite)
 {
+  const PixelInfo
+    *p = pair->p,
+    *q = pair->q;
+
+  const double
+    alpha = pair->alpha,
+    beta = pair->beta;
+
   double
     Da,
     gamma,
