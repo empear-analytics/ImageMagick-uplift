@@ -48,27 +48,3 @@
     }
   }
   )
-
-
-  STRINGIFY(
-  static inline float getResizeFilterWeight(const __global float* resizeFilterCubicCoefficients, const ResizeWeightingFunctionType resizeFilterType
-           , const ResizeWeightingFunctionType resizeWindowType
-           , const float resizeFilterScale, const float resizeWindowSupport, const float resizeFilterBlur, const float x)
-  {
-    float scale;
-    float xBlur = fabs(x/resizeFilterBlur);
-    if (resizeWindowSupport < MagickEpsilon
-        || resizeWindowType == BoxWeightingFunction)
-    {
-      scale = 1.0f;
-    }
-    else
-    {
-      scale = resizeFilterScale;
-      scale = applyResizeFilter(xBlur*scale, resizeWindowType, resizeFilterCubicCoefficients);
-    }
-    float weight = scale * applyResizeFilter(xBlur, resizeFilterType, resizeFilterCubicCoefficients);
-    return weight;
-  }
-
-  )

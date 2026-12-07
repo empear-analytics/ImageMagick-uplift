@@ -449,6 +449,7 @@ const char *accelerateKernels =
 #include "MagickCore/accelerate-kernels-motionblur-private.h"
 #include "MagickCore/accelerate-kernels-resizefilter-private.h"
 #include "MagickCore/accelerate-kernels-resizeweight-private.h"
+#include "MagickCore/accelerate-kernels-resizefilterweight-private.h"
 
   ;
   const char *accelerateKernels2 =
@@ -476,6 +477,7 @@ const char *accelerateKernels =
 
 #include "MagickCore/accelerate-kernels-rotationalblur-private.h"
 #include "MagickCore/accelerate-kernels-unsharpmask-private.h"
+#include "MagickCore/accelerate-kernels-unsharpmaskapply-private.h"
 #include "MagickCore/accelerate-kernels-wavelet-private.h"
 
   ;
