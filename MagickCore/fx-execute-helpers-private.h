@@ -626,6 +626,43 @@ static inline ssize_t SelectFuncPImgNum (ElementT * pel, ssize_t ImgNum)
   return(ImgNum);
 }
 
+typedef struct _FuncPPointInputs
+{
+  ElementT
+    *pel;
+
+  ssize_t
+    imgx,
+    imgy;
+
+  fxFltType
+    regA,
+    regB;
+} FuncPPointInputs;
+
+static inline void SetFuncPPoint (const FuncPPointInputs * point,
+  fxFltType *fx, fxFltType *fy)
+{
+  ElementT
+    *const pel = point->pel;
+
+  const ssize_t
+    imgx = point->imgx,
+    imgy = point->imgy;
+
+  const fxFltType
+    regA = point->regA,
+    regB = point->regB;
+
+  if (pel->is_relative) {
+    (*fx) = imgx + regA;
+    (*fy) = imgy + regB;
+  } else {
+    (*fx) = regA;
+    (*fy) = regB;
+  }
+}
+
 static inline fxFltType ExecuteFuncP (const RpnPixelInputs * in, fxFltType regA,
   const fxFltType regB)
 {
@@ -646,12 +683,11 @@ static inline fxFltType ExecuteFuncP (const RpnPixelInputs * in, fxFltType regA,
   fxFltType fx, fy;
   ssize_t ImgNum = pfx->ImgNum;
   ImgNum = SelectFuncPImgNum (pel, ImgNum);
-  if (pel->is_relative) {
-    fx = imgx + regA;
-    fy = imgy + regB;
-  } else {
-    fx = regA;
-    fy = regB;
+  {
+    const FuncPPointInputs
+      point = { pel, imgx, imgy, regA, regB };
+
+    SetFuncPPoint (&point, &fx, &fy);
   }
   if ((int) pel->channel_qual < 0) {
     if (IsHslChannelQualifier(pel->channel_qual) != MagickFalse) {
