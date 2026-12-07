@@ -45,10 +45,17 @@ static inline Image *GetEdgeCorrelationSurface(const Image *image,
   return(surface);
 }
 
+static inline MagickBooleanType IsPhasePairMissing(const Quantum *p,
+  const Quantum *q)
+{
+  return(((p == (const Quantum *) NULL) || (q == (const Quantum *) NULL)) ?
+    MagickTrue : MagickFalse);
+}
+
 static inline MagickBooleanType IsPhaseRowMissing(const Quantum *p,
   const Quantum *q,const Quantum *pm,const Quantum *qm)
 {
-  return(((p == (const Quantum *) NULL) || (q == (const Quantum *) NULL) ||
+  return(((IsPhasePairMissing(p,q) != MagickFalse) ||
     (pm == (const Quantum *) NULL) || (qm == (const Quantum *) NULL)) ?
     MagickTrue : MagickFalse);
 }
