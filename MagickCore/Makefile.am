@@ -274,6 +274,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/compare-similarity-metric-row-private.h \
   MagickCore/compare-similarity-mepp-private.h \
   MagickCore/compare-similarity-phase-private.h \
+  MagickCore/compare-similarity-phase-correlation-private.h \
   MagickCore/compare-similarity-frequency-private.h \
   MagickCore/compare-similarity-frequency-images-private.h \
   MagickCore/composite.c \
@@ -1255,6 +1256,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/compare-similarity-metric-row-private.h \
   MagickCore/compare-similarity-mepp-private.h \
   MagickCore/compare-similarity-phase-private.h \
+  MagickCore/compare-similarity-phase-correlation-private.h \
   MagickCore/compare-similarity-frequency-private.h \
   MagickCore/compare-similarity-frequency-images-private.h \
   MagickCore/composite-channel-blend-private.h \
