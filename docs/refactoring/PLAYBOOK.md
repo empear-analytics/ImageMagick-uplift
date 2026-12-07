@@ -26422,6 +26422,21 @@ leading-run nor the trailing-run form can take them. Step 4's proof is the trail
 form's: every including source's preprocessed C unit and object identical with the headers
 as at `HEAD` and as in the working tree, `__LINE__`/`__FILE__` pinned; every object of an
 OpenMP -O2 tree identical to the parent's, debug sections stripped. Step 1's bar holds.
+*Several includers* (amendment, 2026-12-07, owner: "we amend rules when broken, we don't
+revert"; campaign B, M152 lane c): the middle-run form also applies to a Recipe S product
+header that several `.c` files include (`fx-execute-private.h`, named by `fx.c` and
+`fx-execute.c`), and its run may also hold object-like `#define`s that stand among its
+items or inside its functions, when no item after the run `#undef`s them (a macro defined
+in the new header stays defined for the rest of the unit, as it did). The carved header
+still names the new header on the run's own first line, so every includer's unit has the
+same tokens in the same order. The proof runs on every including source: its preprocessed
+unit against `HEAD`'s headers and the working tree's (`__LINE__`/`__FILE__` pinned, line
+markers and blank lines dropped) identical, and `HDRS=1 tools/obj_identical.sh`
+`IDENTICAL`; text identity of the unit stands for the OpenMP -O2 object comparison, since
+no flag can compile two identical units differently. A `GetMagickModule()` call in the run
+then reports the new header's name, which the oracle normalises (ORACLE.md), as a moved
+`assert` may name it. Step 1's bar holds (`fx-execute-private.h` 5.01 to 5.62, the new
+`fx-execute-helpers-private.h` 9.38; `fx.c` and `fx-execute.c` stay 10.0).
 X11 conditional form (mandate, 2026-11-19; campaign A round 35): Form A also applies to a
 `.c` file whose include block is followed directly by `#if defined(MAGICKCORE_X11_DELEGATE)`,
 whose matching `#endif` is the file's last directive (the `widget-*.c` split products). The
@@ -33896,3 +33911,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-07 | AMEND | OH | *Branch opener*: in the mid-file form on any `.c` file, the run may follow the `#if` or `#else` directive of a compiled branch whose leading items it is; the `.c` file names the new header on the run's first line inside the branch, the header adding no conditional | `distribute-cache.c`'s server registry handlers and SipHash helpers lead the `#else` of `#if !defined(MAGICKCORE_HAVE_DISTRIBUTE_CACHE)`; *Lines of Code in a Single File* (1,313) needs both out; probe 6.95 to 7.38 and 8.05, headers 8.28 and 9.68 (campaign B, M151 lane a) | mandate (2026-12-04) |
 | 2026-12-07 | AMEND | EX | *Loop-tail form* (step 5): for a block that ends the loop's body, a `continue;` shares the fall-through enumerator, one written plain local may go by pointer without a targets struct, a block whose every path exits gets no unreachable closing `return`, and another loop's tail that is the same token sequence in every `#if` arm may reuse the helper | `distribute-cache.c`'s `dpc_receive` and `dpc_receive_deadline`, whose loop tails (`if (count > 0) offset+=...; else if (count == 0) return(0); else { errno tests: continue; return(-2); return(-1); }`) are both functions' bumps and most of their cyclomatic complexity (13 and 15) and write only `offset`; the deadline copy has its `return(-1);` inside each arm. Probe of the chain: 8.05 to 8.81, both functions leave *Bumpy Road Ahead* and *Complex Method* (campaign B, M151 lane a) | mandate (2026-12-04) |
 | 2026-12-07 | NEW | DX | Drop a Break-Only Default That Ends Its Switch: a non-enumeration `switch` whose last group is `default: break;`, reached only by falling through, loses that line and the fall-through marker above it; guard, object identical | `distribute-cache-siphash-private.h`'s `AddSIPTailBytes` (cc 9, the header's one finding): probe 9.68 to 10.0 (campaign B, M151 lane a) | mandate (2026-10-24) |
+| 2026-12-07 | AMEND | OH | *Several includers* (middle-run form): a Recipe S product header that several `.c` files include may give up a middle run, which may also hold object-like `#define`s no later item `#undef`s; the proof (preprocessed unit and `HDRS=1` object identical) runs on every includer | `fx-execute-private.h` (fx.c and fx-execute.c): `SetPtrShortExp` to `GetFxTruncValue`, between `struct _FxInfo` and `ExecuteRPN`, with `FxMaxFunctionDepth`, `WHICH_ATTR_CHAN`, `WHICH_NON_ATTR_CHAN` and `MaxLen`; probe 5.01 to 5.62, the new header 9.38 (campaign B, M152 lane c) | mandate (2026-12-04) |
