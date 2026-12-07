@@ -114,6 +114,13 @@ chain took with them) are ACCEPTED and reapplied on this branch (reverts of the 
   `0701302fd` created. Kept: `5fd4dc808`, `b519c69e8`, `0a06d2ecd` (IDENTICAL),
   `51d467238` (UB, textual proof). The macro answer makes
   `045603626` (UB) possible.
+- 2026-12-07 (Mac): **owner ruling, please read before any campaign A work.** The owner
+  reassigned campaign A's 36 headers below 10.0 (`accelerate-kernels-*`, `colorspace-*`,
+  `compare-similarity-*`, `composite-*`, `fx-execute-private.h`) to campaign B: "Sure, you
+  can tell windows that you take over these? Go for it". Recorded in AGENTS.md (`ac42d19fd`,
+  branch `campaign/M151`, PR #146). Please do not change those headers from now on; campaign
+  A keeps its `.c` files. The MSVC check queued above for distribute-cache.c (M151) is still
+  wanted.
 
 ## Results (Windows appends)
 
