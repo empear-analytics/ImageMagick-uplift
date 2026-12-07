@@ -137,13 +137,7 @@ static size_t
 
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%                                                                             %
-%                                                                             %
-%                                                                             %
 +   A c q u i r e D i s t r i b u t e C a c h e I n f o                       %
-%                                                                             %
-%                                                                             %
-%                                                                             %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %
 %  AcquireDistributeCacheInfo() allocates the DistributeCacheInfo structure.
@@ -159,27 +153,7 @@ static size_t
 */
 
 #if !defined(MAGICKCORE_HAVE_DISTRIBUTE_CACHE)
-static inline MagickOffsetType dpc_receive(SOCKET_TYPE magick_unused(file),
-  const MagickSizeType magick_unused(length),
-  unsigned char *magick_restrict magick_unused(message))
-{
-  magick_unreferenced(file);
-  magick_unreferenced(length);
-  magick_unreferenced(message);
-  return(-1);
-}
-
-static inline MagickOffsetType dpc_receive_deadline(SOCKET_TYPE
-  magick_unused(file),const MagickSizeType magick_unused(length),
-  unsigned char *magick_restrict magick_unused(message),
-  double magick_unused(deadline))
-{
-  magick_unreferenced(file);
-  magick_unreferenced(length);
-  magick_unreferenced(message);
-  magick_unreferenced(deadline);
-  return(-1);
-}
+#include "MagickCore/distribute-cache-receive-stubs-private.h"
 #else
 static void SetSocketReceiveTimeout(SOCKET_TYPE file,double seconds)
 {
@@ -202,6 +176,44 @@ static void SetSocketReceiveTimeout(SOCKET_TYPE file,double seconds)
 #endif
 }
 
+typedef enum
+{
+  DPCReceiveGoesOn,
+  DPCReceiveClosed,
+  DPCReceiveReset,
+  DPCReceiveFailed
+} DPCReceiveExit;
+
+static DPCReceiveExit ClassifyDPCReceiveError(void)
+{
+#ifdef MAGICKCORE_HAVE_WINSOCK2
+  int wsa_err = WSAGetLastError();
+  if ((wsa_err == WSAEINTR) || (wsa_err == WSAEWOULDBLOCK))
+    return(DPCReceiveGoesOn);
+  if (wsa_err == WSAECONNRESET)
+    return(DPCReceiveReset);
+#else
+  if ((errno == EINTR) || (errno == EAGAIN) || (errno == EWOULDBLOCK))
+    return(DPCReceiveGoesOn);
+  if (errno == ECONNRESET)
+    return(DPCReceiveReset);
+#endif
+  return(DPCReceiveFailed);
+}
+
+static DPCReceiveExit AdvanceDPCReceive(const ssize_t count,
+  MagickOffsetType *offset)
+{
+  if (count > 0)
+    (*offset)+=(MagickOffsetType) count;
+  else
+    if (count == 0)
+      return(DPCReceiveClosed);
+    else
+      return(ClassifyDPCReceiveError());
+  return(DPCReceiveGoesOn);
+}
+
 static inline MagickOffsetType dpc_receive(SOCKET_TYPE file,
   const MagickSizeType length,unsigned char *magick_restrict message)
 {
@@ -211,27 +223,17 @@ static inline MagickOffsetType dpc_receive(SOCKET_TYPE file,
     MagickSizeType chunk = MagickMin(length-offset,(MagickSizeType)
       MagickMaxBufferExtent);
     ssize_t count = recv(file,(char *) message+offset,(LENGTH_TYPE) chunk,0);
-    if (count > 0)
-      offset+=(MagickOffsetType) count;
-    else
-      if (count == 0)
+    switch (AdvanceDPCReceive(count,&offset))
+    {
+      case DPCReceiveClosed:
         return(0);
-      else
-        {
-#ifdef MAGICKCORE_HAVE_WINSOCK2
-          int wsa_err = WSAGetLastError();
-          if ((wsa_err == WSAEINTR) || (wsa_err == WSAEWOULDBLOCK))
-            continue;
-          if (wsa_err == WSAECONNRESET)
-            return(-2);
-#else
-          if ((errno == EINTR) || (errno == EAGAIN) || (errno == EWOULDBLOCK))
-            continue;
-          if (errno == ECONNRESET)
-            return(-2);
-#endif
-          return(-1);
-        }
+      case DPCReceiveReset:
+        return(-2);
+      case DPCReceiveFailed:
+        return(-1);
+      default:
+        break;
+    }
   }
   return(offset);
 }
@@ -262,42 +264,34 @@ static inline MagickOffsetType dpc_receive_deadline(SOCKET_TYPE file,
     SetSocketReceiveTimeout(file,remaining);
     chunk=MagickMin(length-offset,(MagickSizeType) MagickMaxBufferExtent);
     count=recv(file,(char *) message+offset,(LENGTH_TYPE) chunk,0);
-    if (count > 0)
-      offset+=(MagickOffsetType) count;
-    else
-      if (count == 0)
+    switch (AdvanceDPCReceive(count,&offset))
+    {
+      case DPCReceiveClosed:
         return(0);
-      else
-        {
-#ifdef MAGICKCORE_HAVE_WINSOCK2
-          int wsa_err = WSAGetLastError();
-          if ((wsa_err == WSAEINTR) || (wsa_err == WSAEWOULDBLOCK))
-            continue;
-          if (wsa_err == WSAECONNRESET)
-            return(-2);
-          return(-1);
-#else
-          if ((errno == EINTR) || (errno == EAGAIN) || (errno == EWOULDBLOCK))
-            continue;
-          if (errno == ECONNRESET)
-            return(-2);
-          return(-1);
-#endif
-        }
+      case DPCReceiveReset:
+        return(-2);
+      case DPCReceiveFailed:
+        return(-1);
+      default:
+        break;
+    }
   }
   return(offset);
 }
 #endif
 
 #if defined(MAGICKCORE_HAVE_WINSOCK2)
+static void LockWinsock2Semaphore(void)
+{
+  if (winsock_semaphore == (SemaphoreInfo *) NULL)
+    ActivateSemaphoreInfo(&winsock_semaphore);
+  LockSemaphoreInfo(winsock_semaphore);
+}
+
 static void InitializeWinsock2(MagickBooleanType use_lock)
 {
   if (use_lock != MagickFalse)
-    {
-      if (winsock_semaphore == (SemaphoreInfo *) NULL)
-        ActivateSemaphoreInfo(&winsock_semaphore);
-      LockSemaphoreInfo(winsock_semaphore);
-    }
+    LockWinsock2Semaphore();
   if (wsaData == (WSADATA *) NULL)
     {
       wsaData=(WSADATA *) AcquireMagickMemory(sizeof(WSADATA));
@@ -322,123 +316,57 @@ static int ConnectPixelCacheServer(const char *magick_unused(hostname),
   return(MagickFalse);
 }
 #else
-static inline uint64_t ROTL(uint64_t x,int b)
+#include "MagickCore/distribute-cache-siphash-private.h"
+
+static MagickBooleanType ConnectDPCSocket(const char *hostname,const int port,
+  SOCKET_TYPE *client_socket,ExceptionInfo *exception)
 {
-  return((x << b) | (x >> (64-b)));
-}
+  char
+    *message,
+    service[MagickPathExtent];
 
-static inline uint64_t U8TO64_LE(const uint8_t *p)
-{
-  return(((uint64_t) p[0] << 0)  | ((uint64_t) p[1] << 8)  |
-         ((uint64_t) p[2] << 16) | ((uint64_t) p[3] << 24) |
-         ((uint64_t) p[4] << 32) | ((uint64_t) p[5] << 40) |
-         ((uint64_t) p[6] << 48) | ((uint64_t) p[7] << 56));
-}
+  int
+    status;
 
-static inline uint64_t AddSIPTailBytes(uint64_t b,const uint8_t *message,
-  const size_t length)
-{
-  switch (length & 0x07)
-  {
-    case 7: b|=((uint64_t) message[6]) << 48; magick_fallthrough;
-    case 6: b|=((uint64_t) message[5]) << 40; magick_fallthrough;
-    case 5: b|=((uint64_t) message[4]) << 32; magick_fallthrough;
-    case 4: b|=((uint64_t) message[3]) << 24; magick_fallthrough;
-    case 3: b|=((uint64_t) message[2]) << 16; magick_fallthrough;
-    case 2: b|=((uint64_t) message[1]) << 8; magick_fallthrough;
-    case 1: b|=((uint64_t) message[0]); magick_fallthrough;
-    default: break;
-  }
-  return(b);
-}
+  struct addrinfo
+    hints,
+    *result;
 
-static inline uint64_t SIPHash24(const uint8_t key[16],const uint8_t *message,
-  const size_t length)
-{
-  const uint8_t
-    *end = message+length-(length % 8);
-
-  size_t
-    i;
-
-  uint64_t
-    b = ((uint64_t) length) << 56,
-    k0 = U8TO64_LE(key),
-    k1 = U8TO64_LE(key+8),
-    m,
-    v0 = 0x736f6d6570736575ULL ^ k0,
-    v1 = 0x646f72616e646f6dULL ^ k1,
-    v2 = 0x6c7967656e657261ULL ^ k0,
-    v3 = 0x7465646279746573ULL ^ k1;
-
-  for ( ; message != end; message+=8)
-  {
-    m=U8TO64_LE(message);
-    v3^=m;
-    for (i=0; i < 2; i++)
+  (void) memset(&hints,0,sizeof(hints));
+  hints.ai_family=AF_INET;
+  hints.ai_socktype=SOCK_STREAM;
+  hints.ai_flags=AI_PASSIVE;
+  (void) FormatLocaleString(service,MagickPathExtent,"%d",port);
+  status=getaddrinfo(hostname,service,&hints,&result);
+  if (status != 0)
     {
-      v0+=v1; v1=ROTL(v1,13); v1^=v0; v0=ROTL(v0,32);
-      v2+=v3; v3=ROTL(v3,16); v3^=v2;
-      v0+=v3; v3=ROTL(v3,21); v3^=v0;
-      v2+=v1; v1=ROTL(v1,17); v1^=v2; v2=ROTL(v2,32);
+      (void) ThrowMagickException(exception,GetMagickModule(),CacheError,
+        "DistributedPixelCache","'%s': %s",hostname,gai_strerror(status));
+      return(MagickFalse);
     }
-    v0^=m;
-  }
-  b=AddSIPTailBytes(b,message,length);
-  v3^=b;
-  for (i=0; i < 2; i++)
-  {
-    v0+=v1; v1=ROTL(v1,13); v1^=v0; v0=ROTL(v0,32);
-    v2+=v3; v3=ROTL(v3,16); v3^=v2;
-    v0+=v3; v3=ROTL(v3,21); v3^=v0;
-    v2+=v1; v1=ROTL(v1,17); v1^=v2; v2=ROTL(v2,32);
-  }
-  v0^=b;
-  v2^=0xff;
-  for (i=0; i < 4; i++)
-  {
-    v0+=v1; v1=ROTL(v1,13); v1^=v0; v0=ROTL(v0,32);
-    v2+=v3; v3=ROTL(v3,16); v3^=v2;
-    v0+=v3; v3=ROTL(v3,21); v3^=v0;
-    v2+=v1; v1=ROTL(v1,17); v1^=v2; v2=ROTL(v2,32);
-  }
-  return(v0^v1^v2^v3);
-}
-
-static inline void DeriveSIPKeyFromSecret(const char *shared_secret,
-  uint8_t key[16])
-{
-  size_t
-    i,
-    length;
-
-  uint64_t
-    k0 = 0x0706050403020100ULL,
-    k1 = 0x0f0e0d0c0b0a0908ULL;
-
-  length=strlen(shared_secret);
-  for (i=0; i < length; i++)
-  {
-    uint8_t
-      b = (uint8_t) shared_secret[i];
-
-    k0^=b;
-    k0*=0x100000001b3ULL;
-    k1^=(uint64_t) b << ((i & 7)*8);
-    k1=(k1 << 5) | (k1 >> (64-5));
-  }
-  (void) memcpy(key,&k0,8);
-  (void) memcpy(key+8,&k1,8);
-}
-
-static inline uint64_t GenerateSessionKey(const char *shared_secret,
-  const unsigned char *nonce,size_t length)
-{
-  uint8_t
-    key[16];
-
-  DeriveSIPKeyFromSecret(shared_secret,key);
-  return(SIPHash24(key,nonce,length));
+  *client_socket=(SOCKET_TYPE) socket(result->ai_family,result->ai_socktype,
+    result->ai_protocol);
+  if (*client_socket == -1)
+    {
+      freeaddrinfo(result);
+      message=GetExceptionMessage(errno);
+      (void) ThrowMagickException(exception,GetMagickModule(),CacheError,
+        "DistributedPixelCache","'%s': %s",hostname,message);
+      message=DestroyString(message);
+      return(MagickFalse);
+    }
+  status=connect(*client_socket,result->ai_addr,(socklen_t) result->ai_addrlen);
+  freeaddrinfo(result);
+  if (status == -1)
+    {
+      CLOSE_SOCKET(*client_socket);
+      message=GetExceptionMessage(errno);
+      (void) ThrowMagickException(exception,GetMagickModule(),CacheError,
+        "DistributedPixelCache","'%s': %s",hostname,message);
+      message=DestroyString(message);
+      return(MagickFalse);
+    }
+  return(MagickTrue);
 }
 
 static int ConnectPixelCacheServer(const char *hostname,const int port,
@@ -447,21 +375,13 @@ static int ConnectPixelCacheServer(const char *hostname,const int port,
 #if defined(MAGICKCORE_HAVE_DISTRIBUTE_CACHE)
   char
     *message,
-    service[MagickPathExtent],
     *shared_secret;
-
-  int
-    status;
 
   SOCKET_TYPE
     client_socket;
 
   ssize_t
     count;
-
-  struct addrinfo
-    hints,
-    *result;
 
   unsigned char
     nonce[DPCSessionKeyLength];
@@ -473,40 +393,8 @@ static int ConnectPixelCacheServer(const char *hostname,const int port,
 #if defined(MAGICKCORE_HAVE_WINSOCK2)
   InitializeWinsock2(MagickTrue);
 #endif
-  (void) memset(&hints,0,sizeof(hints));
-  hints.ai_family=AF_INET;
-  hints.ai_socktype=SOCK_STREAM;
-  hints.ai_flags=AI_PASSIVE;
-  (void) FormatLocaleString(service,MagickPathExtent,"%d",port);
-  status=getaddrinfo(hostname,service,&hints,&result);
-  if (status != 0)
-    {
-      (void) ThrowMagickException(exception,GetMagickModule(),CacheError,
-        "DistributedPixelCache","'%s': %s",hostname,gai_strerror(status));
-      return(-1);
-    }
-  client_socket=(SOCKET_TYPE) socket(result->ai_family,result->ai_socktype,
-    result->ai_protocol);
-  if (client_socket == -1)
-    {
-      freeaddrinfo(result);
-      message=GetExceptionMessage(errno);
-      (void) ThrowMagickException(exception,GetMagickModule(),CacheError,
-        "DistributedPixelCache","'%s': %s",hostname,message);
-      message=DestroyString(message);
-      return(-1);
-    }
-  status=connect(client_socket,result->ai_addr,(socklen_t) result->ai_addrlen);
-  freeaddrinfo(result);
-  if (status == -1)
-    {
-      CLOSE_SOCKET(client_socket);
-      message=GetExceptionMessage(errno);
-      (void) ThrowMagickException(exception,GetMagickModule(),CacheError,
-        "DistributedPixelCache","'%s': %s",hostname,message);
-      message=DestroyString(message);
-      return(-1);
-    }
+  if (ConnectDPCSocket(hostname,port,&client_socket,exception) == MagickFalse)
+    return(-1);
   /*
     Receive server nonce.
   */
@@ -652,13 +540,7 @@ MagickPrivate DistributeCacheInfo *AcquireDistributeCacheInfo(
 
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%                                                                             %
-%                                                                             %
-%                                                                             %
 +   D e s t r o y D i s t r i b u t e C a c h e I n f o                       %
-%                                                                             %
-%                                                                             %
-%                                                                             %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %
 %  DestroyDistributeCacheInfo() deallocates memory associated with an
@@ -690,13 +572,7 @@ MagickPrivate DistributeCacheInfo *DestroyDistributeCacheInfo(
 
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%                                                                             %
-%                                                                             %
-%                                                                             %
 +   D i s t r i b u t e P i x e l C a c h e S e r v e r                       %
-%                                                                             %
-%                                                                             %
-%                                                                             %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %
 %  DistributePixelCacheServer() waits on the specified port for commands to
@@ -763,373 +639,9 @@ MagickExport void DistributePixelCacheServer(const int magick_unused(port),
   ThrowFatalException(MissingDelegateError,"DelegateLibrarySupportNotBuiltIn");
 }
 #else
-static MagickBooleanType DestroyDistributeCache(SplayTreeInfo *registry,
-  const uint64_t session_key)
-{
-  MagickAddressType
-    key = (MagickAddressType) session_key;
-
-  /*
-    Destroy distributed pixel cache.
-  */
-  return(DeleteNodeFromSplayTree(registry,(const void *) key));
-}
-
-static MagickBooleanType OpenDistributeCache(SplayTreeInfo *registry,
-  SOCKET_TYPE file,const uint64_t session_key,ExceptionInfo *exception)
-{
-  Image
-    *image;
-
-  MagickAddressType
-    key = (MagickAddressType) session_key;
-
-  MagickBooleanType
-    status;
-
-  MagickOffsetType
-    count;
-
-  MagickSizeType
-    length;
-
-  unsigned char
-    message[MagickPathExtent],
-    *p;
-
-  /*
-    Open distributed pixel cache.
-  */
-  image=AcquireImage((ImageInfo *) NULL,exception);
-  if (image == (Image *) NULL)
-    return(MagickFalse);
-  length=sizeof(image->storage_class)+sizeof(image->colorspace)+
-    sizeof(image->alpha_trait)+sizeof(image->channels)+sizeof(image->columns)+
-    sizeof(image->rows)+sizeof(image->number_channels)+MaxPixelChannels*
-    sizeof(*image->channel_map)+sizeof(image->metacontent_extent);
-  count=dpc_receive(file,length,message);
-  if (count != (MagickOffsetType) length)
-    {
-      image=DestroyImage(image);
-      return(MagickFalse);
-    }
-  /*
-    Deserialize the image attributes.
-  */
-  p=message;
-  (void) memcpy(&image->storage_class,p,sizeof(image->storage_class));
-  p+=(ptrdiff_t) sizeof(image->storage_class);
-  (void) memcpy(&image->colorspace,p,sizeof(image->colorspace));
-  p+=(ptrdiff_t) sizeof(image->colorspace);
-  (void) memcpy(&image->alpha_trait,p,sizeof(image->alpha_trait));
-  p+=(ptrdiff_t) sizeof(image->alpha_trait);
-  (void) memcpy(&image->channels,p,sizeof(image->channels));
-  p+=(ptrdiff_t) sizeof(image->channels);
-  (void) memcpy(&image->columns,p,sizeof(image->columns));
-  p+=(ptrdiff_t) sizeof(image->columns);
-  (void) memcpy(&image->rows,p,sizeof(image->rows));
-  p+=(ptrdiff_t) sizeof(image->rows);
-  (void) memcpy(&image->number_channels,p,sizeof(image->number_channels));
-  p+=(ptrdiff_t) sizeof(image->number_channels);
-  (void) memcpy(image->channel_map,p,MaxPixelChannels*
-    sizeof(*image->channel_map));
-  p+=(ptrdiff_t) MaxPixelChannels*sizeof(*image->channel_map);
-  (void) memcpy(&image->metacontent_extent,p,sizeof(image->metacontent_extent));
-  p+=(ptrdiff_t) sizeof(image->metacontent_extent);
-  if (SyncImagePixelCache(image,exception) == MagickFalse)
-    {
-      image=DestroyImage(image);
-      return(MagickFalse);
-    }
-  status=AddValueToSplayTree(registry,(const void *) key,image);
-  if (status == MagickFalse)
-    {
-      image=DestroyImage(image);
-      return(MagickFalse);
-    }
-  return(status);
-}
-
-static inline MagickBooleanType ValidateDistributedPixelCache(
-  const RectangleInfo *region,const size_t per_pixel,
-  const MagickSizeType length)
-{
-  size_t
-    extent = 0,
-    pixels = 0;
-
-  if (HeapOverflowSanityCheckGetSize(region->width,region->height,&pixels) != MagickFalse)
-    return(MagickFalse);
-  if (HeapOverflowSanityCheckGetSize(pixels,per_pixel,&extent) != MagickFalse)
-    return(MagickFalse);
-  if (length > (MagickSizeType) extent)
-    return(MagickFalse);
-  return(MagickTrue);
-}
-
-static MagickBooleanType ReadDistributeCacheMetacontent(SplayTreeInfo *registry,
-  SOCKET_TYPE file,const uint64_t session_key,ExceptionInfo *exception)
-{
-  const Quantum
-    *p;
-
-  const unsigned char
-    *metacontent;
-
-  Image
-    *image;
-
-  MagickAddressType
-    key = (MagickAddressType) session_key;
-
-  MagickOffsetType
-    count;
-
-  MagickSizeType
-    length;
-
-  RectangleInfo
-    region;
-
-  size_t
-    per_pixel;
-
-  unsigned char
-    message[MagickPathExtent],
-    *q;
-
-  /*
-    Read distributed pixel cache metacontent.
-  */
-  image=(Image *) GetValueFromSplayTree(registry,(const void *) key);
-  if (image == (Image *) NULL)
-    return(MagickFalse);
-  length=sizeof(region.width)+sizeof(region.height)+sizeof(region.x)+
-    sizeof(region.y)+sizeof(length);
-  count=dpc_receive(file,length,message);
-  if (count != (MagickOffsetType) length)
-    return(MagickFalse);
-  q=message;
-  (void) memcpy(&region.width,q,sizeof(region.width));
-  q+=(ptrdiff_t) sizeof(region.width);
-  (void) memcpy(&region.height,q,sizeof(region.height));
-  q+=(ptrdiff_t) sizeof(region.height);
-  (void) memcpy(&region.x,q,sizeof(region.x));
-  q+=(ptrdiff_t) sizeof(region.x);
-  (void) memcpy(&region.y,q,sizeof(region.y));
-  q+=(ptrdiff_t) sizeof(region.y);
-  (void) memcpy(&length,q,sizeof(length));
-  q+=(ptrdiff_t) sizeof(length);
-  per_pixel=image->number_meta_channels*sizeof(Quantum);
-  if (ValidateDistributedPixelCache(&region,per_pixel,length) == MagickFalse)
-    return(MagickFalse);
-  p=GetVirtualPixels(image,region.x,region.y,region.width,region.height,
-    exception);
-  if (p == (const Quantum *) NULL)
-    return(MagickFalse);
-  metacontent=(const unsigned char *) GetVirtualMetacontent(image);
-  count=dpc_send(file,length,metacontent);
-  if (count != (MagickOffsetType) length)
-    return(MagickFalse);
-  return(MagickTrue);
-}
-
-static MagickBooleanType ReadDistributeCachePixels(SplayTreeInfo *registry,
-  SOCKET_TYPE file,const uint64_t session_key,ExceptionInfo *exception)
-{
-  const Quantum
-    *p;
-
-  Image
-    *image;
-
-  MagickAddressType
-    key = (MagickAddressType) session_key;
-
-  MagickOffsetType
-    count;
-
-  MagickSizeType
-    length;
-
-  RectangleInfo
-    region;
-
-  size_t
-    per_pixel;
-
-  unsigned char
-    message[MagickPathExtent],
-    *q;
-
-  /*
-    Read distributed pixel cache pixels.
-  */
-  image=(Image *) GetValueFromSplayTree(registry,(const void *) key);
-  if (image == (Image *) NULL)
-    return(MagickFalse);
-  length=sizeof(region.width)+sizeof(region.height)+sizeof(region.x)+
-    sizeof(region.y)+sizeof(length);
-  count=dpc_receive(file,length,message);
-  if (count != (MagickOffsetType) length)
-    return(MagickFalse);
-  q=message;
-  (void) memcpy(&region.width,q,sizeof(region.width));
-  q+=(ptrdiff_t) sizeof(region.width);
-  (void) memcpy(&region.height,q,sizeof(region.height));
-  q+=(ptrdiff_t) sizeof(region.height);
-  (void) memcpy(&region.x,q,sizeof(region.x));
-  q+=(ptrdiff_t) sizeof(region.x);
-  (void) memcpy(&region.y,q,sizeof(region.y));
-  q+=(ptrdiff_t) sizeof(region.y);
-  (void) memcpy(&length,q,sizeof(length));
-  per_pixel=image->number_channels*sizeof(Quantum);
-  if (ValidateDistributedPixelCache(&region,per_pixel,length) == MagickFalse)
-    return(MagickFalse);
-  q+=(ptrdiff_t) sizeof(length);
-  p=GetVirtualPixels(image,region.x,region.y,region.width,region.height,
-    exception);
-  if (p == (const Quantum *) NULL)
-    return(MagickFalse);
-  count=dpc_send(file,length,p);
-  if (count != (MagickOffsetType) length)
-    return(MagickFalse);
-  return(MagickTrue);
-}
-
-static void *RelinquishImageRegistry(void *image)
-{
-  return((void *) DestroyImageList((Image *) image));
-}
-
-static MagickBooleanType WriteDistributeCacheMetacontent(
-  SplayTreeInfo *registry,SOCKET_TYPE file,const uint64_t session_key,
-  ExceptionInfo *exception)
-{
-  Image
-    *image;
-
-  MagickAddressType
-    key = (MagickAddressType) session_key;
-
-  MagickOffsetType
-    count;
-
-  MagickSizeType
-    length;
-
-  Quantum
-    *q;
-
-  RectangleInfo
-    region;
-
-  size_t
-    per_pixel;
-
-  unsigned char
-    message[MagickPathExtent],
-    *metacontent,
-    *p;
-
-  /*
-    Write distributed pixel cache metacontent.
-  */
-  image=(Image *) GetValueFromSplayTree(registry,(const void *) key);
-  if (image == (Image *) NULL)
-    return(MagickFalse);
-  length=sizeof(region.width)+sizeof(region.height)+sizeof(region.x)+
-    sizeof(region.y)+sizeof(length);
-  count=dpc_receive(file,length,message);
-  if (count != (MagickOffsetType) length)
-    return(MagickFalse);
-  p=message;
-  (void) memcpy(&region.width,p,sizeof(region.width));
-  p+=(ptrdiff_t) sizeof(region.width);
-  (void) memcpy(&region.height,p,sizeof(region.height));
-  p+=(ptrdiff_t) sizeof(region.height);
-  (void) memcpy(&region.x,p,sizeof(region.x));
-  p+=(ptrdiff_t) sizeof(region.x);
-  (void) memcpy(&region.y,p,sizeof(region.y));
-  p+=(ptrdiff_t) sizeof(region.y);
-  (void) memcpy(&length,p,sizeof(length));
-  per_pixel=image->number_meta_channels*sizeof(Quantum);
-  if (ValidateDistributedPixelCache(&region,per_pixel,length) == MagickFalse)
-    return(MagickFalse);
-  p+=(ptrdiff_t) sizeof(length);
-  q=GetAuthenticPixels(image,region.x,region.y,region.width,region.height,
-    exception);
-  if (q == (Quantum *) NULL)
-    return(MagickFalse);
-  metacontent=(unsigned char *) GetAuthenticMetacontent(image);
-  count=dpc_receive(file,length,metacontent);
-  if (count != (MagickOffsetType) length)
-    return(MagickFalse);
-  return(SyncAuthenticPixels(image,exception));
-}
-
-static MagickBooleanType WriteDistributeCachePixels(SplayTreeInfo *registry,
-  SOCKET_TYPE file,const uint64_t session_key,ExceptionInfo *exception)
-{
-  Image
-    *image;
-
-  MagickAddressType
-    key = (MagickAddressType) session_key;
-
-  MagickOffsetType
-    count;
-
-  MagickSizeType
-    length;
-
-  Quantum
-    *q;
-
-  RectangleInfo
-    region;
-
-  size_t
-    per_pixel;
-
-  unsigned char
-    message[MagickPathExtent],
-    *p;
-
-  /*
-    Write distributed pixel cache pixels.
-  */
-  image=(Image *) GetValueFromSplayTree(registry,(const void *) key);
-  if (image == (Image *) NULL)
-    return(MagickFalse);
-  length=sizeof(region.width)+sizeof(region.height)+sizeof(region.x)+
-    sizeof(region.y)+sizeof(length);
-  count=dpc_receive(file,length,message);
-  if (count != (MagickOffsetType) length)
-    return(MagickFalse);
-  p=message;
-  (void) memcpy(&region.width,p,sizeof(region.width));
-  p+=(ptrdiff_t) sizeof(region.width);
-  (void) memcpy(&region.height,p,sizeof(region.height));
-  p+=(ptrdiff_t) sizeof(region.height);
-  (void) memcpy(&region.x,p,sizeof(region.x));
-  p+=(ptrdiff_t) sizeof(region.x);
-  (void) memcpy(&region.y,p,sizeof(region.y));
-  p+=(ptrdiff_t) sizeof(region.y);
-  (void) memcpy(&length,p,sizeof(length));
-  per_pixel=image->number_channels*sizeof(Quantum);
-  if (ValidateDistributedPixelCache(&region,per_pixel,length) == MagickFalse)
-    return(MagickFalse);
-  p+=(ptrdiff_t) sizeof(length);
-  q=GetAuthenticPixels(image,region.x,region.y,region.width,region.height,
-    exception);
-  if (q == (Quantum *) NULL)
-    return(MagickFalse);
-  count=dpc_receive(file,length,(unsigned char *) q);
-  if (count != (MagickOffsetType) length)
-    return(MagickFalse);
-  return(SyncAuthenticPixels(image,exception));
-}
+#include "MagickCore/distribute-cache-registry-private.h"
+#include "MagickCore/distribute-cache-registry-write-metacontent-private.h"
+#include "MagickCore/distribute-cache-registry-write-pixels-private.h"
 
 static void LockDPCSemaphore(void)
 {
@@ -1156,41 +668,24 @@ static void RelinquishDPCClient(const MagickBooleanType unauthenticated)
   UnlockSemaphoreInfo(dpc_semaphore);
 }
 
-static HANDLER_RETURN_TYPE DistributePixelCacheConnectionHandler(void *socket_arg)
+static MagickBooleanType NegotiateDPCSessionKey(SOCKET_TYPE client_socket,
+  uint64_t *session_key)
 {
-  ExceptionInfo
-    *exception;
-
-  MagickBooleanType
-    authenticated = MagickFalse,
-    status = MagickFalse;
-
   MagickOffsetType
     count;
 
   RandomInfo
     *random_info;
 
-  SOCKET_TYPE
-    client_socket,
-    *client_socket_ptr = (SOCKET_TYPE *) socket_arg;
-
-  SplayTreeInfo
-    *registry;
-
   StringInfo
     *entropy;
 
   uint64_t
-    key,
-    session_key;
+    key;
 
   unsigned char
-    command,
     nonce[DPCSessionKeyLength];
 
-  client_socket=(*client_socket_ptr);
-  client_socket_ptr=(SOCKET_TYPE *) RelinquishMagickMemory(client_socket_ptr);
   /*
     Generate random nonce.
   */
@@ -1202,7 +697,7 @@ static HANDLER_RETURN_TYPE DistributePixelCacheConnectionHandler(void *socket_ar
   /*
     Derive session key.
   */
-  session_key=GenerateSessionKey(dpc_shared_secret,nonce,sizeof(nonce));
+  (*session_key)=GenerateSessionKey(dpc_shared_secret,nonce,sizeof(nonce));
   /*
     Send nonce to client.
   */
@@ -1211,21 +706,117 @@ static HANDLER_RETURN_TYPE DistributePixelCacheConnectionHandler(void *socket_ar
     {
       CLOSE_SOCKET(client_socket);
       RelinquishDPCClient(MagickTrue);
-      return(HANDLER_RETURN_VALUE);
+      return(MagickFalse);
     }
   /*
     Receive client's keyed hash.
   */
   count=dpc_receive_deadline(client_socket,sizeof(key),(unsigned char *) &key,
     (double) time((time_t *) NULL)+5.0);
-  if ((count != (MagickOffsetType) sizeof(key)) || (key != session_key))
+  if ((count != (MagickOffsetType) sizeof(key)) || (key != (*session_key)))
     {
       CLOSE_SOCKET(client_socket);
       RelinquishDPCClient(MagickTrue);
-      return(HANDLER_RETURN_VALUE);
+      return(MagickFalse);
     }
-  AuthenticateDPCClient();
-  authenticated=MagickTrue;
+  return(MagickTrue);
+}
+
+typedef struct _DPCCommandInfo
+{
+  SplayTreeInfo
+    *registry;
+
+  SOCKET_TYPE
+    client_socket;
+
+  uint64_t
+    session_key;
+
+  ExceptionInfo
+    *exception;
+} DPCCommandInfo;
+
+static MagickBooleanType ExecuteDPCCommand(const DPCCommandInfo *command_info,
+  const unsigned char command,MagickBooleanType status)
+{
+  SplayTreeInfo
+    *const registry = command_info->registry;
+
+  const SOCKET_TYPE
+    client_socket = command_info->client_socket;
+
+  const uint64_t
+    session_key = command_info->session_key;
+
+  ExceptionInfo
+    *const exception = command_info->exception;
+
+  switch (command)
+  {
+    case 'o':
+    {
+      status=OpenDistributeCache(registry,client_socket,session_key,
+        exception);
+      dpc_send(client_socket,sizeof(status),&status);
+      break;
+    }
+    case 'r':
+    {
+      status=ReadDistributeCachePixels(registry,client_socket,session_key,
+        exception);
+      break;
+    }
+    case 'R':
+    {
+      status=ReadDistributeCacheMetacontent(registry,client_socket,
+        session_key,exception);
+      break;
+    }
+    case 'w':
+    {
+      status=WriteDistributeCachePixels(registry,client_socket,session_key,
+        exception);
+      break;
+    }
+    case 'W':
+    {
+      status=WriteDistributeCacheMetacontent(registry,client_socket,
+        session_key,exception);
+      break;
+    }
+    case 'd':
+    {
+      status=DestroyDistributeCache(registry,session_key);
+      break;
+    }
+    default:
+      break;
+  }
+  return(status);
+}
+
+static void ServeDPCClientCommands(SOCKET_TYPE client_socket,
+  uint64_t session_key)
+{
+  ExceptionInfo
+    *exception;
+
+  MagickBooleanType
+    status = MagickFalse;
+
+  MagickOffsetType
+    count;
+
+  SplayTreeInfo
+    *registry;
+
+  uint64_t
+    key;
+
+  unsigned char
+    command;
+
   exception=AcquireExceptionInfo();
   registry=NewSplayTree((int (*)(const void *,const void *)) NULL,
     (void *(*)(void *)) NULL,RelinquishImageRegistry);
@@ -1234,6 +825,9 @@ static HANDLER_RETURN_TYPE DistributePixelCacheConnectionHandler(void *socket_ar
   */
   for (status=MagickFalse; ; )
   {
+    DPCCommandInfo
+      command_info;
+
     /*
       Each command must echo the authenticated session key.
     */
@@ -1245,47 +839,11 @@ static HANDLER_RETURN_TYPE DistributePixelCacheConnectionHandler(void *socket_ar
       (double) time((time_t *) NULL)+5.0);
     if ((count != (MagickOffsetType) sizeof(key)) || (key != session_key))
       break;
-    switch (command)
-    {
-      case 'o':
-      {
-        status=OpenDistributeCache(registry,client_socket,session_key,
-          exception);
-        dpc_send(client_socket,sizeof(status),&status);
-        break;
-      }
-      case 'r':
-      {
-        status=ReadDistributeCachePixels(registry,client_socket,session_key,
-          exception);
-        break;
-      }
-      case 'R':
-      {
-        status=ReadDistributeCacheMetacontent(registry,client_socket,
-          session_key,exception);
-        break;
-      }
-      case 'w':
-      {
-        status=WriteDistributeCachePixels(registry,client_socket,session_key,
-          exception);
-        break;
-      }
-      case 'W':
-      {
-        status=WriteDistributeCacheMetacontent(registry,client_socket,
-          session_key,exception);
-        break;
-      }
-      case 'd':
-      {
-        status=DestroyDistributeCache(registry,session_key);
-        break;
-      }
-      default:
-        break;
-    }
+    command_info.registry=registry;
+    command_info.client_socket=client_socket;
+    command_info.session_key=session_key;
+    command_info.exception=exception;
+    status=ExecuteDPCCommand(&command_info,command,status);
     if ((status == MagickFalse) || (command == 'd'))
       break;
   }
@@ -1293,6 +851,27 @@ static HANDLER_RETURN_TYPE DistributePixelCacheConnectionHandler(void *socket_ar
   CLOSE_SOCKET(client_socket);
   exception=DestroyExceptionInfo(exception);
   registry=DestroySplayTree(registry);
+}
+
+static HANDLER_RETURN_TYPE DistributePixelCacheConnectionHandler(void *socket_arg)
+{
+  MagickBooleanType
+    authenticated = MagickFalse;
+
+  SOCKET_TYPE
+    client_socket,
+    *client_socket_ptr = (SOCKET_TYPE *) socket_arg;
+
+  uint64_t
+    session_key;
+
+  client_socket=(*client_socket_ptr);
+  client_socket_ptr=(SOCKET_TYPE *) RelinquishMagickMemory(client_socket_ptr);
+  if (NegotiateDPCSessionKey(client_socket,&session_key) == MagickFalse)
+    return(HANDLER_RETURN_VALUE);
+  AuthenticateDPCClient();
+  authenticated=MagickTrue;
+  ServeDPCClientCommands(client_socket,session_key);
   RelinquishDPCClient(authenticated == MagickFalse ? MagickTrue :
     MagickFalse);
   return(HANDLER_RETURN_VALUE);
@@ -1398,12 +977,72 @@ static struct addrinfo *ResolveDPCServer(const int port)
   return(result);
 }
 
-MagickExport void DistributePixelCacheServer(const int port,
-  ExceptionInfo *exception)
+static void BindDPCServerSocket(struct addrinfo *result,
+  SOCKET_TYPE *server_socket,struct addrinfo **p)
 {
   int
     status;
 
+  *server_socket=(SOCKET_TYPE) 0;
+  for ((*p)=result; (*p) != NULL; (*p)=(*p)->ai_next)
+  {
+    int
+      one = 1;
+
+    *server_socket=(SOCKET_TYPE) socket((*p)->ai_family,(*p)->ai_socktype,
+      (*p)->ai_protocol);
+    if (*server_socket == -1)
+      continue;
+    status=setsockopt(*server_socket,SOL_SOCKET,SO_REUSEADDR,(char *) &one,
+      (socklen_t) sizeof(one));
+    if (status == -1)
+      {
+        CLOSE_SOCKET(*server_socket);
+        continue;
+      }
+    SetSocketReceiveTimeout(*server_socket,5.0);
+    status=bind(*server_socket,(*p)->ai_addr,(socklen_t) (*p)->ai_addrlen);
+    if (status == -1)
+      {
+        CLOSE_SOCKET(*server_socket);
+        continue;
+      }
+    break;
+  }
+}
+
+static MagickBooleanType AcceptDPCClient(SOCKET_TYPE server_socket,
+  SOCKET_TYPE **client_socket_ptr)
+{
+  struct sockaddr_in
+    address;
+
+  socklen_t
+    length = (socklen_t) sizeof(address);
+
+  (*client_socket_ptr)=(SOCKET_TYPE *) AcquireMagickMemory(sizeof(SOCKET_TYPE));
+  if ((*client_socket_ptr) == NULL)
+    return(MagickTrue);  /* skip connection */
+  *(*client_socket_ptr)=(SOCKET_TYPE) accept(server_socket,(struct sockaddr *)
+    &address,&length);
+  if (*(*client_socket_ptr) == -1)
+    {
+      (*client_socket_ptr)=(SOCKET_TYPE *) RelinquishMagickMemory(
+        (*client_socket_ptr));
+      return(MagickTrue);
+    }
+  if (AcquireDPCClientWorker() == MagickFalse)
+    {
+      CLOSE_SOCKET(*(*client_socket_ptr));
+      (*client_socket_ptr)=(SOCKET_TYPE *) RelinquishMagickMemory(
+        (*client_socket_ptr));
+      return(MagickTrue);
+    }
+  return(MagickFalse);
+}
+
+static void ServeDPCConnections(SOCKET_TYPE server_socket,int status)
+{
 #if defined(MAGICKCORE_THREAD_SUPPORT)
   pthread_attr_t
     attributes;
@@ -1417,63 +1056,6 @@ MagickExport void DistributePixelCacheServer(const int port,
   Not implemented!
 #endif
 
-  SOCKET_TYPE
-    server_socket;
-
-  struct addrinfo
-    *p;
-
-  struct addrinfo
-    *result;
-
-  struct sockaddr_in
-    address;
-
-  /*
-    Launch distributed pixel cache server.
-  */
-  assert(exception != (ExceptionInfo *) NULL);
-  assert(exception->signature == MagickCoreSignature);
-  magick_unreferenced(exception);
-  dpc_shared_secret=GetPolicyValue("cache:shared-secret");
-  if (dpc_shared_secret == (char *) NULL)
-    ThrowFatalException(CacheFatalError,"no shared secret");
-#if defined(MAGICKCORE_HAVE_WINSOCK2)
-  InitializeWinsock2(MagickFalse);
-#endif
-  result=ResolveDPCServer(port);
-  server_socket=(SOCKET_TYPE) 0;
-  for (p=result; p != NULL; p=p->ai_next)
-  {
-    int
-      one = 1;
-
-    server_socket=(SOCKET_TYPE) socket(p->ai_family,p->ai_socktype,
-      p->ai_protocol);
-    if (server_socket == -1)
-      continue;
-    status=setsockopt(server_socket,SOL_SOCKET,SO_REUSEADDR,(char *) &one,
-      (socklen_t) sizeof(one));
-    if (status == -1)
-      {
-        CLOSE_SOCKET(server_socket);
-        continue;
-      }
-    SetSocketReceiveTimeout(server_socket,5.0);
-    status=bind(server_socket,p->ai_addr,(socklen_t) p->ai_addrlen);
-    if (status == -1)
-      {
-        CLOSE_SOCKET(server_socket);
-        continue;
-      }
-    break;
-  }
-  if (p == (struct addrinfo *) NULL)
-    ThrowFatalException(CacheFatalError,"UnableToBind");
-  freeaddrinfo(result);
-  status=listen(server_socket,DPCPendingConnections);
-  if (status != 0)
-    ThrowFatalException(CacheFatalError,"UnableToListen");
 #if defined(MAGICKCORE_THREAD_SUPPORT)
   pthread_attr_init(&attributes);
   pthread_attr_setdetachstate(&attributes,PTHREAD_CREATE_DETACHED);
@@ -1483,27 +1065,8 @@ MagickExport void DistributePixelCacheServer(const int port,
     SOCKET_TYPE
       *client_socket_ptr;
 
-    socklen_t
-      length = (socklen_t) sizeof(address);
-
-    client_socket_ptr=(SOCKET_TYPE *) AcquireMagickMemory(sizeof(SOCKET_TYPE));
-    if (client_socket_ptr == NULL)
-      continue;  /* skip connection */
-    *client_socket_ptr=(SOCKET_TYPE) accept(server_socket,(struct sockaddr *)
-      &address,&length);
-    if (*client_socket_ptr == -1)
-      {
-        client_socket_ptr=(SOCKET_TYPE *) RelinquishMagickMemory(
-          client_socket_ptr);
-        continue;
-      }
-    if (AcquireDPCClientWorker() == MagickFalse)
-      {
-        CLOSE_SOCKET(*client_socket_ptr);
-        client_socket_ptr=(SOCKET_TYPE *) RelinquishMagickMemory(
-          client_socket_ptr);
-        continue;
-      }
+    if (AcceptDPCClient(server_socket,&client_socket_ptr) != MagickFalse)
+      continue;
     SetSocketReceiveTimeout(*client_socket_ptr,5.0);
     if (status == -1)
       {
@@ -1521,7 +1084,6 @@ MagickExport void DistributePixelCacheServer(const int port,
         CLOSE_SOCKET(*client_socket_ptr);
         RelinquishDPCClient(MagickTrue);
         RelinquishMagickMemory(client_socket_ptr);
-        continue;
       }
 #elif defined(_MSC_VER)
     if (CreateThread(0,0,DistributePixelCacheConnectionHandler,(void*) client_socket_ptr,
@@ -1530,12 +1092,49 @@ MagickExport void DistributePixelCacheServer(const int port,
         CLOSE_SOCKET(*client_socket_ptr);
         RelinquishDPCClient(MagickTrue);
         RelinquishMagickMemory(client_socket_ptr);
-        continue;
       }
 #else
     Not implemented!
 #endif
   }
+}
+
+MagickExport void DistributePixelCacheServer(const int port,
+  ExceptionInfo *exception)
+{
+  int
+    status;
+
+  SOCKET_TYPE
+    server_socket;
+
+  struct addrinfo
+    *p;
+
+  struct addrinfo
+    *result;
+
+  /*
+    Launch distributed pixel cache server.
+  */
+  assert(exception != (ExceptionInfo *) NULL);
+  assert(exception->signature == MagickCoreSignature);
+  magick_unreferenced(exception);
+  dpc_shared_secret=GetPolicyValue("cache:shared-secret");
+  if (dpc_shared_secret == (char *) NULL)
+    ThrowFatalException(CacheFatalError,"no shared secret");
+#if defined(MAGICKCORE_HAVE_WINSOCK2)
+  InitializeWinsock2(MagickFalse);
+#endif
+  result=ResolveDPCServer(port);
+  BindDPCServerSocket(result,&server_socket,&p);
+  if (p == (struct addrinfo *) NULL)
+    ThrowFatalException(CacheFatalError,"UnableToBind");
+  freeaddrinfo(result);
+  status=listen(server_socket,DPCPendingConnections);
+  if (status != 0)
+    ThrowFatalException(CacheFatalError,"UnableToListen");
+  ServeDPCConnections(server_socket,status);
 }
 #endif
 
@@ -1577,13 +1176,7 @@ MagickPrivate void DistributeCacheTerminus(void)
 
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%                                                                             %
-%                                                                             %
-%                                                                             %
 +   G e t D i s t r i b u t e C a c h e F i l e                               %
-%                                                                             %
-%                                                                             %
-%                                                                             %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %
 %  GetDistributeCacheFile() returns the file associated with this
@@ -1607,13 +1200,7 @@ MagickPrivate int GetDistributeCacheFile(const DistributeCacheInfo *server_info)
 
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%                                                                             %
-%                                                                             %
-%                                                                             %
 +   G e t D i s t r i b u t e C a c h e H o s t n a m e                       %
-%                                                                             %
-%                                                                             %
-%                                                                             %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %
 %  GetDistributeCacheHostname() returns the hostname associated with this
@@ -1639,13 +1226,7 @@ MagickPrivate const char *GetDistributeCacheHostname(
 
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%                                                                             %
-%                                                                             %
-%                                                                             %
 +   G e t D i s t r i b u t e C a c h e P o r t                               %
-%                                                                             %
-%                                                                             %
-%                                                                             %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %
 %  GetDistributeCachePort() returns the port associated with this
@@ -1669,13 +1250,7 @@ MagickPrivate int GetDistributeCachePort(const DistributeCacheInfo *server_info)
 
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%                                                                             %
-%                                                                             %
-%                                                                             %
 +   O p e n D i s t r i b u t e P i x e l C a c h e                           %
-%                                                                             %
-%                                                                             %
-%                                                                             %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %
 %  OpenDistributePixelCache() opens a pixel cache on a remote server.
@@ -1748,15 +1323,40 @@ MagickPrivate MagickBooleanType OpenDistributePixelCache(
   return(status);
 }
 
+static MagickBooleanType SendDistributeCacheRequest(
+  DistributeCacheInfo *server_info,const unsigned char command,
+  const RectangleInfo *region,const MagickSizeType length)
+{
+  MagickOffsetType
+    count;
+
+  unsigned char
+    message[MagickPathExtent],
+    *p;
+
+  p=message;
+  *p++=command;
+  (void) memcpy(p,&server_info->session_key,sizeof(server_info->session_key));
+  p+=(ptrdiff_t) sizeof(server_info->session_key);
+  (void) memcpy(p,&region->width,sizeof(region->width));
+  p+=(ptrdiff_t) sizeof(region->width);
+  (void) memcpy(p,&region->height,sizeof(region->height));
+  p+=(ptrdiff_t) sizeof(region->height);
+  (void) memcpy(p,&region->x,sizeof(region->x));
+  p+=(ptrdiff_t) sizeof(region->x);
+  (void) memcpy(p,&region->y,sizeof(region->y));
+  p+=(ptrdiff_t) sizeof(region->y);
+  (void) memcpy(p,&length,sizeof(length));
+  p+=(ptrdiff_t) sizeof(length);
+  count=dpc_send(server_info->file,(MagickSizeType) (p-message),message);
+  if (count != (MagickOffsetType) (p-message))
+    return(MagickFalse);
+  return(MagickTrue);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%                                                                             %
-%                                                                             %
-%                                                                             %
 +   R e a d D i s t r i b u t e P i x e l C a c h e M e t a c o n t e n t     %
-%                                                                             %
-%                                                                             %
-%                                                                             %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %
 %  ReadDistributePixelCacheMetacontents() reads metacontent from the specified
@@ -1785,13 +1385,6 @@ MagickPrivate MagickOffsetType ReadDistributePixelCacheMetacontent(
   DistributeCacheInfo *server_info,const RectangleInfo *region,
   const MagickSizeType length,unsigned char *metacontent)
 {
-  MagickOffsetType
-    count;
-
-  unsigned char
-    message[MagickPathExtent],
-    *p;
-
   /*
     Read distributed pixel cache metacontent.
   */
@@ -1801,35 +1394,14 @@ MagickPrivate MagickOffsetType ReadDistributePixelCacheMetacontent(
   assert(metacontent != (unsigned char *) NULL);
   if (length > (MagickSizeType) MAGICK_SSIZE_MAX)
     return(-1);
-  p=message;
-  *p++='R';
-  (void) memcpy(p,&server_info->session_key,sizeof(server_info->session_key));
-  p+=(ptrdiff_t) sizeof(server_info->session_key);
-  (void) memcpy(p,&region->width,sizeof(region->width));
-  p+=(ptrdiff_t) sizeof(region->width);
-  (void) memcpy(p,&region->height,sizeof(region->height));
-  p+=(ptrdiff_t) sizeof(region->height);
-  (void) memcpy(p,&region->x,sizeof(region->x));
-  p+=(ptrdiff_t) sizeof(region->x);
-  (void) memcpy(p,&region->y,sizeof(region->y));
-  p+=(ptrdiff_t) sizeof(region->y);
-  (void) memcpy(p,&length,sizeof(length));
-  p+=(ptrdiff_t) sizeof(length);
-  count=dpc_send(server_info->file,(MagickSizeType) (p-message),message);
-  if (count != (MagickOffsetType) (p-message))
+  if (SendDistributeCacheRequest(server_info,'R',region,length) == MagickFalse)
     return(-1);
   return(dpc_receive(server_info->file,length,metacontent));
 }
 
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%                                                                             %
-%                                                                             %
-%                                                                             %
 +   R e a d D i s t r i b u t e P i x e l C a c h e P i x e l s               %
-%                                                                             %
-%                                                                             %
-%                                                                             %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %
 %  ReadDistributePixelCachePixels() reads pixels from the specified region of
@@ -1858,13 +1430,6 @@ MagickPrivate MagickOffsetType ReadDistributePixelCachePixels(
   DistributeCacheInfo *server_info,const RectangleInfo *region,
   const MagickSizeType length,unsigned char *magick_restrict pixels)
 {
-  MagickOffsetType
-    count;
-
-  unsigned char
-    message[MagickPathExtent],
-    *p;
-
   /*
     Read distributed pixel cache pixels.
   */
@@ -1874,35 +1439,14 @@ MagickPrivate MagickOffsetType ReadDistributePixelCachePixels(
   assert(pixels != (unsigned char *) NULL);
   if (length > (MagickSizeType) MAGICK_SSIZE_MAX)
     return(-1);
-  p=message;
-  *p++='r';
-  (void) memcpy(p,&server_info->session_key,sizeof(server_info->session_key));
-  p+=(ptrdiff_t) sizeof(server_info->session_key);
-  (void) memcpy(p,&region->width,sizeof(region->width));
-  p+=(ptrdiff_t) sizeof(region->width);
-  (void) memcpy(p,&region->height,sizeof(region->height));
-  p+=(ptrdiff_t) sizeof(region->height);
-  (void) memcpy(p,&region->x,sizeof(region->x));
-  p+=(ptrdiff_t) sizeof(region->x);
-  (void) memcpy(p,&region->y,sizeof(region->y));
-  p+=(ptrdiff_t) sizeof(region->y);
-  (void) memcpy(p,&length,sizeof(length));
-  p+=(ptrdiff_t) sizeof(length);
-  count=dpc_send(server_info->file,(MagickSizeType) (p-message),message);
-  if (count != (MagickOffsetType) (p-message))
+  if (SendDistributeCacheRequest(server_info,'r',region,length) == MagickFalse)
     return(-1);
   return(dpc_receive(server_info->file,length,pixels));
 }
 
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%                                                                             %
-%                                                                             %
-%                                                                             %
 +   R e l i n q u i s h D i s t r i b u t e P i x e l C a c h e               %
-%                                                                             %
-%                                                                             %
-%                                                                             %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %
 %  RelinquishDistributePixelCache() frees resources acquired with
@@ -1952,13 +1496,7 @@ MagickPrivate MagickBooleanType RelinquishDistributePixelCache(
 
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%                                                                             %
-%                                                                             %
-%                                                                             %
 +   W r i t e D i s t r i b u t e P i x e l C a c h e M e t a c o n t e n t   %
-%                                                                             %
-%                                                                             %
-%                                                                             %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %
 %  WriteDistributePixelCacheMetacontents() writes image metacontent to the
@@ -1987,13 +1525,6 @@ MagickPrivate MagickOffsetType WriteDistributePixelCacheMetacontent(
   DistributeCacheInfo *server_info,const RectangleInfo *region,
   const MagickSizeType length,const unsigned char *metacontent)
 {
-  MagickOffsetType
-    count;
-
-  unsigned char
-    message[MagickPathExtent],
-    *p;
-
   /*
     Write distributed pixel cache metacontent.
   */
@@ -2003,35 +1534,14 @@ MagickPrivate MagickOffsetType WriteDistributePixelCacheMetacontent(
   assert(metacontent != (unsigned char *) NULL);
   if (length > (MagickSizeType) MAGICK_SSIZE_MAX)
     return(-1);
-  p=message;
-  *p++='W';
-  (void) memcpy(p,&server_info->session_key,sizeof(server_info->session_key));
-  p+=(ptrdiff_t) sizeof(server_info->session_key);
-  (void) memcpy(p,&region->width,sizeof(region->width));
-  p+=(ptrdiff_t) sizeof(region->width);
-  (void) memcpy(p,&region->height,sizeof(region->height));
-  p+=(ptrdiff_t) sizeof(region->height);
-  (void) memcpy(p,&region->x,sizeof(region->x));
-  p+=(ptrdiff_t) sizeof(region->x);
-  (void) memcpy(p,&region->y,sizeof(region->y));
-  p+=(ptrdiff_t) sizeof(region->y);
-  (void) memcpy(p,&length,sizeof(length));
-  p+=(ptrdiff_t) sizeof(length);
-  count=dpc_send(server_info->file,(MagickSizeType) (p-message),message);
-  if (count != (MagickOffsetType) (p-message))
+  if (SendDistributeCacheRequest(server_info,'W',region,length) == MagickFalse)
     return(-1);
   return(dpc_send(server_info->file,length,metacontent));
 }
 
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%                                                                             %
-%                                                                             %
-%                                                                             %
 +   W r i t e D i s t r i b u t e P i x e l C a c h e P i x e l s             %
-%                                                                             %
-%                                                                             %
-%                                                                             %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %
 %  WriteDistributePixelCachePixels() writes image pixels to the specified
@@ -2061,13 +1571,6 @@ MagickPrivate MagickOffsetType WriteDistributePixelCachePixels(
   DistributeCacheInfo *server_info,const RectangleInfo *region,
   const MagickSizeType length,const unsigned char *magick_restrict pixels)
 {
-  MagickOffsetType
-    count;
-
-  unsigned char
-    message[MagickPathExtent],
-    *p;
-
   /*
     Write distributed pixel cache pixels.
   */
@@ -2077,22 +1580,7 @@ MagickPrivate MagickOffsetType WriteDistributePixelCachePixels(
   assert(pixels != (const unsigned char *) NULL);
   if (length > (MagickSizeType) MAGICK_SSIZE_MAX)
     return(-1);
-  p=message;
-  *p++='w';
-  (void) memcpy(p,&server_info->session_key,sizeof(server_info->session_key));
-  p+=(ptrdiff_t) sizeof(server_info->session_key);
-  (void) memcpy(p,&region->width,sizeof(region->width));
-  p+=(ptrdiff_t) sizeof(region->width);
-  (void) memcpy(p,&region->height,sizeof(region->height));
-  p+=(ptrdiff_t) sizeof(region->height);
-  (void) memcpy(p,&region->x,sizeof(region->x));
-  p+=(ptrdiff_t) sizeof(region->x);
-  (void) memcpy(p,&region->y,sizeof(region->y));
-  p+=(ptrdiff_t) sizeof(region->y);
-  (void) memcpy(p,&length,sizeof(length));
-  p+=(ptrdiff_t) sizeof(length);
-  count=dpc_send(server_info->file,(MagickSizeType) (p-message),message);
-  if (count != (MagickOffsetType) (p-message))
+  if (SendDistributeCacheRequest(server_info,'w',region,length) == MagickFalse)
     return(-1);
   return(dpc_send(server_info->file,length,pixels));
 }

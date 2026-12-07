@@ -214,6 +214,14 @@ struct dirent *readdir(DIR *directory)
 }
 #endif /* !defined(_AXP_) && (!defined(__VMS_VER) || (__VMS_VER < 70000000)) */
 
+static MagickBooleanType IsVMSConflictingDevice(const int status,
+  const int device_class)
+{
+  return(((status == SS$_NONLOCAL) ||
+      ((status & 0x01) && (device_class & (DC$_DISK | DC$_TAPE)))) ?
+    MagickTrue : MagickFalse);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -263,8 +271,7 @@ MagickExport MagickBooleanType VMSIsMagickConflict(const char *magick)
   item_list[0].ile3$ps_retlen_addr=NULL;
   (void) memset(&item_list[1],0,sizeof(item_list[1]));
   status=sys$getdviw(0,0,&device,&item_list,0,0,0,0);
-  if ((status == SS$_NONLOCAL) ||
-      ((status & 0x01) && (device_class & (DC$_DISK | DC$_TAPE))))
+  if (IsVMSConflictingDevice(status,device_class) != MagickFalse)
     return(MagickTrue);
   return(MagickFalse);
 }

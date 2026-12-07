@@ -92,6 +92,22 @@
 #endif
 
 #if defined(MAGICKCORE_OPENCL_SUPPORT)
+static void AttachOpenCLCacheBuffer(CacheInfo *magick_restrict cache_info,
+  MagickCLDevice device)
+{
+  if ((cache_info->opencl != (MagickCLCacheInfo) NULL) &&
+      (cache_info->opencl->device->context != device->context))
+    cache_info->opencl=CopyMagickCLCacheInfo(cache_info->opencl);
+  if (cache_info->opencl == (MagickCLCacheInfo) NULL)
+    {
+      assert(cache_info->pixels != (Quantum *) NULL);
+      cache_info->opencl=AcquireMagickCLCacheInfo(device,cache_info->pixels,
+        cache_info->length);
+    }
+  if (cache_info->opencl != (MagickCLCacheInfo) NULL)
+    RetainOpenCLMemObject(cache_info->opencl->buffer);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 +   G e t A u t h e n t i c O p e n C L B u f f e r                           %
@@ -131,17 +147,7 @@ MagickPrivate cl_mem GetAuthenticOpenCLBuffer(const Image *image,
   if ((cache_info->type != MemoryCache) || (cache_info->mapped != MagickFalse))
     return((cl_mem) NULL);
   LockSemaphoreInfo(cache_info->semaphore);
-  if ((cache_info->opencl != (MagickCLCacheInfo) NULL) &&
-      (cache_info->opencl->device->context != device->context))
-    cache_info->opencl=CopyMagickCLCacheInfo(cache_info->opencl);
-  if (cache_info->opencl == (MagickCLCacheInfo) NULL)
-    {
-      assert(cache_info->pixels != (Quantum *) NULL);
-      cache_info->opencl=AcquireMagickCLCacheInfo(device,cache_info->pixels,
-        cache_info->length);
-    }
-  if (cache_info->opencl != (MagickCLCacheInfo) NULL)
-    RetainOpenCLMemObject(cache_info->opencl->buffer);
+  AttachOpenCLCacheBuffer(cache_info,device);
   UnlockSemaphoreInfo(cache_info->semaphore);
   if (cache_info->opencl == (MagickCLCacheInfo) NULL)
     return((cl_mem) NULL);
