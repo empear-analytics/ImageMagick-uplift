@@ -67,6 +67,82 @@ static inline CompositePixelOverPair CompositePixelOverPairOf(
   return(pair);
 }
 
+typedef struct _CompositePixelOverChannel
+{
+  PixelChannel
+    channel;
+
+  ssize_t
+    i;
+
+  const PixelInfo
+    *p;
+
+  double
+    alpha;
+
+  const Quantum
+    *q;
+
+  double
+    beta,
+    gamma,
+    Sa,
+    Da;
+
+  Quantum
+    *composite;
+} CompositePixelOverChannel;
+
+static inline void CompositePixelOverOtherChannel(
+  const CompositePixelOverChannel *name)
+{
+  const PixelChannel
+    channel = name->channel;
+
+  const ssize_t
+    i = name->i;
+
+  const PixelInfo
+    *p = name->p;
+
+  const double
+    alpha = name->alpha;
+
+  const Quantum
+    *q = name->q;
+
+  const double
+    beta = name->beta,
+    gamma = name->gamma,
+    Sa = name->Sa,
+    Da = name->Da;
+
+  Quantum
+    *composite = name->composite;
+
+  switch (channel)
+  {
+    case BlackPixelChannel:
+    {
+      composite[i]=ClampToQuantum(gamma*MagickOver_((double) p->black,alpha,
+        (double) q[i],beta));
+      break;
+    }
+    case AlphaPixelChannel:
+    {
+      composite[i]=ClampToQuantum((double) QuantumRange*
+        RoundToUnity(Sa+Da-Sa*Da));
+      break;
+    }
+    default:
+    {
+      composite[i]=q[i];
+      break;
+    }
+  }
+}
+
 static inline void CompositePixelOver(const Image *image,
   const CompositePixelOverPair blend,Quantum *composite)
 {
@@ -127,21 +203,12 @@ static inline void CompositePixelOver(const Image *image,
           (double) q[i],beta));
         break;
       }
-      case BlackPixelChannel:
-      {
-        composite[i]=ClampToQuantum(gamma*MagickOver_((double) p->black,alpha,
-          (double) q[i],beta));
-        break;
-      }
-      case AlphaPixelChannel:
-      {
-        composite[i]=ClampToQuantum((double) QuantumRange*
-          RoundToUnity(Sa+Da-Sa*Da));
-        break;
-      }
       default:
       {
-        composite[i]=q[i];
+        const CompositePixelOverChannel
+          name = { channel, i, p, alpha, q, beta, gamma, Sa, Da, composite };
+
+        CompositePixelOverOtherChannel(&name);
         break;
       }
     }
