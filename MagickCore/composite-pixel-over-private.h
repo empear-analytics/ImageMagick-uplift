@@ -114,6 +114,30 @@ static inline void CompositePixelOver(const Image *image,const PixelInfo *p,
   }
 }
 
+typedef struct _CompositePixelInfoPair
+{
+  const PixelInfo
+    *p;
+
+  const double
+    alpha;
+
+  const PixelInfo
+    *q;
+
+  const double
+    beta;
+} CompositePixelInfoPair;
+
+static inline CompositePixelInfoPair CompositePixelInfoPairOf(
+  const PixelInfo *p,const double alpha,const PixelInfo *q,const double beta)
+{
+  const CompositePixelInfoPair
+    pair = { p, alpha, q, beta };
+
+  return(pair);
+}
+
 static inline void CompositePixelInfoOver(const PixelInfo *p,const double alpha,
   const PixelInfo *q,const double beta,PixelInfo *composite)
 {
