@@ -73,6 +73,21 @@
 #include "MagickCore/xml-tree.h"
 
 /*
+  Typedef declarations.
+*/
+typedef struct _TypeFaceRequest
+{
+  StyleType
+    style;
+
+  StretchType
+    stretch;
+
+  size_t
+    weight;
+} TypeFaceRequest;
+
+/*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 +   G e t T y p e I n f o B y F a m i l y                                     %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -277,8 +292,7 @@ static inline size_t GetDefaultFontWeight(const size_t weight)
 }
 
 static const TypeInfo *GetSubstituteTypeInfo(const char *family,
-  const StyleType style,const StretchType stretch,const size_t weight,
-  ExceptionInfo *exception)
+  const TypeFaceRequest *face,ExceptionInfo *exception)
 {
   typedef struct _Fontmap
   {
@@ -310,8 +324,8 @@ static const TypeInfo *GetSubstituteTypeInfo(const char *family,
   {
     if (IsFamilyMismatch(fontmap[i].name,family) != MagickFalse)
       continue;
-    type_info=GetTypeInfoByFamily(fontmap[i].substitute,style,stretch,weight,
-      exception);
+    type_info=GetTypeInfoByFamily(fontmap[i].substitute,face->style,
+      face->stretch,face->weight,exception);
     break;
   }
   return(type_info);
@@ -340,7 +354,12 @@ MagickExport const TypeInfo *GetTypeInfoByFamily(const char *family,
   /*
     Check for table-based substitution match.
   */
-  type_info=GetSubstituteTypeInfo(family,style,stretch,weight,exception);
+  {
+    const TypeFaceRequest
+      face = { style, stretch, weight };
+
+    type_info=GetSubstituteTypeInfo(family,&face,exception);
+  }
   if (type_info != (const TypeInfo *) NULL)
     {
       (void) ThrowMagickException(exception,GetMagickModule(),TypeWarning,

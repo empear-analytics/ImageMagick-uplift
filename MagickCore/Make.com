@@ -51,6 +51,7 @@ $call Make blob-stream.c
 $call Make blob-raw-write.c
 $call Make blob-raw-read.c
 $call Make blob-file.c
+$call Make blob-inject.c
 $call Make blob-open.c
 $call Make blob-query.c
 $call Make blob-seek.c
@@ -62,6 +63,8 @@ $call Make blob-to-custom.c
 $call Make blob-to-blob.c
 $call Make blob-custom.c
 $call Make cache.c
+$call Make cache-persist.c
+$call Make cache-opencl.c
 $call Make cache-access.c
 $call Make cache-methods.c
 $call Make cache-view.c
@@ -213,6 +216,8 @@ $call Make prepress.c
 $call Make property.c
 $call Make PreRvIcccm.c
 $call Make profile.c
+$call Make profile-property.c
+$call Make profile-transform.c
 $call Make profile-sync.c
 $call Make quantize.c
 $call Make quantize-remap.c

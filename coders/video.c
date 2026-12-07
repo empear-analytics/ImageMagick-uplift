@@ -74,6 +74,11 @@ static const char
     "pam",
     "webp"
   };
+
+static const SanitizedDelegateOptionFormats
+  read_fps_mode_formats = { " -fps_mode \"%s\"", " -fps_mode '%s'" },
+  read_pix_fmt_formats = { " -pix_fmt \"%s\"", " -pix_fmt '%s'" },
+  write_pix_fmt_formats = { " -pix_fmt \"%s\"", " -pix_fmt '%s'" };
 
 /*
   Forward declarations.
@@ -236,14 +241,14 @@ static Image *ReadVIDEOImage(const ImageInfo *image_info,
       if (option != (const char *) NULL)
         {
           FormatSanitizedDelegateOption(command,MagickPathExtent,
-            " -fps_mode \"%s\""," -fps_mode '%s'",option);
+            &read_fps_mode_formats,option);
           (void) ConcatenateMagickString(options,command,MagickPathExtent);
         }
       option=GetImageOption(image_info,"video:pixel-format");
       if (option != (const char *) NULL)
         {
           FormatSanitizedDelegateOption(command,MagickPathExtent,
-            " -pix_fmt \"%s\""," -pix_fmt '%s'",option);
+            &read_pix_fmt_formats,option);
           (void) ConcatenateMagickString(options,command,MagickPathExtent);
         }
       else
@@ -723,7 +728,7 @@ static MagickBooleanType WriteVIDEOImage(const ImageInfo *image_info,
       if (option != (const char *) NULL)
         {
           FormatSanitizedDelegateOption(command,MagickPathExtent,
-            " -pix_fmt \"%s\""," -pix_fmt '%s'",option);
+            &write_pix_fmt_formats,option);
           (void) ConcatenateMagickString(options,command,MagickPathExtent);
         }
       if (LocaleNCompare(image_info->magick,"APNG",MagickPathExtent) == 0)

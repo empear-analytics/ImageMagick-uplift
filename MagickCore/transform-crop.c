@@ -497,12 +497,14 @@ static void AppendCropProperty(const Image *image,Image *crop_image,
   char
     transform[MagickPathExtent];
 
+  const ImageProfilePropertyEntry
+    entry = { "hdrgm", "hdrgm:Transform", transform };
+
   (void) FormatLocaleString(transform,MagickPathExtent,
     "crop %.17gx%.17g %.17gx%.17g%+.20g%+.20g",
     (double) image->columns,(double) image->rows,(double) page.width,
     (double) page.height,(double) page.x,(double) page.y);
-  AppendImageProfileProperty(crop_image,"hdrgm","hdrgm:Transform",
-    transform,exception);
+  AppendImageProfileProperty(crop_image,&entry,exception);
 }
 
 static void SetCropPage(const Image *image,

@@ -1101,8 +1101,12 @@ static void ParseTypeElement(const TypeElementInput *element,
     return;
   (void) GetNextToken(*q,q,extent,token);
   (void) GetNextToken(*q,q,extent,token);
-  (*type_info)=SetTypeInfoAttribute((*type_info),keyword,token,filename,
-    font_path);
+  {
+    const TypeNodeSource
+      source = { filename, font_path };
+
+    (*type_info)=SetTypeInfoAttribute((*type_info),keyword,token,&source);
+  }
 }
 
 typedef struct _TypeConfigureInput

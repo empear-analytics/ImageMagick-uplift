@@ -32,8 +32,16 @@ extern MagickExport StringInfo
   *BlobToProfileStringInfo(const char *,const void *blob,const size_t length,
     ExceptionInfo *exception);
 
+typedef struct _ImageProfilePropertyEntry
+{
+  const char
+    *profile,
+    *property,
+    *value;
+} ImageProfilePropertyEntry;
+
 extern MagickPrivate void
-  AppendImageProfileProperty(Image *,const char *,const char *,const char *,
+  AppendImageProfileProperty(Image *,const ImageProfilePropertyEntry *,
     ExceptionInfo *),
   Update8BIMClipPath(const Image *,const size_t,const size_t,
     const RectangleInfo *),

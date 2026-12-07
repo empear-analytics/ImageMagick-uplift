@@ -143,6 +143,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/blob-raw-write.c \
   MagickCore/blob-raw-read.c \
   MagickCore/blob-file.c \
+  MagickCore/blob-inject.c \
   MagickCore/blob-open.c \
   MagickCore/blob-query.c \
   MagickCore/blob-seek.c \
@@ -157,17 +158,29 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/blob-private.h \
   MagickCore/blob-info-private.h \
   MagickCore/blob-io-private.h \
+  MagickCore/blob-raw-write-stream-private.h \
+  MagickCore/blob-raw-write-memory-private.h \
+  MagickCore/blob-raw-read-stream-private.h \
+  MagickCore/blob-raw-read-memory-private.h \
   MagickCore/blob-sync-private.h \
+  MagickCore/blob-file-private.h \
   MagickCore/cache.c \
+  MagickCore/cache-persist.c \
+  MagickCore/cache-opencl.c \
   MagickCore/cache-access.c \
   MagickCore/cache-methods.c \
   MagickCore/cache.h \
   MagickCore/cache-private.h \
+  MagickCore/cache-clip-private.h \
+  MagickCore/cache-clone-disk-private.h \
+  MagickCore/cache-clone-morphology-private.h \
   MagickCore/cache-clone-private.h \
+  MagickCore/cache-relinquish-private.h \
   MagickCore/cache-access-private.h \
   MagickCore/cache-image-private.h \
   MagickCore/cache-virtual-private.h \
   MagickCore/cache-open-private.h \
+  MagickCore/cache-persist-private.h \
   MagickCore/cache-read-region-private.h \
   MagickCore/cache-read-metacontent-private.h \
   MagickCore/cache-read-private.h \
@@ -283,6 +296,9 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/compress.h \
   MagickCore/configure.c \
   MagickCore/configure-paths.c \
+  MagickCore/configure-paths-home-private.h \
+  MagickCore/configure-paths-module-private.h \
+  MagickCore/configure-paths-registry-private.h \
   MagickCore/configure-paths-uninstalled-private.h \
   MagickCore/configure.h \
   MagickCore/constitute.c \
@@ -498,6 +514,9 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/locale-options.c \
   MagickCore/locale-format.c \
   MagickCore/locale_.h \
+  MagickCore/locale-load-element-private.h \
+  MagickCore/locale-load-text-private.h \
+  MagickCore/locale-load-include-private.h \
   MagickCore/log.c \
   MagickCore/log-event.c \
   MagickCore/log.h \
@@ -532,6 +551,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/module.c \
   MagickCore/module-filter.c \
   MagickCore/module.h \
+  MagickCore/module-registry-path-private.h \
   MagickCore/module-uninstalled-path-private.h \
   MagickCore/module-filter-private.h \
   MagickCore/monitor.c \
@@ -595,9 +615,19 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/pixel-interpolate-info-private.h \
   MagickCore/pixel-export-char-private.h \
   MagickCore/pixel-export-storage-private.h \
+  MagickCore/pixel-export-float-private.h \
+  MagickCore/pixel-export-long-private.h \
+  MagickCore/pixel-export-longlong-private.h \
+  MagickCore/pixel-export-quantum-private.h \
+  MagickCore/pixel-export-short-private.h \
   MagickCore/pixel-export-private.h \
   MagickCore/pixel-import-char-private.h \
   MagickCore/pixel-import-storage-private.h \
+  MagickCore/pixel-import-float-private.h \
+  MagickCore/pixel-import-long-private.h \
+  MagickCore/pixel-import-longlong-private.h \
+  MagickCore/pixel-import-quantum-private.h \
+  MagickCore/pixel-import-short-private.h \
   MagickCore/pixel-import-private.h \
   MagickCore/policy.c \
   MagickCore/policy-path.c \
@@ -620,6 +650,8 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/property-magick-private.h \
   MagickCore/property-interpret-private.h \
   MagickCore/profile.c \
+  MagickCore/profile-property.c \
+  MagickCore/profile-transform.c \
   MagickCore/profile-sync.c \
   MagickCore/profile.h \
   MagickCore/profile-private.h \
@@ -649,7 +681,82 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/quantum-scale-q64-private.h \
   MagickCore/quantum-scale-q8-private.h \
   MagickCore/quantum-scale-q8-short-private.h \
+  MagickCore/quantum-export-pop-private.h \
+  MagickCore/quantum-export-channel-private.h \
+  MagickCore/quantum-export-bgr-8bit-private.h \
+  MagickCore/quantum-export-bgr-10bit-private.h \
+  MagickCore/quantum-export-bgr-16bit-private.h \
+  MagickCore/quantum-export-bgr-anydepth-private.h \
+  MagickCore/quantum-export-bgra-long10bit-private.h \
+  MagickCore/quantum-export-bgra-64bitfloat-private.h \
+  MagickCore/quantum-export-bgro-long10bit-private.h \
+  MagickCore/quantum-export-bgro-64bitfloat-private.h \
+  MagickCore/quantum-export-cmyk-16bit-private.h \
+  MagickCore/quantum-export-cmyk-anydepth-private.h \
+  MagickCore/quantum-export-cmyka-32bit-private.h \
+  MagickCore/quantum-export-cmyko-16bit-private.h \
+  MagickCore/quantum-export-gray-1bit-private.h \
+  MagickCore/quantum-export-gray-unpacked12bit-private.h \
+  MagickCore/quantum-export-gray-float32bit-private.h \
+  MagickCore/quantum-export-grayalpha-1bit-private.h \
+  MagickCore/quantum-export-grayalpha-16bit-private.h \
+  MagickCore/quantum-export-index-1bit-private.h \
+  MagickCore/quantum-export-index-float32bit-private.h \
+  MagickCore/quantum-export-indexalpha-1bit-private.h \
+  MagickCore/quantum-export-indexalpha-float32bit-private.h \
+  MagickCore/quantum-export-multispectral-8bit-private.h \
+  MagickCore/quantum-export-multispectral-32bit-private.h \
+  MagickCore/quantum-export-opacity-float16bit-private.h \
+  MagickCore/quantum-export-opacity-64bitfloat-private.h \
+  MagickCore/quantum-export-rgb-long10bit-private.h \
+  MagickCore/quantum-export-rgb-float16bit-private.h \
+  MagickCore/quantum-export-rgb-anydepth-private.h \
+  MagickCore/quantum-export-rgba-10bit-private.h \
+  MagickCore/quantum-export-rgba-anydepth-private.h \
+  MagickCore/quantum-export-rgbo-float16bit-private.h \
+  MagickCore/quantum-export-rgbo-private.h \
   MagickCore/quantum-export-private.h \
+  MagickCore/quantum-import-push-private.h \
+  MagickCore/quantum-import-channel-private.h \
+  MagickCore/quantum-import-channel-integer32bit-private.h \
+  MagickCore/quantum-import-bgr-unpacked12bit-private.h \
+  MagickCore/quantum-import-bgr-long10bit-private.h \
+  MagickCore/quantum-import-bgr-integer32bit-private.h \
+  MagickCore/quantum-import-bgr-anydepth-private.h \
+  MagickCore/quantum-import-bgra-float16bit-private.h \
+  MagickCore/quantum-import-bgra-24bitfloat-private.h \
+  MagickCore/quantum-import-bgro-unpacked10bit-private.h \
+  MagickCore/quantum-import-bgro-8bit-private.h \
+  MagickCore/quantum-import-cbycry-unpacked10bit-private.h \
+  MagickCore/quantum-import-cmyk-integer32bit-private.h \
+  MagickCore/quantum-import-cmyk-anydepth-private.h \
+  MagickCore/quantum-import-cmyka-integer32bit-private.h \
+  MagickCore/quantum-import-cmyka-anydepth-private.h \
+  MagickCore/quantum-import-cmyko-float32bit-private.h \
+  MagickCore/quantum-import-cmyko-anydepth-private.h \
+  MagickCore/quantum-import-gray-10bit-private.h \
+  MagickCore/quantum-import-gray-16bit-private.h \
+  MagickCore/quantum-import-gray-24bitfloat-private.h \
+  MagickCore/quantum-import-grayalpha-1bit-private.h \
+  MagickCore/quantum-import-grayalpha-10bit-private.h \
+  MagickCore/quantum-import-grayalpha-float32bit-private.h \
+  MagickCore/quantum-import-grayalpha-64bitfloat-private.h \
+  MagickCore/quantum-import-index-4bit-private.h \
+  MagickCore/quantum-import-index-24bitfloat-private.h \
+  MagickCore/quantum-import-indexalpha-1bit-private.h \
+  MagickCore/quantum-import-indexalpha-integer32bit-private.h \
+  MagickCore/quantum-import-multispectral-float16bit-private.h \
+  MagickCore/quantum-import-multispectral-8bit-private.h \
+  MagickCore/quantum-import-opacity-8bit-private.h \
+  MagickCore/quantum-import-opacity-integer32bit-private.h \
+  MagickCore/quantum-import-rgb-unpacked10bit-private.h \
+  MagickCore/quantum-import-rgb-12bit-private.h \
+  MagickCore/quantum-import-rgb-8bit-private.h \
+  MagickCore/quantum-import-rgba-unpacked10bit-private.h \
+  MagickCore/quantum-import-rgba-32bit-private.h \
+  MagickCore/quantum-import-rgbo-unpacked10bit-private.h \
+  MagickCore/quantum-import-rgbo-integer32bit-private.h \
+  MagickCore/quantum-import-rgbo-anydepth-private.h \
   MagickCore/quantum-import-private.h \
   MagickCore/random.c \
   MagickCore/random_.h \
@@ -793,6 +900,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/utility-base64-private.h \
   MagickCore/utility-gnu-path-private.h \
   MagickCore/utility-vms-list-private.h \
+  MagickCore/utility-windows-template-private.h \
   MagickCore/utility-vms-template-private.h \
   MagickCore/version.c \
   MagickCore/version.h \
@@ -1054,15 +1162,25 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/blob-private.h \
   MagickCore/blob-info-private.h \
   MagickCore/blob-io-private.h \
+  MagickCore/blob-raw-write-stream-private.h \
+  MagickCore/blob-raw-write-memory-private.h \
+  MagickCore/blob-raw-read-stream-private.h \
+  MagickCore/blob-raw-read-memory-private.h \
   MagickCore/blob-sync-private.h \
+  MagickCore/blob-file-private.h \
   MagickCore/cache-private.h \
   MagickCore/cache-private.h \
+  MagickCore/cache-clip-private.h \
+  MagickCore/cache-clone-disk-private.h \
+  MagickCore/cache-clone-morphology-private.h \
   MagickCore/cache-clone-private.h \
+  MagickCore/cache-relinquish-private.h \
   MagickCore/cache-access-private.h \
   MagickCore/cache-view-private.h \
   MagickCore/cache-image-private.h \
   MagickCore/cache-virtual-private.h \
   MagickCore/cache-open-private.h \
+  MagickCore/cache-persist-private.h \
   MagickCore/cache-read-region-private.h \
   MagickCore/cache-read-metacontent-private.h \
   MagickCore/cache-read-private.h \
@@ -1140,6 +1258,9 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/composite-private.h \
   MagickCore/composite-row-private.h \
   MagickCore/configure-private.h \
+  MagickCore/configure-paths-home-private.h \
+  MagickCore/configure-paths-module-private.h \
+  MagickCore/configure-paths-registry-private.h \
   MagickCore/configure-paths-uninstalled-private.h \
   MagickCore/constitute-private.h \
   MagickCore/constitute-pixels-private.h \
@@ -1264,6 +1385,9 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/layer-frames-private.h \
   MagickCore/linked-list-private.h \
   MagickCore/locale-private.h \
+  MagickCore/locale-load-element-private.h \
+  MagickCore/locale-load-text-private.h \
+  MagickCore/locale-load-include-private.h \
   MagickCore/log-private.h \
   MagickCore/log-write-private.h \
   MagickCore/log-event-private.h \
@@ -1280,6 +1404,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/mime-private.h \
   MagickCore/mime-private.h \
   MagickCore/module-private.h \
+  MagickCore/module-registry-path-private.h \
   MagickCore/module-uninstalled-path-private.h \
   MagickCore/module-filter-private.h \
   MagickCore/monitor-private.h \
@@ -1311,9 +1436,19 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/pixel-interpolate-info-private.h \
   MagickCore/pixel-export-char-private.h \
   MagickCore/pixel-export-storage-private.h \
+  MagickCore/pixel-export-float-private.h \
+  MagickCore/pixel-export-long-private.h \
+  MagickCore/pixel-export-longlong-private.h \
+  MagickCore/pixel-export-quantum-private.h \
+  MagickCore/pixel-export-short-private.h \
   MagickCore/pixel-export-private.h \
   MagickCore/pixel-import-char-private.h \
   MagickCore/pixel-import-storage-private.h \
+  MagickCore/pixel-import-float-private.h \
+  MagickCore/pixel-import-long-private.h \
+  MagickCore/pixel-import-longlong-private.h \
+  MagickCore/pixel-import-quantum-private.h \
+  MagickCore/pixel-import-short-private.h \
   MagickCore/pixel-import-private.h \
   MagickCore/policy-path-component-private.h \
   MagickCore/policy-path-walk-private.h \
@@ -1333,7 +1468,82 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/quantum-scale-q64-private.h \
   MagickCore/quantum-scale-q8-private.h \
   MagickCore/quantum-scale-q8-short-private.h \
+  MagickCore/quantum-export-pop-private.h \
+  MagickCore/quantum-export-channel-private.h \
+  MagickCore/quantum-export-bgr-8bit-private.h \
+  MagickCore/quantum-export-bgr-10bit-private.h \
+  MagickCore/quantum-export-bgr-16bit-private.h \
+  MagickCore/quantum-export-bgr-anydepth-private.h \
+  MagickCore/quantum-export-bgra-long10bit-private.h \
+  MagickCore/quantum-export-bgra-64bitfloat-private.h \
+  MagickCore/quantum-export-bgro-long10bit-private.h \
+  MagickCore/quantum-export-bgro-64bitfloat-private.h \
+  MagickCore/quantum-export-cmyk-16bit-private.h \
+  MagickCore/quantum-export-cmyk-anydepth-private.h \
+  MagickCore/quantum-export-cmyka-32bit-private.h \
+  MagickCore/quantum-export-cmyko-16bit-private.h \
+  MagickCore/quantum-export-gray-1bit-private.h \
+  MagickCore/quantum-export-gray-unpacked12bit-private.h \
+  MagickCore/quantum-export-gray-float32bit-private.h \
+  MagickCore/quantum-export-grayalpha-1bit-private.h \
+  MagickCore/quantum-export-grayalpha-16bit-private.h \
+  MagickCore/quantum-export-index-1bit-private.h \
+  MagickCore/quantum-export-index-float32bit-private.h \
+  MagickCore/quantum-export-indexalpha-1bit-private.h \
+  MagickCore/quantum-export-indexalpha-float32bit-private.h \
+  MagickCore/quantum-export-multispectral-8bit-private.h \
+  MagickCore/quantum-export-multispectral-32bit-private.h \
+  MagickCore/quantum-export-opacity-float16bit-private.h \
+  MagickCore/quantum-export-opacity-64bitfloat-private.h \
+  MagickCore/quantum-export-rgb-long10bit-private.h \
+  MagickCore/quantum-export-rgb-float16bit-private.h \
+  MagickCore/quantum-export-rgb-anydepth-private.h \
+  MagickCore/quantum-export-rgba-10bit-private.h \
+  MagickCore/quantum-export-rgba-anydepth-private.h \
+  MagickCore/quantum-export-rgbo-float16bit-private.h \
+  MagickCore/quantum-export-rgbo-private.h \
   MagickCore/quantum-export-private.h \
+  MagickCore/quantum-import-push-private.h \
+  MagickCore/quantum-import-channel-private.h \
+  MagickCore/quantum-import-channel-integer32bit-private.h \
+  MagickCore/quantum-import-bgr-unpacked12bit-private.h \
+  MagickCore/quantum-import-bgr-long10bit-private.h \
+  MagickCore/quantum-import-bgr-integer32bit-private.h \
+  MagickCore/quantum-import-bgr-anydepth-private.h \
+  MagickCore/quantum-import-bgra-float16bit-private.h \
+  MagickCore/quantum-import-bgra-24bitfloat-private.h \
+  MagickCore/quantum-import-bgro-unpacked10bit-private.h \
+  MagickCore/quantum-import-bgro-8bit-private.h \
+  MagickCore/quantum-import-cbycry-unpacked10bit-private.h \
+  MagickCore/quantum-import-cmyk-integer32bit-private.h \
+  MagickCore/quantum-import-cmyk-anydepth-private.h \
+  MagickCore/quantum-import-cmyka-integer32bit-private.h \
+  MagickCore/quantum-import-cmyka-anydepth-private.h \
+  MagickCore/quantum-import-cmyko-float32bit-private.h \
+  MagickCore/quantum-import-cmyko-anydepth-private.h \
+  MagickCore/quantum-import-gray-10bit-private.h \
+  MagickCore/quantum-import-gray-16bit-private.h \
+  MagickCore/quantum-import-gray-24bitfloat-private.h \
+  MagickCore/quantum-import-grayalpha-1bit-private.h \
+  MagickCore/quantum-import-grayalpha-10bit-private.h \
+  MagickCore/quantum-import-grayalpha-float32bit-private.h \
+  MagickCore/quantum-import-grayalpha-64bitfloat-private.h \
+  MagickCore/quantum-import-index-4bit-private.h \
+  MagickCore/quantum-import-index-24bitfloat-private.h \
+  MagickCore/quantum-import-indexalpha-1bit-private.h \
+  MagickCore/quantum-import-indexalpha-integer32bit-private.h \
+  MagickCore/quantum-import-multispectral-float16bit-private.h \
+  MagickCore/quantum-import-multispectral-8bit-private.h \
+  MagickCore/quantum-import-opacity-8bit-private.h \
+  MagickCore/quantum-import-opacity-integer32bit-private.h \
+  MagickCore/quantum-import-rgb-unpacked10bit-private.h \
+  MagickCore/quantum-import-rgb-12bit-private.h \
+  MagickCore/quantum-import-rgb-8bit-private.h \
+  MagickCore/quantum-import-rgba-unpacked10bit-private.h \
+  MagickCore/quantum-import-rgba-32bit-private.h \
+  MagickCore/quantum-import-rgbo-unpacked10bit-private.h \
+  MagickCore/quantum-import-rgbo-integer32bit-private.h \
+  MagickCore/quantum-import-rgbo-anydepth-private.h \
   MagickCore/quantum-import-private.h \
   MagickCore/random-private.h \
   MagickCore/registry-private.h \
@@ -1393,6 +1603,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/utility-base64-private.h \
   MagickCore/utility-gnu-path-private.h \
   MagickCore/utility-vms-list-private.h \
+  MagickCore/utility-windows-template-private.h \
   MagickCore/utility-vms-template-private.h \
   MagickCore/version-private.h \
   MagickCore/vision-components-object-private.h \

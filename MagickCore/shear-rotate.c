@@ -197,11 +197,13 @@ static void AppendRotateTransform(const Image *image,const size_t rotations,
   char
     transform[MagickPathExtent];
 
+  const ImageProfilePropertyEntry
+    entry = { "hdrgm", "hdrgm:Transform", transform };
+
   (void) FormatLocaleString(transform,MagickPathExtent,
     "rotate %.17gx%.17g %.17g",(double) image->columns,
     (double) image->rows,(double) rotations);
-  AppendImageProfileProperty(rotate_image,"hdrgm","hdrgm:Transform",
-    transform,exception);
+  AppendImageProfileProperty(rotate_image,&entry,exception);
 }
 
 #define RotateImageTag  "Rotate/Image"

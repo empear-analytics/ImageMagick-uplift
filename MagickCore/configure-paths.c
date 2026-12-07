@@ -199,22 +199,7 @@ MagickExport LinkedListInfo *GetConfigurePaths(const char *filename,
 #if defined(MAGICKCORE_INSTALLED_SUPPORT)
   AppendInstalledConfigurePaths(paths);
 #if defined(MAGICKCORE_WINDOWS_SUPPORT) && !(defined(MAGICKCORE_CONFIGURE_PATH) || defined(MAGICKCORE_SHARE_PATH))
-  {
-    unsigned char
-      *key_value;
-
-    /*
-      Locate file via registry key.
-    */
-    key_value=NTRegistryKeyLookup("ConfigurePath");
-    if (key_value != (unsigned char *) NULL)
-      {
-        (void) FormatLocaleString(path,MagickPathExtent,"%s%s",(char *)
-          key_value,DirectorySeparator);
-        (void) AppendValueToLinkedList(paths,ConstantString(path));
-        key_value=(unsigned char *) RelinquishMagickMemory(key_value);
-      }
-  }
+#include "MagickCore/configure-paths-registry-private.h"
 #endif
 #else
 #include "MagickCore/configure-paths-uninstalled-private.h"
@@ -225,54 +210,14 @@ MagickExport LinkedListInfo *GetConfigurePaths(const char *filename,
 
     home=GetEnvironmentValue("XDG_CONFIG_HOME");
 #if defined(MAGICKCORE_WINDOWS_SUPPORT) || defined(__MINGW32__)
-    if (home == (char *) NULL)
-      home=GetEnvironmentValue("LOCALAPPDATA");
-    if (home == (char *) NULL)
-      home=GetEnvironmentValue("APPDATA");
-    if (home == (char *) NULL)
-      home=GetEnvironmentValue("USERPROFILE");
+#include "MagickCore/configure-paths-home-private.h"
 #endif
     AppendXDGConfigPath(paths,path,home);
     home=GetEnvironmentValue("HOME");
     AppendHomeConfigPath(paths,path,home);
   }
 #if defined(MAGICKCORE_WINDOWS_SUPPORT)
-  {
-    char
-      module_path[MagickPathExtent];
-
-#if defined(_MAGICKDLL_)
-    if ((NTGetModulePath("CORE_RL_MagickCore_.dll",module_path) != MagickFalse) ||
-        (NTGetModulePath("CORE_DB_MagickCore_.dll",module_path) != MagickFalse))
-      {
-        unsigned char
-          *key_value;
-
-        /*
-          Search module path.
-        */
-        (void) FormatLocaleString(path,MagickPathExtent,"%s%s",module_path,
-          DirectorySeparator);
-        key_value=NTRegistryKeyLookup("ConfigurePath");
-        if (key_value == (unsigned char *) NULL)
-          (void) AppendValueToLinkedList(paths,ConstantString(path));
-        else
-          key_value=(unsigned char *) RelinquishMagickMemory(key_value);
-      }
-#endif
-    if (NTGetModulePath("Magick.dll",module_path) != MagickFalse)
-      {
-        /*
-          Search PerlMagick module path.
-        */
-        (void) FormatLocaleString(path,MagickPathExtent,"%s%s",module_path,
-          DirectorySeparator);
-        (void) AppendValueToLinkedList(paths,ConstantString(path));
-        (void) FormatLocaleString(path,MagickPathExtent,"%s%s",module_path,
-          "\\inc\\lib\\auto\\Image\\Magick\\");
-        (void) AppendValueToLinkedList(paths,ConstantString(path));
-      }
-  }
+#include "MagickCore/configure-paths-module-private.h"
 #endif
   if (GetNumberOfElementsInLinkedList(paths) == 0)
     (void) ThrowMagickException(exception,GetMagickModule(),ConfigureWarning,

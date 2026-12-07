@@ -909,12 +909,14 @@ static void RecordResizeTransform(const Image *image,Image *resize_image,
   char
     transform[MagickPathExtent];
 
+  const ImageProfilePropertyEntry
+    entry = { "hdrgm", "hdrgm:Transform", transform };
+
   (void) FormatLocaleString(transform,MagickPathExtent,
     "resize %.17gx%.17g %.17gx%.17g %d",(double) image->columns,
     (double) image->rows,(double) resize_image->columns,
     (double) resize_image->rows,(int) filter_type);
-  AppendImageProfileProperty(resize_image,"hdrgm","hdrgm:Transform",
-    transform,exception);
+  AppendImageProfileProperty(resize_image,&entry,exception);
 }
 
 typedef struct _ResizeFilterPass
