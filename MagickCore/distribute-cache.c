@@ -1192,38 +1192,27 @@ static MagickBooleanType NegotiateDPCSessionKey(SOCKET_TYPE client_socket,
   return(MagickTrue);
 }
 
-static HANDLER_RETURN_TYPE DistributePixelCacheConnectionHandler(void *socket_arg)
+static void ServeDPCClientCommands(SOCKET_TYPE client_socket,
+  uint64_t session_key)
 {
   ExceptionInfo
     *exception;
 
   MagickBooleanType
-    authenticated = MagickFalse,
     status = MagickFalse;
 
   MagickOffsetType
     count;
 
-  SOCKET_TYPE
-    client_socket,
-    *client_socket_ptr = (SOCKET_TYPE *) socket_arg;
-
   SplayTreeInfo
     *registry;
 
   uint64_t
-    key,
-    session_key;
+    key;
 
   unsigned char
     command;
 
-  client_socket=(*client_socket_ptr);
-  client_socket_ptr=(SOCKET_TYPE *) RelinquishMagickMemory(client_socket_ptr);
-  if (NegotiateDPCSessionKey(client_socket,&session_key) == MagickFalse)
-    return(HANDLER_RETURN_VALUE);
-  AuthenticateDPCClient();
-  authenticated=MagickTrue;
   exception=AcquireExceptionInfo();
   registry=NewSplayTree((int (*)(const void *,const void *)) NULL,
     (void *(*)(void *)) NULL,RelinquishImageRegistry);
@@ -1291,6 +1280,27 @@ static HANDLER_RETURN_TYPE DistributePixelCacheConnectionHandler(void *socket_ar
   CLOSE_SOCKET(client_socket);
   exception=DestroyExceptionInfo(exception);
   registry=DestroySplayTree(registry);
+}
+
+static HANDLER_RETURN_TYPE DistributePixelCacheConnectionHandler(void *socket_arg)
+{
+  MagickBooleanType
+    authenticated = MagickFalse;
+
+  SOCKET_TYPE
+    client_socket,
+    *client_socket_ptr = (SOCKET_TYPE *) socket_arg;
+
+  uint64_t
+    session_key;
+
+  client_socket=(*client_socket_ptr);
+  client_socket_ptr=(SOCKET_TYPE *) RelinquishMagickMemory(client_socket_ptr);
+  if (NegotiateDPCSessionKey(client_socket,&session_key) == MagickFalse)
+    return(HANDLER_RETURN_VALUE);
+  AuthenticateDPCClient();
+  authenticated=MagickTrue;
+  ServeDPCClientCommands(client_socket,session_key);
   RelinquishDPCClient(authenticated == MagickFalse ? MagickTrue :
     MagickFalse);
   return(HANDLER_RETURN_VALUE);
