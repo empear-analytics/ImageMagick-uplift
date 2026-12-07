@@ -284,14 +284,17 @@ static inline MagickOffsetType dpc_receive_deadline(SOCKET_TYPE file,
 #endif
 
 #if defined(MAGICKCORE_HAVE_WINSOCK2)
+static void LockWinsock2Semaphore(void)
+{
+  if (winsock_semaphore == (SemaphoreInfo *) NULL)
+    ActivateSemaphoreInfo(&winsock_semaphore);
+  LockSemaphoreInfo(winsock_semaphore);
+}
+
 static void InitializeWinsock2(MagickBooleanType use_lock)
 {
   if (use_lock != MagickFalse)
-    {
-      if (winsock_semaphore == (SemaphoreInfo *) NULL)
-        ActivateSemaphoreInfo(&winsock_semaphore);
-      LockSemaphoreInfo(winsock_semaphore);
-    }
+    LockWinsock2Semaphore();
   if (wsaData == (WSADATA *) NULL)
     {
       wsaData=(WSADATA *) AcquireMagickMemory(sizeof(WSADATA));
