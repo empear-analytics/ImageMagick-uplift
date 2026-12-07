@@ -284,28 +284,17 @@ static inline MagickOffsetType dpc_receive_deadline(SOCKET_TYPE file,
     SetSocketReceiveTimeout(file,remaining);
     chunk=MagickMin(length-offset,(MagickSizeType) MagickMaxBufferExtent);
     count=recv(file,(char *) message+offset,(LENGTH_TYPE) chunk,0);
-    if (count > 0)
-      offset+=(MagickOffsetType) count;
-    else
-      if (count == 0)
+    switch (AdvanceDPCReceive(count,&offset))
+    {
+      case DPCReceiveClosed:
         return(0);
-      else
-        {
-#ifdef MAGICKCORE_HAVE_WINSOCK2
-          int wsa_err = WSAGetLastError();
-          if ((wsa_err == WSAEINTR) || (wsa_err == WSAEWOULDBLOCK))
-            continue;
-          if (wsa_err == WSAECONNRESET)
-            return(-2);
-          return(-1);
-#else
-          if ((errno == EINTR) || (errno == EAGAIN) || (errno == EWOULDBLOCK))
-            continue;
-          if (errno == ECONNRESET)
-            return(-2);
-          return(-1);
-#endif
-        }
+      case DPCReceiveReset:
+        return(-2);
+      case DPCReceiveFailed:
+        return(-1);
+      default:
+        break;
+    }
   }
   return(offset);
 }
