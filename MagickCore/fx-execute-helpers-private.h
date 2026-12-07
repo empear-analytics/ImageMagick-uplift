@@ -440,11 +440,17 @@ static inline fxFltType FxGcd (fxFltType x, fxFltType y, const size_t depth)
   return (FxGcd (y, x-y*floor((double) (x/y)), depth+1));
 }
 
+static inline ssize_t WrapImgNum (FxInfo * pfx, ssize_t i)
+{
+  if (i < 0) i += (ssize_t) pfx->ImgListLen;
+  return(i);
+}
+
 static inline ssize_t ChkImgNum (FxInfo * pfx, fxFltType f)
 /* Returns -1 if f is too large. */
 {
   ssize_t i = (ssize_t) floor ((double) f + 0.5);
-  if (i < 0) i += (ssize_t) pfx->ImgListLen;
+  i = WrapImgNum (pfx, i);
   if (i < 0 || i >= (ssize_t) pfx->ImgListLen) {
     (void) ThrowMagickException (
       pfx->exception, GetMagickModule(), OptionError,
