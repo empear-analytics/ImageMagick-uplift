@@ -297,6 +297,14 @@ static inline MagickBooleanType CheckPHASEArea(const Image *image,
   return(MagickTrue);
 }
 
+static inline MagickBooleanType IsPHASEPairMasked(const Image *image,
+  const Image *reconstruct_image,const Quantum *pm,const Quantum *qm)
+{
+  return(((GetPixelReadMask(image,pm) <= (QuantumRange/2)) ||
+    (GetPixelReadMask(reconstruct_image,qm) <= (QuantumRange/2))) ?
+    MagickTrue : MagickFalse);
+}
+
 static inline MagickBooleanType GetPHASESimilarity(const Image *image,
   const Image *reconstruct_image,double *similarity,ExceptionInfo *exception)
 {
@@ -386,8 +394,7 @@ static inline MagickBooleanType GetPHASESimilarity(const Image *image,
       PHASEPixelTargets
         targets;
 
-      if ((GetPixelReadMask(image,pm) <= (QuantumRange/2)) ||
-          (GetPixelReadMask(reconstruct_image,qm) <= (QuantumRange/2)))
+      if (IsPHASEPairMasked(image,reconstruct_image,pm,qm) != MagickFalse)
         {
           p+=(ptrdiff_t) GetPixelChannels(edge_image);
           q+=(ptrdiff_t) GetPixelChannels(edge_reconstruct);

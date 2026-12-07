@@ -3725,6 +3725,19 @@ which pass the block's *written* variables by pointer and leave its inputs as pa
    members its own text reads (each filled with the others, from the variable of its
    name), the block reads them as `name->member`, and each inner call passes `name`
    where it passed `&name`.
+   One block alone (2026-12-07; mandate (2026-11-19), please confirm): the loop-body
+   form holds when the block is the only statement of the loop body this recipe moves
+   (`CompositePixelOver`'s channel `switch` in `composite-pixel-over-private.h`), in a
+   function with no OpenMP region of its own: the local is declared among the
+   function's declarations and filled once before the loop, when nothing in the loop
+   writes a member's variable (`tools/sibling_fill_check.py` prints `OK`). In a
+   `static inline` per-pixel callee the place of the fill steers the compiler's
+   inlining, so time both: filled in the loop body, `CompositePixelOverChannel` stayed
+   out of line in the OpenMP -O2 build (+7.5 % sRGBA to +9.7 % CMYK inclusive Ir in
+   `DrawPolygonPrimitive`); filled before the loop, it is inlined. A step whose region
+   Ir still rises over the 0.01 % cap on a reaching case is disclosed with base and
+   candidate Ir per case in its message for the owner to decide (ruling of 2026-12-04);
+   the cap itself is unchanged.
    The statements of one function body are siblings in the same sense (2026-11-10): a
    later block that holds an earlier sibling's call and runs to the end of the
    function (Recipe E step 7's value form, each moved in its own commit) may take that
@@ -26422,6 +26435,23 @@ leading-run nor the trailing-run form can take them. Step 4's proof is the trail
 form's: every including source's preprocessed C unit and object identical with the headers
 as at `HEAD` and as in the working tree, `__LINE__`/`__FILE__` pinned; every object of an
 OpenMP -O2 tree identical to the parent's, debug sections stripped. Step 1's bar holds.
+Middle-run form for *Code Duplication* and *Primitive Obsession* (mandate (2026-11-19),
+added 2026-12-03 for `compare-similarity-metric-private.h`, please confirm): the middle-run
+form also takes the file-level findings *Code Duplication* and *Primitive Obsession*, as the
+upstream shared mid-file form takes them, when a stub probe of the whole chain leaves the
+carved header and every new header at 10.0. The run may then be a single function, one twin
+of a duplicated set, and the chain moves the twins one per commit, each into a new header of
+its own; the twins are not merged, the copies stay copies in separate files, and each commit
+says so and names the set. The run may also be the header's first item, directly after its
+`extern "C"` opener and the blank line after it. This is wider than the reading of the
+OpenCL mid-file form below, which moves a *Code Duplication* copy only with the whole family
+that its caller alone uses, not one copy picked out of its family: here each commit picks one
+twin out, and the twins' one caller (the dispatcher that selects among them) stays in the
+carved header. Use it when the twins differ in formula, so that no recipe of the catalogue
+merges them (Recipes MT and SC take twins that differ in a constant), and carving each twin
+together with its measure's other functions leaves *Overall Code Complexity* in the carved
+header. Step 4's proof and step 1's bar are the middle-run form's; each new header's bar is
+the carved header's score before the chain's first step.
 X11 conditional form (mandate, 2026-11-19; campaign A round 35): Form A also applies to a
 `.c` file whose include block is followed directly by `#if defined(MAGICKCORE_X11_DELEGATE)`,
 whose matching `#endif` is the file's last directive (the `widget-*.c` split products). The
@@ -33995,3 +34025,5 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-07 | AMEND | EX | *Loop-tail form* (step 5): for a block that ends the loop's body, a `continue;` shares the fall-through enumerator, one written plain local may go by pointer without a targets struct, a block whose every path exits gets no unreachable closing `return`, and another loop's tail that is the same token sequence in every `#if` arm may reuse the helper | `distribute-cache.c`'s `dpc_receive` and `dpc_receive_deadline`, whose loop tails (`if (count > 0) offset+=...; else if (count == 0) return(0); else { errno tests: continue; return(-2); return(-1); }`) are both functions' bumps and most of their cyclomatic complexity (13 and 15) and write only `offset`; the deadline copy has its `return(-1);` inside each arm. Probe of the chain: 8.05 to 8.81, both functions leave *Bumpy Road Ahead* and *Complex Method* (campaign B, M151 lane a) | mandate (2026-12-04) |
 | 2026-12-07 | NEW | DX | Drop a Break-Only Default That Ends Its Switch: a non-enumeration `switch` whose last group is `default: break;`, reached only by falling through, loses that line and the fall-through marker above it; guard, object identical | `distribute-cache-siphash-private.h`'s `AddSIPTailBytes` (cc 9, the header's one finding): probe 9.68 to 10.0 (campaign B, M151 lane a) | mandate (2026-10-24) |
 | 2026-12-03 | NEW | UC | Unbrace a Case Body That Declares Nothing: a `switch` group written as its labels, `{`, statements ending in `break;`, `}`, with no declaration, label or `#` line inside the braces, loses the `{` and `}` lines, nothing else; one group per commit, kept only when *Large Method* leaves the function; proof every including object of an OpenMP `-O2` tree and every includer in the oracle's build identical (`obj_identical.sh` for a `.c` file) | `colorspace-hsb-hsi-to-rgb-private.h`'s `ConvertHSBToRGB` (campaign A, W57 round 40, lane a): 70 lines after Recipe DL, *Large Method*; its arguments are held and SD's split cost +0.657 % Ir; probe of `case 1:` unbraced: 68 lines, 9.31 to 9.68, 213 OpenMP objects and every oracle-build includer identical | mandate (2026-11-19) |
+| 2026-12-03 | AMEND | OH | Middle-run form, *Code Duplication* and *Primitive Obsession*: the form also takes these file-level findings when a stub probe of the chain leaves the carved header and every new header at 10.0, as the upstream shared mid-file form does; a run may be one twin of a duplicated set (one twin per header, not merged) or the header's first item after its `extern "C"` opener; wider than the OpenCL mid-file reading (whole family only) | `compare-similarity-metric-private.h` (campaign A, W57 round 40, lane d): 8.28 with *Overall Code Complexity*, *Code Duplication* (the five formula-different accumulators `AccumulateFUZZPixel`, `AccumulateMAEPixel`, `AccumulateMSEPixel`, `AccumulatePAPixel` and `AccumulatePDCPixel`, called only by `AccumulateMetricPixel`) and *Primitive Obsession*; carving the five one by one probes 8.54, 8.54, 8.54, 9.68, 10.0, every new header 10.0 | mandate (2026-11-19) |
+| 2026-12-07 | AMEND | N | Step 8, *one block alone*: the loop-body form's fill before the loop also serves a loop body from which only one block moves, in a function with no OpenMP region; in a `static inline` per-pixel callee both fill placements are timed, and a step whose region Ir still rises over the 0.01 % cap is disclosed with its per-case Ir in the message for the owner to decide (ruling of 2026-12-04; the cap is unchanged) | `composite-pixel-over-private.h`'s `CompositePixelOver` (campaign A, W57 lane d): the channel `switch` as `CompositePixelOverChannel`, probe 9.38 to 9.68; with the fill in the loop body the helper stayed out of line (+7.5 % sRGBA to +9.7 % CMYK `DrawPolygonPrimitive` Ir), with the fill before the loop the RGB, gray and meta-channel cases are unchanged and CMYK rises +0.18 % | mandate (2026-11-19) |

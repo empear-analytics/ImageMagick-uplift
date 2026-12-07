@@ -13,7 +13,7 @@
   See the License for the specific language governing permissions and
   limitations under the License.
 
-  MagickCore private methods of compare-similarity-private.h: the FUZZ, MAE, MSE, NCC, PA and PDC similarity measures and the pixel metric row loop, from AccumulateFUZZPixel to GetPDCSimilarity, with the MEPP measure in compare-similarity-mepp-private.h, named where it stood; included by that header only.
+  MagickCore private methods of compare-similarity-private.h: the FUZZ, MAE, MSE, NCC, PA and PDC similarity measures and the pixel metric row loop, from GetFUZZSimilarity to GetPDCSimilarity, with the MEPP measure in compare-similarity-mepp-private.h and the FUZZ, MAE, MSE, PA and PDC pixel accumulators in compare-similarity-accumulate-<measure>-private.h, each named where it stood; included by that header only.
 */
 #ifndef MAGICKCORE_COMPARE_SIMILARITY_METRIC_PRIVATE_H
 #define MAGICKCORE_COMPARE_SIMILARITY_METRIC_PRIVATE_H
@@ -22,53 +22,7 @@
 extern "C" {
 #endif
 
-static inline void AccumulateFUZZPixel(const ComparePixels *pixels,const double fuzz,
-  double *channel_similarity,double *channel_area)
-{
-  const Image
-    *image = pixels->image,
-    *reconstruct_image = pixels->reconstruct_image;
-
-  const Quantum
-    *p = pixels->p,
-    *q = pixels->q;
-
-  double
-    Da,
-    Sa;
-
-  ssize_t
-    i;
-
-  Sa=QuantumScale*(double) GetPixelAlpha(image,p);
-  Da=QuantumScale*(double) GetPixelAlpha(reconstruct_image,q);
-  for (i=0; i < (ssize_t) GetPixelChannels(image); i++)
-  {
-    double
-      error;
-
-    PixelChannel channel = GetPixelChannelChannel(image,i);
-    PixelTrait traits = GetPixelChannelTraits(image,channel);
-    PixelTrait reconstruct_traits = GetPixelChannelTraits(reconstruct_image,
-      channel);
-    if (((traits & UpdatePixelTrait) == 0) ||
-        ((reconstruct_traits & UpdatePixelTrait) == 0))
-      continue;
-    if (channel == AlphaPixelChannel)
-      error=(double) p[i]-(double) GetPixelChannel(reconstruct_image,
-        channel,q);
-    else
-      error=Sa*(double) p[i]-Da*(double) GetPixelChannel(reconstruct_image,
-        channel,q);
-    if (MagickSafeSignificantError(error*error,fuzz) != MagickFalse)
-      {
-        channel_similarity[i]+=QuantumScale*error*QuantumScale*error;
-        channel_similarity[CompositePixelChannel]+=QuantumScale*error*
-          QuantumScale*error;
-        (*channel_area)++;
-      }
-  }
-}
+#include "MagickCore/compare-similarity-accumulate-fuzz-private.h"
 
 static inline MagickBooleanType GetFUZZSimilarity(const Image *image,
   const Image *reconstruct_image,double *similarity,ExceptionInfo *exception)
@@ -106,48 +60,7 @@ static inline MagickBooleanType GetFUZZSimilarity(const Image *image,
   return(status);
 }
 
-static inline void AccumulateMAEPixel(const ComparePixels *pixels,
-  double *channel_similarity)
-{
-  const Image
-    *image = pixels->image,
-    *reconstruct_image = pixels->reconstruct_image;
-
-  const Quantum
-    *p = pixels->p,
-    *q = pixels->q;
-
-  double
-    Da,
-    Sa;
-
-  ssize_t
-    i;
-
-  Sa=QuantumScale*(double) GetPixelAlpha(image,p);
-  Da=QuantumScale*(double) GetPixelAlpha(reconstruct_image,q);
-  for (i=0; i < (ssize_t) GetPixelChannels(image); i++)
-  {
-    double
-      error;
-
-    PixelChannel channel = GetPixelChannelChannel(image,i);
-    PixelTrait traits = GetPixelChannelTraits(image,channel);
-    PixelTrait reconstruct_traits = GetPixelChannelTraits(reconstruct_image,
-      channel);
-    if (((traits & UpdatePixelTrait) == 0) ||
-        ((reconstruct_traits & UpdatePixelTrait) == 0))
-      continue;
-    if (channel == AlphaPixelChannel)
-      error=QuantumScale*fabs((double) p[i]-(double) GetPixelChannel(
-        reconstruct_image,channel,q));
-    else
-      error=QuantumScale*fabs(Sa*(double) p[i]-Da*(double)
-        GetPixelChannel(reconstruct_image,channel,q));
-    channel_similarity[i]+=error;
-    channel_similarity[CompositePixelChannel]+=error;
-  }
-}
+#include "MagickCore/compare-similarity-accumulate-mae-private.h"
 
 static inline MagickBooleanType GetNormalizedMetricSimilarity(
   const PixelMetricInfo *info,double *similarity,ExceptionInfo *exception)
@@ -183,48 +96,7 @@ static inline MagickBooleanType GetMAESimilarity(const Image *image,
 
 #include "MagickCore/compare-similarity-mepp-private.h"
 
-static inline void AccumulateMSEPixel(const ComparePixels *pixels,
-  double *channel_similarity)
-{
-  const Image
-    *image = pixels->image,
-    *reconstruct_image = pixels->reconstruct_image;
-
-  const Quantum
-    *p = pixels->p,
-    *q = pixels->q;
-
-  double
-    Da,
-    Sa;
-
-  ssize_t
-    i;
-
-  Sa=QuantumScale*(double) GetPixelAlpha(image,p);
-  Da=QuantumScale*(double) GetPixelAlpha(reconstruct_image,q);
-  for (i=0; i < (ssize_t) GetPixelChannels(image); i++)
-  {
-    double
-      error;
-
-    PixelChannel channel = GetPixelChannelChannel(image,i);
-    PixelTrait traits = GetPixelChannelTraits(image,channel);
-    PixelTrait reconstruct_traits = GetPixelChannelTraits(reconstruct_image,
-      channel);
-    if (((traits & UpdatePixelTrait) == 0) ||
-        ((reconstruct_traits & UpdatePixelTrait) == 0))
-      continue;
-    if (channel == AlphaPixelChannel)
-      error=QuantumScale*((double) p[i]-(double) GetPixelChannel(
-        reconstruct_image,channel,q));
-    else
-      error=QuantumScale*(Sa*(double) p[i]-Da*(double) GetPixelChannel(
-        reconstruct_image,channel,q));
-    channel_similarity[i]+=error*error;
-    channel_similarity[CompositePixelChannel]+=error*error;
-  }
-}
+#include "MagickCore/compare-similarity-accumulate-mse-private.h"
 
 static inline MagickBooleanType GetMSESimilarity(const Image *image,
   const Image *reconstruct_image,double *similarity,ExceptionInfo *exception)
@@ -307,50 +179,7 @@ static inline MagickBooleanType GetNCCSimilarity(const Image *image,
   return(status);
 }
 
-static inline void AccumulatePAPixel(const ComparePixels *pixels,
-  double *channel_similarity)
-{
-  const Image
-    *image = pixels->image,
-    *reconstruct_image = pixels->reconstruct_image;
-
-  const Quantum
-    *p = pixels->p,
-    *q = pixels->q;
-
-  double
-    Da,
-    Sa;
-
-  ssize_t
-    i;
-
-  Sa=QuantumScale*(double) GetPixelAlpha(image,p);
-  Da=QuantumScale*(double) GetPixelAlpha(reconstruct_image,q);
-  for (i=0; i < (ssize_t) GetPixelChannels(image); i++)
-  {
-    double
-      distance;
-
-    PixelChannel channel = GetPixelChannelChannel(image,i);
-    PixelTrait traits = GetPixelChannelTraits(image,channel);
-    PixelTrait reconstruct_traits = GetPixelChannelTraits(reconstruct_image,
-      channel);
-    if (((traits & UpdatePixelTrait) == 0) ||
-        ((reconstruct_traits & UpdatePixelTrait) == 0))
-      continue;
-    if (channel == AlphaPixelChannel)
-      distance=QuantumScale*fabs((double) p[i]-(double)
-        GetPixelChannel(reconstruct_image,channel,q));
-    else
-      distance=QuantumScale*fabs(Sa*(double) p[i]-Da*(double) GetPixelChannel(
-        reconstruct_image,channel,q));
-    if (distance > channel_similarity[i])
-      channel_similarity[i]=distance;
-    if (distance > channel_similarity[CompositePixelChannel])
-      channel_similarity[CompositePixelChannel]=distance;
-  }
-}
+#include "MagickCore/compare-similarity-accumulate-pa-private.h"
 
 static inline MagickBooleanType
   GetClearedMetricSimilarity(const PixelMetricInfo,double *,ExceptionInfo *);
@@ -368,56 +197,7 @@ static inline MagickBooleanType GetPASimilarity(const Image *image,
   return(GetClearedMetricSimilarity(info,similarity,exception));
 }
 
-static inline void AccumulatePDCPixel(const ComparePixels *pixels,const double fuzz,
-  double *channel_similarity)
-{
-  const Image
-    *image = pixels->image,
-    *reconstruct_image = pixels->reconstruct_image;
-
-  const Quantum
-    *p = pixels->p,
-    *q = pixels->q;
-
-  double
-    Da,
-    Sa;
-
-  size_t
-    count = 0;
-
-  ssize_t
-    i;
-
-  Sa=QuantumScale*(double) GetPixelAlpha(image,p);
-  Da=QuantumScale*(double) GetPixelAlpha(reconstruct_image,q);
-  for (i=0; i < (ssize_t) GetPixelChannels(image); i++)
-  {
-    double
-      error;
-
-    PixelChannel channel = GetPixelChannelChannel(image,i);
-    PixelTrait traits = GetPixelChannelTraits(image,channel);
-    PixelTrait reconstruct_traits = GetPixelChannelTraits(reconstruct_image,
-      channel);
-    if (((traits & UpdatePixelTrait) == 0) ||
-        ((reconstruct_traits & UpdatePixelTrait) == 0))
-      continue;
-    if (channel == AlphaPixelChannel)
-      error=(double) p[i]-(double) GetPixelChannel(reconstruct_image,
-        channel,q);
-    else
-      error=Sa*(double) p[i]-Da*(double) GetPixelChannel(reconstruct_image,
-        channel,q);
-    if (MagickSafeSignificantError(error*error,fuzz) != MagickFalse)
-      {
-        channel_similarity[i]++;
-        count++;
-      }
-  }
-  if (count != 0)
-    channel_similarity[CompositePixelChannel]++;
-}
+#include "MagickCore/compare-similarity-accumulate-pdc-private.h"
 
 static magick_attribute((__always_inline__)) inline void
   AccumulateMetricPixel(const MetricType metric,const double fuzz,
