@@ -843,6 +843,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/string_.h \
   MagickCore/string-private.h \
   MagickCore/string-list-print-private.h \
+  MagickCore/string-list-ascii-private.h \
   MagickCore/string-interpret-private.h \
   MagickCore/studio.h \
   MagickCore/thread.c \
@@ -1583,6 +1584,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/stream-pixels-private.h \
   MagickCore/string-private.h \
   MagickCore/string-list-print-private.h \
+  MagickCore/string-list-ascii-private.h \
   MagickCore/string-interpret-private.h \
   MagickCore/thread_.h \
   MagickCore/thread-private.h \
