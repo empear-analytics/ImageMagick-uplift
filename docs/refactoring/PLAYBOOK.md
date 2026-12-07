@@ -26455,6 +26455,21 @@ probe of a longer run reports *Code Duplication* in the new header on a pair the
 did not report, end the run before the second copy (`SetStrokeStartBoxes`, kept in the
 `.c` file). Without X11 the proof needs no `WIDE=1`: `pp_identical.sh` and `HDRS=1
 obj_identical.sh` on the `.c` file, both `IDENTICAL`.
+*Branch opener* (amendment, 2026-12-07, owner: "we amend rules when broken, we don't
+revert"; campaign B, M151 lane a): the item the run follows may also be the `#if` or
+`#else` directive line of a branch that this build compiles, when the run is that
+branch's leading items, as the OpenCL form below takes its `#if` opener. The `.c` file
+names the new header on the run's first line, inside the branch, and the header adds no
+conditional of its own: a build that compiles the branch has the same tokens in the same
+order, and one that does not skips the `#include` as it skipped the run. The rest of the
+form stands: no `#if`, `#include`, `#pragma`, external definition or file-scope object in
+the run, the bar of step 1, and the proof (`pp_identical.sh` and `HDRS=1
+obj_identical.sh`, both `IDENTICAL`). The case is `distribute-cache.c`, whose server
+registry handlers (`DestroyDistributeCache` to `WriteDistributeCachePixels`) and SipHash
+helpers (`ROTL` to `GenerateSessionKey`) each lead the `#else` of `#if
+!defined(MAGICKCORE_HAVE_DISTRIBUTE_CACHE)`, between that directive and kept functions
+that use the branch's socket macros (probe: 6.95 to 7.38 and 8.05, the headers 8.28 and
+9.68).
 *Ratio findings on a `.c` file* (amendment, 2026-12-04, owner: "we amend rules when broken,
 we don't revert"; the owner's 2026-11-25 ruling that ratio findings are worked toward 10):
 the mid-file form in any `.c` file also takes the `.c` file's file-level ratio findings
@@ -33782,3 +33797,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-06 | AMEND | MB | *Scalar and address-passed form*: a macro-bound local may be of pointer or arithmetic type as well as a struct, and its address may be passed, in the block or in the caller, to calls that keep no copy of it | `nt-base.c`'s `NTSystemCommand` pipe setup, which writes `HANDLE read_output, write_output` (named by `CleanupOutputHandles`) and members of `STARTUPINFO startup_info`, passing `&read_output` and `&write_output` to `CreatePipe`; O and I would write `(*v)` inside the macro body, E refuses three written variables | owner |
 | 2026-12-06 | AMEND | U | *Sequential form*: a non-OpenMP loop's block that sets one status as `v=c;` takes U with T's sequential inversion; an array written through calls and measured by `sizeof` goes as pointer and size (E step 4), the size parameter renamed when the block already uses `extent` | `nt-base.c`'s `NTLocateGhostscript` registry-root block (`RegOpenKeyExA` and the key enumeration, nesting 5) reads `version`, `products`, `i`, `j` and `mode` and writes `key` through `RegEnumKeyA`: T with them as parameters needs seven | owner |
 | 2026-12-06 | AMEND | B | *Macro caller, by value*: a MagickPrivate function whose only call stands in a platform renaming macro of a private header takes the group by value through a `static inline` `NameOf` maker beside the typedef, since a macro expansion cannot declare the struct local and a compound literal does not compile as C++ (MSVC `/TP`) | `nt-base.c`'s `NTMapMemory` (`blob-info-private.h`'s `mmap`; 6 -> 4 arguments, file 9.68 -> 10.0); guard PASS, `--calls` +2 for `NTMapRequestOf` only; MSVC object compare over 113 objects, /W4 added 0, only `NTMapMemory` and `MapBlob` differ (register allocation) | owner |
+| 2026-12-07 | AMEND | OH | *Branch opener*: in the mid-file form on any `.c` file, the run may follow the `#if` or `#else` directive of a compiled branch whose leading items it is; the `.c` file names the new header on the run's first line inside the branch, the header adding no conditional | `distribute-cache.c`'s server registry handlers and SipHash helpers lead the `#else` of `#if !defined(MAGICKCORE_HAVE_DISTRIBUTE_CACHE)`; *Lines of Code in a Single File* (1,313) needs both out; probe 6.95 to 7.38 and 8.05, headers 8.28 and 9.68 (campaign B, M151 lane a) | mandate (2026-12-04) |
