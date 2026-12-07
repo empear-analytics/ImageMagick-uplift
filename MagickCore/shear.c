@@ -336,15 +336,15 @@ static void TransferPixelsForward(Quantum *magick_restrict p,PixelInfo pixel,
         continue;
       }
     GetPixelInfoPixel(image,p,&source);
-    CompositePixelInfoAreaBlend(&pixel,(double) pixel.alpha,
-      &source,(double) GetPixelAlpha(image,p),area,&destination);
+    CompositePixelInfoAreaBlend(CompositePixelInfoPairOf(&pixel,(double)
+      pixel.alpha,&source,(double) GetPixelAlpha(image,p)),area,&destination);
     SetPixelViaPixelInfo(image,&destination,q);
     GetPixelInfoPixel(image,p,&pixel);
     p+=(ptrdiff_t) GetPixelChannels(image);
     q+=(ptrdiff_t) GetPixelChannels(image);
   }
-  CompositePixelInfoAreaBlend(&pixel,(double) pixel.alpha,
-    &background,(double) background.alpha,area,&destination);
+  CompositePixelInfoAreaBlend(CompositePixelInfoPairOf(&pixel,(double)
+    pixel.alpha,&background,(double) background.alpha),area,&destination);
   SetPixelViaPixelInfo(image,&destination,q);
   q+=(ptrdiff_t) GetPixelChannels(image);
   for (i=0; i < (step-1); i++)
@@ -395,13 +395,13 @@ static void TransferPixelsBackward(Quantum *magick_restrict p,PixelInfo pixel,
     if ((size_t) (offset+(ssize_t) length+step-i) > extent)
       continue;
     GetPixelInfoPixel(image,p,&source);
-    CompositePixelInfoAreaBlend(&pixel,(double) pixel.alpha,
-      &source,(double) GetPixelAlpha(image,p),area,&destination);
+    CompositePixelInfoAreaBlend(CompositePixelInfoPairOf(&pixel,(double)
+      pixel.alpha,&source,(double) GetPixelAlpha(image,p)),area,&destination);
     SetPixelViaPixelInfo(image,&destination,q);
     GetPixelInfoPixel(image,p,&pixel);
   }
-  CompositePixelInfoAreaBlend(&pixel,(double) pixel.alpha,
-    &background,(double) background.alpha,area,&destination);
+  CompositePixelInfoAreaBlend(CompositePixelInfoPairOf(&pixel,(double)
+    pixel.alpha,&background,(double) background.alpha),area,&destination);
   q-=GetPixelChannels(image);
   SetPixelViaPixelInfo(image,&destination,q);
   for (i=0; i < (step-1); i++)

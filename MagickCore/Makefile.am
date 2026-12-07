@@ -275,13 +275,12 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/compare-similarity-pixel-private.h \
   MagickCore/compare-similarity-correlation-private.h \
   MagickCore/compare-similarity-metric-private.h \
+  MagickCore/compare-similarity-fuzz-mae-private.h \
+  MagickCore/compare-similarity-mse-pdc-private.h \
+  MagickCore/compare-similarity-metric-row-private.h \
   MagickCore/compare-similarity-mepp-private.h \
-  MagickCore/compare-similarity-accumulate-mae-private.h \
-  MagickCore/compare-similarity-accumulate-mse-private.h \
-  MagickCore/compare-similarity-accumulate-pa-private.h \
-  MagickCore/compare-similarity-accumulate-pdc-private.h \
-  MagickCore/compare-similarity-accumulate-fuzz-private.h \
   MagickCore/compare-similarity-phase-private.h \
+  MagickCore/compare-similarity-phase-correlation-private.h \
   MagickCore/compare-similarity-frequency-private.h \
   MagickCore/compare-similarity-frequency-images-private.h \
   MagickCore/composite.c \
@@ -470,11 +469,6 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/fx.h \
   MagickCore/fx-private.h \
   MagickCore/fx-execute-private.h \
-  MagickCore/fx-execute-tables-private.h \
-  MagickCore/fx-execute-stat-attr-private.h \
-  MagickCore/fx-execute-stat-private.h \
-  MagickCore/fx-execute-element-private.h \
-  MagickCore/fx-execute-value-private.h \
   MagickCore/fx-execute-helpers-private.h \
   MagickCore/fx-translate-rpn-private.h \
   MagickCore/fx-translate-attributes-private.h \
@@ -1269,13 +1263,12 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/compare-similarity-pixel-private.h \
   MagickCore/compare-similarity-correlation-private.h \
   MagickCore/compare-similarity-metric-private.h \
+  MagickCore/compare-similarity-fuzz-mae-private.h \
+  MagickCore/compare-similarity-mse-pdc-private.h \
+  MagickCore/compare-similarity-metric-row-private.h \
   MagickCore/compare-similarity-mepp-private.h \
-  MagickCore/compare-similarity-accumulate-mae-private.h \
-  MagickCore/compare-similarity-accumulate-mse-private.h \
-  MagickCore/compare-similarity-accumulate-pa-private.h \
-  MagickCore/compare-similarity-accumulate-pdc-private.h \
-  MagickCore/compare-similarity-accumulate-fuzz-private.h \
   MagickCore/compare-similarity-phase-private.h \
+  MagickCore/compare-similarity-phase-correlation-private.h \
   MagickCore/compare-similarity-frequency-private.h \
   MagickCore/compare-similarity-frequency-images-private.h \
   MagickCore/composite-channel-blend-private.h \
@@ -1390,11 +1383,6 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/fourier-forward-private.h \
   MagickCore/fx-private.h \
   MagickCore/fx-execute-private.h \
-  MagickCore/fx-execute-tables-private.h \
-  MagickCore/fx-execute-stat-attr-private.h \
-  MagickCore/fx-execute-stat-private.h \
-  MagickCore/fx-execute-element-private.h \
-  MagickCore/fx-execute-value-private.h \
   MagickCore/fx-execute-helpers-private.h \
   MagickCore/fx-translate-rpn-private.h \
   MagickCore/fx-translate-attributes-private.h \

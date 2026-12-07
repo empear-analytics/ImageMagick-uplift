@@ -3208,6 +3208,30 @@ merges code, not parameters.
    the macro, compared as objects, add no `/W4` warning, and the defining file's code
    differs only in the function itself (`NameOf` inlined at each expansion).
    `refactor_guard.py --calls` shows `+2` for `NameOf` and nothing else.
+   *Maker callers* (amendment, 2026-12-07, owner: "we amend rules when broken, we don't
+   revert"; campaign B, M152 lane c). Step 1's header form may also take the group by
+   value through a `static inline Name NameOf(...)` maker when step 5's local, in the
+   two-line, one-line or block form, would lower a caller's file (a *Large Method* from
+   the added lines, or *Code Duplication* between twin callers whose blocks grow alike:
+   `enhance-tone.c`'s `HaldClutRow` 10.0 to 9.57, `shear.c`'s `TransferPixelsForward`
+   and `TransferPixelsBackward` 10.0 to 9.38 with the block form). (a) The maker stands
+   directly below the typedef, takes the group's parameters in their old order, names and
+   types, and returns a `const` local of the type initialised from them member for member
+   (a struct with `const` members cannot be assigned). An earlier step's typedef may serve
+   under the shared-typedef form (`CompositePixelInfoPair` of
+   `composite-pixel-blend-private.h`). (b) The group becomes one parameter `const Name
+   name` at the position of its first member, and the body binds `const` locals of the
+   old names from `name.member` (step 3). (c) Each call passes `NameOf(...)` with the
+   group's old argument expressions, character for character and in their order, the
+   other arguments keeping theirs; each such expression is one step 4 or the block form's
+   *Element reads and reading calls* allow (an identifier, a member access, an address, a
+   cast, a call that writes nothing, `GetPixelAlpha(image,p)`), so evaluating the group
+   one call earlier changes no value. (d) The callee and the maker are inlined, so the
+   proof is the object: `HDRS=1 obj_identical.sh` on every file with a changed call,
+   IDENTICAL or differing only in code generation (register operands, the operand order
+   of a commutative instruction), read and quoted; an object that does more work per
+   call takes the 2026-12-04 timing rule. `refactor_guard.py --calls` shows `NameOf` up by
+   one per changed call and for the maker's definition, nothing else.
 
 **Before:**
 
@@ -26452,6 +26476,21 @@ merges them (Recipes MT and SC take twins that differ in a constant), and carvin
 together with its measure's other functions leaves *Overall Code Complexity* in the carved
 header. Step 4's proof and step 1's bar are the middle-run form's; each new header's bar is
 the carved header's score before the chain's first step.
+*Several includers* (amendment, 2026-12-07, owner: "we amend rules when broken, we don't
+revert"; campaign B, M152 lane c): the middle-run form also applies to a Recipe S product
+header that several `.c` files include (`fx-execute-private.h`, named by `fx.c` and
+`fx-execute.c`), and its run may also hold object-like `#define`s that stand among its
+items or inside its functions, when no item after the run `#undef`s them (a macro defined
+in the new header stays defined for the rest of the unit, as it did). The carved header
+still names the new header on the run's own first line, so every includer's unit has the
+same tokens in the same order. The proof runs on every including source: its preprocessed
+unit against `HEAD`'s headers and the working tree's (`__LINE__`/`__FILE__` pinned, line
+markers and blank lines dropped) identical, and `HDRS=1 tools/obj_identical.sh`
+`IDENTICAL`; text identity of the unit stands for the OpenMP -O2 object comparison, since
+no flag can compile two identical units differently. A `GetMagickModule()` call in the run
+then reports the new header's name, which the oracle normalises (ORACLE.md), as a moved
+`assert` may name it. Step 1's bar holds (`fx-execute-private.h` 5.01 to 5.62, the new
+`fx-execute-helpers-private.h` 9.38; `fx.c` and `fx-execute.c` stay 10.0).
 X11 conditional form (mandate, 2026-11-19; campaign A round 35): Form A also applies to a
 `.c` file whose include block is followed directly by `#if defined(MAGICKCORE_X11_DELEGATE)`,
 whose matching `#endif` is the file's last directive (the `widget-*.c` split products). The
@@ -34027,3 +34066,5 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-03 | NEW | UC | Unbrace a Case Body That Declares Nothing: a `switch` group written as its labels, `{`, statements ending in `break;`, `}`, with no declaration, label or `#` line inside the braces, loses the `{` and `}` lines, nothing else; one group per commit, kept only when *Large Method* leaves the function; proof every including object of an OpenMP `-O2` tree and every includer in the oracle's build identical (`obj_identical.sh` for a `.c` file) | `colorspace-hsb-hsi-to-rgb-private.h`'s `ConvertHSBToRGB` (campaign A, W57 round 40, lane a): 70 lines after Recipe DL, *Large Method*; its arguments are held and SD's split cost +0.657 % Ir; probe of `case 1:` unbraced: 68 lines, 9.31 to 9.68, 213 OpenMP objects and every oracle-build includer identical | mandate (2026-11-19) |
 | 2026-12-03 | AMEND | OH | Middle-run form, *Code Duplication* and *Primitive Obsession*: the form also takes these file-level findings when a stub probe of the chain leaves the carved header and every new header at 10.0, as the upstream shared mid-file form does; a run may be one twin of a duplicated set (one twin per header, not merged) or the header's first item after its `extern "C"` opener; wider than the OpenCL mid-file reading (whole family only) | `compare-similarity-metric-private.h` (campaign A, W57 round 40, lane d): 8.28 with *Overall Code Complexity*, *Code Duplication* (the five formula-different accumulators `AccumulateFUZZPixel`, `AccumulateMAEPixel`, `AccumulateMSEPixel`, `AccumulatePAPixel` and `AccumulatePDCPixel`, called only by `AccumulateMetricPixel`) and *Primitive Obsession*; carving the five one by one probes 8.54, 8.54, 8.54, 9.68, 10.0, every new header 10.0 | mandate (2026-11-19) |
 | 2026-12-07 | AMEND | N | Step 8, *one block alone*: the loop-body form's fill before the loop also serves a loop body from which only one block moves, in a function with no OpenMP region; in a `static inline` per-pixel callee both fill placements are timed, and a step whose region Ir still rises over the 0.01 % cap is disclosed with its per-case Ir in the message for the owner to decide (ruling of 2026-12-04; the cap is unchanged) | `composite-pixel-over-private.h`'s `CompositePixelOver` (campaign A, W57 lane d): the channel `switch` as `CompositePixelOverChannel`, probe 9.38 to 9.68; with the fill in the loop body the helper stayed out of line (+7.5 % sRGBA to +9.7 % CMYK `DrawPolygonPrimitive` Ir), with the fill before the loop the RGB, gray and meta-channel cases are unchanged and CMYK rises +0.18 % | mandate (2026-11-19) |
+| 2026-12-07 | AMEND | OH | *Several includers* (middle-run form): a Recipe S product header that several `.c` files include may give up a middle run, which may also hold object-like `#define`s no later item `#undef`s; the proof (preprocessed unit and `HDRS=1` object identical) runs on every includer | `fx-execute-private.h` (fx.c and fx-execute.c): `SetPtrShortExp` to `GetFxTruncValue`, between `struct _FxInfo` and `ExecuteRPN`, with `FxMaxFunctionDepth`, `WHICH_ATTR_CHAN`, `WHICH_NON_ATTR_CHAN` and `MaxLen`; probe 5.01 to 5.62, the new header 9.38 (campaign B, M152 lane c) | mandate (2026-12-04) |
+| 2026-12-07 | AMEND | B | *Maker callers*: a `static inline` header function may take its group by value through a `static inline NameOf` maker below the typedef when step 5's local in any form would lower a caller's file (Large Method, Code Duplication between twin callers); the call passes `NameOf(...)` with the old expressions in order; proof `HDRS=1 obj_identical.sh` identical or code generation only | `composite-pixel-blend-area-private.h`'s `CompositePixelInfoAreaBlend` (6 arguments): the block form gave `enhance-tone.c` 10.0 -> 9.57 (`HaldClutRow` Large Method) and `shear.c` 10.0 -> 9.38 (Code Duplication); with the maker both stay 10.0, `shear.o` identical, `enhance-tone.o` one commutative `fmul` with swapped operands (campaign B, M152 lane c) | mandate (2026-12-04) |

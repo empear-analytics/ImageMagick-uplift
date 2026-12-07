@@ -43,59 +43,86 @@ static inline double RoundToUnity(const double value)
   return(value < 0.0 ? 0.0 : (value > 1.0) ? 1.0 : value);
 }
 
-typedef struct _CompositePixelOverTerms
+typedef struct _CompositePixelOverPair
 {
   const PixelInfo
     *p;
+
+  const double
+    alpha;
+
+  const Quantum
+    *q;
+
+  const double
+    beta;
+} CompositePixelOverPair;
+
+static inline CompositePixelOverPair CompositePixelOverPairOf(
+  const PixelInfo *p,const double alpha,const Quantum *q,const double beta)
+{
+  const CompositePixelOverPair
+    pair = { p, alpha, q, beta };
+
+  return(pair);
+}
+
+typedef struct _CompositePixelOverChannel
+{
+  PixelChannel
+    channel;
+
+  ssize_t
+    i;
+
+  const PixelInfo
+    *p;
+
+  double
+    alpha;
 
   const Quantum
     *q;
 
   double
-    alpha,
     beta,
-    Da,
     gamma,
-    Sa;
-} CompositePixelOverTerms;
+    Sa,
+    Da;
 
-static inline void CompositePixelOverChannel(
-  const CompositePixelOverTerms *terms,const PixelChannel channel,
-  const ssize_t i,Quantum *composite)
+  Quantum
+    *composite;
+} CompositePixelOverChannel;
+
+static inline void CompositePixelOverOtherChannel(
+  const CompositePixelOverChannel *name)
 {
-  const PixelInfo
-    *const p = terms->p;
+  const PixelChannel
+    channel = name->channel;
 
-  const Quantum
-    *const q = terms->q;
+  const ssize_t
+    i = name->i;
+
+  const PixelInfo
+    *p = name->p;
 
   const double
-    alpha = terms->alpha,
-    beta = terms->beta,
-    Da = terms->Da,
-    gamma = terms->gamma,
-    Sa = terms->Sa;
+    alpha = name->alpha;
+
+  const Quantum
+    *q = name->q;
+
+  const double
+    beta = name->beta,
+    gamma = name->gamma,
+    Sa = name->Sa,
+    Da = name->Da;
+
+  Quantum
+    *composite = name->composite;
 
   switch (channel)
   {
-    case RedPixelChannel:
-    {
-      composite[i]=ClampToQuantum(gamma*MagickOver_((double) p->red,alpha,
-        (double) q[i],beta));
-      break;
-    }
-    case GreenPixelChannel:
-    {
-      composite[i]=ClampToQuantum(gamma*MagickOver_((double) p->green,alpha,
-        (double) q[i],beta));
-      break;
-    }
-    case BluePixelChannel:
-    {
-      composite[i]=ClampToQuantum(gamma*MagickOver_((double) p->blue,alpha,
-        (double) q[i],beta));
-      break;
-    }
     case BlackPixelChannel:
     {
       composite[i]=ClampToQuantum(gamma*MagickOver_((double) p->black,alpha,
@@ -116,11 +143,18 @@ static inline void CompositePixelOverChannel(
   }
 }
 
-static inline void CompositePixelOver(const Image *image,const PixelInfo *p,
-  const double alpha,const Quantum *q,const double beta,Quantum *composite)
+static inline void CompositePixelOver(const Image *image,
+  const CompositePixelOverPair blend,Quantum *composite)
 {
-  CompositePixelOverTerms
-    terms;
+  const PixelInfo
+    *p = blend.p;
+
+  const Quantum
+    *q = blend.q;
+
+  const double
+    alpha = blend.alpha,
+    beta = blend.beta;
 
   double
     Da,
@@ -137,13 +171,6 @@ static inline void CompositePixelOver(const Image *image,const PixelInfo *p,
   Da=QuantumScale*beta;
   gamma=Sa+Da-Sa*Da;
   gamma=MagickSafeReciprocal(gamma);
-  terms.p=p;
-  terms.q=q;
-  terms.alpha=alpha;
-  terms.beta=beta;
-  terms.Da=Da;
-  terms.gamma=gamma;
-  terms.Sa=Sa;
   for (i=0; i < (ssize_t) GetPixelChannels(image); i++)
   {
     PixelChannel
@@ -156,13 +183,73 @@ static inline void CompositePixelOver(const Image *image,const PixelInfo *p,
     traits=GetPixelChannelTraits(image,channel);
     if (traits == UndefinedPixelTrait)
       continue;
-    CompositePixelOverChannel(&terms,channel,i,composite);
+    switch (channel)
+    {
+      case RedPixelChannel:
+      {
+        composite[i]=ClampToQuantum(gamma*MagickOver_((double) p->red,alpha,
+          (double) q[i],beta));
+        break;
+      }
+      case GreenPixelChannel:
+      {
+        composite[i]=ClampToQuantum(gamma*MagickOver_((double) p->green,alpha,
+          (double) q[i],beta));
+        break;
+      }
+      case BluePixelChannel:
+      {
+        composite[i]=ClampToQuantum(gamma*MagickOver_((double) p->blue,alpha,
+          (double) q[i],beta));
+        break;
+      }
+      default:
+      {
+        const CompositePixelOverChannel
+          name = { channel, i, p, alpha, q, beta, gamma, Sa, Da, composite };
+
+        CompositePixelOverOtherChannel(&name);
+        break;
+      }
+    }
   }
 }
 
-static inline void CompositePixelInfoOver(const PixelInfo *p,const double alpha,
-  const PixelInfo *q,const double beta,PixelInfo *composite)
+typedef struct _CompositePixelInfoPair
 {
+  const PixelInfo
+    *p;
+
+  const double
+    alpha;
+
+  const PixelInfo
+    *q;
+
+  const double
+    beta;
+} CompositePixelInfoPair;
+
+static inline CompositePixelInfoPair CompositePixelInfoPairOf(
+  const PixelInfo *p,const double alpha,const PixelInfo *q,const double beta)
+{
+  const CompositePixelInfoPair
+    pair = { p, alpha, q, beta };
+
+  return(pair);
+}
+
+static inline void CompositePixelInfoOver(const CompositePixelInfoPair *pair,
+  PixelInfo *composite)
+{
+  const PixelInfo
+    *p = pair->p,
+    *q = pair->q;
+
+  const double
+    alpha = pair->alpha,
+    beta = pair->beta;
+
   double
     Da,
     gamma,
