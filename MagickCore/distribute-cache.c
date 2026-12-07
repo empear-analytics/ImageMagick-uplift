@@ -1192,6 +1192,80 @@ static MagickBooleanType NegotiateDPCSessionKey(SOCKET_TYPE client_socket,
   return(MagickTrue);
 }
 
+typedef struct _DPCCommandInfo
+{
+  SplayTreeInfo
+    *registry;
+
+  SOCKET_TYPE
+    client_socket;
+
+  uint64_t
+    session_key;
+
+  ExceptionInfo
+    *exception;
+} DPCCommandInfo;
+
+static MagickBooleanType ExecuteDPCCommand(const DPCCommandInfo *command_info,
+  const unsigned char command,MagickBooleanType status)
+{
+  SplayTreeInfo
+    *const registry = command_info->registry;
+
+  const SOCKET_TYPE
+    client_socket = command_info->client_socket;
+
+  const uint64_t
+    session_key = command_info->session_key;
+
+  ExceptionInfo
+    *const exception = command_info->exception;
+
+  switch (command)
+  {
+    case 'o':
+    {
+      status=OpenDistributeCache(registry,client_socket,session_key,
+        exception);
+      dpc_send(client_socket,sizeof(status),&status);
+      break;
+    }
+    case 'r':
+    {
+      status=ReadDistributeCachePixels(registry,client_socket,session_key,
+        exception);
+      break;
+    }
+    case 'R':
+    {
+      status=ReadDistributeCacheMetacontent(registry,client_socket,
+        session_key,exception);
+      break;
+    }
+    case 'w':
+    {
+      status=WriteDistributeCachePixels(registry,client_socket,session_key,
+        exception);
+      break;
+    }
+    case 'W':
+    {
+      status=WriteDistributeCacheMetacontent(registry,client_socket,
+        session_key,exception);
+      break;
+    }
+    case 'd':
+    {
+      status=DestroyDistributeCache(registry,session_key);
+      break;
+    }
+    default:
+      break;
+  }
+  return(status);
+}
+
 static void ServeDPCClientCommands(SOCKET_TYPE client_socket,
   uint64_t session_key)
 {
@@ -1221,6 +1295,9 @@ static void ServeDPCClientCommands(SOCKET_TYPE client_socket,
   */
   for (status=MagickFalse; ; )
   {
+    DPCCommandInfo
+      command_info;
+
     /*
       Each command must echo the authenticated session key.
     */
@@ -1232,47 +1309,11 @@ static void ServeDPCClientCommands(SOCKET_TYPE client_socket,
       (double) time((time_t *) NULL)+5.0);
     if ((count != (MagickOffsetType) sizeof(key)) || (key != session_key))
       break;
-    switch (command)
-    {
-      case 'o':
-      {
-        status=OpenDistributeCache(registry,client_socket,session_key,
-          exception);
-        dpc_send(client_socket,sizeof(status),&status);
-        break;
-      }
-      case 'r':
-      {
-        status=ReadDistributeCachePixels(registry,client_socket,session_key,
-          exception);
-        break;
-      }
-      case 'R':
-      {
-        status=ReadDistributeCacheMetacontent(registry,client_socket,
-          session_key,exception);
-        break;
-      }
-      case 'w':
-      {
-        status=WriteDistributeCachePixels(registry,client_socket,session_key,
-          exception);
-        break;
-      }
-      case 'W':
-      {
-        status=WriteDistributeCacheMetacontent(registry,client_socket,
-          session_key,exception);
-        break;
-      }
-      case 'd':
-      {
-        status=DestroyDistributeCache(registry,session_key);
-        break;
-      }
-      default:
-        break;
-    }
+    command_info.registry=registry;
+    command_info.client_socket=client_socket;
+    command_info.session_key=session_key;
+    command_info.exception=exception;
+    status=ExecuteDPCCommand(&command_info,command,status);
     if ((status == MagickFalse) || (command == 'd'))
       break;
   }
