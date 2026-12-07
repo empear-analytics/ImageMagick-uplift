@@ -32,10 +32,10 @@ static inline void TrimShortExpAt (FxInfo *pfx, const int c)
   if (p) (void) CopyMagickString(p, "...", 4);
 }
 
-static inline char * SetPtrShortExp (FxInfo *pfx, char *pExp, size_t len)
-{
   #define MaxLen 20
 
+static inline char * SetPtrShortExp (FxInfo *pfx, char *pExp, size_t len)
+{
   size_t slen;
 
   *pfx->ShortExp = '\0';
