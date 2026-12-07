@@ -33042,6 +33042,84 @@ finding leaves and the file reaches 10.0 (cs-mcp 1.5.16). Added by Claude Code (
 
 ---
 
+## Recipe DX - Drop a Break-Only Default That Ends Its Switch
+
+**Use when:** CodeScene reports *Complex Method* on a function whose `switch` ends with
+`default: break;`, reached from the group above it only by falling through, so that the
+label counts as a branch and does nothing: `distribute-cache-siphash-private.h`'s
+`AddSIPTailBytes`, whose `switch (length & 0x07)` ORs the tail bytes of a SipHash message
+in from `case 7:` down to `case 1:`, each group ending in `magick_fallthrough;`, and ends in
+`default: break;` (cc 9).
+
+**Not covered by:** Recipe DD, which drops a `case` group whose statements repeat the
+`default:` group's, never the `default:` itself; Recipe DL, which drops case labels that
+share the `default:` group; Recipe DF, which goes the other way and adds a `default:`;
+Recipe TC, which drops a `continue;` of a loop, not a label of a `switch`.
+
+**How:**
+
+1. The `switch` is not over an enumeration (no `-Wswitch` or `-Wswitch-enum` concern: an
+   integer expression such as `length & 0x07`), and its last group is `default:` whose only
+   statement is `break;`, with no other label on it and no statement after it.
+2. The group directly above it is reached by its own labels and ends in a fall-through
+   marker (`magick_fallthrough;`) or in `break;`, and no `goto` names a label in the
+   `switch`.
+3. Delete the `default: break;` line, and the fall-through marker that ended the group
+   above it (the marker must directly precede a label, and none follows now); nothing else
+   changes. A group above that ended in `break;` keeps it.
+4. Run `sh tools/obj_identical.sh <file>` (`HDRS=1` for a header, on each file that
+   includes it): it must print `IDENTICAL`; otherwise revert. Run the warning tools
+   (`tools/ci_warnings.sh`, `tools/cxx_warnings.sh`, `tools/ci_gcc_mimic.sh`) on each
+   includer: `-Wimplicit-fallthrough` must stay quiet.
+
+**Before:**
+
+```c
+  switch (length & 0x07)
+  {
+    case 7: b|=((uint64_t) message[6]) << 48; magick_fallthrough;
+    ...
+    case 1: b|=((uint64_t) message[0]); magick_fallthrough;
+    default: break;
+  }
+  return(b);
+```
+
+**After:**
+
+```c
+  switch (length & 0x07)
+  {
+    case 7: b|=((uint64_t) message[6]) << 48; magick_fallthrough;
+    ...
+    case 1: b|=((uint64_t) message[0]);
+  }
+  return(b);
+```
+
+**Careful:**
+
+- Why the behaviour is the same. A value that matches no label went to `default:`, whose
+  `break;` left the `switch`; with no `default:`, C (C11 6.8.4.2p5) runs none of the body
+  and the `switch` ends, the same next statement. The last `case` group fell into
+  `default:` and its `break;`; now it reaches the end of the body, which leaves the
+  `switch` as `break;` did. Nothing ran between the label and the `break;`.
+- The fall-through marker is an attribute on an empty statement that only silences
+  `-Wimplicit-fallthrough`; it emits no code, and a marker not followed by a label is an
+  error under Clang, so it goes with the label it pointed at.
+- On an enumeration a `default:` also keeps `-Wswitch` quiet about enumerators with no
+  label; step 1 refuses that case.
+
+**Evidence level:** guard, with `tools/obj_identical.sh` printing `IDENTICAL` (step 4).
+
+**Provenance:** 2026-12-07, from `distribute-cache-siphash-private.h`'s `AddSIPTailBytes`
+(campaign B, M151 lane a), the header's one finding (*Complex Method*, cc 9) after Recipe
+OH carved it out of `distribute-cache.c`; a probe without the line scores 10.0 (9.68
+before, cs-mcp 1.5.16). Added by Claude Code (Claude Opus 5.5) under the mandate of
+2026-10-24.
+
+---
+
 ## Catalogue changes
 
 | Date | Type | Recipe | Change | Evidence | Decided by |
@@ -33817,3 +33895,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-06 | AMEND | B | *Macro caller, by value*: a MagickPrivate function whose only call stands in a platform renaming macro of a private header takes the group by value through a `static inline` `NameOf` maker beside the typedef, since a macro expansion cannot declare the struct local and a compound literal does not compile as C++ (MSVC `/TP`) | `nt-base.c`'s `NTMapMemory` (`blob-info-private.h`'s `mmap`; 6 -> 4 arguments, file 9.68 -> 10.0); guard PASS, `--calls` +2 for `NTMapRequestOf` only; MSVC object compare over 113 objects, /W4 added 0, only `NTMapMemory` and `MapBlob` differ (register allocation) | owner |
 | 2026-12-07 | AMEND | OH | *Branch opener*: in the mid-file form on any `.c` file, the run may follow the `#if` or `#else` directive of a compiled branch whose leading items it is; the `.c` file names the new header on the run's first line inside the branch, the header adding no conditional | `distribute-cache.c`'s server registry handlers and SipHash helpers lead the `#else` of `#if !defined(MAGICKCORE_HAVE_DISTRIBUTE_CACHE)`; *Lines of Code in a Single File* (1,313) needs both out; probe 6.95 to 7.38 and 8.05, headers 8.28 and 9.68 (campaign B, M151 lane a) | mandate (2026-12-04) |
 | 2026-12-07 | AMEND | EX | *Loop-tail form* (step 5): for a block that ends the loop's body, a `continue;` shares the fall-through enumerator, one written plain local may go by pointer without a targets struct, a block whose every path exits gets no unreachable closing `return`, and another loop's tail that is the same token sequence in every `#if` arm may reuse the helper | `distribute-cache.c`'s `dpc_receive` and `dpc_receive_deadline`, whose loop tails (`if (count > 0) offset+=...; else if (count == 0) return(0); else { errno tests: continue; return(-2); return(-1); }`) are both functions' bumps and most of their cyclomatic complexity (13 and 15) and write only `offset`; the deadline copy has its `return(-1);` inside each arm. Probe of the chain: 8.05 to 8.81, both functions leave *Bumpy Road Ahead* and *Complex Method* (campaign B, M151 lane a) | mandate (2026-12-04) |
+| 2026-12-07 | NEW | DX | Drop a Break-Only Default That Ends Its Switch: a non-enumeration `switch` whose last group is `default: break;`, reached only by falling through, loses that line and the fall-through marker above it; guard, object identical | `distribute-cache-siphash-private.h`'s `AddSIPTailBytes` (cc 9, the header's one finding): probe 9.68 to 10.0 (campaign B, M151 lane a) | mandate (2026-10-24) |
