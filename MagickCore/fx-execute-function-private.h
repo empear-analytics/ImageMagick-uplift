@@ -237,7 +237,7 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnFunctionUPToV
     }
 }
 
-static magick_attribute((__always_inline__)) inline void ExecuteRpnFunction (
+static magick_attribute((__always_inline__)) inline void ExecuteRpnFunctionPToNull (
   const RpnElementInputs * in)
 {
   FxInfo
@@ -259,6 +259,29 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnFunction (
 
   RpnPixelInputs
     rpn_in;
+
+      switch (pel->operator_index) {
+        case fP:
+        case fSP:
+        case fVP: {
+          rpn_in.pfx=pfx;
+          rpn_in.pel=pel;
+          rpn_in.channel=channel;
+          rpn_in.imgx=imgx;
+          rpn_in.imgy=imgy;
+          (*regA) = ExecuteFuncP (&rpn_in, (*regA), (*regB));
+          break;
+        }
+        case fNull:
+          break;
+    }
+}
+
+static magick_attribute((__always_inline__)) inline void ExecuteRpnFunction (
+  const RpnElementInputs * in)
+{
+  ElementT
+    *const pel = in->pel;
 
   if (pel->operator_index < fChannel)
     {
@@ -296,21 +319,7 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnFunction (
       return;
     }
 
-      switch (pel->operator_index) {
-        case fP:
-        case fSP:
-        case fVP: {
-          rpn_in.pfx=pfx;
-          rpn_in.pel=pel;
-          rpn_in.channel=channel;
-          rpn_in.imgx=imgx;
-          rpn_in.imgy=imgy;
-          (*regA) = ExecuteFuncP (&rpn_in, (*regA), (*regB));
-          break;
-        }
-        case fNull:
-          break;
-    }
+  ExecuteRpnFunctionPToNull (in);
 }
 
 #if defined(__cplusplus) || defined(c_plusplus)
