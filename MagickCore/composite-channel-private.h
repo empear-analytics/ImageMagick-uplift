@@ -85,103 +85,22 @@ static void CompositeChannelRangeUndefinedToLuminize(
     red = 0.0,
     sans = 0.0;
 
+  if (compose <= ColorizeCompositeOp)
+    {
+      CompositeChannelRangeUndefinedToColorize(row,authentic,tile,pixel);
+      return;
+    }
   switch (compose)
   {
-    case AlphaCompositeOp:
-    {
-      (*pixel)=(double) QuantumRange*Sa;
-      break;
-    }
-    case AtopCompositeOp:
-    {
-      (*pixel)=(double) QuantumRange*(Sca*Da+Dca*(1.0-Sa));
-      break;
-    }
-    case BlendCompositeOp:
-    {
-      (*pixel)=gamma*(source_dissolve*Sa*Sc+canvas_dissolve*Da*Dc);
-      break;
-    }
     case CopyCompositeOp:
     {
       (*pixel)=(double) QuantumRange*Sca;
       break;
     }
-    case BlurCompositeOp:
     case DisplaceCompositeOp:
     case DistortCompositeOp:
     {
       (*pixel)=Sc;
-      break;
-    }
-    case BumpmapCompositeOp:
-    {
-      if (fabs((double) QuantumRange*Sa-(double) TransparentAlpha) < MagickEpsilon)
-        {
-          (*pixel)=Dc;
-          break;
-        }
-      (*pixel)=(QuantumScale*Si)*Dc;
-      break;
-    }
-    case ChangeMaskCompositeOp:
-    {
-      (*pixel)=Dc;
-      break;
-    }
-    case ClearCompositeOp:
-    {
-      (*pixel)=0.0;
-      break;
-    }
-    case ColorBurnCompositeOp:
-    {
-      D=(Da > 0.0) ? RoundToUnity(Dca/Da) : 0.0;
-      S=(Sa > 0.0) ? RoundToUnity(Sca/Sa) : 0.0;
-      if (fabs(S) < MagickEpsilon)
-        blend=0.0;
-      else
-        blend=MagickMin(1.0,MagickMax(0.0,1.0-(1.0-D)/S));
-      (*pixel)=(double) QuantumRange*gamma*RoundToUnity(Sa*Da*blend+Sa*
-        (1.0-Da)*S+Da*(1.0-Sa)*D);
-      break;
-    }
-    case ColorDodgeCompositeOp:
-    {
-      if (Sa > 0.0)
-        S=RoundToUnity(Sca/Sa);
-      else
-        S=0.0;
-      if (Da > 0.0)
-        D=RoundToUnity(Dca/Da);
-      else
-        D=0.0;
-      blend=GetColorDodgeBlend(S,D);
-      (*pixel)=(double) QuantumRange*gamma*(Sa*Da*blend+Sca*(1.0-Da)+Dca*
-        (1.0-Sa));
-      break;
-    }
-    case ColorizeCompositeOp:
-    {
-      if (fabs((double) QuantumRange*Sa-(double) TransparentAlpha) < MagickEpsilon)
-        {
-          (*pixel)=Dc;
-          break;
-        }
-      if (fabs((double) QuantumRange*Da-(double) TransparentAlpha) < MagickEpsilon)
-        {
-          (*pixel)=Sc;
-          break;
-        }
-      ConvertRGBToGeneric(colorspace,(double) (*canvas_pixel).red,
-        (double) (*canvas_pixel).green,(double) (*canvas_pixel).blue,
-        white_luminance,illuminant,&sans,&sans,&luma);
-      ConvertRGBToGeneric(colorspace,(double) (*source_pixel).red,
-        (double) (*source_pixel).green,(double) (*source_pixel).blue,
-        white_luminance,illuminant,&hue,&chroma,&sans);
-      ConvertGenericToRGB(colorspace,hue,chroma,luma,
-        white_luminance,illuminant,&red,&green,&blue);
-      (*pixel)=GetCompositeChannelColor(tile,red,green,blue);
       break;
     }
     case CopyAlphaCompositeOp:

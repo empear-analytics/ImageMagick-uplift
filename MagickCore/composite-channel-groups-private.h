@@ -17,7 +17,7 @@
   channel input structs, and the selections that
   CompositeChannelRangeMathematicsToDivide in composite-channel-private.h
   reaches through its default group. composite-image.c includes this header
-  only, directly before composite-channel-private.h.
+  only, directly before composite-channel-undefined-to-colorize-private.h.
 */
 #ifndef MAGICKCORE_COMPOSITE_CHANNEL_GROUPS_PRIVATE_H
 #define MAGICKCORE_COMPOSITE_CHANNEL_GROUPS_PRIVATE_H

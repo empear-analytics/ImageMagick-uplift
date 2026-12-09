@@ -289,6 +289,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/composite-channel-blend-private.h \
   MagickCore/composite-channel-mix-private.h \
   MagickCore/composite-channel-groups-private.h \
+  MagickCore/composite-channel-undefined-to-colorize-private.h \
   MagickCore/composite-channel-private.h \
   MagickCore/composite-image-blend-private.h \
   MagickCore/composite-image-over-private.h \
@@ -1274,6 +1275,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/composite-channel-blend-private.h \
   MagickCore/composite-channel-mix-private.h \
   MagickCore/composite-channel-groups-private.h \
+  MagickCore/composite-channel-undefined-to-colorize-private.h \
   MagickCore/composite-channel-private.h \
   MagickCore/composite-image-blend-private.h \
   MagickCore/composite-image-over-private.h \
