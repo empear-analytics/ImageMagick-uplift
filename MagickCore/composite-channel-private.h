@@ -22,7 +22,7 @@
 extern "C" {
 #endif
 
-static void CompositeChannelRangeUndefinedToLuminize(
+static void CompositeChannelRangeUndefinedToDifference(
   const CompositeRowInputs *row,const CompositePixelInputs *authentic,
   const CompositeChannelInputs *tile,MagickRealType *pixel)
 {
@@ -34,26 +34,26 @@ static void CompositeChannelRangeUndefinedToLuminize(
       CompositeChannelRangeUndefinedToColorize(row,authentic,tile,pixel);
       return;
     }
-  if (compose <= DifferenceCompositeOp)
-    {
-      CompositeChannelRangeCopyBlackToDifference(row,authentic,tile,pixel);
-      return;
-    }
-  if (compose <= HardMixCompositeOp)
-    {
-      CompositeChannelRangeDisplaceToHardMix(row,authentic,tile,pixel);
-      return;
-    }
-  CompositeChannelRangeHueToLuminize(row,authentic,tile,pixel);
+  CompositeChannelRangeCopyBlackToDifference(row,authentic,tile,pixel);
 }
 
-static void CompositeChannelRangeMathematicsToDivide(
+static void CompositeChannelRangeDisplaceToDivide(
   const CompositeRowInputs *row,const CompositePixelInputs *authentic,
   const CompositeChannelInputs *tile,MagickRealType *pixel)
 {
   const CompositeOperator
     compose = row->compose;
 
+  if (compose <= HardMixCompositeOp)
+    {
+      CompositeChannelRangeDisplaceToHardMix(row,authentic,tile,pixel);
+      return;
+    }
+  if (compose <= LuminizeCompositeOp)
+    {
+      CompositeChannelRangeHueToLuminize(row,authentic,tile,pixel);
+      return;
+    }
   if (compose <= MultiplyCompositeOp)
     {
       CompositeChannelRangeMathematicsToMultiply(row,authentic,tile,pixel);
@@ -79,12 +79,12 @@ static void CompositeChannelColor(const CompositeRowInputs *row,
   const CompositeOperator
     compose = row->compose;
 
-  if (compose <= LuminizeCompositeOp)
+  if (compose <= DifferenceCompositeOp)
     {
-      CompositeChannelRangeUndefinedToLuminize(row,authentic,tile,pixel);
+      CompositeChannelRangeUndefinedToDifference(row,authentic,tile,pixel);
       return;
     }
-  CompositeChannelRangeMathematicsToDivide(row,authentic,tile,pixel);
+  CompositeChannelRangeDisplaceToDivide(row,authentic,tile,pixel);
 }
 
 #if defined(__cplusplus) || defined(c_plusplus)
