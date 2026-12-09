@@ -5185,6 +5185,24 @@ through a jump or a `return`.
    addresses as the initialiser (`const Targets targets = { &a, &b, &c, &d, &e };`)
    and calls `Helper(&name,&targets);`, so step 6's arguments are the two structs.
    Nothing else in the text changes.
+   *Address members, per-element form* (2026-12-09). When the variables the block
+   reads or writes already have their addresses taken by the caller for another
+   helper (`ExecuteRPN`'s `const PopTargets targets = { &regA, &regB, &regC, &regD,
+   &regE };`, which `PopArguments` writes through), they live in memory either way: the
+   input struct may carry their addresses as pointer members (`fxFltType *regA`, the
+   variable's name, its type with one `*` more), filled with `&v`; the new function binds
+   `T *const v = in->v;` and the block's text writes `(*v)` at every use, reads included,
+   as step 4 says. The existing struct is not passed: that would add the new function as
+   a second reader of the other helper's argument, and gcc then stops splitting it into
+   registers for the other helper's out-of-line copy (stores of the five addresses per
+   iteration, measured). A written variable whose address the caller takes nowhere else
+   (the loop counter `i` that a `goto` opcode sets) still goes as its own pointer
+   parameter, never a member. When the block is the body of a per-pixel or per-element
+   loop (an interpreter's opcode `switch`), the new function is declared `static
+   magick_attribute((__always_inline__)) inline` when the object of the timing build
+   (`gcc-16 -O2 -fopenmp` assembly) shows it out of line, as Recipe TI step 6 does, and
+   the fill stands directly before the call in each iteration: inlined, it costs no
+   store.
 8. Existing input structs (2026-11-30). When every variable the block only reads is a
    `const` local that the caller binds once, at the top of its body, from a member of
    one of the caller's own `const T *` parameters (at most two such parameters, the
@@ -34075,3 +34093,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-07 | AMEND | OH | *Several includers* (middle-run form): a Recipe S product header that several `.c` files include may give up a middle run, which may also hold object-like `#define`s no later item `#undef`s; the proof (preprocessed unit and `HDRS=1` object identical) runs on every includer | `fx-execute-private.h` (fx.c and fx-execute.c): `SetPtrShortExp` to `GetFxTruncValue`, between `struct _FxInfo` and `ExecuteRPN`, with `FxMaxFunctionDepth`, `WHICH_ATTR_CHAN`, `WHICH_NON_ATTR_CHAN` and `MaxLen`; probe 5.01 to 5.62, the new header 9.38 (campaign B, M152 lane c) | mandate (2026-12-04) |
 | 2026-12-07 | AMEND | B | *Maker callers*: a `static inline` header function may take its group by value through a `static inline NameOf` maker below the typedef when step 5's local in any form would lower a caller's file (Large Method, Code Duplication between twin callers); the call passes `NameOf(...)` with the old expressions in order; proof `HDRS=1 obj_identical.sh` identical or code generation only | `composite-pixel-blend-area-private.h`'s `CompositePixelInfoAreaBlend` (6 arguments): the block form gave `enhance-tone.c` 10.0 -> 9.57 (`HaldClutRow` Large Method) and `shear.c` 10.0 -> 9.38 (Code Duplication); with the maker both stay 10.0, `shear.o` identical, `enhance-tone.o` one commutative `fmul` with swapped operands (campaign B, M152 lane c) | mandate (2026-12-04) |
 | 2026-12-09 | AMEND | B | *Maker callers*, no `const` members: a type a maker returns has no top-level `const` member, since MSVC compiles the headers as C++ inside `extern "C"` and warns C4190 (an error under `/WX`) for a returned struct with one; proof `HDRS=1 obj_identical.sh` IDENTICAL on every includer | `composite-pixel-over-private.h`'s `CompositePixelOverPair` and `CompositePixelInfoPair` (`alpha`, `beta`), which broke main's Windows x64, x86 and arm64 builds after PR #148 (campaign B, M153) | mandate (2026-12-04) |
+| 2026-12-09 | AMEND | Z | Step 7, *address members, per-element form*: variables whose addresses the caller already takes for another helper's targets struct may travel as pointer members of the input struct (`T *v`, filled `&v`, bound `T *const v = in->v;`, used `(*v)`), the existing struct not passed on; a written variable whose address is taken nowhere else stays its own pointer parameter; a block that is a per-element loop body is declared `magick_attribute((__always_inline__))` when the timing build shows it out of line | `fx-execute-private.h`'s `ExecuteRPN` (campaign B, M154 lane d): the opcode `switch` reads `regB` to `regE` and writes `regA` and `i`, whose five register addresses `PopTargets` holds for `PopArguments`; gcc-16 put the moved `switch` out of line until forced, and passing `&targets` made it store the five addresses per element | mandate (2026-10-24) |
