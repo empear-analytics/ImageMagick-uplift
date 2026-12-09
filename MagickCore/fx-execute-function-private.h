@@ -27,14 +27,11 @@ extern "C" {
 
 #include "MagickCore/fx-execute-function-abs-to-ceil-private.h"
 
-static magick_attribute((__always_inline__)) inline void ExecuteRpnFunction (
+static magick_attribute((__always_inline__)) inline void ExecuteRpnFunctionChannelToInt (
   const RpnElementInputs * in)
 {
   FxInfo
     *const pfx = in->pfx;
-
-  fxRtT
-    *const pfxrt = in->pfxrt;
 
   ElementT
     *const pel = in->pel;
@@ -46,12 +43,6 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnFunction (
     imgx = in->imgx,
     imgy = in->imgy;
 
-  const fxImgXYT
-    xy = in->xy;
-
-  const Quantum
-    *const p = in->p;
-
   Image
     *const img = in->img;
 
@@ -61,15 +52,6 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnFunction (
     *const regC = in->regC,
     *const regD = in->regD,
     *const regE = in->regE;
-
-  RpnPixelInputs
-    rpn_in;
-
-  if (pel->operator_index < fChannel)
-    {
-      ExecuteRpnFunctionAbsToCeil (in);
-      return;
-    }
 
       switch (pel->operator_index) {
         case fChannel:
@@ -129,6 +111,55 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnFunction (
         case fInt:
           (*regA) = floor ((double) (*regA));
           break;
+    }
+}
+
+static magick_attribute((__always_inline__)) inline void ExecuteRpnFunction (
+  const RpnElementInputs * in)
+{
+  FxInfo
+    *const pfx = in->pfx;
+
+  fxRtT
+    *const pfxrt = in->pfxrt;
+
+  ElementT
+    *const pel = in->pel;
+
+  const PixelChannel
+    channel = in->channel;
+
+  const ssize_t
+    imgx = in->imgx,
+    imgy = in->imgy;
+
+  const fxImgXYT
+    xy = in->xy;
+
+  const Quantum
+    *const p = in->p;
+
+  fxFltType
+    *const regA = in->regA,
+    *const regB = in->regB,
+    *const regC = in->regC;
+
+  RpnPixelInputs
+    rpn_in;
+
+  if (pel->operator_index < fChannel)
+    {
+      ExecuteRpnFunctionAbsToCeil (in);
+      return;
+    }
+
+  if (pel->operator_index < fIsnan)
+    {
+      ExecuteRpnFunctionChannelToInt (in);
+      return;
+    }
+
+      switch (pel->operator_index) {
         case fIsnan:
           (*regA) = (fxFltType) (!!IsNaN ((double) (*regA)));
           break;
