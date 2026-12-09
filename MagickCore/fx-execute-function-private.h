@@ -99,7 +99,7 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnFunctionDoToU
     }
 }
 
-static magick_attribute((__always_inline__)) inline void ExecuteRpnFunction (
+static magick_attribute((__always_inline__)) inline void ExecuteRpnFunctionU0 (
   const RpnElementInputs * in)
 {
   FxInfo
@@ -122,36 +122,7 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnFunction (
     *const p = in->p;
 
   fxFltType
-    *const regA = in->regA,
-    *const regB = in->regB,
-    *const regC = in->regC;
-
-  RpnPixelInputs
-    rpn_in;
-
-  if (pel->operator_index < fChannel)
-    {
-      ExecuteRpnFunctionAbsToCeil (in);
-      return;
-    }
-
-  if (pel->operator_index < fIsnan)
-    {
-      ExecuteRpnFunctionChannelToInt (in);
-      return;
-    }
-
-  if (pel->operator_index < fDo)
-    {
-      ExecuteRpnFunctionIsnanToTrunc (in);
-      return;
-    }
-
-  if (pel->operator_index < fU0)
-    {
-      ExecuteRpnFunctionDoToU (in);
-      return;
-    }
+    *const regA = in->regA;
 
       switch (pel->operator_index) {
         case fU0: {
@@ -186,6 +157,67 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnFunction (
           }
           break;
         }
+    }
+}
+
+static magick_attribute((__always_inline__)) inline void ExecuteRpnFunction (
+  const RpnElementInputs * in)
+{
+  FxInfo
+    *const pfx = in->pfx;
+
+  ElementT
+    *const pel = in->pel;
+
+  const PixelChannel
+    channel = in->channel;
+
+  const ssize_t
+    imgx = in->imgx,
+    imgy = in->imgy;
+
+  const fxImgXYT
+    xy = in->xy;
+
+  fxFltType
+    *const regA = in->regA,
+    *const regB = in->regB,
+    *const regC = in->regC;
+
+  RpnPixelInputs
+    rpn_in;
+
+  if (pel->operator_index < fChannel)
+    {
+      ExecuteRpnFunctionAbsToCeil (in);
+      return;
+    }
+
+  if (pel->operator_index < fIsnan)
+    {
+      ExecuteRpnFunctionChannelToInt (in);
+      return;
+    }
+
+  if (pel->operator_index < fDo)
+    {
+      ExecuteRpnFunctionIsnanToTrunc (in);
+      return;
+    }
+
+  if (pel->operator_index < fU0)
+    {
+      ExecuteRpnFunctionDoToU (in);
+      return;
+    }
+
+  if (pel->operator_index < fUP)
+    {
+      ExecuteRpnFunctionU0 (in);
+      return;
+    }
+
+      switch (pel->operator_index) {
         case fUP: {
           /* 3 args are: ImgNum, x, y */
           ssize_t ImgNum = ChkImgNum (pfx, (*regA));
