@@ -1284,14 +1284,11 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnAttribute (
     }
 }
 
-static magick_attribute((__always_inline__)) inline void ExecuteRpnElement (
-  const RpnElementInputs * in, int * i)
+static magick_attribute((__always_inline__)) inline void ExecuteRpnSymbol (
+  const RpnElementInputs * in)
 {
   FxInfo
     *const pfx = in->pfx;
-
-  fxRtT
-    *const pfxrt = in->pfxrt;
 
   ElementT
     *const pel = in->pel;
@@ -1313,24 +1310,6 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnElement (
 
   fxFltType
     *const regA = in->regA;
-
-  if (pel->operator_index < fAbs)
-    {
-      ExecuteRpnOperator (in);
-      return;
-    }
-
-  if (pel->operator_index < aDepth)
-    {
-      ExecuteRpnFunction (in);
-      return;
-    }
-
-  if (pel->operator_index < sHue)
-    {
-      ExecuteRpnAttribute (in);
-      return;
-    }
 
       switch (pel->operator_index) {
         case sHue: /* of conversion to HSL */
@@ -1387,6 +1366,52 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnElement (
         case sNull:
           break;
 
+    }
+}
+
+static magick_attribute((__always_inline__)) inline void ExecuteRpnElement (
+  const RpnElementInputs * in, int * i)
+{
+  FxInfo
+    *const pfx = in->pfx;
+
+  fxRtT
+    *const pfxrt = in->pfxrt;
+
+  ElementT
+    *const pel = in->pel;
+
+  Image
+    *const img = in->img;
+
+  fxFltType
+    *const regA = in->regA;
+
+  if (pel->operator_index < fAbs)
+    {
+      ExecuteRpnOperator (in);
+      return;
+    }
+
+  if (pel->operator_index < aDepth)
+    {
+      ExecuteRpnFunction (in);
+      return;
+    }
+
+  if (pel->operator_index < sHue)
+    {
+      ExecuteRpnAttribute (in);
+      return;
+    }
+
+  if (pel->operator_index < rGoto)
+    {
+      ExecuteRpnSymbol (in);
+      return;
+    }
+
+      switch (pel->operator_index) {
         case rGoto:
           assert (pel->element_index >= 0);
           (*i) = pel->element_index-1; /* -1 because 'for' loop will increment. */
