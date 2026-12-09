@@ -29,18 +29,14 @@ extern "C" {
 
 #include "MagickCore/fx-execute-function-channel-to-int-private.h"
 
-static magick_attribute((__always_inline__)) inline void ExecuteRpnFunctionIsnanToTrunc (
+static magick_attribute((__always_inline__)) inline void ExecuteRpnFunctionIsnanToLogtwo (
   const RpnElementInputs * in)
 {
-  fxRtT
-    *const pfxrt = in->pfxrt;
-
   ElementT
     *const pel = in->pel;
 
   fxFltType
-    *const regA = in->regA,
-    *const regB = in->regB;
+    *const regA = in->regA;
 
       switch (pel->operator_index) {
         case fIsnan:
@@ -68,6 +64,29 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnFunctionIsnan
         case fLogtwo:
           (*regA) = log10((double) (*regA)) / log10(2.0);
           break;
+    }
+}
+
+static magick_attribute((__always_inline__)) inline void ExecuteRpnFunctionIsnanToTrunc (
+  const RpnElementInputs * in)
+{
+  fxRtT
+    *const pfxrt = in->pfxrt;
+
+  ElementT
+    *const pel = in->pel;
+
+  fxFltType
+    *const regA = in->regA,
+    *const regB = in->regB;
+
+  if (pel->operator_index < fLog)
+    {
+      ExecuteRpnFunctionIsnanToLogtwo (in);
+      return;
+    }
+
+      switch (pel->operator_index) {
         case fLog:
           (*regA) = log10 ((double) (*regA));
           break;
