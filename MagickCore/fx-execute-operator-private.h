@@ -24,20 +24,14 @@
 extern "C" {
 #endif
 
-static magick_attribute((__always_inline__)) inline void ExecuteRpnOperator (
+static magick_attribute((__always_inline__)) inline void ExecuteRpnOperatorAddEqToUnaryMinus (
   const RpnElementInputs * in)
 {
-  FxInfo
-    *const pfx = in->pfx;
-
   fxRtT
     *const pfxrt = in->pfxrt;
 
   ElementT
     *const pel = in->pel;
-
-  const PixelChannel
-    channel = in->channel;
 
   fxFltType
     *const regA = in->regA,
@@ -83,6 +77,32 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnOperator (
         case oUnaryMinus:
           (*regA) = -(*regA);
           break;
+    }
+}
+
+static magick_attribute((__always_inline__)) inline void ExecuteRpnOperator (
+  const RpnElementInputs * in)
+{
+  FxInfo
+    *const pfx = in->pfx;
+
+  ElementT
+    *const pel = in->pel;
+
+  const PixelChannel
+    channel = in->channel;
+
+  fxFltType
+    *const regA = in->regA,
+    *const regB = in->regB;
+
+  if (pel->operator_index < oLshift)
+    {
+      ExecuteRpnOperatorAddEqToUnaryMinus (in);
+      return;
+    }
+
+      switch (pel->operator_index) {
         case oLshift:
           if (CastDoubleToSizeT((double) (*regB)+0.5) >= (8*sizeof(size_t)))
             {
