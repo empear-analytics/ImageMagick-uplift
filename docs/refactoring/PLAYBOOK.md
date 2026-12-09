@@ -33325,7 +33325,8 @@ RC, which move a case's body and leave every label, and the cc with it, in the c
    so that each *leaf* (step 3) stays under the thresholds: cc 8 or less (one per label,
    `default` included, and per decision of the bodies), under 70 lines. Then group the
    leaves into *range functions* of at most five leaves, one new header each, and, when
-   there are more than three range functions, split them into a lower and an upper half.
+   there are more than three range functions, split them into a lower and an upper half
+   at a pivot enumerator `P` (step 5); the leaves of each half are cut within the half.
    Probe the whole end state with `tools/ch.py` before the first step: every new header
    holds at most six functions (*Overall Code Complexity* and *Overall Function Size* come
    with the seventh) and no two leaves of one header may be clones.
@@ -33333,9 +33334,13 @@ RC, which move a case's body and leave every label, and the cc with it, in the c
    (types, names, order), declaring the locals its groups read or write with `F`'s
    initialiser text (Recipe SD step 6), whose body is `switch (e)` holding, in the
    selection's order, every group with a label in `lo..hi`, with only those labels (a group
-   whose labels fall in two ranges is copied into both, its body unchanged), and the
-   group `default:` with the selection's default body when the range holds a value no
-   label names, or is the lowest or the highest range.
+   whose labels fall in two ranges is copied into both, its body unchanged), and, last,
+   the group `default:` with the selection's default body. Every leaf has it: a `switch`
+   over an enumeration with no `default:` that leaves enumerators unnamed draws
+   `-Wswitch`, an error in CI's gcc job; in a range whose every value has a label it is
+   never reached. A parameter no statement of the leaf names is written
+   `magick_unused(p)` in the signature and named in `magick_unreferenced(p);` after the
+   declarations (the gcc job builds with `-Wextra`).
 4. A *range function* over leaves (or range functions) `G1..Gn`, in ascending order, binds
    `e` as `F` did and is `n-1` guards `if (e <= Hi) { Gi(params); return; }`, `Hi` the last
    enumerator of `Gi`'s range, followed by the call `Gn(params);`. Calls pass `F`'s
@@ -33394,7 +33399,7 @@ static void CompositeChannelColor(const CompositeRowInputs *row,
 **After:**
 
 ```c
-/* composite-channel-undefined-to-colorize-private.h, one of seven range headers */
+/* composite-channel-undefined-to-colorize-private.h, one of eight range headers */
 static void CompositeChannelColorUndefinedToBumpmap(
   const CompositeRowInputs *row,const CompositePixelInputs *authentic,
   const CompositeChannelInputs *tile,MagickRealType *pixel)
@@ -33486,9 +33491,11 @@ over the files; `Timing: pending` when step 8's path length grows for any value.
 **Provenance:** 2026-12-09, from `composite-channel-private.h`'s `CompositeChannelColor`
 (campaign B, M154 lane c), held by campaign A at 6.75 under the per-pixel Ir rule after
 five Recipe SD links. The end state's stub probe: `composite-channel-private.h` 6.75 to
-10.0 and seven new range headers at 10.0 (32 leaves, cs-mcp 1.5.16); the skeleton's
+10.0 and eight new range headers at 10.0 (35 leaves, cs-mcp 1.5.16); the skeleton's
 dispatch, from entry to body, 18.7 instructions on average over the 83 operators (29 at
-most) before and 17.1 (22 at most) after, gcc-16 `-O2`. Added by Claude Code (Claude Opus
+most) before and 17.0 (25 at most) after, gcc-16 `-O2`. Amended the same day (M154 lane
+c, after the first step): every leaf carries the `default:` group and unused parameters
+take `magick_unused`, both found by `ci_gcc_mimic.sh` on the first carve. Added by Claude Code (Claude Opus
 5.5) under the mandate of 2026-10-24.
 
 ---
@@ -34276,3 +34283,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-07 | AMEND | B | *Maker callers*: a `static inline` header function may take its group by value through a `static inline NameOf` maker below the typedef when step 5's local in any form would lower a caller's file (Large Method, Code Duplication between twin callers); the call passes `NameOf(...)` with the old expressions in order; proof `HDRS=1 obj_identical.sh` identical or code generation only | `composite-pixel-blend-area-private.h`'s `CompositePixelInfoAreaBlend` (6 arguments): the block form gave `enhance-tone.c` 10.0 -> 9.57 (`HaldClutRow` Large Method) and `shear.c` 10.0 -> 9.38 (Code Duplication); with the maker both stay 10.0, `shear.o` identical, `enhance-tone.o` one commutative `fmul` with swapped operands (campaign B, M152 lane c) | mandate (2026-12-04) |
 | 2026-12-09 | AMEND | B | *Maker callers*, no `const` members: a type a maker returns has no top-level `const` member, since MSVC compiles the headers as C++ inside `extern "C"` and warns C4190 (an error under `/WX`) for a returned struct with one; proof `HDRS=1 obj_identical.sh` IDENTICAL on every includer | `composite-pixel-over-private.h`'s `CompositePixelOverPair` and `CompositePixelInfoPair` (`alpha`, `beta`), which broke main's Windows x64, x86 and arm64 builds after PR #148 (campaign B, M153) | mandate (2026-12-04) |
 | 2026-12-09 | NEW | ES | Split a Selection over an Enumeration by Value Ranges: a `switch` over an enumeration-typed `const` variable (with the Recipe SD chain behind its `default:`, if any) becomes a tree of range tests `if (e <= Hi) { G(...); return; }` over leaf selections of consecutive enumerator values, each leaf under the cc and length thresholds, five leaves and their range function per new header, a group whose labels fall in two ranges copied into both; first step halves the `switch` in place, each later step carves the lowest range of a half; proof `tools/range_split_check.py` (every enumerator, both ends and the 32-bit extremes routed to the same body text) and the oracle | `composite-channel-private.h`'s `CompositeChannelColor` (cc 141, held at 6.75 by campaign A under the Ir rule): end-state probe 6.75 to 10.0, seven range headers at 10.0; skeleton dispatch 18.7 to 17.1 instructions on average (campaign B, M154 lane c) | mandate (2026-10-24) |
+| 2026-12-09 | AMEND | ES | Every leaf carries the selection's `default:` group (a leaf `switch` over an enumeration without one draws `-Wswitch`, an error in CI's gcc job); a parameter a leaf never names is written `magick_unused(p)` and named in `magick_unreferenced(p);` (`-Wextra`); the leaves are cut within each half; `range_split_check.py` reads `magick_unused(p)` as `p` | `ci_gcc_mimic.sh` on the first carve of `CompositeChannelColor` (M154 lane c): `-Wswitch` on a one-label leaf, `-Wunused-parameter` on `CompositeChannelColorPlusToReplace`; end-state probe still 10.0 for every header, 35 leaves | mandate (2026-10-24) |

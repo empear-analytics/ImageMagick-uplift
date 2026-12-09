@@ -57,16 +57,26 @@ def enum_values(header, typ):
     return vals
 
 def functions(text):
-    """{name: (params, body tokens)} for every `static void name(...) { ... }`."""
+    """{name: (params, body tokens)} for every `static void name(...) { ... }`; a parameter
+    written `magick_unused(p)` is read as `p`."""
     out = {}
-    for m in re.finditer(r"^static void (\w+)\(([^)]*)\)\s*\{", text, flags=re.M):
+    for m in re.finditer(r"^static void (\w+)\(", text, flags=re.M):
         i = m.end(); depth = 1
+        while depth:
+            if text[i] == "(": depth += 1
+            elif text[i] == ")": depth -= 1
+            i += 1
+        plist = re.sub(r"magick_unused\((\w+)\)", r"\1", text[m.end():i - 1])
+        j = i
+        while text[j] in " \t\n": j += 1
+        if text[j] != "{": continue
+        start = j + 1; i = start; depth = 1
         while depth:
             if text[i] == "{": depth += 1
             elif text[i] == "}": depth -= 1
             i += 1
-        params = [p.strip().split()[-1].lstrip("*") for p in m.group(2).split(",")]
-        out[m.group(1)] = (params, tokens(text[m.end():i - 1]))
+        params = [p.strip().split()[-1].lstrip("*") for p in plist.split(",")]
+        out[m.group(1)] = (params, tokens(text[start:i - 1]))
     return out
 
 def block(toks, i):
