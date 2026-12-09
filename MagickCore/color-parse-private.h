@@ -658,8 +658,11 @@ static void SetHueColorFromGeometry(PixelInfo *color,
   {
     case HCLColorspace:
     {
+      const XYZToRGBTarget
+        target = { (&red), (&green), (&blue) };
+
       ConvertHCLToRGB(fmod(fmod(geometry_info.rho,360.0)+360.0,360.0)/
-        360.0,geometry_info.sigma,geometry_info.xi,&red,&green,&blue);
+        360.0,geometry_info.sigma,geometry_info.xi,&target);
       break;
     }
     case HSBColorspace:

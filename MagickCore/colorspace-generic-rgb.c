@@ -392,6 +392,9 @@ MagickPrivate void ConvertGenericToRGB(const ColorspaceType colorspace,
   GenericToRGBInput
     input;
 
+  const XYZToRGBTarget
+    rgb_target = { R, G, B };
+
   input.colorspace=colorspace;
   input.X=X;
   input.Y=Y;
@@ -445,7 +448,7 @@ MagickPrivate void ConvertGenericToRGB(const ColorspaceType colorspace,
       break;
     }
     case HCLColorspace:
-      ConvertHCLToRGB(X,Y,Z,R,G,B);
+      ConvertHCLToRGB(X,Y,Z,&rgb_target);
       break;
     case HCLpColorspace:
     {

@@ -724,11 +724,20 @@ static inline void ModulateHueSpace(const ModulateConversion *conversion,
   convert_to_rgb(hue,saturation,brightness,red,green,blue);
 }
 
+static inline void ConvertHCLToRGBEntry(const double hue,const double chroma,
+  const double luma,double *red,double *green,double *blue)
+{
+  const XYZToRGBTarget
+    target = { red, green, blue };
+
+  ConvertHCLToRGB(hue,chroma,luma,&target);
+}
+
 static inline void ModulateHCL(const ModulateInfo *modulate_info,
   double *red,double *green,double *blue)
 {
   const ModulateConversion
-    conversion = { modulate_info,ConvertRGBToHCL,ConvertHCLToRGB };
+    conversion = { modulate_info,ConvertRGBToHCL,ConvertHCLToRGBEntry };
 
   ModulateHueSpace(&conversion,red,green,blue);
 }
