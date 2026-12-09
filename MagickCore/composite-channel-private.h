@@ -29,10 +29,6 @@ static void CompositeChannelRangeUndefinedToLuminize(
   const CompositeOperator
     compose = row->compose;
 
-  const MagickRealType
-    canvas_dissolve = row->canvas_dissolve,
-    source_dissolve = row->source_dissolve;
-
   const MagickBooleanType
     compose_sync = row->compose_sync;
 
@@ -86,106 +82,13 @@ static void CompositeChannelRangeUndefinedToLuminize(
       CompositeChannelRangeCopyBlackToDifference(row,authentic,tile,pixel);
       return;
     }
+  if (compose <= HardMixCompositeOp)
+    {
+      CompositeChannelRangeDisplaceToHardMix(row,authentic,tile,pixel);
+      return;
+    }
   switch (compose)
   {
-    case DisplaceCompositeOp:
-    case DistortCompositeOp:
-    {
-      (*pixel)=Sc;
-      break;
-    }
-    case DstCompositeOp:
-    {
-      (*pixel)=Dc;
-      break;
-    }
-    case DissolveCompositeOp:
-    {
-      (*pixel)=gamma*(source_dissolve*Sa*Sc-source_dissolve*Sa*
-        canvas_dissolve*Da*Dc+canvas_dissolve*Da*Dc);
-      break;
-    }
-    case DivideDstCompositeOp:
-    {
-      if (compose_sync == MagickFalse)
-        {
-          (*pixel)=GetChannelQuotient(Sc,Dc);
-          break;
-        }
-      if (fabs(Dca) < MagickEpsilon)
-        (*pixel)=(double) QuantumRange*gamma*(Sca+(1.0-Sa));
-      else
-        (*pixel)=(double) QuantumRange*gamma*(Sca/Dca+Sca*(1.0-Da)+Dca*(1.0-Sa));
-      break;
-    }
-    case DivideSrcCompositeOp:
-    {
-      if (compose_sync == MagickFalse)
-        {
-          (*pixel)=GetChannelQuotient(Dc,Sc);
-          break;
-        }
-      if (fabs(Dca) < MagickEpsilon)
-        (*pixel)=(double) QuantumRange*gamma*(Dca+(1.0-Da));
-      else
-        (*pixel)=(double) QuantumRange*gamma*(Dca/Sca+Dca*(1.0-Sa)+Sca*(1.0-Da));
-      break;
-    }
-    case DstAtopCompositeOp:
-    {
-      (*pixel)=(double) QuantumRange*(Dca*Sa+Sca*(1.0-Da));
-      break;
-    }
-    case DstInCompositeOp:
-    {
-      (*pixel)=(double) QuantumRange*gamma*(Dca*Sa);
-      break;
-    }
-    case DstOutCompositeOp:
-    {
-      (*pixel)=(double) QuantumRange*gamma*(Dca*(1.0-Sa));
-      break;
-    }
-    case DstOverCompositeOp:
-    {
-      (*pixel)=(double) QuantumRange*gamma*(Dca+Sca*(1.0-Da));
-      break;
-    }
-    case ExclusionCompositeOp:
-    {
-      S=(Sa > 0.0) ? RoundToUnity(Sca/Sa) : 0.0;
-      D=(Da > 0.0) ? RoundToUnity(Dca/Da) : 0.0;
-      blend=RoundToUnity(S+D-2.0*S*D);
-      (*pixel)=(double) QuantumRange*RoundToUnity((blend*Sa+D*(1.0-Sa))*
-        (Sa+Da-Sa*Da));
-      break;
-    }
-    case HardLightCompositeOp:
-    {
-      D=(Da > 0.0) ? RoundToUnity(Dca/Da) : 0.0;
-      S=(Sa > 0.0) ? RoundToUnity(Sca/Sa) : 0.0;
-      if (S <= 0.5)
-        blend=2.0*S*D;
-      else
-        blend=1.0-2.0*(1.0-S)*(1.0-D);
-      (*pixel)=(double) QuantumRange*gamma*RoundToUnity((1.0-Da)*Sca+
-        (1.0-Sa)*Dca+blend*Sa*Da);
-      break;
-    }
-    case HardMixCompositeOp:
-    {
-      double
-        hardmix,
-        vivid;
-
-      S=(Sa > 0.0) ? RoundToUnity(Sca/Sa) : 0.0;
-      D=(Da > 0.0) ? RoundToUnity(Dca/Da) : 0.0;
-      vivid=GetHardMixVivid(S,D);
-      hardmix=(vivid < 0.5) ? 0.0 : 1.0;
-      (*pixel)=(double) QuantumRange*gamma*RoundToUnity(Sa*Da*hardmix+Sca*
-        (1.0-Da)+Dca*(1.0-Sa));
-      break;
-    }
     case HueCompositeOp:
     {
       if (fabs((double) QuantumRange*Sa-(double) TransparentAlpha) < MagickEpsilon)

@@ -94,6 +94,7 @@
 #include "MagickCore/composite-channel-groups-private.h"
 #include "MagickCore/composite-channel-undefined-to-colorize-private.h"
 #include "MagickCore/composite-channel-copy-black-to-difference-private.h"
+#include "MagickCore/composite-channel-displace-to-hard-mix-private.h"
 #include "MagickCore/composite-channel-private.h"
 #include "MagickCore/composite-image-blend-private.h"
 #include "MagickCore/composite-image-over-private.h"
