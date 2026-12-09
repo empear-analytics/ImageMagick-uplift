@@ -25,43 +25,15 @@
 extern "C" {
 #endif
 
-static magick_attribute((__always_inline__)) inline void ExecuteRpnFunction (
+static magick_attribute((__always_inline__)) inline void ExecuteRpnFunctionAbsToCeil (
   const RpnElementInputs * in)
 {
-  FxInfo
-    *const pfx = in->pfx;
-
-  fxRtT
-    *const pfxrt = in->pfxrt;
-
   ElementT
     *const pel = in->pel;
 
-  const PixelChannel
-    channel = in->channel;
-
-  const ssize_t
-    imgx = in->imgx,
-    imgy = in->imgy;
-
-  const fxImgXYT
-    xy = in->xy;
-
-  const Quantum
-    *const p = in->p;
-
-  Image
-    *const img = in->img;
-
   fxFltType
     *const regA = in->regA,
-    *const regB = in->regB,
-    *const regC = in->regC,
-    *const regD = in->regD,
-    *const regE = in->regE;
-
-  RpnPixelInputs
-    rpn_in;
+    *const regB = in->regB;
 
       switch (pel->operator_index) {
         case fAbs:
@@ -109,6 +81,54 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnFunction (
         case fCeil:
           (*regA) = ceil ((double) (*regA));
           break;
+    }
+}
+
+static magick_attribute((__always_inline__)) inline void ExecuteRpnFunction (
+  const RpnElementInputs * in)
+{
+  FxInfo
+    *const pfx = in->pfx;
+
+  fxRtT
+    *const pfxrt = in->pfxrt;
+
+  ElementT
+    *const pel = in->pel;
+
+  const PixelChannel
+    channel = in->channel;
+
+  const ssize_t
+    imgx = in->imgx,
+    imgy = in->imgy;
+
+  const fxImgXYT
+    xy = in->xy;
+
+  const Quantum
+    *const p = in->p;
+
+  Image
+    *const img = in->img;
+
+  fxFltType
+    *const regA = in->regA,
+    *const regB = in->regB,
+    *const regC = in->regC,
+    *const regD = in->regD,
+    *const regE = in->regE;
+
+  RpnPixelInputs
+    rpn_in;
+
+  if (pel->operator_index < fChannel)
+    {
+      ExecuteRpnFunctionAbsToCeil (in);
+      return;
+    }
+
+      switch (pel->operator_index) {
         case fChannel:
           switch (channel) {
             case (PixelChannel) 0: break;
