@@ -1369,7 +1369,7 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnSymbol (
     }
 }
 
-static magick_attribute((__always_inline__)) inline void ExecuteRpnElement (
+static magick_attribute((__always_inline__)) inline void ExecuteRpnControl (
   const RpnElementInputs * in, int * i)
 {
   FxInfo
@@ -1386,30 +1386,6 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnElement (
 
   fxFltType
     *const regA = in->regA;
-
-  if (pel->operator_index < fAbs)
-    {
-      ExecuteRpnOperator (in);
-      return;
-    }
-
-  if (pel->operator_index < aDepth)
-    {
-      ExecuteRpnFunction (in);
-      return;
-    }
-
-  if (pel->operator_index < sHue)
-    {
-      ExecuteRpnAttribute (in);
-      return;
-    }
-
-  if (pel->operator_index < rGoto)
-    {
-      ExecuteRpnSymbol (in);
-      return;
-    }
 
       switch (pel->operator_index) {
         case rGoto:
@@ -1451,6 +1427,39 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnElement (
           ThrowRpnNotImplemented (pfx, pel);
           break;
     }
+}
+
+static magick_attribute((__always_inline__)) inline void ExecuteRpnElement (
+  const RpnElementInputs * in, int * i)
+{
+  ElementT
+    *const pel = in->pel;
+
+  if (pel->operator_index < fAbs)
+    {
+      ExecuteRpnOperator (in);
+      return;
+    }
+
+  if (pel->operator_index < aDepth)
+    {
+      ExecuteRpnFunction (in);
+      return;
+    }
+
+  if (pel->operator_index < sHue)
+    {
+      ExecuteRpnAttribute (in);
+      return;
+    }
+
+  if (pel->operator_index < rGoto)
+    {
+      ExecuteRpnSymbol (in);
+      return;
+    }
+
+  ExecuteRpnControl (in, i);
 }
 
 static inline MagickBooleanType ExecuteRPN (FxInfo * pfx, fxRtT * pfxrt, fxFltType *result,
