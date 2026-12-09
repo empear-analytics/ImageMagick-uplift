@@ -97,13 +97,18 @@ static inline void ConvertHSBToRGB(const double hue,const double saturation,
 }
 
 static inline void ConvertHSIToRGB(const double hue,const double saturation,
-  const double intensity,double *red,double *green,double *blue)
+  const double intensity,const XYZToRGBTarget *target)
 {
   double
     b,
     g,
     h,
     r;
+
+  double
+    *const red = target->red,
+    *const green = target->green,
+    *const blue = target->blue;
 
   /*
     Convert HSI to RGB colorspace.

@@ -780,11 +780,21 @@ static inline void ModulateHSB(const ModulateInfo *modulate_info,
   ModulateHueSpace(&conversion,red,green,blue);
 }
 
+static inline void ConvertHSIToRGBEntry(const double hue,
+  const double saturation,const double intensity,double *red,double *green,
+  double *blue)
+{
+  const XYZToRGBTarget
+    target = { red, green, blue };
+
+  ConvertHSIToRGB(hue,saturation,intensity,&target);
+}
+
 static inline void ModulateHSI(const ModulateInfo *modulate_info,
   double *red,double *green,double *blue)
 {
   const ModulateConversion
-    conversion = { modulate_info,ConvertRGBToHSI,ConvertHSIToRGB };
+    conversion = { modulate_info,ConvertRGBToHSI,ConvertHSIToRGBEntry };
 
   ModulateHueSpace(&conversion,red,green,blue);
 }
