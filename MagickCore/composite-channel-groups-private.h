@@ -198,28 +198,11 @@ static void CompositeChannelColorStereoToThreshold(const CompositeRowInputs *row
   const CompositeOperator
     compose = row->compose;
 
-  const MagickRealType
-    amount = row->amount,
-    threshold = row->threshold;
-
   const Quantum
     *const p = authentic->p;
 
-  const MagickRealType
-    Da = authentic->Da,
-    Sa = authentic->Sa;
-
   const PixelChannel
     channel = tile->channel;
-
-  const MagickRealType
-    Dca = tile->Dca,
-    Sca = tile->Sca;
-
-  MagickRealType
-    blend = 0.0,
-    D = 0.0,
-    S = 0.0;
 
   switch (compose)
   {
@@ -227,18 +210,6 @@ static void CompositeChannelColorStereoToThreshold(const CompositeRowInputs *row
     {
       if (channel == RedPixelChannel)
         (*pixel)=(MagickRealType) GetPixelRed(source_image,p);
-      break;
-    }
-    case ThresholdCompositeOp:
-    {
-      S=(Sa > 0.0) ? (Sca/Sa) : 0.0;
-      D=(Da > 0.0) ? (Dca/Da) : 0.0;
-      if (fabs(2.0*(S-D)) < threshold)
-        blend=D;
-      else
-        blend=D+(S-D)*amount;
-      (*pixel)=(double) QuantumRange*(Sa*Da*RoundToUnity(blend)+Sca*
-        (1.0-Da)+Dca*(1.0-Sa));
       break;
     }
     default:
@@ -255,10 +226,6 @@ static void CompositeChannelColorSoftBurnToStamp(const CompositeRowInputs *row,
 {
   const CompositeOperator
     compose = row->compose;
-
-  const MagickRealType
-    Da = authentic->Da,
-    Sa = authentic->Sa;
 
   const MagickRealType
     Dca = tile->Dca,
@@ -284,27 +251,6 @@ static void CompositeChannelColorSoftBurnToStamp(const CompositeRowInputs *row,
       (*pixel)=(double) QuantumRange*gamma*RoundToUnity(blend);
       break;
     }
-    case SoftLightCompositeOp:
-    {
-      if (RoundToUnity(Sca) <= 0.5)
-        {
-          (*pixel)=(double) QuantumRange*gamma*(RoundToUnity(Dca)*Sa+Da*
-           (RoundToUnity(Dca)-(1.0-2.0*RoundToUnity(Sca))*
-           RoundToUnity(Dca)*(1.0-RoundToUnity(Dca)))+RoundToUnity(Sca)*
-           (1.0-Da)+RoundToUnity(Dca)*(1.0-Sa));
-          break;
-        }
-      if (RoundToUnity(Dca) > 0.25)
-        blend=sqrt(RoundToUnity(Dca));
-      else
-        blend=((16.0*RoundToUnity(Dca)-12.0)*RoundToUnity(Dca)+4.0)*
-          RoundToUnity(Dca);
-      (*pixel)=(double) QuantumRange*gamma*(RoundToUnity(Dca)*Sa+Da*
-        (RoundToUnity(Dca)+(2.0*RoundToUnity(Sca)-1.0)*
-        (RoundToUnity(blend)-RoundToUnity(Dca)))+RoundToUnity(Sca)*
-        (1.0-Da)+RoundToUnity(Dca)*(1.0-Sa));
-      break;
-    }
     case StampCompositeOp:
     {
       (*pixel)=(double) QuantumRange*RoundToUnity(Sca+Dca-1.0);
@@ -313,55 +259,6 @@ static void CompositeChannelColorSoftBurnToStamp(const CompositeRowInputs *row,
     default:
     {
       CompositeChannelColorStereoToThreshold(row,authentic,tile,pixel);
-      break;
-    }
-  }
-}
-
-static void CompositeChannelColorScreen(const CompositeRowInputs *row,
-  const CompositePixelInputs *authentic,const CompositeChannelInputs *tile,
-  MagickRealType *pixel)
-{
-  const CompositeOperator
-    compose = row->compose;
-
-  const MagickBooleanType
-    compose_sync = row->compose_sync;
-
-  const MagickRealType
-    Da = authentic->Da,
-    Sa = authentic->Sa;
-
-  const MagickRealType
-    Dc = tile->Dc,
-    Dca = tile->Dca,
-    Sc = tile->Sc,
-    Sca = tile->Sca;
-
-  MagickRealType
-    blend = 0.0,
-    D = 0.0,
-    S = 0.0;
-
-  switch (compose)
-  {
-    case ScreenCompositeOp:
-    {
-      if (compose_sync == MagickFalse)
-        {
-          (*pixel)=(double) QuantumRange*RoundToUnity(Sc+Dc-Sc*Dc);
-          break;
-        }
-      S=(Sa > 0.0) ? RoundToUnity(Sca/Sa) : 0.0;
-      D=(Da > 0.0) ? RoundToUnity(Dca/Da) : 0.0;
-      blend=RoundToUnity(S+D-S*D);
-      (*pixel)=(double) QuantumRange*RoundToUnity(Sa*Da*blend+Sca*(1.0-Da)+
-        Dca*(1.0-Sa));
-      break;
-    }
-    default:
-    {
-      CompositeChannelColorSoftBurnToStamp(row,authentic,tile,pixel);
       break;
     }
   }

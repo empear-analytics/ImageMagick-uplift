@@ -98,6 +98,7 @@
 #include "MagickCore/composite-channel-hue-to-luminize-private.h"
 #include "MagickCore/composite-channel-mathematics-to-multiply-private.h"
 #include "MagickCore/composite-channel-no-to-saturate-private.h"
+#include "MagickCore/composite-channel-screen-to-threshold-private.h"
 #include "MagickCore/composite-channel-private.h"
 #include "MagickCore/composite-image-blend-private.h"
 #include "MagickCore/composite-image-over-private.h"

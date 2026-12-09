@@ -89,18 +89,13 @@ static void CompositeChannelRangeMathematicsToDivide(
       CompositeChannelRangeNoToSaturate(row,authentic,tile,pixel);
       return;
     }
+  if (compose <= ThresholdCompositeOp)
+    {
+      CompositeChannelRangeScreenToThreshold(row,authentic,tile,pixel);
+      return;
+    }
   switch (compose)
   {
-    case SrcAtopCompositeOp:
-    {
-      (*pixel)=(double) QuantumRange*(Sca*Da+Dca*(1.0-Sa));
-      break;
-    }
-    case SrcCompositeOp:
-    {
-      (*pixel)=Sc;
-      break;
-    }
     case DivideCompositeOp:
     {
       D=(Da > 0.0) ? (Dca/Da) : 0.0;
@@ -122,11 +117,6 @@ static void CompositeChannelRangeMathematicsToDivide(
       (*pixel)=(double) QuantumRange*gamma*RoundToUnity(blend);
       break;
     }
-    case SrcInCompositeOp:
-    {
-      (*pixel)=(double) QuantumRange*(Sca*Da);
-      break;
-    }
     case InterpolateCompositeOp:
     {
       (*pixel)=(double) QuantumRange*(0.5-0.25*cos(MagickPI*Sca)-0.25*
@@ -138,20 +128,6 @@ static void CompositeChannelRangeMathematicsToDivide(
       D=(Da > 0.0) ? Dca/Da : 0.0;
       S=(Sa > 0.0) ? Sca/Sa : 0.0;
       (*pixel)=(double) QuantumRange*((1.0-fabs(1.0-S-D))*Da);
-      break;
-    }
-    case SrcOutCompositeOp:
-    {
-      (*pixel)=(double) QuantumRange*(Sca*(1.0-Da));
-      break;
-    }
-    case SrcOverCompositeOp:
-    {
-      if ((Sa+Da*(1.0-Sa)) <= MagickEpsilon)
-        (*pixel)=0.0;
-      else
-        (*pixel)=(double) QuantumRange*gamma*((Sca+Dca*(1.0-Sa))/
-          (Sa+Da*(1.0-Sa)));
       break;
     }
     case ReflectCompositeOp:
@@ -204,7 +180,7 @@ static void CompositeChannelRangeMathematicsToDivide(
     }
     default:
     {
-      CompositeChannelColorScreen(row,authentic,tile,pixel);
+      CompositeChannelColorSoftBurnToStamp(row,authentic,tile,pixel);
       break;
     }
   }
