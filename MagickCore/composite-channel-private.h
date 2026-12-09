@@ -26,9 +26,6 @@ static void CompositeChannelRangeUndefinedToLuminize(
   const CompositeRowInputs *row,const CompositePixelInputs *authentic,
   const CompositeChannelInputs *tile,MagickRealType *pixel)
 {
-  Image
-    *const source_image = row->source_image;
-
   const CompositeOperator
     compose = row->compose;
 
@@ -48,9 +45,6 @@ static void CompositeChannelRangeUndefinedToLuminize(
   const IlluminantType
     illuminant = row->illuminant;
 
-  const Quantum
-    *const p = authentic->p;
-
   const MagickRealType
     Da = authentic->Da,
     Di = authentic->Di,
@@ -60,9 +54,6 @@ static void CompositeChannelRangeUndefinedToLuminize(
   const PixelInfo
     *const canvas_pixel = authentic->canvas_pixel,
     *const source_pixel = authentic->source_pixel;
-
-  const PixelChannel
-    channel = tile->channel;
 
   const MagickRealType
     Dc = tile->Dc,
@@ -90,87 +81,22 @@ static void CompositeChannelRangeUndefinedToLuminize(
       CompositeChannelRangeUndefinedToColorize(row,authentic,tile,pixel);
       return;
     }
+  if (compose <= DifferenceCompositeOp)
+    {
+      CompositeChannelRangeCopyBlackToDifference(row,authentic,tile,pixel);
+      return;
+    }
   switch (compose)
   {
-    case CopyCompositeOp:
-    {
-      (*pixel)=(double) QuantumRange*Sca;
-      break;
-    }
     case DisplaceCompositeOp:
     case DistortCompositeOp:
     {
       (*pixel)=Sc;
       break;
     }
-    case CopyAlphaCompositeOp:
     case DstCompositeOp:
     {
       (*pixel)=Dc;
-      break;
-    }
-    case CopyBlackCompositeOp:
-    {
-      if (channel == BlackPixelChannel)
-        (*pixel)=(MagickRealType) GetPixelBlack(source_image,p);
-      break;
-    }
-    case CopyBlueCompositeOp:
-    case CopyYellowCompositeOp:
-    {
-      if (channel == BluePixelChannel)
-        (*pixel)=(MagickRealType) GetPixelBlue(source_image,p);
-      break;
-    }
-    case CopyGreenCompositeOp:
-    case CopyMagentaCompositeOp:
-    {
-      if (channel == GreenPixelChannel)
-        (*pixel)=(MagickRealType) GetPixelGreen(source_image,p);
-      break;
-    }
-    case CopyRedCompositeOp:
-    case CopyCyanCompositeOp:
-    {
-      if (channel == RedPixelChannel)
-        (*pixel)=(MagickRealType) GetPixelRed(source_image,p);
-      break;
-    }
-    case DarkenCompositeOp:
-    {
-      if (compose_sync == MagickFalse)
-        {
-          (*pixel)=RoundToUnity(MagickMin(Sca,Dca)+Sca*(1.0-Da)+Dca*
-            (1.0-Sa));
-          break;
-        }
-      (*pixel)=(double) QuantumRange*RoundToUnity(MagickMin(Sca,Dca)+Sca*
-        (1.0-Da)+Dca*(1.0-Sa));
-      break;
-    }
-    case DarkenIntensityCompositeOp:
-    {
-      if (compose_sync == MagickFalse)
-        {
-          (*pixel)=RoundToUnity(MagickMin(Sca,Dca)+Sca*(1.0-Di)+Dca*
-            (1.0-Si));
-          break;
-        }
-      (*pixel)=(double) QuantumRange*RoundToUnity(MagickMin(Sca,Dca)+Sca*
-        (1.0-Di)+Dca*(1.0-Si));
-      break;
-    }
-    case DifferenceCompositeOp:
-    {
-      if (compose_sync == MagickFalse)
-        {
-           (*pixel)=(double) QuantumRange*RoundToUnity(fabs((double) Sc-
-            (double) Dc));
-           break;
-        }
-      S=(Sa > 0.0) ? (Sca/Sa) : 0.0;
-      D=(Da > 0.0) ? (Dca/Da) : 0.0;
-      (*pixel)=(double) QuantumRange*RoundToUnity(fabs(S-D));
       break;
     }
     case DissolveCompositeOp:
