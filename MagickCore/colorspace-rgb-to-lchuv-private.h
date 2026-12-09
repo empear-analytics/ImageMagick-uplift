@@ -23,9 +23,28 @@
 extern "C" {
 #endif
 
-static inline void ConvertXYZToLuv(const double X,const double Y,const double Z,
-  const IlluminantType illuminant,double *L,double *u,double *v)
+typedef struct _XYZToLuvTarget
 {
+  IlluminantType
+    illuminant;
+
+  double
+    *L,
+    *u,
+    *v;
+} XYZToLuvTarget;
+
+static inline void ConvertXYZToLuv(const double X,const double Y,const double Z,
+  const XYZToLuvTarget *target)
+{
+  const IlluminantType
+    illuminant = target->illuminant;
+
+  double
+    *const L = target->L,
+    *const u = target->u,
+    *const v = target->v;
+
   double
     alpha;
 
@@ -56,7 +75,10 @@ static inline void ConvertXYZToLCHuv(const double X,const double Y,
     u,
     v;
 
-  ConvertXYZToLuv(X,Y,Z,illuminant,luma,&u,&v);
+  const XYZToLuvTarget
+    luv = { illuminant, luma, (&u), (&v) };
+
+  ConvertXYZToLuv(X,Y,Z,&luv);
   *chroma=hypot(354.0*u-134.0,262.0*v-140.0)/255.0+0.5;
   *hue=180.0*atan2(262.0*v-140.0,354.0*u-134.0)/MagickPI/360.0;
   if (*hue < 0.0)

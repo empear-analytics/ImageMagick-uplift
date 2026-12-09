@@ -85,8 +85,11 @@ static inline void ConvertRGBToLuv(const double red,const double green,
     Y,
     Z;
 
+  const XYZToLuvTarget
+    target = { illuminant, L, u, v };
+
   ConvertRGBToXYZ(red,green,blue,&X,&Y,&Z);
-  ConvertXYZToLuv(X,Y,Z,illuminant,L,u,v);
+  ConvertXYZToLuv(X,Y,Z,&target);
 }
 
 static inline void ConvertRGBToxyY(const double red,const double green,
