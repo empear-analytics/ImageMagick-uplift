@@ -122,7 +122,7 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnOperatorBrack
     }
 }
 
-static magick_attribute((__always_inline__)) inline void ExecuteRpnOperator (
+static magick_attribute((__always_inline__)) inline void ExecuteRpnOperatorAssignToNull (
   const RpnElementInputs * in)
 {
   FxInfo
@@ -136,6 +136,26 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnOperator (
 
   fxFltType
     *const regA = in->regA;
+
+      switch (pel->operator_index) {
+        case oAssign:
+          pel->val = (*regA);
+          break;
+        case oNull: {
+          (*regA) = GetElementValue (pel, channel);
+          break;
+        }
+        default:
+          ThrowRpnNotImplemented (pfx, pel);
+          break;
+    }
+}
+
+static magick_attribute((__always_inline__)) inline void ExecuteRpnOperator (
+  const RpnElementInputs * in)
+{
+  ElementT
+    *const pel = in->pel;
 
   if (pel->operator_index < oLshift)
     {
@@ -179,18 +199,7 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnOperator (
       return;
     }
 
-      switch (pel->operator_index) {
-        case oAssign:
-          pel->val = (*regA);
-          break;
-        case oNull: {
-          (*regA) = GetElementValue (pel, channel);
-          break;
-        }
-        default:
-          ThrowRpnNotImplemented (pfx, pel);
-          break;
-    }
+  ExecuteRpnOperatorAssignToNull (in);
 }
 
 #if defined(__cplusplus) || defined(c_plusplus)
