@@ -64,6 +64,39 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnAttributeDept
     }
 }
 
+static magick_attribute((__always_inline__)) inline void ExecuteRpnAttributeMeanToPage (
+  const RpnElementInputs * in)
+{
+  ElementT
+    *const pel = in->pel;
+
+  const PixelChannel
+    channel = in->channel;
+
+  ChannelStatistics
+    *const cs = in->cs;
+
+  fxFltType
+    *const regA = in->regA;
+
+      switch (pel->operator_index) {
+        case aMean:
+          if (IsAttrStatisticsChannel(cs,channel) != MagickFalse)
+            (*regA) = cs[WHICH_ATTR_CHAN].mean;
+          break;
+        case aMedian:
+          if (IsAttrStatisticsChannel(cs,channel) != MagickFalse)
+            (*regA) = cs[WHICH_ATTR_CHAN].median;
+          break;
+        case aMinima:
+          if (IsAttrStatisticsChannel(cs,channel) != MagickFalse)
+            (*regA) = cs[WHICH_ATTR_CHAN].minima;
+          break;
+        case aPage:
+          break;
+    }
+}
+
 static magick_attribute((__always_inline__)) inline void ExecuteRpnAttribute (
   const RpnElementInputs * in)
 {
@@ -91,21 +124,13 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnAttribute (
       return;
     }
 
+  if (pel->operator_index < aPageX)
+    {
+      ExecuteRpnAttributeMeanToPage (in);
+      return;
+    }
+
       switch (pel->operator_index) {
-        case aMean:
-          if (IsAttrStatisticsChannel(cs,channel) != MagickFalse)
-            (*regA) = cs[WHICH_ATTR_CHAN].mean;
-          break;
-        case aMedian:
-          if (IsAttrStatisticsChannel(cs,channel) != MagickFalse)
-            (*regA) = cs[WHICH_ATTR_CHAN].median;
-          break;
-        case aMinima:
-          if (IsAttrStatisticsChannel(cs,channel) != MagickFalse)
-            (*regA) = cs[WHICH_ATTR_CHAN].minima;
-          break;
-        case aPage:
-          break;
         case aPageX:
           (*regA) = (fxFltType) img->page.x;
           break;
