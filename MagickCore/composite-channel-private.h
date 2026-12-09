@@ -54,30 +54,12 @@ static void CompositeChannelRangeMathematicsToDivide(
   const CompositeOperator
     compose = row->compose;
 
-  const MagickRealType
-    midpoint = row->midpoint,
-    percent_luma = row->percent_luma,
-    percent_chroma = row->percent_chroma;
-
   const MagickBooleanType
     compose_sync = row->compose_sync;
 
-  const ColorspaceType
-    colorspace = row->colorspace;
-
-  const double
-    white_luminance = row->white_luminance;
-
-  const IlluminantType
-    illuminant = row->illuminant;
-
-  const GeometryInfo
-    geometry_info = row->geometry_info;
-
   const MagickRealType
     Da = authentic->Da,
-    Sa = authentic->Sa,
-    Si = authentic->Si;
+    Sa = authentic->Sa;
 
   const PixelInfo
     *const canvas_pixel = authentic->canvas_pixel,
@@ -95,14 +77,13 @@ static void CompositeChannelRangeMathematicsToDivide(
   MagickRealType
     blend = 0.0,
     D = 0.0,
-    S = 0.0,
-    blue = 0.0,
-    chroma = 0.0,
-    green = 0.0,
-    hue = 0.0,
-    luma = 0.0,
-    red = 0.0;
+    S = 0.0;
 
+  if (compose <= MultiplyCompositeOp)
+    {
+      CompositeChannelRangeMathematicsToMultiply(row,authentic,tile,pixel);
+      return;
+    }
   switch (compose)
   {
     case SrcAtopCompositeOp:
@@ -150,114 +131,6 @@ static void CompositeChannelRangeMathematicsToDivide(
     {
       (*pixel)=(double) QuantumRange*(0.5-0.25*cos(MagickPI*Sca)-0.25*
         cos(MagickPI*Dca));
-      break;
-    }
-    case MathematicsCompositeOp:
-    {
-      /*
-        'Mathematics' a free form user control mathematical composition
-        is defined as...
-
-          f(Sc,Dc) = A*Sc*Dc + B*Sc + C*Dc + D
-
-        Where the arguments A,B,C,D are (currently) passed to composite
-        as a command separated 'geometry' string in "compose:args" image
-        artifact.
-
-           A = a->rho,   B = a->sigma,  C = a->xi,  D = a->psi
-
-        Applying the SVG transparency formula (see above), we get...
-
-         Dca' = Sa*Da*f(Sc,Dc) + Sca*(1.0-Da) + Dca*(1.0-Sa)
-
-         Dca' = A*Sca*Dca + B*Sca*Da + C*Dca*Sa + D*Sa*Da + Sca*(1.0-Da) +
-           Dca*(1.0-Sa)
-      */
-      if (compose_sync == MagickFalse)
-        {
-          (*pixel)=geometry_info.rho*Sc*Dc+geometry_info.sigma*Sc+
-            geometry_info.xi*Dc+geometry_info.psi;
-          break;
-        }
-      (*pixel)=(double) QuantumRange*gamma*(geometry_info.rho*Sca*Dca+
-        geometry_info.sigma*Sca*Da+geometry_info.xi*Dca*Sa+
-        geometry_info.psi*Sa*Da+Sca*(1.0-Da)+Dca*(1.0-Sa));
-      break;
-    }
-    case MinusDstCompositeOp:
-    {
-     if (compose_sync == MagickFalse)
-        {
-          (*pixel)=Dc-Sc;
-          break;
-        }
-      (*pixel)=gamma*(Sa*Sc+Da*Dc-2.0*Da*Dc*Sa);
-      break;
-    }
-    case MinusSrcCompositeOp:
-    {
-      if (compose_sync == MagickFalse)
-        {
-          (*pixel)=Sc-Dc;
-          break;
-        }
-      (*pixel)=gamma*(Da*Dc+Sa*Sc-2.0*Sa*Sc*Da);
-      break;
-    }
-    case ModulateCompositeOp:
-    {
-      ssize_t
-        offset;
-
-      if (fabs((double) QuantumRange*Sa-(double) TransparentAlpha) < MagickEpsilon)
-        {
-          (*pixel)=Dc;
-          break;
-        }
-      offset=(ssize_t) (Si-midpoint);
-      if (offset == 0)
-        {
-          (*pixel)=Dc;
-          break;
-        }
-      ConvertRGBToGeneric(colorspace,(double) (*canvas_pixel).red,
-        (double) (*canvas_pixel).green,(double) (*canvas_pixel).blue,
-        white_luminance,illuminant,&hue,&chroma,&luma);
-      luma+=(0.01*percent_luma*offset)/midpoint;
-      chroma*=0.01*percent_chroma;
-      ConvertGenericToRGB(colorspace,hue,chroma,luma,
-        white_luminance,illuminant,&red,&green,&blue);
-      (*pixel)=GetCompositeChannelColor(tile,red,green,blue);
-      break;
-    }
-    case ModulusAddCompositeOp:
-    {
-      if (compose_sync == MagickFalse)
-        {
-          (*pixel)=(Quantum) QuantumRange*((Sc+Dc)-floor(Sc+Dc));
-          break;
-        }
-      (*pixel)=(Quantum) QuantumRange*((Sca+Dca)-floor(Sca+Dca));
-      break;
-    }
-    case ModulusSubtractCompositeOp:
-    {
-      if (compose_sync == MagickFalse)
-        {
-          (*pixel)=(Quantum) QuantumRange*((Sc-Dc)-floor(Sc-Dc));
-          break;
-        }
-      (*pixel)=(Quantum) QuantumRange*((Sca-Dca)-floor(Sca-Dca));
-      break;
-    }
-    case MultiplyCompositeOp:
-    {
-      if (compose_sync == MagickFalse)
-        {
-          (*pixel)=(double) QuantumRange*Sc*Dc;
-          break;
-        }
-      (*pixel)=(double) QuantumRange*gamma*(Sca*Dca+Sca*(1.0-Da)+Dca*(1.0-Sa));
       break;
     }
     case NegateCompositeOp:
