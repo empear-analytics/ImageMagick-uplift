@@ -99,8 +99,11 @@ static MagickBooleanType ValidateHSIToRGB()
     g,
     b;
 
+  const XYZToRGBTarget
+    target = { (&r), (&g), (&b) };
+
   (void) FormatLocaleFile(stdout,"  HSIToRGB");
-  ConvertHSIToRGB(111.244375/360.0,0.295985,0.658734,&r,&g,&b);
+  ConvertHSIToRGB(111.244375/360.0,0.295985,0.658734,&target);
   if ((fabs((double) r-0.545877*(double) QuantumRange) >= ReferenceEpsilon) ||
       (fabs((double) g-0.966567*(double) QuantumRange) >= ReferenceEpsilon) ||
       (fabs((double) b-0.463759*(double) QuantumRange) >= ReferenceEpsilon))

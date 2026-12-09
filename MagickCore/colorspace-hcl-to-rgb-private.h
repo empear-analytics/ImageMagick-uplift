@@ -23,8 +23,60 @@
 extern "C" {
 #endif
 
+typedef struct _HCLpToRGBSector
+{
+  double
+    h,
+    c,
+    x;
+} HCLpToRGBSector;
+
+static inline void ConvertHCLpToRGBUpperSector(const HCLpToRGBSector *sector,
+  double *g,double *b,double *r)
+{
+  const double
+    h = sector->h,
+    c = sector->c,
+    x = sector->x;
+
+  if ((3.0 <= h) && (h < 4.0))
+    {
+      (*g)=x;
+      (*b)=c;
+    }
+  else
+    if ((4.0 <= h) && (h < 5.0))
+      {
+        (*r)=x;
+        (*b)=c;
+      }
+    else
+      if ((5.0 <= h) && (h < 6.0))
+        {
+          (*r)=c;
+          (*b)=x;
+        }
+}
+
+static inline void ConvertHCLpToRGBClamp(const double luma,const double c,
+  double *z,double *m)
+{
+  (*z)=1.0;
+  if ((*m) < 0.0)
+    {
+      (*z)=luma/(luma-(*m));
+      (*m)=0.0;
+    }
+  else
+    if ((*m)+c > 1.0)
+      {
+        (*z)=(1.0-luma)/((*m)+c-luma);
+        (*m)=1.0-(*z)*c;
+      }
+}
+
 static inline void ConvertHCLpToRGB(const double hue,const double chroma,
-  const double luma,double *red,double *green,double *blue)
+  const double luma,const XYZToRGBTarget *target)
 {
   double
     b,
@@ -35,6 +87,11 @@ static inline void ConvertHCLpToRGB(const double hue,const double chroma,
     r,
     x,
     z;
+
+  double
+    *const red = target->red,
+    *const green = target->green,
+    *const blue = target->blue;
 
   /*
     Convert HCLp to RGB colorspace.
@@ -66,36 +123,14 @@ static inline void ConvertHCLpToRGB(const double hue,const double chroma,
           b=x;
         }
       else
-        if ((3.0 <= h) && (h < 4.0))
-          {
-            g=x;
-            b=c;
-          }
-        else
-          if ((4.0 <= h) && (h < 5.0))
-            {
-              r=x;
-              b=c;
-            }
-          else
-            if ((5.0 <= h) && (h < 6.0))
-              {
-                r=c;
-                b=x;
-              }
+        {
+          const HCLpToRGBSector
+            sector = { h, c, x };
+
+          ConvertHCLpToRGBUpperSector(&sector,&g,&b,&r);
+        }
   m=luma-(0.298839*r+0.586811*g+0.114350*b);
-  z=1.0;
-  if (m < 0.0)
-    {
-      z=luma/(luma-m);
-      m=0.0;
-    }
-  else
-    if (m+c > 1.0)
-      {
-        z=(1.0-luma)/(m+c-luma);
-        m=1.0-z*c;
-      }
+  ConvertHCLpToRGBClamp(luma,c,&z,&m);
   *red=(double) QuantumRange*(z*r+m);
   *green=(double) QuantumRange*(z*g+m);
   *blue=(double) QuantumRange*(z*b+m);

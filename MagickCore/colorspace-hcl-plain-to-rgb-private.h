@@ -30,7 +30,7 @@ static inline MagickBooleanType IsHueBand(const double h,const double low,
 }
 
 static inline void ConvertHCLToRGB(const double hue,const double chroma,
-  const double luma,double *red,double *green,double *blue)
+  const double luma,const XYZToRGBTarget *target)
 {
   double
     b,
@@ -40,6 +40,11 @@ static inline void ConvertHCLToRGB(const double hue,const double chroma,
     m,
     r,
     x;
+
+  double
+    *const red = target->red,
+    *const green = target->green,
+    *const blue = target->blue;
 
   /*
     Convert HCL to RGB colorspace.

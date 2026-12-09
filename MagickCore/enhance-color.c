@@ -227,6 +227,16 @@ MagickExport MagickBooleanType AutoGammaImage(Image *image,
 %
 */
 
+static inline void ConvertHSBToRGBEntry(const double hue,
+  const double saturation,const double brightness,double *red,double *green,
+  double *blue)
+{
+  const XYZToRGBTarget
+    target = { red, green, blue };
+
+  ConvertHSBToRGB(hue,saturation,brightness,&target);
+}
+
 static inline void Contrast(const int sign,double *red,double *green,
   double *blue)
 {
@@ -246,7 +256,7 @@ static inline void Contrast(const int sign,double *red,double *green,
   else
     if (brightness < 0.0)
       brightness=0.0;
-  ConvertHSBToRGB(hue,saturation,brightness,red,green,blue);
+  ConvertHSBToRGBEntry(hue,saturation,brightness,red,green,blue);
 }
 
 static void ContrastImageRow(const Image *image,const int sign,Quantum *q)
@@ -724,20 +734,39 @@ static inline void ModulateHueSpace(const ModulateConversion *conversion,
   convert_to_rgb(hue,saturation,brightness,red,green,blue);
 }
 
+static inline void ConvertHCLToRGBEntry(const double hue,const double chroma,
+  const double luma,double *red,double *green,double *blue)
+{
+  const XYZToRGBTarget
+    target = { red, green, blue };
+
+  ConvertHCLToRGB(hue,chroma,luma,&target);
+}
+
 static inline void ModulateHCL(const ModulateInfo *modulate_info,
   double *red,double *green,double *blue)
 {
   const ModulateConversion
-    conversion = { modulate_info,ConvertRGBToHCL,ConvertHCLToRGB };
+    conversion = { modulate_info,ConvertRGBToHCL,ConvertHCLToRGBEntry };
 
   ModulateHueSpace(&conversion,red,green,blue);
+}
+
+static inline void ConvertHCLpToRGBEntry(const double hue,
+  const double chroma,const double luma,double *red,double *green,
+  double *blue)
+{
+  const XYZToRGBTarget
+    target = { red, green, blue };
+
+  ConvertHCLpToRGB(hue,chroma,luma,&target);
 }
 
 static inline void ModulateHCLp(const ModulateInfo *modulate_info,
   double *red,double *green,double *blue)
 {
   const ModulateConversion
-    conversion = { modulate_info,ConvertRGBToHCLp,ConvertHCLpToRGB };
+    conversion = { modulate_info,ConvertRGBToHCLp,ConvertHCLpToRGBEntry };
 
   ModulateHueSpace(&conversion,red,green,blue);
 }
@@ -746,16 +775,26 @@ static inline void ModulateHSB(const ModulateInfo *modulate_info,
   double *red,double *green,double *blue)
 {
   const ModulateConversion
-    conversion = { modulate_info,ConvertRGBToHSB,ConvertHSBToRGB };
+    conversion = { modulate_info,ConvertRGBToHSB,ConvertHSBToRGBEntry };
 
   ModulateHueSpace(&conversion,red,green,blue);
+}
+
+static inline void ConvertHSIToRGBEntry(const double hue,
+  const double saturation,const double intensity,double *red,double *green,
+  double *blue)
+{
+  const XYZToRGBTarget
+    target = { red, green, blue };
+
+  ConvertHSIToRGB(hue,saturation,intensity,&target);
 }
 
 static inline void ModulateHSI(const ModulateInfo *modulate_info,
   double *red,double *green,double *blue)
 {
   const ModulateConversion
-    conversion = { modulate_info,ConvertRGBToHSI,ConvertHSIToRGB };
+    conversion = { modulate_info,ConvertRGBToHSI,ConvertHSIToRGBEntry };
 
   ModulateHueSpace(&conversion,red,green,blue);
 }

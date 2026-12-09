@@ -342,16 +342,19 @@ static void ConvertHSBThroughJzazbzToRGB(const GenericToRGBInput *input)
     *const G = input->G,
     *const B = input->B;
 
+  const XYZToRGBTarget
+    rgb_target = { R, G, B };
+
   switch (colorspace)
   {
     case HSBColorspace:
     {
-      ConvertHSBToRGB(X,Y,Z,R,G,B);
+      ConvertHSBToRGB(X,Y,Z,&rgb_target);
       break;
     }
     case HSIColorspace:
     {
-      ConvertHSIToRGB(X,Y,Z,R,G,B);
+      ConvertHSIToRGB(X,Y,Z,&rgb_target);
       break;
     }
     case HSLColorspace:
@@ -391,6 +394,9 @@ MagickPrivate void ConvertGenericToRGB(const ColorspaceType colorspace,
 {
   GenericToRGBInput
     input;
+
+  const XYZToRGBTarget
+    rgb_target = { R, G, B };
 
   input.colorspace=colorspace;
   input.X=X;
@@ -445,13 +451,11 @@ MagickPrivate void ConvertGenericToRGB(const ColorspaceType colorspace,
       break;
     }
     case HCLColorspace:
-    {
-      ConvertHCLToRGB(X,Y,Z,R,G,B);
+      ConvertHCLToRGB(X,Y,Z,&rgb_target);
       break;
-    }
     case HCLpColorspace:
     {
-      ConvertHCLpToRGB(X,Y,Z,R,G,B);
+      ConvertHCLpToRGB(X,Y,Z,&rgb_target);
       break;
     }
     default:
