@@ -2978,7 +2978,11 @@ merges code, not parameters.
    written `(&v)`, for a pointer parameter whose argument was `&v` (a progress counter
    the callee increments): the address does not change while the function runs, so
    writes to `v` between the fill and a call (by an earlier call, through it) do not
-   count against step 5.
+   count against step 5. A cast of a literal, `(XPixelInfo *) NULL`, counts as a literal
+   and not as a cast (amendment, 2026-12-09, `coders/dps.c`'s `ReadDPSImage`, nine calls
+   of `XFreeResources` sharing one struct): it is a constant expression with no operand a
+   statement could write, so a struct that takes it once holds the value each later call
+   would have passed.
 5. Declare the local among the declarations at the top of the block that holds its
    calls (the loop body, for a struct per iteration), never after a statement: the
    macOS CI job compiles with `-Wdeclaration-after-statement -Werror`. Nothing may
@@ -3022,6 +3026,16 @@ merges code, not parameters.
    call. The block form also takes an initialiser of plain identifiers (the caller's own
    locals and parameters), as Recipe BP step 4 writes it (2026-11-19,
    `HistogramKernelLaunch`, `3aec3f0b4`).
+   *Enclosing block* (amendment, 2026-12-09, `xwindow-text.c`'s
+   `XInitializeRenderResources`, two calls of `XFreeResources` with dereferences
+   `(*visual_info)`): the block form's `const` declaration may instead be the last
+   declaration of a compound statement the call already stands in (the body of an `if`),
+   followed by a blank line, when the call is that block's first statement and a compound
+   statement of its own would lower the caller's file (there 10.0 -> 9.6, *Large Method*;
+   10.0 this way). Nothing runs between the fill and the call, which is what the block
+   form's own braces ensure, as the *Library type* form (b) below reads for a member
+   through a pointer-to-`const` parameter; the local's scope runs on to the end of that
+   block, where no later statement names it (`-Wshadow` and the build check the name).
    *Element reads and reading calls* (mandate (2026-12-04), added for `cache-private.h`'s
    `QueueAuthenticPixelCacheNexus`, `GetAuthenticPixelCacheNexus` and
    `GetVirtualPixelCacheNexus` under the owner's ruling (1) of that day, please confirm).
@@ -34075,3 +34089,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-07 | AMEND | OH | *Several includers* (middle-run form): a Recipe S product header that several `.c` files include may give up a middle run, which may also hold object-like `#define`s no later item `#undef`s; the proof (preprocessed unit and `HDRS=1` object identical) runs on every includer | `fx-execute-private.h` (fx.c and fx-execute.c): `SetPtrShortExp` to `GetFxTruncValue`, between `struct _FxInfo` and `ExecuteRPN`, with `FxMaxFunctionDepth`, `WHICH_ATTR_CHAN`, `WHICH_NON_ATTR_CHAN` and `MaxLen`; probe 5.01 to 5.62, the new header 9.38 (campaign B, M152 lane c) | mandate (2026-12-04) |
 | 2026-12-07 | AMEND | B | *Maker callers*: a `static inline` header function may take its group by value through a `static inline NameOf` maker below the typedef when step 5's local in any form would lower a caller's file (Large Method, Code Duplication between twin callers); the call passes `NameOf(...)` with the old expressions in order; proof `HDRS=1 obj_identical.sh` identical or code generation only | `composite-pixel-blend-area-private.h`'s `CompositePixelInfoAreaBlend` (6 arguments): the block form gave `enhance-tone.c` 10.0 -> 9.57 (`HaldClutRow` Large Method) and `shear.c` 10.0 -> 9.38 (Code Duplication); with the maker both stay 10.0, `shear.o` identical, `enhance-tone.o` one commutative `fmul` with swapped operands (campaign B, M152 lane c) | mandate (2026-12-04) |
 | 2026-12-09 | AMEND | B | *Maker callers*, no `const` members: a type a maker returns has no top-level `const` member, since MSVC compiles the headers as C++ inside `extern "C"` and warns C4190 (an error under `/WX`) for a returned struct with one; proof `HDRS=1 obj_identical.sh` IDENTICAL on every includer | `composite-pixel-over-private.h`'s `CompositePixelOverPair` and `CompositePixelInfoPair` (`alpha`, `beta`), which broke main's Windows x64, x86 and arm64 builds after PR #148 (campaign B, M153) | mandate (2026-12-04) |
+| 2026-12-09 | AMEND | B | Literal casts and the enclosing block: a cast of a literal (`(XPixelInfo *) NULL`) counts as a literal in step 4, so one struct filled once may serve several calls; and the block form's `const` declaration may be the last declaration of the compound statement the call already stands in, the call its first statement, when braces of its own would lower the caller's file | `XFreeResources` (`xwindow-free.c`, 7 arguments, the owner's ruling of 2026-12-09): `coders/dps.c`'s nine calls in `ReadDPSImage` (block form 7.45 -> 7.3, one shared struct 7.46) and `xwindow-text.c`'s two in `XInitializeRenderResources` (own braces 10.0 -> 9.6 *Large Method*, enclosing block 10.0) (campaign B, M154 lane e) | mandate (2026-12-04) |
