@@ -25,15 +25,14 @@
 extern "C" {
 #endif
 
-static magick_attribute((__always_inline__)) inline void ExecuteRpnFunctionAbsToCeil (
+static magick_attribute((__always_inline__)) inline void ExecuteRpnFunctionAbsToAiry (
   const RpnElementInputs * in)
 {
   ElementT
     *const pel = in->pel;
 
   fxFltType
-    *const regA = in->regA,
-    *const regB = in->regB;
+    *const regA = in->regA;
 
       switch (pel->operator_index) {
         case fAbs:
@@ -56,6 +55,26 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnFunctionAbsTo
           }
           break;
 #endif
+    }
+}
+
+static magick_attribute((__always_inline__)) inline void ExecuteRpnFunctionAbsToCeil (
+  const RpnElementInputs * in)
+{
+  ElementT
+    *const pel = in->pel;
+
+  fxFltType
+    *const regA = in->regA,
+    *const regB = in->regB;
+
+  if (pel->operator_index < fAlt)
+    {
+      ExecuteRpnFunctionAbsToAiry (in);
+      return;
+    }
+
+      switch (pel->operator_index) {
         case fAlt:
           (*regA) = (fxFltType) (((ssize_t) (*regA)) & 0x01 ? -1.0 : 1.0);
           break;
