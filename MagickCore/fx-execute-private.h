@@ -849,7 +849,7 @@ static inline MagickBooleanType ExecuteRPN (FxInfo * pfx, fxRtT * pfxrt, fxFltTy
 
   *result = regA;
 
-  if (NeedRelinq) cs = (ChannelStatistics *)RelinquishMagickMemory (cs);
+  ReleaseImageStatStatistics (NeedRelinq, cs);
 
   if (pfx->exception->severity >= ErrorException)
     return MagickFalse;
