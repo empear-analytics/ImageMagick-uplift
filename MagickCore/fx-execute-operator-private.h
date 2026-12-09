@@ -80,7 +80,7 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnOperatorAddEq
     }
 }
 
-static magick_attribute((__always_inline__)) inline void ExecuteRpnOperator (
+static magick_attribute((__always_inline__)) inline void ExecuteRpnOperatorLshiftToEq (
   const RpnElementInputs * in)
 {
   FxInfo
@@ -89,18 +89,9 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnOperator (
   ElementT
     *const pel = in->pel;
 
-  const PixelChannel
-    channel = in->channel;
-
   fxFltType
     *const regA = in->regA,
     *const regB = in->regB;
-
-  if (pel->operator_index < oLshift)
-    {
-      ExecuteRpnOperatorAddEqToUnaryMinus (in);
-      return;
-    }
 
       switch (pel->operator_index) {
         case oLshift:
@@ -126,6 +117,38 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnOperator (
         case oEq:
           (*regA) = fabs((double) ((*regA)-(*regB))) < MagickEpsilon ? 1.0 : 0.0;
           break;
+    }
+}
+
+static magick_attribute((__always_inline__)) inline void ExecuteRpnOperator (
+  const RpnElementInputs * in)
+{
+  FxInfo
+    *const pfx = in->pfx;
+
+  ElementT
+    *const pel = in->pel;
+
+  const PixelChannel
+    channel = in->channel;
+
+  fxFltType
+    *const regA = in->regA,
+    *const regB = in->regB;
+
+  if (pel->operator_index < oLshift)
+    {
+      ExecuteRpnOperatorAddEqToUnaryMinus (in);
+      return;
+    }
+
+  if (pel->operator_index < oNotEq)
+    {
+      ExecuteRpnOperatorLshiftToEq (in);
+      return;
+    }
+
+      switch (pel->operator_index) {
         case oNotEq:
           (*regA) = fabs((double) ((*regA)-(*regB))) >= MagickEpsilon ? 1.0 : 0.0;
           break;
