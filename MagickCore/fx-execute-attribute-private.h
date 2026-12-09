@@ -97,6 +97,42 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnAttributeMean
     }
 }
 
+static magick_attribute((__always_inline__)) inline void ExecuteRpnAttributePageToPrintsize (
+  const RpnElementInputs * in)
+{
+  ElementT
+    *const pel = in->pel;
+
+  Image
+    *const img = in->img;
+
+  fxFltType
+    *const regA = in->regA;
+
+      switch (pel->operator_index) {
+        case aPageX:
+          (*regA) = (fxFltType) img->page.x;
+          break;
+        case aPageY:
+          (*regA) = (fxFltType) img->page.y;
+          break;
+        case aPageWid:
+          (*regA) = (fxFltType) img->page.width;
+          break;
+        case aPageHt:
+          (*regA) = (fxFltType) img->page.height;
+          break;
+        case aPrintsize:
+          break;
+        case aPrintsizeX:
+          (*regA) = (fxFltType) MagickSafeReciprocal (img->resolution.x) * img->columns;
+          break;
+        case aPrintsizeY:
+          (*regA) = (fxFltType) MagickSafeReciprocal (img->resolution.y) * img->rows;
+          break;
+    }
+}
+
 static magick_attribute((__always_inline__)) inline void ExecuteRpnAttribute (
   const RpnElementInputs * in)
 {
@@ -130,27 +166,13 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnAttribute (
       return;
     }
 
+  if (pel->operator_index < aQuality)
+    {
+      ExecuteRpnAttributePageToPrintsize (in);
+      return;
+    }
+
       switch (pel->operator_index) {
-        case aPageX:
-          (*regA) = (fxFltType) img->page.x;
-          break;
-        case aPageY:
-          (*regA) = (fxFltType) img->page.y;
-          break;
-        case aPageWid:
-          (*regA) = (fxFltType) img->page.width;
-          break;
-        case aPageHt:
-          (*regA) = (fxFltType) img->page.height;
-          break;
-        case aPrintsize:
-          break;
-        case aPrintsizeX:
-          (*regA) = (fxFltType) MagickSafeReciprocal (img->resolution.x) * img->columns;
-          break;
-        case aPrintsizeY:
-          (*regA) = (fxFltType) MagickSafeReciprocal (img->resolution.y) * img->rows;
-          break;
         case aQuality:
           (*regA) = (fxFltType) img->quality;
           break;
