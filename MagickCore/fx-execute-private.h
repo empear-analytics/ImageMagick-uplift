@@ -680,65 +680,7 @@ typedef struct _RpnElementInputs
 
 #include "MagickCore/fx-execute-symbol-private.h"
 
-static magick_attribute((__always_inline__)) inline void ExecuteRpnControl (
-  const RpnElementInputs * in, int * i)
-{
-  FxInfo
-    *const pfx = in->pfx;
-
-  fxRtT
-    *const pfxrt = in->pfxrt;
-
-  ElementT
-    *const pel = in->pel;
-
-  Image
-    *const img = in->img;
-
-  fxFltType
-    *const regA = in->regA;
-
-      switch (pel->operator_index) {
-        case rGoto:
-          assert (pel->element_index >= 0);
-          (*i) = pel->element_index-1; /* -1 because 'for' loop will increment. */
-          break;
-        case rGotoChk:
-          assert (pel->element_index >= 0);
-          (*i) = pel->element_index-1; /* -1 because 'for' loop will increment. */
-          if (IsImageTTLExpired(img) != MagickFalse) {
-            (*i) = pfx->usedElements-1; /* Do no more opcodes. */
-            (void) ThrowMagickException (pfx->exception, GetMagickModule(),
-              ResourceLimitFatalError, "TimeLimitExceeded", "`%s'", img->filename);
-          }
-          break;
-        case rIfZeroGoto:
-          assert (pel->element_index >= 0);
-          if (fabs((double) (*regA)) < MagickEpsilon) (*i) = pel->element_index-1;
-          break;
-        case rIfNotZeroGoto:
-          assert (pel->element_index >= 0);
-          if (fabs((double) (*regA)) > MagickEpsilon) (*i) = pel->element_index-1;
-          break;
-        case rCopyFrom:
-          assert (pel->element_index >= 0);
-          (*regA) = pfxrt->UserSymVals[pel->element_index];
-          break;
-        case rCopyTo:
-          assert (pel->element_index >= 0);
-          pfxrt->UserSymVals[pel->element_index] = (*regA);
-          break;
-        case rZerStk:
-          pfxrt->usedValStack = 0;
-          break;
-        case rNull:
-          break;
-
-        default:
-          ThrowRpnNotImplemented (pfx, pel);
-          break;
-    }
-}
+#include "MagickCore/fx-execute-control-private.h"
 
 static magick_attribute((__always_inline__)) inline void ExecuteRpnElement (
   const RpnElementInputs * in, int * i)
