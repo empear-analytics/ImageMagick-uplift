@@ -621,6 +621,14 @@ struct _FxInfo {
 
 #include "MagickCore/fx-execute-helpers-private.h"
 
+static inline void ThrowRpnNotImplemented (FxInfo * pfx, ElementT * pel)
+{
+  (void) ThrowMagickException (
+    pfx->exception, GetMagickModule(), OptionError,
+    "pel->oprNum", "%i '%s' not yet implemented",
+    (int)pel->operator_index, OprStr(pel->operator_index));
+}
+
 static inline MagickBooleanType ExecuteRPN (FxInfo * pfx, fxRtT * pfxrt, fxFltType *result,
   const fxPixelPosT * pos)
 {
@@ -1295,10 +1303,7 @@ static inline MagickBooleanType ExecuteRPN (FxInfo * pfx, fxRtT * pfxrt, fxFltTy
           break;
 
         default:
-          (void) ThrowMagickException (
-            pfx->exception, GetMagickModule(), OptionError,
-            "pel->oprNum", "%i '%s' not yet implemented",
-            (int)pel->operator_index, OprStr(pel->operator_index));
+          ThrowRpnNotImplemented (pfx, pel);
           break;
     }
     if ((pel->do_push) && (!PushVal (pfx, pfxrt, regA, i)))
