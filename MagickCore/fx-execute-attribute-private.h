@@ -170,7 +170,7 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnAttributeQual
     }
 }
 
-static magick_attribute((__always_inline__)) inline void ExecuteRpnAttribute (
+static magick_attribute((__always_inline__)) inline void ExecuteRpnAttributeStdDevToZ (
   const RpnElementInputs * in)
 {
   FxInfo
@@ -190,6 +190,35 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnAttribute (
 
   fxFltType
     *const regA = in->regA;
+
+      switch (pel->operator_index) {
+        case aStdDev:
+          if (IsAttrStatisticsChannel(cs,channel) != MagickFalse)
+            (*regA) = cs[WHICH_ATTR_CHAN].standard_deviation;
+          break;
+        case aH: /* image->rows */
+          (*regA) = (fxFltType) img->rows;
+          break;
+        case aN: /* image list length */
+          (*regA) = (fxFltType) pfx->ImgListLen;
+          break;
+        case aT: /* image index in list */
+          (*regA) = (fxFltType) pfx->ImgNum;
+          break;
+        case aW: /* image->columns */
+          (*regA) = (fxFltType) img->columns;
+          break;
+        case aZ: /* image depth */
+          (*regA) = (fxFltType) GetImageDepth (img, pfx->exception);
+          break;
+    }
+}
+
+static magick_attribute((__always_inline__)) inline void ExecuteRpnAttribute (
+  const RpnElementInputs * in)
+{
+  ElementT
+    *const pel = in->pel;
 
   if (pel->operator_index < aMean)
     {
@@ -215,26 +244,13 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnAttribute (
       return;
     }
 
+  if (pel->operator_index < aNull)
+    {
+      ExecuteRpnAttributeStdDevToZ (in);
+      return;
+    }
+
       switch (pel->operator_index) {
-        case aStdDev:
-          if (IsAttrStatisticsChannel(cs,channel) != MagickFalse)
-            (*regA) = cs[WHICH_ATTR_CHAN].standard_deviation;
-          break;
-        case aH: /* image->rows */
-          (*regA) = (fxFltType) img->rows;
-          break;
-        case aN: /* image list length */
-          (*regA) = (fxFltType) pfx->ImgListLen;
-          break;
-        case aT: /* image index in list */
-          (*regA) = (fxFltType) pfx->ImgNum;
-          break;
-        case aW: /* image->columns */
-          (*regA) = (fxFltType) img->columns;
-          break;
-        case aZ: /* image depth */
-          (*regA) = (fxFltType) GetImageDepth (img, pfx->exception);
-          break;
         case aNull:
           break;
     }
