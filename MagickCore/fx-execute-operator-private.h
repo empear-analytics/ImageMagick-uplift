@@ -26,6 +26,29 @@ extern "C" {
 
 #include "MagickCore/fx-execute-operator-arithmetic-private.h"
 
+static magick_attribute((__always_inline__)) inline void ExecuteRpnOperatorLtToLogAnd (
+  const RpnElementInputs * in)
+{
+  ElementT
+    *const pel = in->pel;
+
+  fxFltType
+    *const regA = in->regA,
+    *const regB = in->regB;
+
+      switch (pel->operator_index) {
+        case oLt:
+          (*regA) = ((*regA) < (*regB)) ? 1.0 : 0.0;
+          break;
+        case oGt:
+          (*regA) = ((*regA) > (*regB)) ? 1.0 : 0.0;
+          break;
+        case oLogAnd:
+          (*regA) = ((*regA)<=0) ? 0.0 : ((*regB) > 0) ? 1.0 : 0.0;
+          break;
+    }
+}
+
 static magick_attribute((__always_inline__)) inline void ExecuteRpnOperator (
   const RpnElementInputs * in)
 {
@@ -60,16 +83,13 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnOperator (
       return;
     }
 
+  if (pel->operator_index < oLogOr)
+    {
+      ExecuteRpnOperatorLtToLogAnd (in);
+      return;
+    }
+
       switch (pel->operator_index) {
-        case oLt:
-          (*regA) = ((*regA) < (*regB)) ? 1.0 : 0.0;
-          break;
-        case oGt:
-          (*regA) = ((*regA) > (*regB)) ? 1.0 : 0.0;
-          break;
-        case oLogAnd:
-          (*regA) = ((*regA)<=0) ? 0.0 : ((*regB) > 0) ? 1.0 : 0.0;
-          break;
         case oLogOr:
           (*regA) = ((*regA)>0) ? 1.0 : ((*regB) > 0.0) ? 1.0 : 0.0;
           break;
