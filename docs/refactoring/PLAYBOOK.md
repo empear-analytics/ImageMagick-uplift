@@ -33311,6 +33311,162 @@ before, cs-mcp 1.5.16). Added by Claude Code (Claude Opus 5.5) under the mandate
 
 ---
 
+## Recipe PE - Peel a Leading Enumerator Range out of a Switch Behind a Bound Test
+
+**Use when:** CodeScene reports *Complex Method* or *Large Method* on a function whose
+body ends in a `switch` with one group per enumerator of a chain of enumerations, in
+value order, run once per element of a per-pixel loop: an interpreter's opcode `switch`
+(`fx-execute-private.h`'s `ExecuteRpnElement`, 153 labels over `OperatorE`,
+`FunctionE`, `ImgAttrE`, `SymbolE` and `ControlE`, each enumeration starting at the
+last one's end plus one). The cut must keep the dispatch as short as it was.
+
+**Not covered by:** Recipe SD, which moves the `default` group and its neighbours behind
+the caller's `default:`: a moved value then passes the kept labels' dispatch first and
+the new `switch`'s after it, which on a 150-label opcode `switch` adds a whole compare
+tree per element for every moved opcode; Recipe SW and TL, the returning and
+fall-through forms of the same chain; Recipes KF, KX and KD, tables of function
+pointers, which need groups that are calls and add an indirect call per element; Recipe
+ER, a range test for an equality chain that is not a `switch`; Recipe RC, one case at a
+time, which leaves every label in the caller.
+
+**How:**
+
+1. The function's last statement is `switch (e)`, with `e` an expression of type `int`
+   that reads no variable the function writes and calls nothing; each group is its
+   labels and a body that ends in `break;` and leaves only by that `break;`. Read the
+   enumerations: the labels, in source order, are the enumerators of the chain in
+   value order, each naming the value one above the last (an enumeration starting at
+   `last+1`, as `fAbs = oNull+1` does), with the same `#if` lines around a label as
+   around its enumerator, so that every value from the first label to the last is
+   named by exactly one label. A `default:` group, if any, is the last group.
+2. Choose the run: the groups from the first of the `switch` up to, not including, the
+   group of label `B`, an enumerator, which the step's test names as itself (in C an
+   enumeration constant has type `int`, so `e < B` compares two `int`s; no cast).
+3. Cut the run, in its order, into a new `static magick_attribute((__always_inline__))
+   inline void` function directly above the caller. It takes the caller's parameters
+   that the run reads (same names, types, order); its body is the caller's binding
+   lines that the run reads (Recipe SD step 6, Recipe Z step 8), verbatim, then the
+   `switch (e)` line, the run and the closing brace. When the run starts at the first
+   label of the chain (no earlier step of this recipe stands in the caller), the new
+   `switch` ends with a copy of the caller's `default:` group, which must be one call
+   and `break;` (extract it first with Recipe E): values below the first label reached
+   it before and reach the new function now. A later run gets no `default:`.
+4. In the caller, directly before the `switch`, write `if (e < B)`, a compound statement
+   holding the call with the caller's arguments of those parameters, and `return;`,
+   then a blank line. Delete the caller's binding lines that nothing left reads.
+5. Check by reading: every label is in exactly one `switch`; the caller's earlier tests
+   of this recipe return for every value below the run's first label, so a run without
+   `default:` sees only values it names; the caller keeps its `default:` group for the
+   values above the last label.
+6. Inlining: the timing build's object (`gcc-16 -O2 -fopenmp` assembly) shows no
+   out-of-line copy of the new function and no new call in the loop.
+7. Run `refactor_guard.py --calls` (`+2` for the new function, `+1` for each `default:`
+   call copied), the CI and C++ warning checks and the oracle on the caller's cases.
+   Read the object diff of the loop: the dispatch is a compare tree (gcc on arm64 Darwin
+   emits no jump tables), and the test adds one compare and branch for the values above
+   `B` while the run's values search a smaller tree; the step adds a `Timing: pending`
+   line unless the object shows no more instructions on every path.
+
+**Before:**
+
+```c
+static magick_attribute((__always_inline__)) inline void ExecuteRpnElement (
+  const RpnElementInputs * in, int * i)
+{
+  ...
+      switch (pel->operator_index) {
+        case oAddEq:
+          (*regA) = (pfxrt->UserSymVals[pel->element_index] += (*regA));
+          break;
+        ...
+        case oNull: {
+          (*regA) = GetElementValue (pel, channel);
+          break;
+        }
+        case fAbs:
+          (*regA) = fabs ((double) (*regA));
+          break;
+        ...
+        default:
+          ThrowRpnNotImplemented (pfx, pel);
+          break;
+    }
+}
+```
+
+**After:**
+
+```c
+static magick_attribute((__always_inline__)) inline void ExecuteRpnOperator (
+  const RpnElementInputs * in)
+{
+  ...
+      switch (pel->operator_index) {
+        case oAddEq:
+          (*regA) = (pfxrt->UserSymVals[pel->element_index] += (*regA));
+          break;
+        ...
+        case oNull: {
+          (*regA) = GetElementValue (pel, channel);
+          break;
+        }
+        default:
+          ThrowRpnNotImplemented (pfx, pel);
+          break;
+    }
+}
+
+static magick_attribute((__always_inline__)) inline void ExecuteRpnElement (
+  const RpnElementInputs * in, int * i)
+{
+  ...
+  if (pel->operator_index < fAbs)
+    {
+      ExecuteRpnOperator (in);
+      return;
+    }
+
+      switch (pel->operator_index) {
+        case fAbs:
+          (*regA) = fabs ((double) (*regA));
+          break;
+        ...
+        default:
+          ThrowRpnNotImplemented (pfx, pel);
+          break;
+    }
+}
+```
+
+**Careful:**
+
+- Why the behaviour is the same. A value below `B` ran the group of its label, or the
+  `default` group when below the first label; it now runs the same group text in the
+  new `switch`, or the copied `default` group. A value at or above `B` runs the caller's
+  `switch` as before. `e` is read twice, with nothing written between.
+- A run without `default:` relies on the earlier tests; were a label missing inside the
+  run's range (an enumerator under an `#if` the labels do not mirror), its value would
+  run nothing where it threw before. Step 1's reading of the `#if` lines excludes it.
+- `e < B` with `e` an `int` and `B` an enumerator: an `int` comparison in C, and in C++
+  (MSVC compiles the headers as C++) the enumerator promotes to `int`. Comparing with a
+  cast macro of the enumeration type (`FirstFunc`, `((FunctionE) (oNull+1))`) would be
+  an `unsigned` comparison under gcc and draw `-Wsign-compare`.
+- Speed: in the timing build gcc lowers each `switch` to a balanced compare tree, so the
+  test is one more level at the top, and a value inside the run searches a tree of the
+  run's labels only. With jump tables (other targets) the test adds a compare per element.
+
+**Evidence level:** oracle, with `refactor_guard.py --calls`, the object reading of step
+7 and steps 1 and 5 checked by reading.
+
+**Provenance:** 2026-12-09, from `fx-execute-private.h`'s `ExecuteRPN` (campaign B, M154
+lane d), the `-fx` interpreter's opcode `switch` (cc 210, 654 lines; a performance-bound
+plateau since 2026-11-17, reopened by the owner's 2026-12-07 rulings on code-generation
+differences and wall-clock timing). A stub probe of the five-family split scored the
+rest of the header 9.63 and each family, in a header of its own, 7.91 to 9.63. Added by
+Claude Code (Claude Opus 5.5) under the mandate of 2026-10-24.
+
+---
+
 ## Catalogue changes
 
 | Date | Type | Recipe | Change | Evidence | Decided by |
@@ -34094,3 +34250,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-07 | AMEND | B | *Maker callers*: a `static inline` header function may take its group by value through a `static inline NameOf` maker below the typedef when step 5's local in any form would lower a caller's file (Large Method, Code Duplication between twin callers); the call passes `NameOf(...)` with the old expressions in order; proof `HDRS=1 obj_identical.sh` identical or code generation only | `composite-pixel-blend-area-private.h`'s `CompositePixelInfoAreaBlend` (6 arguments): the block form gave `enhance-tone.c` 10.0 -> 9.57 (`HaldClutRow` Large Method) and `shear.c` 10.0 -> 9.38 (Code Duplication); with the maker both stay 10.0, `shear.o` identical, `enhance-tone.o` one commutative `fmul` with swapped operands (campaign B, M152 lane c) | mandate (2026-12-04) |
 | 2026-12-09 | AMEND | B | *Maker callers*, no `const` members: a type a maker returns has no top-level `const` member, since MSVC compiles the headers as C++ inside `extern "C"` and warns C4190 (an error under `/WX`) for a returned struct with one; proof `HDRS=1 obj_identical.sh` IDENTICAL on every includer | `composite-pixel-over-private.h`'s `CompositePixelOverPair` and `CompositePixelInfoPair` (`alpha`, `beta`), which broke main's Windows x64, x86 and arm64 builds after PR #148 (campaign B, M153) | mandate (2026-12-04) |
 | 2026-12-09 | AMEND | Z | Step 7, *address members, per-element form*: variables whose addresses the caller already takes for another helper's targets struct may travel as pointer members of the input struct (`T *v`, filled `&v`, bound `T *const v = in->v;`, used `(*v)`), the existing struct not passed on; a written variable whose address is taken nowhere else stays its own pointer parameter; a block that is a per-element loop body is declared `magick_attribute((__always_inline__))` when the timing build shows it out of line | `fx-execute-private.h`'s `ExecuteRPN` (campaign B, M154 lane d): the opcode `switch` reads `regB` to `regE` and writes `regA` and `i`, whose five register addresses `PopTargets` holds for `PopArguments`; gcc-16 put the moved `switch` out of line until forced, and passing `&targets` made it store the five addresses per element | mandate (2026-10-24) |
+| 2026-12-09 | NEW | PE | Peel a Leading Enumerator Range out of a Switch Behind a Bound Test: the leading run of a `switch` whose labels are a chain of enumerations in value order moves into an always-inline function behind `if (e < B) { Helper(...); return; }`; the first run takes a copy of the one-call `default:` group, later runs none | `fx-execute-private.h`'s `ExecuteRpnElement` (campaign B, M154 lane d): 153 opcode labels; gcc-16 on arm64 lowers the `switch` to a compare tree, so a bound test keeps the dispatch depth; probe of the five-family split 9.63 for the rest, 7.91 to 9.63 for the family headers | mandate (2026-10-24) |
