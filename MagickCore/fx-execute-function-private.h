@@ -160,7 +160,7 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnFunctionU0 (
     }
 }
 
-static magick_attribute((__always_inline__)) inline void ExecuteRpnFunction (
+static magick_attribute((__always_inline__)) inline void ExecuteRpnFunctionUPToV (
   const RpnElementInputs * in)
 {
   FxInfo
@@ -186,36 +186,6 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnFunction (
 
   RpnPixelInputs
     rpn_in;
-
-  if (pel->operator_index < fChannel)
-    {
-      ExecuteRpnFunctionAbsToCeil (in);
-      return;
-    }
-
-  if (pel->operator_index < fIsnan)
-    {
-      ExecuteRpnFunctionChannelToInt (in);
-      return;
-    }
-
-  if (pel->operator_index < fDo)
-    {
-      ExecuteRpnFunctionIsnanToTrunc (in);
-      return;
-    }
-
-  if (pel->operator_index < fU0)
-    {
-      ExecuteRpnFunctionDoToU (in);
-      return;
-    }
-
-  if (pel->operator_index < fUP)
-    {
-      ExecuteRpnFunctionU0 (in);
-      return;
-    }
 
       switch (pel->operator_index) {
         case fUP: {
@@ -264,6 +234,69 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnFunction (
 
           break;
         }
+    }
+}
+
+static magick_attribute((__always_inline__)) inline void ExecuteRpnFunction (
+  const RpnElementInputs * in)
+{
+  FxInfo
+    *const pfx = in->pfx;
+
+  ElementT
+    *const pel = in->pel;
+
+  const PixelChannel
+    channel = in->channel;
+
+  const ssize_t
+    imgx = in->imgx,
+    imgy = in->imgy;
+
+  fxFltType
+    *const regA = in->regA,
+    *const regB = in->regB;
+
+  RpnPixelInputs
+    rpn_in;
+
+  if (pel->operator_index < fChannel)
+    {
+      ExecuteRpnFunctionAbsToCeil (in);
+      return;
+    }
+
+  if (pel->operator_index < fIsnan)
+    {
+      ExecuteRpnFunctionChannelToInt (in);
+      return;
+    }
+
+  if (pel->operator_index < fDo)
+    {
+      ExecuteRpnFunctionIsnanToTrunc (in);
+      return;
+    }
+
+  if (pel->operator_index < fU0)
+    {
+      ExecuteRpnFunctionDoToU (in);
+      return;
+    }
+
+  if (pel->operator_index < fUP)
+    {
+      ExecuteRpnFunctionU0 (in);
+      return;
+    }
+
+  if (pel->operator_index < fP)
+    {
+      ExecuteRpnFunctionUPToV (in);
+      return;
+    }
+
+      switch (pel->operator_index) {
         case fP:
         case fSP:
         case fVP: {
