@@ -3002,7 +3002,10 @@ merges code, not parameters.
    `const Name name = { a, b };`, and a call this step changes may be joined onto one
    line when it then fits in 80 columns, when the usual two-line declaration and the
    wrapped call would lengthen a caller that CodeScene reports as a *Large Method*
-   enough to lower its file (a header step whose including file would otherwise drop:
+   enough to lower its file, or would make the caller one (amendment, 2026-12-09,
+   `composite-channel-hue-to-luminize-private.h`'s `CompositeChannelColorHueToIntensity`,
+   67 lines: 71 with the two-line block form and 70 with its declaration wrapped, both
+   *Large Method* and 10.0 -> 9.6, 69 and 10.0 with one line) (a header step whose including file would otherwise drop:
    `8943c3b92`, `createKernelInfo`, where `accelerate-unsharp.c` went 8.46 -> 8.44 with
    two lines and 8.42 with the block form, and stays 8.46 in one; precedent for the
    declaration: `compare-similarity-image.c`'s `const SimilarityRow row = {...}`). Only
@@ -3055,7 +3058,12 @@ merges code, not parameters.
    pointer local, `(size_t) (*length)`; (c) a call to a function that writes nothing (no
    store through a pointer, no file-scope state, no output; it may read and `assert`),
    checked by reading its body, `GetImageThreadNexus(image)` or
-   `GetPixelCacheVirtualMethod(image)`. In the old form each of these was evaluated among
+   `GetPixelCacheVirtualMethod(image)`. An argument that is step 4's arithmetic with
+   such a call as an operand and literals or identifiers as the others,
+   `QuantumScale*GetPixelRed(image,q)`, is copied whole in the same way (amendment,
+   2026-12-09, `colorspace-transform-image.c`'s `GenericPixelsTosRGB`, the per-pixel
+   call of `ConvertGenericToRGB`): the arithmetic adds no effect to the read, so the
+   member holds the value the argument had. In the old form each of these was evaluated among
    the arguments of the one call, in an order the compiler chooses, and directly before
    it; in the block form it is evaluated directly before the same call with nothing
    between, and the call's remaining arguments are identifiers, literals and the struct's
@@ -34499,3 +34507,5 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-09 | AMEND | Z | Step 7, *address members, per-element form*: variables whose addresses the caller already takes for another helper's targets struct may travel as pointer members of the input struct (`T *v`, filled `&v`, bound `T *const v = in->v;`, used `(*v)`), the existing struct not passed on; a written variable whose address is taken nowhere else stays its own pointer parameter; a block that is a per-element loop body is declared `magick_attribute((__always_inline__))` when the timing build shows it out of line | `fx-execute-private.h`'s `ExecuteRPN` (campaign B, M154 lane d): the opcode `switch` reads `regB` to `regE` and writes `regA` and `i`, whose five register addresses `PopTargets` holds for `PopArguments`; gcc-16 put the moved `switch` out of line until forced, and passing `&targets` made it store the five addresses per element | mandate (2026-10-24) |
 | 2026-12-09 | NEW | PE | Peel a Leading Enumerator Range out of a Switch Behind a Bound Test: the leading run of a `switch` whose labels are a chain of enumerations in value order moves into an always-inline function behind `if (e < B) { Helper(...); return; }`; the first run takes a copy of the one-call `default:` group, later runs none | `fx-execute-private.h`'s `ExecuteRpnElement` (campaign B, M154 lane d): 153 opcode labels; gcc-16 on arm64 lowers the `switch` to a compare tree, so a bound test keeps the dispatch depth; probe of the five-family split 9.63 for the rest, 7.91 to 9.63 for the family headers | mandate (2026-10-24) |
 | 2026-12-09 | AMEND | PE | Step 3, *nested form*: the caller may be a family function that an earlier PE step (or Z moving the last run) created and that runs only behind tests returning for every value below its first label; its leading run takes no copy of the `default:` group, also on the first step inside it | `fx-execute-control-private.h`'s `ExecuteRpnControl` and the other family headers of `fx-execute-private.h` (campaign B, M154 lane d): probes of the family splits score each family header 10.0 | mandate (2026-10-24) |
+| 2026-12-09 | AMEND | B | Step 5, one-line form: also allowed when the two-line layout would make a caller a *Large Method* that was not one, not only lengthen one already reported; the declaration may then exceed 80 columns, the call keeping that limit | `ConvertGenericToRGB`'s call in `composite-channel-hue-to-luminize-private.h`'s `CompositeChannelColorHueToIntensity` (campaign B, M154 lane f, the owner's ruling of 2026-12-09): 67 lines, 71 with the two-line block form, 70 with the declaration wrapped, both *Large Method* (10.0 -> 9.6); 69 and 10.0 with one line | mandate (2026-12-04) |
+| 2026-12-09 | AMEND | B | Block form, *Element reads and reading calls*: an argument that is arithmetic on such a call and literals or identifiers (`QuantumScale*GetPixelRed(image,q)`) is copied whole into the initialiser | `ConvertGenericToRGB`'s per-pixel call in `colorspace-transform-image.c`'s `GenericPixelsTosRGB` (campaign B, M154 lane f): `GetPixelRed`, `GetPixelGreen` and `GetPixelBlue` only read the pixel and the channel map | mandate (2026-12-04) |
