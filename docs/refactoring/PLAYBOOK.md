@@ -33316,6 +33316,218 @@ before, cs-mcp 1.5.16). Added by Claude Code (Claude Opus 5.5) under the mandate
 
 ---
 
+## Recipe ES - Split a Selection over an Enumeration by Value Ranges
+
+**Use when:** CodeScene reports *Complex Method* or *Large Method* on a function whose body
+is one `switch` over a variable of an enumeration type, with far more labels than one
+function may hold (cc 9 or more counts one per label), on a per-pixel path where a Recipe
+SD chain is too deep: `composite-channel-private.h`'s `CompositeChannelColor` (cc 141,
+652 lines, 73 labels in 58 groups, five SD links behind its `default:`), called once per
+channel of every composited pixel.
+
+**Not covered by:** Recipe SD, which moves groups behind the `default:` into a chain: a
+value whose group sits in the last link passes every link's `switch` first, so the work
+per call grows with the chain (campaign A stopped `CompositeChannelColor`'s chain at five
+links, +2.85 % Ir for the deepest operator), and about twenty links would be needed here.
+Recipe KF, which replaces the `switch` by a table of function pointers: an out-of-line
+indirect call per use. Recipes KL and KC, which replace groups sharing a tail by a lookup.
+Recipe ER, which rewrites a predicate's equality chain, not a selection. Recipes CK, E and
+RC, which move a case's body and leave every label, and the cc with it, in the caller.
+
+**How:**
+
+1. The *selection* is a `switch (e)` that is the whole body of a `static void` function
+   `F` after its declarations, where `e` is a `const` local bound once from `F`'s
+   parameters (or a parameter) of an enumeration type `T` whose enumerators carry no
+   explicit value (each is the one before plus one, C11 6.7.2.2p3), and nothing writes
+   `e`. Every group meets Recipe SD step 1 (ends in `break;` of this `switch`, no
+   `return`, `continue` or `goto`, no fall-through). When the `default:` group is the call
+   of a Recipe SD chain, the selection is `F`'s groups and the chain's together, each label
+   in exactly one function, and its *default* is the innermost link's `default:` body.
+2. Order `T`'s enumerators by value and cut them into *ranges*, runs of consecutive values,
+   so that each *leaf* (step 3) stays under the thresholds: cc 8 or less (one per label,
+   `default` included, and per decision of the bodies), under 70 lines. Then group the
+   leaves into *range functions* of at most five leaves, one new header each, and, when
+   there are more than three range functions, split them into a lower and an upper half
+   at a pivot enumerator `P` (step 5); the leaves of each half are cut within the half.
+   Probe the whole end state with `tools/ch.py` before the first step: every new header
+   holds at most six functions (*Overall Code Complexity* and *Overall Function Size* come
+   with the seventh) and no two leaves of one header may be clones.
+3. A *leaf* over the range `lo..hi` is a new `static void` function with `F`'s parameters
+   (types, names, order), declaring the locals its groups read or write with `F`'s
+   initialiser text (Recipe SD step 6), whose body is `switch (e)` holding, in the
+   selection's order, every group with a label in `lo..hi`, with only those labels (a group
+   whose labels fall in two ranges is copied into both, its body unchanged), and, last,
+   the group `default:` with the selection's default body. Every leaf has it: a `switch`
+   over an enumeration with no `default:` that leaves enumerators unnamed draws
+   `-Wswitch`, an error in CI's gcc job; in a range whose every value has a label it is
+   never reached. A parameter no statement of the leaf names is written
+   `magick_unused(p)` in the signature and named in `magick_unreferenced(p);` after the
+   declarations (the gcc job builds with `-Wextra`).
+4. A *range function* over leaves (or range functions) `G1..Gn`, in ascending order, binds
+   `e` as `F` did and is `n-1` guards `if (e <= Hi) { Gi(params); return; }`, `Hi` the last
+   enumerator of `Gi`'s range, followed by the call `Gn(params);`. Calls pass `F`'s
+   parameters by name, in order.
+5. First step, the halves: `F`'s `switch` becomes two functions placed directly above
+   `F` in its file, the lower half's `switch` (labels up to the pivot `P`, the default
+   body as step 3 says) and the upper half's (labels above `P`, the original `default:`
+   group, the chain call, unchanged), each declaring its locals as step 3 says; `F`'s body
+   becomes `e`'s binding, the guard for `P` and the call of the upper half.
+6. Each later step carves the lowest range still held by a half's `switch`: its leaves and
+   its range function go into one new non-installed header; the half gains the guard for
+   the range directly before its `switch`, and its `switch` loses the range's labels (a
+   group left with none leaves, and so do locals no group reads). When the range was the
+   half's last, the `switch` is replaced by the call of the range function. Labels of an SD
+   chain that fall in the carved range leave their link with their groups; a link left with
+   its `default:` alone leaves, and the call that reached it calls the next link. Groups,
+   bodies and labels are otherwise unchanged; one range per commit. A link that leaves
+   takes its definition and the one call that reached it out of the files, so
+   `refactor_guard.py --calls --combined` reports it `gone` (was called 2x) and blocks:
+   that is this step's expected fingerprint when the link's name is not reused by a leaf,
+   and the commit names each such link and the leaves that took its groups;
+   `range_split_check.py` is the proof that every value still runs the same body.
+7. Proof: `tools/range_split_check.py F T <header of T> <files>` (the files that hold `F`,
+   its halves, the range functions, the leaves and the chain) prints `OK`; `refactor_guard.py
+   --combined` over those files; the builds, `ci_warnings.sh`, `cxx_warnings.sh` and
+   `ci_gcc_mimic.sh` (also `-D NDEBUG`) on every includer; the oracle (`--function F`).
+8. Registration: each new header is included by `F`'s includers directly before the next
+   header of the chain of includes (after the one holding the types, before `F`'s own), in
+   the order of its range, and registered in `MagickCore/Makefile.am` and `Makefile.in`
+   (both lists, and the `am__` line). For a per-pixel `F`, read the OpenMP `-O2` object diff
+   and give the dispatch's path length per value before and after (step 7's script models
+   the routing; a skeleton of the same functions with the bodies replaced by calls of an
+   external `sink(n)`, compiled with the OpenMP build's compiler, gives the instructions from
+   entry to the body); when any value's path grows, the commit carries `Timing: pending`.
+
+**Before:**
+
+```c
+static void CompositeChannelColor(const CompositeRowInputs *row,
+  const CompositePixelInputs *authentic,const CompositeChannelInputs *tile,
+  MagickRealType *pixel)
+{
+  ...
+  switch (compose)
+  {
+    case AlphaCompositeOp:
+    {
+      (*pixel)=(double) QuantumRange*Sa;
+      break;
+    }
+    ... /* 57 more groups */
+    default:
+    {
+      CompositeChannelColorSaturate(row,authentic,tile,pixel);
+      break;
+    }
+  }
+}
+```
+
+**After:**
+
+```c
+/* composite-channel-undefined-to-colorize-private.h, one of eight range headers */
+static void CompositeChannelColorUndefinedToBumpmap(
+  const CompositeRowInputs *row,const CompositePixelInputs *authentic,
+  const CompositeChannelInputs *tile,MagickRealType *pixel)
+{
+  ...
+  switch (compose)
+  {
+    case AlphaCompositeOp:
+    {
+      (*pixel)=(double) QuantumRange*Sa;
+      break;
+    }
+    ... /* Atop, Blend, Blur, Bumpmap */
+    default:
+    {
+      (*pixel)=Sc;
+      break;
+    }
+  }
+}
+...
+static void CompositeChannelRangeUndefinedToColorize(
+  const CompositeRowInputs *row,const CompositePixelInputs *authentic,
+  const CompositeChannelInputs *tile,MagickRealType *pixel)
+{
+  const CompositeOperator
+    compose = row->compose;
+
+  if (compose <= BumpmapCompositeOp)
+    {
+      CompositeChannelColorUndefinedToBumpmap(row,authentic,tile,pixel);
+      return;
+    }
+  ...
+  CompositeChannelColorColorize(row,authentic,tile,pixel);
+}
+
+/* composite-channel-private.h */
+static void CompositeChannelColor(const CompositeRowInputs *row,
+  const CompositePixelInputs *authentic,const CompositeChannelInputs *tile,
+  MagickRealType *pixel)
+{
+  const CompositeOperator
+    compose = row->compose;
+
+  if (compose <= LuminizeCompositeOp)
+    {
+      CompositeChannelRangeUndefinedToLuminize(row,authentic,tile,pixel);
+      return;
+    }
+  CompositeChannelRangeMathematicsToDivide(row,authentic,tile,pixel);
+}
+```
+
+**Careful:**
+
+- Why the behaviour is the same. Before, a value `v` of `e` runs the group whose label is
+  `v`, or the default. After, the guards send `v` to the one range that holds it (each
+  `<=` compares `e` with a constant under the usual arithmetic conversions of `T`'s
+  compatible integer type, the conversion the `switch` applies to its labels, C11
+  6.8.4.2p5), and there the same group text runs under the same label, or the default body.
+  A value outside the enumeration goes to the lowest range when `T` is signed (negative)
+  and to the highest when it is unsigned (wrapped); both carry the default. The script of
+  step 7 follows every enumerator, one value beyond each end and the 32-bit extremes under
+  both readings, on both sides, and requires the same body text: between two adjacent
+  constants no guard or label tells values apart, so that covers every value.
+- The default of a range that holds no chain label. The chain's links match none of the
+  range's values, so for them the chain runs no group and ends in its innermost `default:`
+  body; the leaf's `default:` is that body, written as it stands there
+  (`CompositeChannelColor`: `(*pixel)=Sc;`). A range that holds chain labels takes the
+  chain's groups for them (step 6), so the chain is never called from two places.
+- The order of the enumeration. As Recipe ER says, the recipe relies on the order of `T`'s
+  declaration: for an installed header (`composite.h`) that order is ABI; a private
+  enumeration whose order is not commented as fixed is refused.
+- Every function the steps add is `static` and called once, so gcc and clang inline the
+  whole tree back into the caller; what changes per call is the dispatch, a few
+  predictable compares in place of the compiler's own decision tree over the labels.
+  Group bodies are unchanged. A group copied into two leaves compiles twice.
+- Each step's halves and range functions are the end state's: the stub probe of step 2
+  fixes the ranges before the first commit, so no later step moves a guard again. The
+  first step, which only halves the `switch`, can lower `F`'s file (two complex functions
+  where one stood): it is a chain step under the 2026-11-16 ruling, committed with
+  `--no-verify` and disclosed, after the end state's probe.
+
+**Evidence level:** oracle (`--function F`, and the whole catalogue before the branch is
+pushed), with `tools/range_split_check.py` printing `OK` and `refactor_guard.py --combined`
+over the files; `Timing: pending` when step 8's path length grows for any value.
+
+**Provenance:** 2026-12-09, from `composite-channel-private.h`'s `CompositeChannelColor`
+(campaign B, M154 lane c), held by campaign A at 6.75 under the per-pixel Ir rule after
+five Recipe SD links. The end state's stub probe: `composite-channel-private.h` 6.75 to
+10.0 and eight new range headers at 10.0 (35 leaves, cs-mcp 1.5.16); the skeleton's
+dispatch, from entry to body, 18.7 instructions on average over the 83 operators (29 at
+most) before and 17.0 (25 at most) after, gcc-16 `-O2`. Amended the same day (M154 lane
+c, after the first step): every leaf carries the `default:` group and unused parameters
+take `magick_unused`, both found by `ci_gcc_mimic.sh` on the first carve. Added by Claude Code (Claude Opus
+5.5) under the mandate of 2026-10-24.
+
+---
+
 ## Catalogue changes
 
 | Date | Type | Recipe | Change | Evidence | Decided by |
@@ -34100,3 +34312,6 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-09 | AMEND | B | *Maker callers*, no `const` members: a type a maker returns has no top-level `const` member, since MSVC compiles the headers as C++ inside `extern "C"` and warns C4190 (an error under `/WX`) for a returned struct with one; proof `HDRS=1 obj_identical.sh` IDENTICAL on every includer | `composite-pixel-over-private.h`'s `CompositePixelOverPair` and `CompositePixelInfoPair` (`alpha`, `beta`), which broke main's Windows x64, x86 and arm64 builds after PR #148 (campaign B, M153) | mandate (2026-12-04) |
 | 2026-12-09 | AMEND | B | Literal casts and the enclosing block: a cast of a literal (`(XPixelInfo *) NULL`) counts as a literal in step 4, so one struct filled once may serve several calls; and the block form's `const` declaration may be the last declaration of the compound statement the call already stands in, the call its first statement, when braces of its own would lower the caller's file | `XFreeResources` (`xwindow-free.c`, 7 arguments, the owner's ruling of 2026-12-09): `coders/dps.c`'s nine calls in `ReadDPSImage` (block form 7.45 -> 7.3, one shared struct 7.46) and `xwindow-text.c`'s two in `XInitializeRenderResources` (own braces 10.0 -> 9.6 *Large Method*, enclosing block 10.0) (campaign B, M154 lane e) | mandate (2026-12-04) |
 | 2026-12-09 | AMEND | B | *Function-pointer table adapter*, direct call in the table's file: such a call may name the adapter with its arguments unchanged instead of filling a struct, when the struct form changes the compiler's inlining (clang kept the function out of line and called it per pixel); the adapter stands above the first function naming it; proof (d) as written, the adapter standing for the old out-of-line copy | `colorspace-hsb-hsi-to-rgb-private.h`'s `ConvertHSBToRGB`: with `Contrast` filling a struct, clang -O2 kept `ConvertHSBToRGB` out of line in `enhance-color.o` and `ModulateColor` called it (+1 `bl`); with `Contrast` calling `ConvertHSBToRGBEntry`, every function of `enhance-color.o` keeps its instructions (campaign B, M154 lane a) | mandate (2026-12-04) |
+| 2026-12-09 | NEW | ES | Split a Selection over an Enumeration by Value Ranges: a `switch` over an enumeration-typed `const` variable (with the Recipe SD chain behind its `default:`, if any) becomes a tree of range tests `if (e <= Hi) { G(...); return; }` over leaf selections of consecutive enumerator values, each leaf under the cc and length thresholds, five leaves and their range function per new header, a group whose labels fall in two ranges copied into both; first step halves the `switch` in place, each later step carves the lowest range of a half; proof `tools/range_split_check.py` (every enumerator, both ends and the 32-bit extremes routed to the same body text) and the oracle | `composite-channel-private.h`'s `CompositeChannelColor` (cc 141, held at 6.75 by campaign A under the Ir rule): end-state probe 6.75 to 10.0, seven range headers at 10.0; skeleton dispatch 18.7 to 17.1 instructions on average (campaign B, M154 lane c) | mandate (2026-10-24) |
+| 2026-12-09 | AMEND | ES | Every leaf carries the selection's `default:` group (a leaf `switch` over an enumeration without one draws `-Wswitch`, an error in CI's gcc job); a parameter a leaf never names is written `magick_unused(p)` and named in `magick_unreferenced(p);` (`-Wextra`); the leaves are cut within each half; `range_split_check.py` reads `magick_unused(p)` as `p` | `ci_gcc_mimic.sh` on the first carve of `CompositeChannelColor` (M154 lane c): `-Wswitch` on a one-label leaf, `-Wunused-parameter` on `CompositeChannelColorPlusToReplace`; end-state probe still 10.0 for every header, 35 leaves | mandate (2026-10-24) |
+| 2026-12-09 | AMEND | ES | Step 6, *links that leave*: a step that empties Recipe SD links removes each one's definition and its one call, which `refactor_guard.py --calls --combined` reports as `gone` (2x) and blocks; that is the step's expected fingerprint, named in the commit with the leaves that took the links' groups, the routing proved by `range_split_check.py` | the last carve of `CompositeChannelColor` (M154 lane c): `CompositeChannelColorSoftBurnToStamp`, `CompositeChannelColorStereoToThreshold` and `CompositeChannelColorVividLightToXor` gone, their groups in the leaves of `composite-channel-vivid-light-to-divide-private.h`; range_split_check OK, oracle 0 diverged; the two earlier link removals (Saturate, Screen) were masked by leaves of the same names | mandate (2026-10-24) |
