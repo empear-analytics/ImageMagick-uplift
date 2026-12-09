@@ -31,6 +31,74 @@ extern "C" {
 
 #include "MagickCore/fx-execute-function-isnan-to-trunc-private.h"
 
+static magick_attribute((__always_inline__)) inline void ExecuteRpnFunctionDoToU (
+  const RpnElementInputs * in)
+{
+  FxInfo
+    *const pfx = in->pfx;
+
+  ElementT
+    *const pel = in->pel;
+
+  const PixelChannel
+    channel = in->channel;
+
+  const ssize_t
+    imgx = in->imgx,
+    imgy = in->imgy;
+
+  const fxImgXYT
+    xy = in->xy;
+
+  const Quantum
+    *const p = in->p;
+
+  fxFltType
+    *const regA = in->regA;
+
+  RpnPixelInputs
+    rpn_in;
+
+      switch (pel->operator_index) {
+        case fDo:
+        case fFor:
+        case fIf:
+        case fWhile:
+          break;
+        case fU: {
+          /* Note: 1 value is available, index into image list.
+             May have ImgAttr qualifier or channel qualifier or both.
+          */
+          ssize_t ImgNum = ChkImgNum (pfx, (*regA));
+          if (ImgNum < 0) break;
+          (*regA) = (fxFltType) 0;
+          if (ImgNum == 0) {
+            Image * pimg = pfx->Images[0];
+
+            RpnFirstImageInputs
+              zero_in;
+
+            zero_in.pfx=pfx;
+            zero_in.pel=pel;
+            zero_in.p=p;
+            zero_in.pimg=pimg;
+            zero_in.channel=channel;
+            zero_in.imgx=imgx;
+            zero_in.imgy=imgy;
+            (*regA) = GetImageZeroValueU (&zero_in, xy, ImgNum, (*regA));
+          } else {
+            rpn_in.pfx=pfx;
+            rpn_in.pel=pel;
+            rpn_in.channel=channel;
+            rpn_in.imgx=imgx;
+            rpn_in.imgy=imgy;
+            (*regA) = GetOtherImageValueU (&rpn_in, xy, ImgNum, (*regA));
+          }
+          break;
+        }
+    }
+}
+
 static magick_attribute((__always_inline__)) inline void ExecuteRpnFunction (
   const RpnElementInputs * in)
 {
@@ -79,43 +147,13 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnFunction (
       return;
     }
 
+  if (pel->operator_index < fU0)
+    {
+      ExecuteRpnFunctionDoToU (in);
+      return;
+    }
+
       switch (pel->operator_index) {
-        case fDo:
-        case fFor:
-        case fIf:
-        case fWhile:
-          break;
-        case fU: {
-          /* Note: 1 value is available, index into image list.
-             May have ImgAttr qualifier or channel qualifier or both.
-          */
-          ssize_t ImgNum = ChkImgNum (pfx, (*regA));
-          if (ImgNum < 0) break;
-          (*regA) = (fxFltType) 0;
-          if (ImgNum == 0) {
-            Image * pimg = pfx->Images[0];
-
-            RpnFirstImageInputs
-              zero_in;
-
-            zero_in.pfx=pfx;
-            zero_in.pel=pel;
-            zero_in.p=p;
-            zero_in.pimg=pimg;
-            zero_in.channel=channel;
-            zero_in.imgx=imgx;
-            zero_in.imgy=imgy;
-            (*regA) = GetImageZeroValueU (&zero_in, xy, ImgNum, (*regA));
-          } else {
-            rpn_in.pfx=pfx;
-            rpn_in.pel=pel;
-            rpn_in.channel=channel;
-            rpn_in.imgx=imgx;
-            rpn_in.imgy=imgy;
-            (*regA) = GetOtherImageValueU (&rpn_in, xy, ImgNum, (*regA));
-          }
-          break;
-        }
         case fU0: {
           /* No args. No image attribute. We may have a ChannelQual.
              If called from %[fx:...], ChannelQual will be CompositePixelChannel.
