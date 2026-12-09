@@ -14,10 +14,9 @@
   limitations under the License.
 
   MagickCore private composite channel color methods: the row, pixel and
-  channel input structs, and the selections that
-  CompositeChannelRangeMathematicsToDivide in composite-channel-private.h
-  reaches through its default group. composite-image.c includes this header
-  only, directly before composite-channel-undefined-to-colorize-private.h.
+  channel input structs, and GetCompositeChannelColor. composite-image.c
+  includes this header only, directly before
+  composite-channel-undefined-to-colorize-private.h.
 */
 #ifndef MAGICKCORE_COMPOSITE_CHANNEL_GROUPS_PRIVATE_H
 #define MAGICKCORE_COMPOSITE_CHANNEL_GROUPS_PRIVATE_H
@@ -135,133 +134,6 @@ static MagickRealType GetCompositeChannelColor(
     default: pixel=Dc; break;
   }
   return(pixel);
-}
-
-static void CompositeChannelColorVividLightToXor(const CompositeRowInputs *row,
-  const CompositePixelInputs *authentic,const CompositeChannelInputs *tile,
-  MagickRealType *pixel)
-{
-  const CompositeOperator
-    compose = row->compose;
-
-  const MagickRealType
-    Da = authentic->Da,
-    Sa = authentic->Sa;
-
-  const MagickRealType
-    Dca = tile->Dca,
-    Sc = tile->Sc,
-    Sca = tile->Sca;
-
-  const double
-    gamma = tile->gamma;
-
-  MagickRealType
-    blend = 0.0;
-
-  switch (compose)
-  {
-    case VividLightCompositeOp:
-    {
-      if ((fabs((double) Sa) < MagickEpsilon) ||
-          (fabs((double) Da) < MagickEpsilon))
-        {
-          (*pixel)=(double) QuantumRange*gamma*(Sa*Da+Sca*(1.0-Da)+Dca*
-            (1.0-Sa));
-          break;
-        }
-      blend=GetVividLightBlend(Sa,Sca,Da,Dca);
-      (*pixel)=(double) QuantumRange*gamma*(Sa*Da*RoundToUnity(blend)+Sca*
-        (1.0-Da)+Dca*(1.0-Sa));
-      break;
-    }
-    case XorCompositeOp:
-    {
-      (*pixel)=(double) QuantumRange*(Sca*(1.0-Da)+Dca*(1.0-Sa));
-      break;
-    }
-    default:
-    {
-      (*pixel)=Sc;
-      break;
-    }
-  }
-}
-
-static void CompositeChannelColorStereoToThreshold(const CompositeRowInputs *row,
-  const CompositePixelInputs *authentic,const CompositeChannelInputs *tile,
-  MagickRealType *pixel)
-{
-  Image
-    *const source_image = row->source_image;
-
-  const CompositeOperator
-    compose = row->compose;
-
-  const Quantum
-    *const p = authentic->p;
-
-  const PixelChannel
-    channel = tile->channel;
-
-  switch (compose)
-  {
-    case StereoCompositeOp:
-    {
-      if (channel == RedPixelChannel)
-        (*pixel)=(MagickRealType) GetPixelRed(source_image,p);
-      break;
-    }
-    default:
-    {
-      CompositeChannelColorVividLightToXor(row,authentic,tile,pixel);
-      break;
-    }
-  }
-}
-
-static void CompositeChannelColorSoftBurnToStamp(const CompositeRowInputs *row,
-  const CompositePixelInputs *authentic,const CompositeChannelInputs *tile,
-  MagickRealType *pixel)
-{
-  const CompositeOperator
-    compose = row->compose;
-
-  const MagickRealType
-    Dca = tile->Dca,
-    Sca = tile->Sca;
-
-  const double
-    gamma = tile->gamma;
-
-  MagickRealType
-    blend = 0.0;
-
-  switch (compose)
-  {
-    case SoftBurnCompositeOp:
-    {
-      blend=GetSoftBurnBlend(Sca,Dca);
-      (*pixel)=(double) QuantumRange*gamma*RoundToUnity(blend);
-      break;
-    }
-    case SoftDodgeCompositeOp:
-    {
-      blend=GetSoftDodgeBlend(Sca,Dca);
-      (*pixel)=(double) QuantumRange*gamma*RoundToUnity(blend);
-      break;
-    }
-    case StampCompositeOp:
-    {
-      (*pixel)=(double) QuantumRange*RoundToUnity(Sca+Dca-1.0);
-      break;
-    }
-    default:
-    {
-      CompositeChannelColorStereoToThreshold(row,authentic,tile,pixel);
-      break;
-    }
-  }
 }
 
 #if defined(__cplusplus) || defined(c_plusplus)
