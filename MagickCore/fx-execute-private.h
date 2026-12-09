@@ -820,8 +820,8 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnOperator (
     }
 }
 
-static magick_attribute((__always_inline__)) inline void ExecuteRpnElement (
-  const RpnElementInputs * in, int * i)
+static magick_attribute((__always_inline__)) inline void ExecuteRpnFunction (
+  const RpnElementInputs * in)
 {
   FxInfo
     *const pfx = in->pfx;
@@ -848,14 +848,6 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnElement (
   Image
     *const img = in->img;
 
-  ChannelStatistics
-    *const cs = in->cs;
-
-  const double
-    hue = in->hue,
-    saturation = in->saturation,
-    lightness = in->lightness;
-
   fxFltType
     *const regA = in->regA,
     *const regB = in->regB,
@@ -865,12 +857,6 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnElement (
 
   RpnPixelInputs
     rpn_in;
-
-  if (pel->operator_index < fAbs)
-    {
-      ExecuteRpnOperator (in);
-      return;
-    }
 
       switch (pel->operator_index) {
         case fAbs:
@@ -1186,6 +1172,58 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnElement (
         }
         case fNull:
           break;
+    }
+}
+
+static magick_attribute((__always_inline__)) inline void ExecuteRpnElement (
+  const RpnElementInputs * in, int * i)
+{
+  FxInfo
+    *const pfx = in->pfx;
+
+  fxRtT
+    *const pfxrt = in->pfxrt;
+
+  ElementT
+    *const pel = in->pel;
+
+  const PixelChannel
+    channel = in->channel;
+
+  const ssize_t
+    imgx = in->imgx,
+    imgy = in->imgy;
+
+  const Quantum
+    *const p = in->p;
+
+  Image
+    *const img = in->img;
+
+  ChannelStatistics
+    *const cs = in->cs;
+
+  const double
+    hue = in->hue,
+    saturation = in->saturation,
+    lightness = in->lightness;
+
+  fxFltType
+    *const regA = in->regA;
+
+  if (pel->operator_index < fAbs)
+    {
+      ExecuteRpnOperator (in);
+      return;
+    }
+
+  if (pel->operator_index < aDepth)
+    {
+      ExecuteRpnFunction (in);
+      return;
+    }
+
+      switch (pel->operator_index) {
         case aDepth:
           (*regA) = (fxFltType) GetImageDepth (img, pfx->exception);
           break;
