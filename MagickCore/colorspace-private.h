@@ -77,15 +77,12 @@ static inline MagickBooleanType IsYCbCrCompatibleColorspace(
   return(MagickFalse);
 }
 
-typedef struct _GenericToRGBInput
+typedef struct _GenericToRGBContext
 {
   ColorspaceType
     colorspace;
 
   double
-    X,
-    Y,
-    Z,
     white_luminance;
 
   IlluminantType
@@ -95,10 +92,11 @@ typedef struct _GenericToRGBInput
     *R,
     *G,
     *B;
-} GenericToRGBInput;
+} GenericToRGBContext;
 
 extern MagickPrivate void
-  ConvertGenericToRGB(const GenericToRGBInput *),
+  ConvertGenericToRGB(const GenericToRGBContext *,const double,const double,
+    const double),
   ConvertRGBToGeneric(const ColorspaceType,const double,const double,
     const double,const double,const IlluminantType,double *,double *,double *);
 

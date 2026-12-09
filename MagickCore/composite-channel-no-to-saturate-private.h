@@ -253,11 +253,11 @@ static void CompositeChannelColorSaturate(const CompositeRowInputs *row,
         (double) (*source_pixel).green,(double) (*source_pixel).blue,
         white_luminance,illuminant,&sans,&chroma,&sans);
       {
-        const GenericToRGBInput
-          generic = { colorspace, hue, chroma, luma, white_luminance,
-            illuminant, (&red), (&green), (&blue) };
+        const GenericToRGBContext
+          generic = { colorspace, white_luminance, illuminant, (&red),
+            (&green), (&blue) };
 
-        ConvertGenericToRGB(&generic);
+        ConvertGenericToRGB(&generic,hue,chroma,luma);
       }
       (*pixel)=GetCompositeChannelColor(tile,red,green,blue);
       break;
