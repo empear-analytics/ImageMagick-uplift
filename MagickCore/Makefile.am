@@ -478,6 +478,15 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/fx-private.h \
   MagickCore/fx-execute-private.h \
   MagickCore/fx-execute-helpers-private.h \
+  MagickCore/fx-execute-function-isnan-to-trunc-private.h \
+  MagickCore/fx-execute-function-channel-to-int-private.h \
+  MagickCore/fx-execute-function-abs-to-ceil-private.h \
+  MagickCore/fx-execute-operator-arithmetic-private.h \
+  MagickCore/fx-execute-control-private.h \
+  MagickCore/fx-execute-symbol-private.h \
+  MagickCore/fx-execute-attribute-private.h \
+  MagickCore/fx-execute-function-private.h \
+  MagickCore/fx-execute-operator-private.h \
   MagickCore/fx-translate-rpn-private.h \
   MagickCore/fx-translate-attributes-private.h \
   MagickCore/fx-translate-qualifiers-private.h \
@@ -1400,6 +1409,15 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/fx-private.h \
   MagickCore/fx-execute-private.h \
   MagickCore/fx-execute-helpers-private.h \
+  MagickCore/fx-execute-function-isnan-to-trunc-private.h \
+  MagickCore/fx-execute-function-channel-to-int-private.h \
+  MagickCore/fx-execute-function-abs-to-ceil-private.h \
+  MagickCore/fx-execute-operator-arithmetic-private.h \
+  MagickCore/fx-execute-control-private.h \
+  MagickCore/fx-execute-symbol-private.h \
+  MagickCore/fx-execute-attribute-private.h \
+  MagickCore/fx-execute-function-private.h \
+  MagickCore/fx-execute-operator-private.h \
   MagickCore/fx-translate-rpn-private.h \
   MagickCore/fx-translate-attributes-private.h \
   MagickCore/fx-translate-qualifiers-private.h \
