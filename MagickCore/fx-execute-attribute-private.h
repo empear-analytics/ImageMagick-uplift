@@ -133,6 +133,43 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnAttributePage
     }
 }
 
+static magick_attribute((__always_inline__)) inline void ExecuteRpnAttributeQualityToSkewness (
+  const RpnElementInputs * in)
+{
+  ElementT
+    *const pel = in->pel;
+
+  const PixelChannel
+    channel = in->channel;
+
+  Image
+    *const img = in->img;
+
+  ChannelStatistics
+    *const cs = in->cs;
+
+  fxFltType
+    *const regA = in->regA;
+
+      switch (pel->operator_index) {
+        case aQuality:
+          (*regA) = (fxFltType) img->quality;
+          break;
+        case aRes:
+          break;
+        case aResX:
+          (*regA) = (fxFltType) img->resolution.x;
+          break;
+        case aResY:
+          (*regA) = (fxFltType) img->resolution.y;
+          break;
+        case aSkewness:
+          if (IsAttrStatisticsChannel(cs,channel) != MagickFalse)
+            (*regA) = cs[WHICH_ATTR_CHAN].skewness;
+          break;
+    }
+}
+
 static magick_attribute((__always_inline__)) inline void ExecuteRpnAttribute (
   const RpnElementInputs * in)
 {
@@ -172,22 +209,13 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnAttribute (
       return;
     }
 
+  if (pel->operator_index < aStdDev)
+    {
+      ExecuteRpnAttributeQualityToSkewness (in);
+      return;
+    }
+
       switch (pel->operator_index) {
-        case aQuality:
-          (*regA) = (fxFltType) img->quality;
-          break;
-        case aRes:
-          break;
-        case aResX:
-          (*regA) = (fxFltType) img->resolution.x;
-          break;
-        case aResY:
-          (*regA) = (fxFltType) img->resolution.y;
-          break;
-        case aSkewness:
-          if (IsAttrStatisticsChannel(cs,channel) != MagickFalse)
-            (*regA) = cs[WHICH_ATTR_CHAN].skewness;
-          break;
         case aStdDev:
           if (IsAttrStatisticsChannel(cs,channel) != MagickFalse)
             (*regA) = cs[WHICH_ATTR_CHAN].standard_deviation;
