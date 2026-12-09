@@ -49,6 +49,32 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnOperatorLtToL
     }
 }
 
+static magick_attribute((__always_inline__)) inline void ExecuteRpnOperatorLogOrToBitOr (
+  const RpnElementInputs * in)
+{
+  ElementT
+    *const pel = in->pel;
+
+  fxFltType
+    *const regA = in->regA,
+    *const regB = in->regB;
+
+      switch (pel->operator_index) {
+        case oLogOr:
+          (*regA) = ((*regA)>0) ? 1.0 : ((*regB) > 0.0) ? 1.0 : 0.0;
+          break;
+        case oLogNot:
+          (*regA) = ((*regA)==0) ? 1.0 : 0.0;
+          break;
+        case oBitAnd:
+          (*regA) = (fxFltType) (CastDoubleToSizeT((double) (*regA)+0.5) & CastDoubleToSizeT((double) (*regB)+0.5));
+          break;
+        case oBitOr:
+          (*regA) = (fxFltType) (CastDoubleToSizeT((double) (*regA)+0.5) | CastDoubleToSizeT((double) (*regB)+0.5));
+          break;
+    }
+}
+
 static magick_attribute((__always_inline__)) inline void ExecuteRpnOperator (
   const RpnElementInputs * in)
 {
@@ -89,19 +115,13 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnOperator (
       return;
     }
 
+  if (pel->operator_index < oBitNot)
+    {
+      ExecuteRpnOperatorLogOrToBitOr (in);
+      return;
+    }
+
       switch (pel->operator_index) {
-        case oLogOr:
-          (*regA) = ((*regA)>0) ? 1.0 : ((*regB) > 0.0) ? 1.0 : 0.0;
-          break;
-        case oLogNot:
-          (*regA) = ((*regA)==0) ? 1.0 : 0.0;
-          break;
-        case oBitAnd:
-          (*regA) = (fxFltType) (CastDoubleToSizeT((double) (*regA)+0.5) & CastDoubleToSizeT((double) (*regB)+0.5));
-          break;
-        case oBitOr:
-          (*regA) = (fxFltType) (CastDoubleToSizeT((double) (*regA)+0.5) | CastDoubleToSizeT((double) (*regB)+0.5));
-          break;
         case oBitNot:
           {
             size_t
