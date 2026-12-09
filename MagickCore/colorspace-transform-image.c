@@ -831,10 +831,15 @@ static void GenericPixelsTosRGB(Image *image,const double white_luminance,
       green,
       red;
 
-    ConvertGenericToRGB(image->colorspace,QuantumScale*
-      GetPixelRed(image,q),QuantumScale*GetPixelGreen(image,q),
-      QuantumScale*GetPixelBlue(image,q),white_luminance,illuminant,
-      &red,&green,&blue);
+    {
+      const GenericToRGBInput
+        generic = { image->colorspace, QuantumScale*GetPixelRed(image,q),
+          QuantumScale*GetPixelGreen(image,q),
+          QuantumScale*GetPixelBlue(image,q), white_luminance, illuminant,
+          (&red), (&green), (&blue) };
+
+      ConvertGenericToRGB(&generic);
+    }
     SetPixelRed(image,ClampToQuantum(red),q);
     SetPixelGreen(image,ClampToQuantum(green),q);
     SetPixelBlue(image,ClampToQuantum(blue),q);

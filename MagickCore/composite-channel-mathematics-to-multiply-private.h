@@ -209,8 +209,13 @@ static void CompositeChannelColorModulate(const CompositeRowInputs *row,
         white_luminance,illuminant,&hue,&chroma,&luma);
       luma+=(0.01*percent_luma*offset)/midpoint;
       chroma*=0.01*percent_chroma;
-      ConvertGenericToRGB(colorspace,hue,chroma,luma,
-        white_luminance,illuminant,&red,&green,&blue);
+      {
+        const GenericToRGBInput
+          generic = { colorspace, hue, chroma, luma, white_luminance,
+            illuminant, (&red), (&green), (&blue) };
+
+        ConvertGenericToRGB(&generic);
+      }
       (*pixel)=GetCompositeChannelColor(tile,red,green,blue);
       break;
     }

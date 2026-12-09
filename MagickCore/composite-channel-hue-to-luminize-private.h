@@ -84,8 +84,11 @@ static void CompositeChannelColorHueToIntensity(const CompositeRowInputs *row,
       ConvertRGBToGeneric(colorspace,(double) (*source_pixel).red,
         (double) (*source_pixel).green,(double) (*source_pixel).blue,
         white_luminance,illuminant,&hue,&sans,&sans);
-      ConvertGenericToRGB(colorspace,hue,chroma,luma,
-        white_luminance,illuminant,&red,&green,&blue);
+      {
+        const GenericToRGBInput generic = { colorspace, hue, chroma, luma, white_luminance, illuminant, (&red), (&green), (&blue) };
+
+        ConvertGenericToRGB(&generic);
+      }
       (*pixel)=GetCompositeChannelColor(tile,red,green,blue);
       break;
     }
@@ -319,8 +322,13 @@ static void CompositeChannelColorLuminize(const CompositeRowInputs *row,
       ConvertRGBToGeneric(colorspace,(double) (*source_pixel).red,
         (double) (*source_pixel).green,(double) (*source_pixel).blue,
         white_luminance,illuminant,&sans,&sans,&luma);
-      ConvertGenericToRGB(colorspace,hue,chroma,luma,
-        white_luminance,illuminant,&red,&green,&blue);
+      {
+        const GenericToRGBInput
+          generic = { colorspace, hue, chroma, luma, white_luminance,
+            illuminant, (&red), (&green), (&blue) };
+
+        ConvertGenericToRGB(&generic);
+      }
       (*pixel)=GetCompositeChannelColor(tile,red,green,blue);
       break;
     }

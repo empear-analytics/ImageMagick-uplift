@@ -114,26 +114,6 @@
 %    o red, green, blue: A pointer to a pixel component of type Quantum.
 %
 */
-typedef struct _GenericToRGBInput
-{
-  ColorspaceType
-    colorspace;
-
-  double
-    X,
-    Y,
-    Z,
-    white_luminance;
-
-  IlluminantType
-    illuminant;
-
-  double
-    *R,
-    *G,
-    *B;
-} GenericToRGBInput;
-
 static void ConvertYDbDrThroughYUVToRGB(const GenericToRGBInput *input)
 {
   const ColorspaceType
@@ -388,25 +368,24 @@ static void ConvertHSBThroughJzazbzToRGB(const GenericToRGBInput *input)
   }
 }
 
-MagickPrivate void ConvertGenericToRGB(const ColorspaceType colorspace,
-  const double X,const double Y,const double Z,const double white_luminance,
-  const IlluminantType illuminant,double *R,double *G,double *B)
+MagickPrivate void ConvertGenericToRGB(const GenericToRGBInput *input)
 {
-  GenericToRGBInput
-    input;
+  const ColorspaceType
+    colorspace = input->colorspace;
+
+  const double
+    X = input->X,
+    Y = input->Y,
+    Z = input->Z;
+
+  double
+    *const R = input->R,
+    *const G = input->G,
+    *const B = input->B;
 
   const XYZToRGBTarget
     rgb_target = { R, G, B };
 
-  input.colorspace=colorspace;
-  input.X=X;
-  input.Y=Y;
-  input.Z=Z;
-  input.white_luminance=white_luminance;
-  input.illuminant=illuminant;
-  input.R=R;
-  input.G=G;
-  input.B=B;
   switch (colorspace)
   {
     case Adobe98Colorspace:
@@ -460,7 +439,7 @@ MagickPrivate void ConvertGenericToRGB(const ColorspaceType colorspace,
     }
     default:
     {
-      ConvertHSBThroughJzazbzToRGB(&input);
+      ConvertHSBThroughJzazbzToRGB(input);
       break;
     }
   }
