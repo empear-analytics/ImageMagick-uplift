@@ -25,7 +25,7 @@
 extern "C" {
 #endif
 
-static magick_attribute((__always_inline__)) inline void ExecuteRpnAttribute (
+static magick_attribute((__always_inline__)) inline void ExecuteRpnAttributeDepthToMaxima (
   const RpnElementInputs * in)
 {
   FxInfo
@@ -61,6 +61,37 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnAttribute (
           if (IsAttrStatisticsChannel(cs,channel) != MagickFalse)
             (*regA) = cs[WHICH_ATTR_CHAN].maxima;
           break;
+    }
+}
+
+static magick_attribute((__always_inline__)) inline void ExecuteRpnAttribute (
+  const RpnElementInputs * in)
+{
+  FxInfo
+    *const pfx = in->pfx;
+
+  ElementT
+    *const pel = in->pel;
+
+  const PixelChannel
+    channel = in->channel;
+
+  Image
+    *const img = in->img;
+
+  ChannelStatistics
+    *const cs = in->cs;
+
+  fxFltType
+    *const regA = in->regA;
+
+  if (pel->operator_index < aMean)
+    {
+      ExecuteRpnAttributeDepthToMaxima (in);
+      return;
+    }
+
+      switch (pel->operator_index) {
         case aMean:
           if (IsAttrStatisticsChannel(cs,channel) != MagickFalse)
             (*regA) = cs[WHICH_ATTR_CHAN].mean;
