@@ -23,6 +23,41 @@
 extern "C" {
 #endif
 
+typedef struct _HCLpToRGBSector
+{
+  double
+    h,
+    c,
+    x;
+} HCLpToRGBSector;
+
+static inline void ConvertHCLpToRGBUpperSector(const HCLpToRGBSector *sector,
+  double *g,double *b,double *r)
+{
+  const double
+    h = sector->h,
+    c = sector->c,
+    x = sector->x;
+
+  if ((3.0 <= h) && (h < 4.0))
+    {
+      (*g)=x;
+      (*b)=c;
+    }
+  else
+    if ((4.0 <= h) && (h < 5.0))
+      {
+        (*r)=x;
+        (*b)=c;
+      }
+    else
+      if ((5.0 <= h) && (h < 6.0))
+        {
+          (*r)=c;
+          (*b)=x;
+        }
+}
+
 static inline void ConvertHCLpToRGB(const double hue,const double chroma,
   const double luma,double *red,double *green,double *blue)
 {
@@ -66,23 +101,12 @@ static inline void ConvertHCLpToRGB(const double hue,const double chroma,
           b=x;
         }
       else
-        if ((3.0 <= h) && (h < 4.0))
-          {
-            g=x;
-            b=c;
-          }
-        else
-          if ((4.0 <= h) && (h < 5.0))
-            {
-              r=x;
-              b=c;
-            }
-          else
-            if ((5.0 <= h) && (h < 6.0))
-              {
-                r=c;
-                b=x;
-              }
+        {
+          const HCLpToRGBSector
+            sector = { h, c, x };
+
+          ConvertHCLpToRGBUpperSector(&sector,&g,&b,&r);
+        }
   m=luma-(0.298839*r+0.586811*g+0.114350*b);
   z=1.0;
   if (m < 0.0)
