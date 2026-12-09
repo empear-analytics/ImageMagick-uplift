@@ -1175,14 +1175,11 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnFunction (
     }
 }
 
-static magick_attribute((__always_inline__)) inline void ExecuteRpnElement (
-  const RpnElementInputs * in, int * i)
+static magick_attribute((__always_inline__)) inline void ExecuteRpnAttribute (
+  const RpnElementInputs * in)
 {
   FxInfo
     *const pfx = in->pfx;
-
-  fxRtT
-    *const pfxrt = in->pfxrt;
 
   ElementT
     *const pel = in->pel;
@@ -1190,38 +1187,14 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnElement (
   const PixelChannel
     channel = in->channel;
 
-  const ssize_t
-    imgx = in->imgx,
-    imgy = in->imgy;
-
-  const Quantum
-    *const p = in->p;
-
   Image
     *const img = in->img;
 
   ChannelStatistics
     *const cs = in->cs;
 
-  const double
-    hue = in->hue,
-    saturation = in->saturation,
-    lightness = in->lightness;
-
   fxFltType
     *const regA = in->regA;
-
-  if (pel->operator_index < fAbs)
-    {
-      ExecuteRpnOperator (in);
-      return;
-    }
-
-  if (pel->operator_index < aDepth)
-    {
-      ExecuteRpnFunction (in);
-      return;
-    }
 
       switch (pel->operator_index) {
         case aDepth:
@@ -1308,6 +1281,58 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnElement (
           break;
         case aNull:
           break;
+    }
+}
+
+static magick_attribute((__always_inline__)) inline void ExecuteRpnElement (
+  const RpnElementInputs * in, int * i)
+{
+  FxInfo
+    *const pfx = in->pfx;
+
+  fxRtT
+    *const pfxrt = in->pfxrt;
+
+  ElementT
+    *const pel = in->pel;
+
+  const ssize_t
+    imgx = in->imgx,
+    imgy = in->imgy;
+
+  const Quantum
+    *const p = in->p;
+
+  Image
+    *const img = in->img;
+
+  const double
+    hue = in->hue,
+    saturation = in->saturation,
+    lightness = in->lightness;
+
+  fxFltType
+    *const regA = in->regA;
+
+  if (pel->operator_index < fAbs)
+    {
+      ExecuteRpnOperator (in);
+      return;
+    }
+
+  if (pel->operator_index < aDepth)
+    {
+      ExecuteRpnFunction (in);
+      return;
+    }
+
+  if (pel->operator_index < sHue)
+    {
+      ExecuteRpnAttribute (in);
+      return;
+    }
+
+      switch (pel->operator_index) {
         case sHue: /* of conversion to HSL */
           (*regA) = hue;
           break;
