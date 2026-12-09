@@ -672,8 +672,8 @@ typedef struct _RpnElementInputs
     *regE;
 } RpnElementInputs;
 
-static magick_attribute((__always_inline__)) inline void ExecuteRpnElement (
-  const RpnElementInputs * in, int * i)
+static magick_attribute((__always_inline__)) inline void ExecuteRpnOperator (
+  const RpnElementInputs * in)
 {
   FxInfo
     *const pfx = in->pfx;
@@ -687,36 +687,9 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnElement (
   const PixelChannel
     channel = in->channel;
 
-  const ssize_t
-    imgx = in->imgx,
-    imgy = in->imgy;
-
-  const fxImgXYT
-    xy = in->xy;
-
-  const Quantum
-    *const p = in->p;
-
-  Image
-    *const img = in->img;
-
-  ChannelStatistics
-    *const cs = in->cs;
-
-  const double
-    hue = in->hue,
-    saturation = in->saturation,
-    lightness = in->lightness;
-
   fxFltType
     *const regA = in->regA,
-    *const regB = in->regB,
-    *const regC = in->regC,
-    *const regD = in->regD,
-    *const regE = in->regE;
-
-  RpnPixelInputs
-    rpn_in;
+    *const regB = in->regB;
 
       switch (pel->operator_index) {
         case oAddEq:
@@ -841,6 +814,65 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnElement (
           (*regA) = GetElementValue (pel, channel);
           break;
         }
+        default:
+          ThrowRpnNotImplemented (pfx, pel);
+          break;
+    }
+}
+
+static magick_attribute((__always_inline__)) inline void ExecuteRpnElement (
+  const RpnElementInputs * in, int * i)
+{
+  FxInfo
+    *const pfx = in->pfx;
+
+  fxRtT
+    *const pfxrt = in->pfxrt;
+
+  ElementT
+    *const pel = in->pel;
+
+  const PixelChannel
+    channel = in->channel;
+
+  const ssize_t
+    imgx = in->imgx,
+    imgy = in->imgy;
+
+  const fxImgXYT
+    xy = in->xy;
+
+  const Quantum
+    *const p = in->p;
+
+  Image
+    *const img = in->img;
+
+  ChannelStatistics
+    *const cs = in->cs;
+
+  const double
+    hue = in->hue,
+    saturation = in->saturation,
+    lightness = in->lightness;
+
+  fxFltType
+    *const regA = in->regA,
+    *const regB = in->regB,
+    *const regC = in->regC,
+    *const regD = in->regD,
+    *const regE = in->regE;
+
+  RpnPixelInputs
+    rpn_in;
+
+  if (pel->operator_index < fAbs)
+    {
+      ExecuteRpnOperator (in);
+      return;
+    }
+
+      switch (pel->operator_index) {
         case fAbs:
           (*regA) = fabs ((double) (*regA));
           break;
