@@ -96,7 +96,7 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnFunctionLogTo
     }
 }
 
-static magick_attribute((__always_inline__)) inline void ExecuteRpnFunctionIsnanToTrunc (
+static magick_attribute((__always_inline__)) inline void ExecuteRpnFunctionNotToSinc (
   const RpnElementInputs * in)
 {
   fxRtT
@@ -108,18 +108,6 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnFunctionIsnan
   fxFltType
     *const regA = in->regA,
     *const regB = in->regB;
-
-  if (pel->operator_index < fLog)
-    {
-      ExecuteRpnFunctionIsnanToLogtwo (in);
-      return;
-    }
-
-  if (pel->operator_index < fNot)
-    {
-      ExecuteRpnFunctionLogToMod (in);
-      return;
-    }
 
       switch (pel->operator_index) {
         case fNot:
@@ -144,6 +132,37 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnFunctionIsnan
         case fSinc:
           (*regA) = sin ((double) (MagickPI*(*regA))) / (MagickPI*(*regA));
           break;
+    }
+}
+
+static magick_attribute((__always_inline__)) inline void ExecuteRpnFunctionIsnanToTrunc (
+  const RpnElementInputs * in)
+{
+  ElementT
+    *const pel = in->pel;
+
+  fxFltType
+    *const regA = in->regA;
+
+  if (pel->operator_index < fLog)
+    {
+      ExecuteRpnFunctionIsnanToLogtwo (in);
+      return;
+    }
+
+  if (pel->operator_index < fNot)
+    {
+      ExecuteRpnFunctionLogToMod (in);
+      return;
+    }
+
+  if (pel->operator_index < fSinh)
+    {
+      ExecuteRpnFunctionNotToSinc (in);
+      return;
+    }
+
+      switch (pel->operator_index) {
         case fSinh:
           (*regA) = sinh ((double) (*regA));
           break;
