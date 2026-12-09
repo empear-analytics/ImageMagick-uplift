@@ -105,6 +105,23 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnOperatorBitNo
     }
 }
 
+static magick_attribute((__always_inline__)) inline void ExecuteRpnOperatorBrackets (
+  const RpnElementInputs * in)
+{
+  ElementT
+    *const pel = in->pel;
+
+      switch (pel->operator_index) {
+        case oOpenParen:
+        case oCloseParen:
+        case oOpenBracket:
+        case oCloseBracket:
+        case oOpenBrace:
+        case oCloseBrace:
+          break;
+    }
+}
+
 static magick_attribute((__always_inline__)) inline void ExecuteRpnOperator (
   const RpnElementInputs * in)
 {
@@ -156,14 +173,13 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnOperator (
       return;
     }
 
+  if (pel->operator_index < oAssign)
+    {
+      ExecuteRpnOperatorBrackets (in);
+      return;
+    }
+
       switch (pel->operator_index) {
-        case oOpenParen:
-        case oCloseParen:
-        case oOpenBracket:
-        case oCloseBracket:
-        case oOpenBrace:
-        case oCloseBrace:
-          break;
         case oAssign:
           pel->val = (*regA);
           break;
