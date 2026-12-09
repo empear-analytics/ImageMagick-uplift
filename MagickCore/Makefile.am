@@ -470,6 +470,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/fx-private.h \
   MagickCore/fx-execute-private.h \
   MagickCore/fx-execute-helpers-private.h \
+  MagickCore/fx-execute-operator-arithmetic-private.h \
   MagickCore/fx-execute-control-private.h \
   MagickCore/fx-execute-symbol-private.h \
   MagickCore/fx-execute-attribute-private.h \
@@ -1389,6 +1390,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/fx-private.h \
   MagickCore/fx-execute-private.h \
   MagickCore/fx-execute-helpers-private.h \
+  MagickCore/fx-execute-operator-arithmetic-private.h \
   MagickCore/fx-execute-control-private.h \
   MagickCore/fx-execute-symbol-private.h \
   MagickCore/fx-execute-attribute-private.h \
