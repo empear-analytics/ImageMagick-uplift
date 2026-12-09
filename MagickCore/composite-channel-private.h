@@ -84,16 +84,16 @@ static void CompositeChannelRangeMathematicsToDivide(
       CompositeChannelRangeMathematicsToMultiply(row,authentic,tile,pixel);
       return;
     }
+  if (compose <= SaturateCompositeOp)
+    {
+      CompositeChannelRangeNoToSaturate(row,authentic,tile,pixel);
+      return;
+    }
   switch (compose)
   {
     case SrcAtopCompositeOp:
     {
       (*pixel)=(double) QuantumRange*(Sca*Da+Dca*(1.0-Sa));
-      break;
-    }
-    case ReplaceCompositeOp:
-    {
-      (*pixel)=(double) QuantumRange*Sca;
       break;
     }
     case SrcCompositeOp:
@@ -140,18 +140,11 @@ static void CompositeChannelRangeMathematicsToDivide(
       (*pixel)=(double) QuantumRange*((1.0-fabs(1.0-S-D))*Da);
       break;
     }
-    case NoCompositeOp:
-    {
-      (*pixel)=(double) QuantumRange*Dca;
-      break;
-    }
-    case OutCompositeOp:
     case SrcOutCompositeOp:
     {
       (*pixel)=(double) QuantumRange*(Sca*(1.0-Da));
       break;
     }
-    case OverCompositeOp:
     case SrcOverCompositeOp:
     {
       if ((Sa+Da*(1.0-Sa)) <= MagickEpsilon)
@@ -159,60 +152,6 @@ static void CompositeChannelRangeMathematicsToDivide(
       else
         (*pixel)=(double) QuantumRange*gamma*((Sca+Dca*(1.0-Sa))/
           (Sa+Da*(1.0-Sa)));
-      break;
-    }
-    case OverlayCompositeOp:
-    {
-      if ((2.0*Dca) < Da)
-        {
-          (*pixel)=(double) QuantumRange*gamma*(2.0*Dca*Sca+Dca*(1.0-Sa)+
-            Sca*(1.0-Da));
-          break;
-        }
-      (*pixel)=(double) QuantumRange*gamma*(Da*Sa-2.0*(Sa-Sca)*(Da-Dca)+Dca*
-        (1.0-Sa)+Sca*(1.0-Da));
-      break;
-    }
-    case PegtopLightCompositeOp:
-    {
-      if (fabs((double) Da) < MagickEpsilon)
-        {
-          (*pixel)=(double) QuantumRange*gamma*Sca;
-          break;
-        }
-      blend=GetPegtopLightBlend(Sca,Da,Dca);
-      (*pixel)=(double) QuantumRange*gamma*(RoundToUnity(blend)*Da*Sa+Dca*
-        (1.0-Sa));
-      break;
-    }
-    case PinLightCompositeOp:
-    {
-      /*
-        Adobe Pin Light (colors in [0,1]):
-
-          if (Cs <= 0.5)
-            f = min(Cd, 2*Cs);
-          else
-            f = max(Cd, 2*Cs - 1);
-      */
-      D=(Da > 0.0) ? RoundToUnity(Dca/Da) : 0.0;
-      S=(Sa > 0.0) ? RoundToUnity(Sca/Sa) : 0.0;
-      if (S <= 0.5)
-        blend=MagickMin(D,2.0*S);
-      else
-        blend=MagickMax(D,2.0*S-1.0);
-      (*pixel)=(double) QuantumRange*gamma*RoundToUnity(Sa*Da*blend+Sca*
-        (1.0-Da)+Dca*(1.0-Sa));
-      break;
-    }
-    case PlusCompositeOp:
-    {
-      if (compose_sync == MagickFalse)
-        {
-          (*pixel)=(double) QuantumRange*(Sc+Dc);
-          break;
-        }
-      (*pixel)=(double) QuantumRange*(Sca+Dca);
       break;
     }
     case ReflectCompositeOp:
@@ -265,7 +204,7 @@ static void CompositeChannelRangeMathematicsToDivide(
     }
     default:
     {
-      CompositeChannelColorSaturate(row,authentic,tile,pixel);
+      CompositeChannelColorScreen(row,authentic,tile,pixel);
       break;
     }
   }

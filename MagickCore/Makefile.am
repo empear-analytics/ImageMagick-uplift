@@ -294,6 +294,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/composite-channel-displace-to-hard-mix-private.h \
   MagickCore/composite-channel-hue-to-luminize-private.h \
   MagickCore/composite-channel-mathematics-to-multiply-private.h \
+  MagickCore/composite-channel-no-to-saturate-private.h \
   MagickCore/composite-channel-private.h \
   MagickCore/composite-image-blend-private.h \
   MagickCore/composite-image-over-private.h \
@@ -1284,6 +1285,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/composite-channel-displace-to-hard-mix-private.h \
   MagickCore/composite-channel-hue-to-luminize-private.h \
   MagickCore/composite-channel-mathematics-to-multiply-private.h \
+  MagickCore/composite-channel-no-to-saturate-private.h \
   MagickCore/composite-channel-private.h \
   MagickCore/composite-image-blend-private.h \
   MagickCore/composite-image-over-private.h \
