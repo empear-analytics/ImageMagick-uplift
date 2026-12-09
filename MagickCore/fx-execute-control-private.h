@@ -26,14 +26,11 @@
 extern "C" {
 #endif
 
-static magick_attribute((__always_inline__)) inline void ExecuteRpnControl (
+static magick_attribute((__always_inline__)) inline void ExecuteRpnJump (
   const RpnElementInputs * in, int * i)
 {
   FxInfo
     *const pfx = in->pfx;
-
-  fxRtT
-    *const pfxrt = in->pfxrt;
 
   ElementT
     *const pel = in->pel;
@@ -66,6 +63,31 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnControl (
           assert (pel->element_index >= 0);
           if (fabs((double) (*regA)) > MagickEpsilon) (*i) = pel->element_index-1;
           break;
+    }
+}
+
+static magick_attribute((__always_inline__)) inline void ExecuteRpnControl (
+  const RpnElementInputs * in, int * i)
+{
+  FxInfo
+    *const pfx = in->pfx;
+
+  fxRtT
+    *const pfxrt = in->pfxrt;
+
+  ElementT
+    *const pel = in->pel;
+
+  fxFltType
+    *const regA = in->regA;
+
+  if (pel->operator_index < rCopyFrom)
+    {
+      ExecuteRpnJump (in, i);
+      return;
+    }
+
+      switch (pel->operator_index) {
         case rCopyFrom:
           assert (pel->element_index >= 0);
           (*regA) = pfxrt->UserSymVals[pel->element_index];
