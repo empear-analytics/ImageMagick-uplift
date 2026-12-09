@@ -227,6 +227,16 @@ MagickExport MagickBooleanType AutoGammaImage(Image *image,
 %
 */
 
+static inline void ConvertHSBToRGBEntry(const double hue,
+  const double saturation,const double brightness,double *red,double *green,
+  double *blue)
+{
+  const XYZToRGBTarget
+    target = { red, green, blue };
+
+  ConvertHSBToRGB(hue,saturation,brightness,&target);
+}
+
 static inline void Contrast(const int sign,double *red,double *green,
   double *blue)
 {
@@ -246,7 +256,7 @@ static inline void Contrast(const int sign,double *red,double *green,
   else
     if (brightness < 0.0)
       brightness=0.0;
-  ConvertHSBToRGB(hue,saturation,brightness,red,green,blue);
+  ConvertHSBToRGBEntry(hue,saturation,brightness,red,green,blue);
 }
 
 static void ContrastImageRow(const Image *image,const int sign,Quantum *q)
@@ -765,7 +775,7 @@ static inline void ModulateHSB(const ModulateInfo *modulate_info,
   double *red,double *green,double *blue)
 {
   const ModulateConversion
-    conversion = { modulate_info,ConvertRGBToHSB,ConvertHSBToRGB };
+    conversion = { modulate_info,ConvertRGBToHSB,ConvertHSBToRGBEntry };
 
   ModulateHueSpace(&conversion,red,green,blue);
 }

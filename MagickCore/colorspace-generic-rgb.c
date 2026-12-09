@@ -342,11 +342,14 @@ static void ConvertHSBThroughJzazbzToRGB(const GenericToRGBInput *input)
     *const G = input->G,
     *const B = input->B;
 
+  const XYZToRGBTarget
+    rgb_target = { R, G, B };
+
   switch (colorspace)
   {
     case HSBColorspace:
     {
-      ConvertHSBToRGB(X,Y,Z,R,G,B);
+      ConvertHSBToRGB(X,Y,Z,&rgb_target);
       break;
     }
     case HSIColorspace:

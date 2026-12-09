@@ -24,7 +24,7 @@ extern "C" {
 #endif
 
 static inline void ConvertHSBToRGB(const double hue,const double saturation,
-  const double brightness,double *red,double *green,double *blue)
+  const double brightness,const XYZToRGBTarget *target)
 {
   double
     f,
@@ -36,14 +36,14 @@ static inline void ConvertHSBToRGB(const double hue,const double saturation,
   /*
     Convert HSB to RGB colorspace.
   */
-  assert(red != (double *) NULL);
-  assert(green != (double *) NULL);
-  assert(blue != (double *) NULL);
+  assert(target->red != (double *) NULL);
+  assert(target->green != (double *) NULL);
+  assert(target->blue != (double *) NULL);
   if (fabs(saturation) < MagickEpsilon)
     {
-      *red=(double) QuantumRange*brightness;
-      *green=(*red);
-      *blue=(*red);
+      *target->red=(double) QuantumRange*brightness;
+      *target->green=(*target->red);
+      *target->blue=(*target->red);
       return;
     }
   h=6.0*(hue-floor(hue));
@@ -55,42 +55,42 @@ static inline void ConvertHSBToRGB(const double hue,const double saturation,
   {
     default:
     {
-      *red=(double) QuantumRange*brightness;
-      *green=(double) QuantumRange*t;
-      *blue=(double) QuantumRange*p;
+      *target->red=(double) QuantumRange*brightness;
+      *target->green=(double) QuantumRange*t;
+      *target->blue=(double) QuantumRange*p;
       break;
     }
     case 1:
-      *red=(double) QuantumRange*q;
-      *green=(double) QuantumRange*brightness;
-      *blue=(double) QuantumRange*p;
+      *target->red=(double) QuantumRange*q;
+      *target->green=(double) QuantumRange*brightness;
+      *target->blue=(double) QuantumRange*p;
       break;
     case 2:
     {
-      *red=(double) QuantumRange*p;
-      *green=(double) QuantumRange*brightness;
-      *blue=(double) QuantumRange*t;
+      *target->red=(double) QuantumRange*p;
+      *target->green=(double) QuantumRange*brightness;
+      *target->blue=(double) QuantumRange*t;
       break;
     }
     case 3:
     {
-      *red=(double) QuantumRange*p;
-      *green=(double) QuantumRange*q;
-      *blue=(double) QuantumRange*brightness;
+      *target->red=(double) QuantumRange*p;
+      *target->green=(double) QuantumRange*q;
+      *target->blue=(double) QuantumRange*brightness;
       break;
     }
     case 4:
     {
-      *red=(double) QuantumRange*t;
-      *green=(double) QuantumRange*p;
-      *blue=(double) QuantumRange*brightness;
+      *target->red=(double) QuantumRange*t;
+      *target->green=(double) QuantumRange*p;
+      *target->blue=(double) QuantumRange*brightness;
       break;
     }
     case 5:
     {
-      *red=(double) QuantumRange*brightness;
-      *green=(double) QuantumRange*p;
-      *blue=(double) QuantumRange*q;
+      *target->red=(double) QuantumRange*brightness;
+      *target->green=(double) QuantumRange*p;
+      *target->blue=(double) QuantumRange*q;
       break;
     }
   }
