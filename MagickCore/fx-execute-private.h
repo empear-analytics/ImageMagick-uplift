@@ -773,6 +773,22 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnElement (
   ExecuteRpnControl (in, i);
 }
 
+static inline MagickBooleanType GetRpnVirtualPixel (FxInfo * pfx,
+  const ssize_t imgx, const ssize_t imgy, const Quantum ** p)
+{
+  if (!(*p)) (*p) = GetCacheViewVirtualPixels (
+    pfx->Imgs[pfx->ImgNum].View, imgx, imgy, 1, 1, pfx->exception);
+
+  if ((*p) == (const Quantum *) NULL)
+    {
+      (void) ThrowMagickException (pfx->exception,GetMagickModule(),
+        OptionError,"Can't get virtual pixels","%lu %li,%li",(unsigned long)
+        pfx->ImgNum,(long) imgx,(long) imgy);
+      return(MagickFalse);
+    }
+  return(MagickTrue);
+}
+
 static inline void SelectRpnStatistics (FxInfo * pfx, ChannelStatistics ** cs,
   MagickBooleanType * NeedRelinq)
 {
@@ -804,16 +820,8 @@ static inline MagickBooleanType ExecuteRPN (FxInfo * pfx, fxRtT * pfxrt, fxFltTy
      for %[fx:...], this sets p to the current image.
      Similarly img.
   */
-  if (!p) p = GetCacheViewVirtualPixels (
-    pfx->Imgs[pfx->ImgNum].View, imgx, imgy, 1, 1, pfx->exception);
-
-  if (p == (const Quantum *) NULL)
-    {
-      (void) ThrowMagickException (pfx->exception,GetMagickModule(),
-        OptionError,"Can't get virtual pixels","%lu %li,%li",(unsigned long)
-        pfx->ImgNum,(long) imgx,(long) imgy);
-      return(MagickFalse);
-    }
+  if (GetRpnVirtualPixel (pfx, imgx, imgy, &p) == MagickFalse)
+    return(MagickFalse);
 
   SelectRpnStatistics (pfx, &cs, &NeedRelinq);
 
