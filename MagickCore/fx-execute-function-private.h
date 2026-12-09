@@ -91,7 +91,7 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnFunctionAltTo
     }
 }
 
-static magick_attribute((__always_inline__)) inline void ExecuteRpnFunctionAbsToCeil (
+static magick_attribute((__always_inline__)) inline void ExecuteRpnFunctionAtanToCeil (
   const RpnElementInputs * in)
 {
   ElementT
@@ -99,6 +99,22 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnFunctionAbsTo
 
   fxFltType
     *const regA = in->regA;
+
+      switch (pel->operator_index) {
+        case fAtan:
+          (*regA) = atan ((double) (*regA));
+          break;
+        case fCeil:
+          (*regA) = ceil ((double) (*regA));
+          break;
+    }
+}
+
+static magick_attribute((__always_inline__)) inline void ExecuteRpnFunctionAbsToCeil (
+  const RpnElementInputs * in)
+{
+  ElementT
+    *const pel = in->pel;
 
   if (pel->operator_index < fAlt)
     {
@@ -112,14 +128,7 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnFunctionAbsTo
       return;
     }
 
-      switch (pel->operator_index) {
-        case fAtan:
-          (*regA) = atan ((double) (*regA));
-          break;
-        case fCeil:
-          (*regA) = ceil ((double) (*regA));
-          break;
-    }
+  ExecuteRpnFunctionAtanToCeil (in);
 }
 
 static magick_attribute((__always_inline__)) inline void ExecuteRpnFunction (
