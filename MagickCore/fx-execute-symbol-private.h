@@ -115,7 +115,7 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnSymbolAToJ (
     }
 }
 
-static magick_attribute((__always_inline__)) inline void ExecuteRpnSymbol (
+static magick_attribute((__always_inline__)) inline void ExecuteRpnSymbolKToY (
   const RpnElementInputs * in)
 {
   ElementT
@@ -129,18 +129,6 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnSymbol (
 
   fxFltType
     *const regA = in->regA;
-
-  if (pel->operator_index < sA)
-    {
-      ExecuteRpnSymbolHsl (in);
-      return;
-    }
-
-  if (pel->operator_index < sK)
-    {
-      ExecuteRpnSymbolAToJ (in);
-      return;
-    }
 
       switch (pel->operator_index) {
         case sK: /* black of CMYK */
@@ -162,6 +150,27 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnSymbol (
           break;
 
     }
+}
+
+static magick_attribute((__always_inline__)) inline void ExecuteRpnSymbol (
+  const RpnElementInputs * in)
+{
+  ElementT
+    *const pel = in->pel;
+
+  if (pel->operator_index < sA)
+    {
+      ExecuteRpnSymbolHsl (in);
+      return;
+    }
+
+  if (pel->operator_index < sK)
+    {
+      ExecuteRpnSymbolAToJ (in);
+      return;
+    }
+
+  ExecuteRpnSymbolKToY (in);
 }
 
 #if defined(__cplusplus) || defined(c_plusplus)
