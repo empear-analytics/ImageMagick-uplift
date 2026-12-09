@@ -75,6 +75,36 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnOperatorLogOr
     }
 }
 
+static magick_attribute((__always_inline__)) inline void ExecuteRpnOperatorBitNotToColon (
+  const RpnElementInputs * in)
+{
+  ElementT
+    *const pel = in->pel;
+
+  fxFltType
+    *const regA = in->regA,
+    *const regB = in->regB;
+
+      switch (pel->operator_index) {
+        case oBitNot:
+          {
+            size_t
+              new_value;
+
+            /* Old fx doesn't add 0.5. */
+            new_value=~CastDoubleToSizeT((double) (*regA)+0.5);
+            (*regA)=(fxFltType) new_value;
+            break;
+          }
+        case oPow:
+          (*regA) = pow ((double) (*regA), (double) (*regB));
+          break;
+        case oQuery:
+        case oColon:
+          break;
+    }
+}
+
 static magick_attribute((__always_inline__)) inline void ExecuteRpnOperator (
   const RpnElementInputs * in)
 {
@@ -88,8 +118,7 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnOperator (
     channel = in->channel;
 
   fxFltType
-    *const regA = in->regA,
-    *const regB = in->regB;
+    *const regA = in->regA;
 
   if (pel->operator_index < oLshift)
     {
@@ -121,23 +150,13 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnOperator (
       return;
     }
 
-      switch (pel->operator_index) {
-        case oBitNot:
-          {
-            size_t
-              new_value;
+  if (pel->operator_index < oOpenParen)
+    {
+      ExecuteRpnOperatorBitNotToColon (in);
+      return;
+    }
 
-            /* Old fx doesn't add 0.5. */
-            new_value=~CastDoubleToSizeT((double) (*regA)+0.5);
-            (*regA)=(fxFltType) new_value;
-            break;
-          }
-        case oPow:
-          (*regA) = pow ((double) (*regA), (double) (*regB));
-          break;
-        case oQuery:
-        case oColon:
-          break;
+      switch (pel->operator_index) {
         case oOpenParen:
         case oCloseParen:
         case oOpenBracket:
