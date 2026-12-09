@@ -470,6 +470,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/fx-private.h \
   MagickCore/fx-execute-private.h \
   MagickCore/fx-execute-helpers-private.h \
+  MagickCore/fx-execute-function-isnan-to-trunc-private.h \
   MagickCore/fx-execute-function-channel-to-int-private.h \
   MagickCore/fx-execute-function-abs-to-ceil-private.h \
   MagickCore/fx-execute-operator-arithmetic-private.h \
@@ -1392,6 +1393,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/fx-private.h \
   MagickCore/fx-execute-private.h \
   MagickCore/fx-execute-helpers-private.h \
+  MagickCore/fx-execute-function-isnan-to-trunc-private.h \
   MagickCore/fx-execute-function-channel-to-int-private.h \
   MagickCore/fx-execute-function-abs-to-ceil-private.h \
   MagickCore/fx-execute-operator-arithmetic-private.h \
