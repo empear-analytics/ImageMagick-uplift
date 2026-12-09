@@ -742,6 +742,21 @@ static inline void SelectRpnStatistics (FxInfo * pfx, ChannelStatistics ** cs,
   }
 }
 
+static inline MagickBooleanType CheckRpnFinalState (FxInfo * pfx,
+  fxRtT * pfxrt)
+{
+  if (pfx->exception->severity >= ErrorException)
+    return(MagickFalse);
+
+  if (pfxrt->usedValStack != 0) {
+      (void) ThrowMagickException (
+        pfx->exception, GetMagickModule(), OptionError,
+        "ValStack not empty", "(%i)", pfxrt->usedValStack);
+    return(MagickFalse);
+  }
+  return(MagickTrue);
+}
+
 static inline MagickBooleanType ExecuteRPN (FxInfo * pfx, fxRtT * pfxrt, fxFltType *result,
   const fxPixelPosT * pos)
 {
@@ -807,15 +822,8 @@ static inline MagickBooleanType ExecuteRPN (FxInfo * pfx, fxRtT * pfxrt, fxFltTy
 
   ReleaseImageStatStatistics (NeedRelinq, cs);
 
-  if (pfx->exception->severity >= ErrorException)
+  if (CheckRpnFinalState (pfx, pfxrt) == MagickFalse)
     return MagickFalse;
-
-  if (pfxrt->usedValStack != 0) {
-      (void) ThrowMagickException (
-        pfx->exception, GetMagickModule(), OptionError,
-        "ValStack not empty", "(%i)", pfxrt->usedValStack);
-    return MagickFalse;
-  }
 
   return MagickTrue;
 }
