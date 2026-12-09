@@ -3217,7 +3217,13 @@ merges code, not parameters.
    and `TransferPixelsBackward` 10.0 to 9.38 with the block form). (a) The maker stands
    directly below the typedef, takes the group's parameters in their old order, names and
    types, and returns a `const` local of the type initialised from them member for member
-   (a struct with `const` members cannot be assigned). An earlier step's typedef may serve
+   (a struct with `const` members cannot be assigned). The typedef of a type a maker
+   returns has no top-level `const` member (a pointer-to-`const` member is fine): MSVC
+   compiles MagickCore as C++, and inside the headers' `extern "C"` pair a returned struct
+   with a `const` member raises C4190 ("has C-linkage specified, but returns UDT ...
+   which is incompatible with C"), an error under CI's `/WX` (amendment, 2026-12-09: main's
+   three Windows builds after PR #148, `composite-pixel-over-private.h`'s two pairs; the
+   Mac's C and C++ checks do not report it). An earlier step's typedef may serve
    under the shared-typedef form (`CompositePixelInfoPair` of
    `composite-pixel-blend-private.h`). (b) The group becomes one parameter `const Name
    name` at the position of its first member, and the body binds `const` locals of the
@@ -33937,3 +33943,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-07 | NEW | DX | Drop a Break-Only Default That Ends Its Switch: a non-enumeration `switch` whose last group is `default: break;`, reached only by falling through, loses that line and the fall-through marker above it; guard, object identical | `distribute-cache-siphash-private.h`'s `AddSIPTailBytes` (cc 9, the header's one finding): probe 9.68 to 10.0 (campaign B, M151 lane a) | mandate (2026-10-24) |
 | 2026-12-07 | AMEND | OH | *Several includers* (middle-run form): a Recipe S product header that several `.c` files include may give up a middle run, which may also hold object-like `#define`s no later item `#undef`s; the proof (preprocessed unit and `HDRS=1` object identical) runs on every includer | `fx-execute-private.h` (fx.c and fx-execute.c): `SetPtrShortExp` to `GetFxTruncValue`, between `struct _FxInfo` and `ExecuteRPN`, with `FxMaxFunctionDepth`, `WHICH_ATTR_CHAN`, `WHICH_NON_ATTR_CHAN` and `MaxLen`; probe 5.01 to 5.62, the new header 9.38 (campaign B, M152 lane c) | mandate (2026-12-04) |
 | 2026-12-07 | AMEND | B | *Maker callers*: a `static inline` header function may take its group by value through a `static inline NameOf` maker below the typedef when step 5's local in any form would lower a caller's file (Large Method, Code Duplication between twin callers); the call passes `NameOf(...)` with the old expressions in order; proof `HDRS=1 obj_identical.sh` identical or code generation only | `composite-pixel-blend-area-private.h`'s `CompositePixelInfoAreaBlend` (6 arguments): the block form gave `enhance-tone.c` 10.0 -> 9.57 (`HaldClutRow` Large Method) and `shear.c` 10.0 -> 9.38 (Code Duplication); with the maker both stay 10.0, `shear.o` identical, `enhance-tone.o` one commutative `fmul` with swapped operands (campaign B, M152 lane c) | mandate (2026-12-04) |
+| 2026-12-09 | AMEND | B | *Maker callers*, no `const` members: a type a maker returns has no top-level `const` member, since MSVC compiles the headers as C++ inside `extern "C"` and warns C4190 (an error under `/WX`) for a returned struct with one; proof `HDRS=1 obj_identical.sh` IDENTICAL on every includer | `composite-pixel-over-private.h`'s `CompositePixelOverPair` and `CompositePixelInfoPair` (`alpha`, `beta`), which broke main's Windows x64, x86 and arm64 builds after PR #148 (campaign B, M153) | mandate (2026-12-04) |
