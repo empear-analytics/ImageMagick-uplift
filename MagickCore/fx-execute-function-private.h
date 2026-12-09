@@ -27,6 +27,36 @@ extern "C" {
 
 #include "MagickCore/fx-execute-function-abs-to-ceil-private.h"
 
+static magick_attribute((__always_inline__)) inline void ExecuteRpnFunctionChannel (
+  const RpnElementInputs * in)
+{
+  ElementT
+    *const pel = in->pel;
+
+  const PixelChannel
+    channel = in->channel;
+
+  fxFltType
+    *const regA = in->regA,
+    *const regB = in->regB,
+    *const regC = in->regC,
+    *const regD = in->regD,
+    *const regE = in->regE;
+
+      switch (pel->operator_index) {
+        case fChannel:
+          switch (channel) {
+            case (PixelChannel) 0: break;
+            case (PixelChannel) 1: (*regA) = (*regB); break;
+            case (PixelChannel) 2: (*regA) = (*regC); break;
+            case (PixelChannel) 3: (*regA) = (*regD); break;
+            case (PixelChannel) 4: (*regA) = (*regE); break;
+            default: (*regA) = 0.0;
+          }
+          break;
+    }
+}
+
 static magick_attribute((__always_inline__)) inline void ExecuteRpnFunctionChannelToInt (
   const RpnElementInputs * in)
 {
@@ -48,22 +78,15 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnFunctionChann
 
   fxFltType
     *const regA = in->regA,
-    *const regB = in->regB,
-    *const regC = in->regC,
-    *const regD = in->regD,
-    *const regE = in->regE;
+    *const regB = in->regB;
+
+  if (pel->operator_index < fClamp)
+    {
+      ExecuteRpnFunctionChannel (in);
+      return;
+    }
 
       switch (pel->operator_index) {
-        case fChannel:
-          switch (channel) {
-            case (PixelChannel) 0: break;
-            case (PixelChannel) 1: (*regA) = (*regB); break;
-            case (PixelChannel) 2: (*regA) = (*regC); break;
-            case (PixelChannel) 3: (*regA) = (*regD); break;
-            case (PixelChannel) 4: (*regA) = (*regE); break;
-            default: (*regA) = 0.0;
-          }
-          break;
         case fClamp:
           (*regA) = GetFxClampValue ((*regA));
           break;
