@@ -24,7 +24,7 @@
 extern "C" {
 #endif
 
-static magick_attribute((__always_inline__)) inline void ExecuteRpnOperatorAddEqToUnaryMinus (
+static magick_attribute((__always_inline__)) inline void ExecuteRpnOperatorAddEqToAdd (
   const RpnElementInputs * in)
 {
   fxRtT
@@ -59,6 +59,26 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnOperatorAddEq
         case oAdd:
           (*regA) += (*regB);
           break;
+    }
+}
+
+static magick_attribute((__always_inline__)) inline void ExecuteRpnOperatorAddEqToUnaryMinus (
+  const RpnElementInputs * in)
+{
+  ElementT
+    *const pel = in->pel;
+
+  fxFltType
+    *const regA = in->regA,
+    *const regB = in->regB;
+
+  if (pel->operator_index < oSubtract)
+    {
+      ExecuteRpnOperatorAddEqToAdd (in);
+      return;
+    }
+
+      switch (pel->operator_index) {
         case oSubtract:
           (*regA) -= (*regB);
           break;
