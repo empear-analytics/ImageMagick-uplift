@@ -67,6 +67,35 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnFunctionIsnan
     }
 }
 
+static magick_attribute((__always_inline__)) inline void ExecuteRpnFunctionLogToMod (
+  const RpnElementInputs * in)
+{
+  ElementT
+    *const pel = in->pel;
+
+  fxFltType
+    *const regA = in->regA,
+    *const regB = in->regB;
+
+      switch (pel->operator_index) {
+        case fLog:
+          (*regA) = log10 ((double) (*regA));
+          break;
+        case fMagickTime:
+          (*regA) = (fxFltType) GetMagickTime();
+          break;
+        case fMax:
+          (*regA) = ((*regA) > (*regB)) ? (*regA) : (*regB);
+          break;
+        case fMin:
+          (*regA) = ((*regA) < (*regB)) ? (*regA) : (*regB);
+          break;
+        case fMod:
+          (*regA) = GetFxModValue ((*regA), (*regB));
+          break;
+    }
+}
+
 static magick_attribute((__always_inline__)) inline void ExecuteRpnFunctionIsnanToTrunc (
   const RpnElementInputs * in)
 {
@@ -86,22 +115,13 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnFunctionIsnan
       return;
     }
 
+  if (pel->operator_index < fNot)
+    {
+      ExecuteRpnFunctionLogToMod (in);
+      return;
+    }
+
       switch (pel->operator_index) {
-        case fLog:
-          (*regA) = log10 ((double) (*regA));
-          break;
-        case fMagickTime:
-          (*regA) = (fxFltType) GetMagickTime();
-          break;
-        case fMax:
-          (*regA) = ((*regA) > (*regB)) ? (*regA) : (*regB);
-          break;
-        case fMin:
-          (*regA) = ((*regA) < (*regB)) ? (*regA) : (*regB);
-          break;
-        case fMod:
-          (*regA) = GetFxModValue ((*regA), (*regB));
-          break;
         case fNot:
           (*regA) = (fxFltType) ((*regA) < MagickEpsilon);
           break;
