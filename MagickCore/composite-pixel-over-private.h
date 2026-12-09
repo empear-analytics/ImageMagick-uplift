@@ -48,13 +48,13 @@ typedef struct _CompositePixelOverPair
   const PixelInfo
     *p;
 
-  const double
+  double
     alpha;
 
   const Quantum
     *q;
 
-  const double
+  double
     beta;
 } CompositePixelOverPair;
 
@@ -220,13 +220,13 @@ typedef struct _CompositePixelInfoPair
   const PixelInfo
     *p;
 
-  const double
+  double
     alpha;
 
   const PixelInfo
     *q;
 
-  const double
+  double
     beta;
 } CompositePixelInfoPair;
 
