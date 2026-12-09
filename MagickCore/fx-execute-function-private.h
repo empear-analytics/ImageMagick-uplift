@@ -112,7 +112,7 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnFunctionClamp
     }
 }
 
-static magick_attribute((__always_inline__)) inline void ExecuteRpnFunctionChannelToInt (
+static magick_attribute((__always_inline__)) inline void ExecuteRpnFunctionExpToInt (
   const RpnElementInputs * in)
 {
   ElementT
@@ -121,18 +121,6 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnFunctionChann
   fxFltType
     *const regA = in->regA,
     *const regB = in->regB;
-
-  if (pel->operator_index < fClamp)
-    {
-      ExecuteRpnFunctionChannel (in);
-      return;
-    }
-
-  if (pel->operator_index < fExp)
-    {
-      ExecuteRpnFunctionClampToEpoch (in);
-      return;
-    }
 
       switch (pel->operator_index) {
         case fExp:
@@ -155,6 +143,27 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnFunctionChann
           (*regA) = floor ((double) (*regA));
           break;
     }
+}
+
+static magick_attribute((__always_inline__)) inline void ExecuteRpnFunctionChannelToInt (
+  const RpnElementInputs * in)
+{
+  ElementT
+    *const pel = in->pel;
+
+  if (pel->operator_index < fClamp)
+    {
+      ExecuteRpnFunctionChannel (in);
+      return;
+    }
+
+  if (pel->operator_index < fExp)
+    {
+      ExecuteRpnFunctionClampToEpoch (in);
+      return;
+    }
+
+  ExecuteRpnFunctionExpToInt (in);
 }
 
 static magick_attribute((__always_inline__)) inline void ExecuteRpnFunction (
