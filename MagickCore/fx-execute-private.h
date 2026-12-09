@@ -773,6 +773,17 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnElement (
   ExecuteRpnControl (in, i);
 }
 
+static inline void SelectRpnStatistics (FxInfo * pfx, ChannelStatistics ** cs,
+  MagickBooleanType * NeedRelinq)
+{
+  if (pfx->GotStats) {
+    (*cs) = pfx->statistics[pfx->ImgNum];
+  } else if (pfx->NeedStats) {
+    (*cs) = CollectOneImgStats (pfx, pfx->Images[pfx->ImgNum]);
+    (*NeedRelinq) = MagickTrue;
+  }
+}
+
 static inline MagickBooleanType ExecuteRPN (FxInfo * pfx, fxRtT * pfxrt, fxFltType *result,
   const fxPixelPosT * pos)
 {
@@ -804,12 +815,7 @@ static inline MagickBooleanType ExecuteRPN (FxInfo * pfx, fxRtT * pfxrt, fxFltTy
       return(MagickFalse);
     }
 
-  if (pfx->GotStats) {
-    cs = pfx->statistics[pfx->ImgNum];
-  } else if (pfx->NeedStats) {
-    cs = CollectOneImgStats (pfx, pfx->Images[pfx->ImgNum]);
-    NeedRelinq = MagickTrue;
-  }
+  SelectRpnStatistics (pfx, &cs, &NeedRelinq);
 
   /*  Following is only for expressions like "saturation", with no image specifier.
   */
