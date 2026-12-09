@@ -470,6 +470,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/fx-private.h \
   MagickCore/fx-execute-private.h \
   MagickCore/fx-execute-helpers-private.h \
+  MagickCore/fx-execute-operator-private.h \
   MagickCore/fx-translate-rpn-private.h \
   MagickCore/fx-translate-attributes-private.h \
   MagickCore/fx-translate-qualifiers-private.h \
@@ -1384,6 +1385,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/fx-private.h \
   MagickCore/fx-execute-private.h \
   MagickCore/fx-execute-helpers-private.h \
+  MagickCore/fx-execute-operator-private.h \
   MagickCore/fx-translate-rpn-private.h \
   MagickCore/fx-translate-attributes-private.h \
   MagickCore/fx-translate-qualifiers-private.h \
