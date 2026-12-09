@@ -120,6 +120,29 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnOperatorLshif
     }
 }
 
+static magick_attribute((__always_inline__)) inline void ExecuteRpnOperatorNotEqToGtEq (
+  const RpnElementInputs * in)
+{
+  ElementT
+    *const pel = in->pel;
+
+  fxFltType
+    *const regA = in->regA,
+    *const regB = in->regB;
+
+      switch (pel->operator_index) {
+        case oNotEq:
+          (*regA) = fabs((double) ((*regA)-(*regB))) >= MagickEpsilon ? 1.0 : 0.0;
+          break;
+        case oLtEq:
+          (*regA) = ((*regA) <= (*regB)) ? 1.0 : 0.0;
+          break;
+        case oGtEq:
+          (*regA) = ((*regA) >= (*regB)) ? 1.0 : 0.0;
+          break;
+    }
+}
+
 static magick_attribute((__always_inline__)) inline void ExecuteRpnOperator (
   const RpnElementInputs * in)
 {
@@ -148,16 +171,13 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnOperator (
       return;
     }
 
+  if (pel->operator_index < oLt)
+    {
+      ExecuteRpnOperatorNotEqToGtEq (in);
+      return;
+    }
+
       switch (pel->operator_index) {
-        case oNotEq:
-          (*regA) = fabs((double) ((*regA)-(*regB))) >= MagickEpsilon ? 1.0 : 0.0;
-          break;
-        case oLtEq:
-          (*regA) = ((*regA) <= (*regB)) ? 1.0 : 0.0;
-          break;
-        case oGtEq:
-          (*regA) = ((*regA) >= (*regB)) ? 1.0 : 0.0;
-          break;
         case oLt:
           (*regA) = ((*regA) < (*regB)) ? 1.0 : 0.0;
           break;
