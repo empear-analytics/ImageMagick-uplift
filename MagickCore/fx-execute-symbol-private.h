@@ -74,7 +74,7 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnSymbolHsl (
     }
 }
 
-static magick_attribute((__always_inline__)) inline void ExecuteRpnSymbol (
+static magick_attribute((__always_inline__)) inline void ExecuteRpnSymbolAToJ (
   const RpnElementInputs * in)
 {
   ElementT
@@ -92,12 +92,6 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnSymbol (
 
   fxFltType
     *const regA = in->regA;
-
-  if (pel->operator_index < sA)
-    {
-      ExecuteRpnSymbolHsl (in);
-      return;
-    }
 
       switch (pel->operator_index) {
         case sA: /* alpha */
@@ -118,6 +112,37 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnSymbol (
         case sJ: /* current y-coordinate */
           (*regA) = (fxFltType) imgy;
           break;
+    }
+}
+
+static magick_attribute((__always_inline__)) inline void ExecuteRpnSymbol (
+  const RpnElementInputs * in)
+{
+  ElementT
+    *const pel = in->pel;
+
+  const Quantum
+    *const p = in->p;
+
+  Image
+    *const img = in->img;
+
+  fxFltType
+    *const regA = in->regA;
+
+  if (pel->operator_index < sA)
+    {
+      ExecuteRpnSymbolHsl (in);
+      return;
+    }
+
+  if (pel->operator_index < sK)
+    {
+      ExecuteRpnSymbolAToJ (in);
+      return;
+    }
+
+      switch (pel->operator_index) {
         case sK: /* black of CMYK */
           (*regA) = QuantumScale * (double) GetPixelBlack (img, p);
           break;
