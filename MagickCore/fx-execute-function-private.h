@@ -29,50 +29,18 @@ extern "C" {
 
 #include "MagickCore/fx-execute-function-channel-to-int-private.h"
 
-static magick_attribute((__always_inline__)) inline void ExecuteRpnFunction (
+static magick_attribute((__always_inline__)) inline void ExecuteRpnFunctionIsnanToTrunc (
   const RpnElementInputs * in)
 {
-  FxInfo
-    *const pfx = in->pfx;
-
   fxRtT
     *const pfxrt = in->pfxrt;
 
   ElementT
     *const pel = in->pel;
 
-  const PixelChannel
-    channel = in->channel;
-
-  const ssize_t
-    imgx = in->imgx,
-    imgy = in->imgy;
-
-  const fxImgXYT
-    xy = in->xy;
-
-  const Quantum
-    *const p = in->p;
-
   fxFltType
     *const regA = in->regA,
-    *const regB = in->regB,
-    *const regC = in->regC;
-
-  RpnPixelInputs
-    rpn_in;
-
-  if (pel->operator_index < fChannel)
-    {
-      ExecuteRpnFunctionAbsToCeil (in);
-      return;
-    }
-
-  if (pel->operator_index < fIsnan)
-    {
-      ExecuteRpnFunctionChannelToInt (in);
-      return;
-    }
+    *const regB = in->regB;
 
       switch (pel->operator_index) {
         case fIsnan:
@@ -159,6 +127,58 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnFunction (
           (*regA) = GetFxTruncValue ((*regA));
           break;
 
+    }
+}
+
+static magick_attribute((__always_inline__)) inline void ExecuteRpnFunction (
+  const RpnElementInputs * in)
+{
+  FxInfo
+    *const pfx = in->pfx;
+
+  ElementT
+    *const pel = in->pel;
+
+  const PixelChannel
+    channel = in->channel;
+
+  const ssize_t
+    imgx = in->imgx,
+    imgy = in->imgy;
+
+  const fxImgXYT
+    xy = in->xy;
+
+  const Quantum
+    *const p = in->p;
+
+  fxFltType
+    *const regA = in->regA,
+    *const regB = in->regB,
+    *const regC = in->regC;
+
+  RpnPixelInputs
+    rpn_in;
+
+  if (pel->operator_index < fChannel)
+    {
+      ExecuteRpnFunctionAbsToCeil (in);
+      return;
+    }
+
+  if (pel->operator_index < fIsnan)
+    {
+      ExecuteRpnFunctionChannelToInt (in);
+      return;
+    }
+
+  if (pel->operator_index < fDo)
+    {
+      ExecuteRpnFunctionIsnanToTrunc (in);
+      return;
+    }
+
+      switch (pel->operator_index) {
         case fDo:
         case fFor:
         case fIf:
