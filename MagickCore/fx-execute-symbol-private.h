@@ -25,7 +25,7 @@
 extern "C" {
 #endif
 
-static magick_attribute((__always_inline__)) inline void ExecuteRpnSymbol (
+static magick_attribute((__always_inline__)) inline void ExecuteRpnSymbolHsl (
   const RpnElementInputs * in)
 {
   FxInfo
@@ -71,6 +71,35 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnSymbol (
         case sSaturation: /* from conversion to HSL */
           (*regA) = saturation;
           break;
+    }
+}
+
+static magick_attribute((__always_inline__)) inline void ExecuteRpnSymbol (
+  const RpnElementInputs * in)
+{
+  ElementT
+    *const pel = in->pel;
+
+  const ssize_t
+    imgx = in->imgx,
+    imgy = in->imgy;
+
+  const Quantum
+    *const p = in->p;
+
+  Image
+    *const img = in->img;
+
+  fxFltType
+    *const regA = in->regA;
+
+  if (pel->operator_index < sA)
+    {
+      ExecuteRpnSymbolHsl (in);
+      return;
+    }
+
+      switch (pel->operator_index) {
         case sA: /* alpha */
           (*regA) = QuantumScale * (double) GetPixelAlpha (img, p);
           break;
