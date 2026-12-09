@@ -193,10 +193,22 @@ static void XFreeWindowInfo(Display *display,const XVisualInfo *visual_info,
     }
 }
 
-MagickPrivate void XFreeResources(Display *display,XVisualInfo *visual_info,
-  XStandardColormap *map_info,XPixelInfo *pixel,XFontStruct *font_info,
-  XResourceInfo *resource_info,XWindowInfo *window_info)
+MagickPrivate void XFreeResources(Display *display,
+  const XWindowInfoSource *source,XResourceInfo *resource_info,
+  XWindowInfo *window_info)
 {
+  XVisualInfo
+    *const visual_info = source->visual_info;
+
+  XStandardColormap
+    *const map_info = source->map_info;
+
+  XPixelInfo
+    *const pixel = source->pixel;
+
+  XFontStruct
+    *font_info = source->font_info;
+
   assert(display != (Display *) NULL);
   assert(resource_info != (XResourceInfo *) NULL);
   if (IsEventLogging() != MagickFalse)
