@@ -62,7 +62,7 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnOperatorAddEq
     }
 }
 
-static magick_attribute((__always_inline__)) inline void ExecuteRpnOperatorAddEqToUnaryMinus (
+static magick_attribute((__always_inline__)) inline void ExecuteRpnOperatorSubtractToUnaryMinus (
   const RpnElementInputs * in)
 {
   ElementT
@@ -71,12 +71,6 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnOperatorAddEq
   fxFltType
     *const regA = in->regA,
     *const regB = in->regB;
-
-  if (pel->operator_index < oSubtract)
-    {
-      ExecuteRpnOperatorAddEqToAdd (in);
-      return;
-    }
 
       switch (pel->operator_index) {
         case oSubtract:
@@ -98,6 +92,21 @@ static magick_attribute((__always_inline__)) inline void ExecuteRpnOperatorAddEq
           (*regA) = -(*regA);
           break;
     }
+}
+
+static magick_attribute((__always_inline__)) inline void ExecuteRpnOperatorAddEqToUnaryMinus (
+  const RpnElementInputs * in)
+{
+  ElementT
+    *const pel = in->pel;
+
+  if (pel->operator_index < oSubtract)
+    {
+      ExecuteRpnOperatorAddEqToAdd (in);
+      return;
+    }
+
+  ExecuteRpnOperatorSubtractToUnaryMinus (in);
 }
 
 static magick_attribute((__always_inline__)) inline void ExecuteRpnOperatorLshiftToEq (
