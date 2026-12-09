@@ -22,9 +22,9 @@
 extern "C" {
 #endif
 
-static void CompositeChannelColor(const CompositeRowInputs *row,
-  const CompositePixelInputs *authentic,const CompositeChannelInputs *tile,
-  MagickRealType *pixel)
+static void CompositeChannelRangeUndefinedToLuminize(
+  const CompositeRowInputs *row,const CompositePixelInputs *authentic,
+  const CompositeChannelInputs *tile,MagickRealType *pixel)
 {
   Image
     *const source_image = row->source_image;
@@ -34,9 +34,6 @@ static void CompositeChannelColor(const CompositeRowInputs *row,
 
   const MagickRealType
     canvas_dissolve = row->canvas_dissolve,
-    midpoint = row->midpoint,
-    percent_luma = row->percent_luma,
-    percent_chroma = row->percent_chroma,
     source_dissolve = row->source_dissolve;
 
   const MagickBooleanType
@@ -50,9 +47,6 @@ static void CompositeChannelColor(const CompositeRowInputs *row,
 
   const IlluminantType
     illuminant = row->illuminant;
-
-  const GeometryInfo
-    geometry_info = row->geometry_info;
 
   const Quantum
     *const p = authentic->p;
@@ -99,7 +93,6 @@ static void CompositeChannelColor(const CompositeRowInputs *row,
       break;
     }
     case AtopCompositeOp:
-    case SrcAtopCompositeOp:
     {
       (*pixel)=(double) QuantumRange*(Sca*Da+Dca*(1.0-Sa));
       break;
@@ -110,7 +103,6 @@ static void CompositeChannelColor(const CompositeRowInputs *row,
       break;
     }
     case CopyCompositeOp:
-    case ReplaceCompositeOp:
     {
       (*pixel)=(double) QuantumRange*Sca;
       break;
@@ -118,7 +110,6 @@ static void CompositeChannelColor(const CompositeRowInputs *row,
     case BlurCompositeOp:
     case DisplaceCompositeOp:
     case DistortCompositeOp:
-    case SrcCompositeOp:
     {
       (*pixel)=Sc;
       break;
@@ -269,18 +260,6 @@ static void CompositeChannelColor(const CompositeRowInputs *row,
         canvas_dissolve*Da*Dc+canvas_dissolve*Da*Dc);
       break;
     }
-    case DivideCompositeOp:
-    {
-      D=(Da > 0.0) ? (Dca/Da) : 0.0;
-      S=(Sa > 0.0) ? (Sca/Sa) : 0.0;
-      if (fabs(S) < MagickEpsilon)
-        blend=1.0;
-      else
-        blend=RoundToUnity(D/S);
-      (*pixel)=(double) QuantumRange*gamma*RoundToUnity(Sca*(1.0-Da)+Dca*(1.0-Sa)+
-        Sa*Da*blend);
-      break;
-    }
     case DivideDstCompositeOp:
     {
       if (compose_sync == MagickFalse)
@@ -336,15 +315,6 @@ static void CompositeChannelColor(const CompositeRowInputs *row,
         (Sa+Da-Sa*Da));
       break;
     }
-    case FreezeCompositeOp:
-    {          
-      if (Dca != 0.0)
-        blend=1.0-(1.0-Sca)*(1.0-Sca)/Dca;
-      else
-        blend=0.0;
-      (*pixel)=(double) QuantumRange*gamma*RoundToUnity(blend);
-      break;
-    }
     case HardLightCompositeOp:
     {
       D=(Da > 0.0) ? RoundToUnity(Dca/Da) : 0.0;
@@ -395,15 +365,8 @@ static void CompositeChannelColor(const CompositeRowInputs *row,
       break;
     }
     case InCompositeOp:
-    case SrcInCompositeOp:
     {
       (*pixel)=(double) QuantumRange*(Sca*Da);
-      break;
-    }
-    case InterpolateCompositeOp:
-    {
-      (*pixel)=(double) QuantumRange*(0.5-0.25*cos(MagickPI*Sca)-0.25*
-        cos(MagickPI*Dca));
       break;
     }
     case LinearBurnCompositeOp:
@@ -483,6 +446,119 @@ static void CompositeChannelColor(const CompositeRowInputs *row,
       ConvertGenericToRGB(colorspace,hue,chroma,luma,
         white_luminance,illuminant,&red,&green,&blue);
       (*pixel)=GetCompositeChannelColor(tile,red,green,blue);
+      break;
+    }
+    default:
+    {
+      (*pixel)=Sc;
+      break;
+    }
+  }
+}
+
+static void CompositeChannelRangeMathematicsToDivide(
+  const CompositeRowInputs *row,const CompositePixelInputs *authentic,
+  const CompositeChannelInputs *tile,MagickRealType *pixel)
+{
+  const CompositeOperator
+    compose = row->compose;
+
+  const MagickRealType
+    midpoint = row->midpoint,
+    percent_luma = row->percent_luma,
+    percent_chroma = row->percent_chroma;
+
+  const MagickBooleanType
+    compose_sync = row->compose_sync;
+
+  const ColorspaceType
+    colorspace = row->colorspace;
+
+  const double
+    white_luminance = row->white_luminance;
+
+  const IlluminantType
+    illuminant = row->illuminant;
+
+  const GeometryInfo
+    geometry_info = row->geometry_info;
+
+  const MagickRealType
+    Da = authentic->Da,
+    Sa = authentic->Sa,
+    Si = authentic->Si;
+
+  const PixelInfo
+    *const canvas_pixel = authentic->canvas_pixel,
+    *const source_pixel = authentic->source_pixel;
+
+  const MagickRealType
+    Dc = tile->Dc,
+    Dca = tile->Dca,
+    Sc = tile->Sc,
+    Sca = tile->Sca;
+
+  const double
+    gamma = tile->gamma;
+
+  MagickRealType
+    blend = 0.0,
+    D = 0.0,
+    S = 0.0,
+    blue = 0.0,
+    chroma = 0.0,
+    green = 0.0,
+    hue = 0.0,
+    luma = 0.0,
+    red = 0.0;
+
+  switch (compose)
+  {
+    case SrcAtopCompositeOp:
+    {
+      (*pixel)=(double) QuantumRange*(Sca*Da+Dca*(1.0-Sa));
+      break;
+    }
+    case ReplaceCompositeOp:
+    {
+      (*pixel)=(double) QuantumRange*Sca;
+      break;
+    }
+    case SrcCompositeOp:
+    {
+      (*pixel)=Sc;
+      break;
+    }
+    case DivideCompositeOp:
+    {
+      D=(Da > 0.0) ? (Dca/Da) : 0.0;
+      S=(Sa > 0.0) ? (Sca/Sa) : 0.0;
+      if (fabs(S) < MagickEpsilon)
+        blend=1.0;
+      else
+        blend=RoundToUnity(D/S);
+      (*pixel)=(double) QuantumRange*gamma*RoundToUnity(Sca*(1.0-Da)+Dca*(1.0-Sa)+
+        Sa*Da*blend);
+      break;
+    }
+    case FreezeCompositeOp:
+    {          
+      if (Dca != 0.0)
+        blend=1.0-(1.0-Sca)*(1.0-Sca)/Dca;
+      else
+        blend=0.0;
+      (*pixel)=(double) QuantumRange*gamma*RoundToUnity(blend);
+      break;
+    }
+    case SrcInCompositeOp:
+    {
+      (*pixel)=(double) QuantumRange*(Sca*Da);
+      break;
+    }
+    case InterpolateCompositeOp:
+    {
+      (*pixel)=(double) QuantumRange*(0.5-0.25*cos(MagickPI*Sca)-0.25*
+        cos(MagickPI*Dca));
       break;
     }
     case MathematicsCompositeOp:
@@ -729,6 +805,21 @@ static void CompositeChannelColor(const CompositeRowInputs *row,
       break;
     }
   }
+}
+
+static void CompositeChannelColor(const CompositeRowInputs *row,
+  const CompositePixelInputs *authentic,const CompositeChannelInputs *tile,
+  MagickRealType *pixel)
+{
+  const CompositeOperator
+    compose = row->compose;
+
+  if (compose <= LuminizeCompositeOp)
+    {
+      CompositeChannelRangeUndefinedToLuminize(row,authentic,tile,pixel);
+      return;
+    }
+  CompositeChannelRangeMathematicsToDivide(row,authentic,tile,pixel);
 }
 
 #if defined(__cplusplus) || defined(c_plusplus)
