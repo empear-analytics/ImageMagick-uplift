@@ -742,11 +742,21 @@ static inline void ModulateHCL(const ModulateInfo *modulate_info,
   ModulateHueSpace(&conversion,red,green,blue);
 }
 
+static inline void ConvertHCLpToRGBEntry(const double hue,
+  const double chroma,const double luma,double *red,double *green,
+  double *blue)
+{
+  const XYZToRGBTarget
+    target = { red, green, blue };
+
+  ConvertHCLpToRGB(hue,chroma,luma,&target);
+}
+
 static inline void ModulateHCLp(const ModulateInfo *modulate_info,
   double *red,double *green,double *blue)
 {
   const ModulateConversion
-    conversion = { modulate_info,ConvertRGBToHCLp,ConvertHCLpToRGB };
+    conversion = { modulate_info,ConvertRGBToHCLp,ConvertHCLpToRGBEntry };
 
   ModulateHueSpace(&conversion,red,green,blue);
 }

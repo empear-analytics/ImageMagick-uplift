@@ -76,7 +76,7 @@ static inline void ConvertHCLpToRGBClamp(const double luma,const double c,
 }
 
 static inline void ConvertHCLpToRGB(const double hue,const double chroma,
-  const double luma,double *red,double *green,double *blue)
+  const double luma,const XYZToRGBTarget *target)
 {
   double
     b,
@@ -87,6 +87,11 @@ static inline void ConvertHCLpToRGB(const double hue,const double chroma,
     r,
     x,
     z;
+
+  double
+    *const red = target->red,
+    *const green = target->green,
+    *const blue = target->blue;
 
   /*
     Convert HCLp to RGB colorspace.

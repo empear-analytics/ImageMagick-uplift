@@ -452,7 +452,7 @@ MagickPrivate void ConvertGenericToRGB(const ColorspaceType colorspace,
       break;
     case HCLpColorspace:
     {
-      ConvertHCLpToRGB(X,Y,Z,R,G,B);
+      ConvertHCLpToRGB(X,Y,Z,&rgb_target);
       break;
     }
     default:
