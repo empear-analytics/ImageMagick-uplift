@@ -2915,6 +2915,25 @@ merges code, not parameters.
    by hand before and after. A `static` function that the bundled one calls with exactly
    the bound locals of its step 3 may then take the same `const Name *` under step 8's
    *Existing input struct* form, the bindings standing for Recipe N's.
+   *Per-call values stay parameters* (amendment, 2026-12-09, M154 lane g, for
+   `colorspace-generic-rgb.c`'s `ConvertGenericToRGB`). When the bundled function runs per
+   pixel or per channel of a pixel, the group is the parameters whose arguments are the
+   same at every call of a caller (this recipe's *Use when*: values that travel
+   together), not the values each call computes. Those stay parameters after the struct,
+   in their old order, so that at most four parameters remain. A step that bundled them
+   may be redone in this form, fix-forward, in one commit: they leave the struct and
+   return as parameters, each call passes the old call's argument tokens for them, and the
+   struct keeps the other members in declaration order under a name of the function's
+   family. When the defining file's own helpers take the old struct (step 8's *Existing
+   input struct* form), its typedef returns to that file, and the bundled function's
+   body declares a `const` local of it initialised from its step 3 bindings and the
+   returned parameters, member by member in declaration order. Why: a struct passed by
+   pointer lives in memory (and one over 16 bytes passed by value does too, on arm64 and
+   x86-64), so each member a caller computes per pixel is stored and loaded back by the
+   callee on the pixel's data path, where a parameter travels in a register. With `X`, `Y` and `Z` in the struct
+   (`2acb08f0d`), `-colorspace HCL -colorspace sRGB` on a 4000x4000 image ran 4.3 to
+   5.5 % slower at one thread; with them as parameters, gcc -O2 keeps the old caller
+   loop's instruction count and the callee's path for HCL, HCLp, HSB and HSI.
    *Test-program caller* (mandate (2026-11-19), added 2026-11-28 for
    `colorspace-cie-to-rgb-private.h`'s `ConvertLuvToRGB`, please confirm). A changed call in
    a file under `tests/` that only a test program compiles (`tests/validate.c`: no oracle
@@ -34509,3 +34528,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-09 | AMEND | PE | Step 3, *nested form*: the caller may be a family function that an earlier PE step (or Z moving the last run) created and that runs only behind tests returning for every value below its first label; its leading run takes no copy of the `default:` group, also on the first step inside it | `fx-execute-control-private.h`'s `ExecuteRpnControl` and the other family headers of `fx-execute-private.h` (campaign B, M154 lane d): probes of the family splits score each family header 10.0 | mandate (2026-10-24) |
 | 2026-12-09 | AMEND | B | Step 5, one-line form: also allowed when the two-line layout would make a caller a *Large Method* that was not one, not only lengthen one already reported; the declaration may then exceed 80 columns, the call keeping that limit | `ConvertGenericToRGB`'s call in `composite-channel-hue-to-luminize-private.h`'s `CompositeChannelColorHueToIntensity` (campaign B, M154 lane f, the owner's ruling of 2026-12-09): 67 lines, 71 with the two-line block form, 70 with the declaration wrapped, both *Large Method* (10.0 -> 9.6); 69 and 10.0 with one line | mandate (2026-12-04) |
 | 2026-12-09 | AMEND | B | Block form, *Element reads and reading calls*: an argument that is arithmetic on such a call and literals or identifiers (`QuantumScale*GetPixelRed(image,q)`) is copied whole into the initialiser | `ConvertGenericToRGB`'s per-pixel call in `colorspace-transform-image.c`'s `GenericPixelsTosRGB` (campaign B, M154 lane f): `GetPixelRed`, `GetPixelGreen` and `GetPixelBlue` only read the pixel and the channel map | mandate (2026-12-04) |
+| 2026-12-09 | AMEND | B | Step 1, MagickPrivate form, *Per-call values stay parameters*: for a function that runs per pixel, the group is the arguments that are the same at every call of a caller; the values each call computes stay parameters (at most four in all), and a step that bundled them may be redone in this form, fix-forward, its typedef returning to the defining file when that file's helpers take it | `ConvertGenericToRGB` (campaign B, M154 lane g): `2acb08f0d` put `X`, `Y` and `Z` into the struct, and `-colorspace HCL -colorspace sRGB` ran 4.3 to 5.5 % slower (store and reload of each member on the data path); with the three as parameters gcc -O2 emits the old instruction counts on the hot paths | mandate (2026-12-04) |
