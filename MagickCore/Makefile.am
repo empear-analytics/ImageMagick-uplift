@@ -290,8 +290,8 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/composite-channel-mix-private.h \
   MagickCore/composite-channel-groups-private.h \
   MagickCore/composite-channel-undefined-to-colorize-private.h \
-  MagickCore/composite-channel-copy-black-to-difference-private.h \
-  MagickCore/composite-channel-displace-to-hard-mix-private.h \
+  MagickCore/composite-channel-copy-black-to-divide-dst-private.h \
+  MagickCore/composite-channel-divide-src-to-hard-mix-private.h \
   MagickCore/composite-channel-hue-to-luminize-private.h \
   MagickCore/composite-channel-mathematics-to-multiply-private.h \
   MagickCore/composite-channel-no-to-saturate-private.h \
@@ -1292,8 +1292,8 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/composite-channel-mix-private.h \
   MagickCore/composite-channel-groups-private.h \
   MagickCore/composite-channel-undefined-to-colorize-private.h \
-  MagickCore/composite-channel-copy-black-to-difference-private.h \
-  MagickCore/composite-channel-displace-to-hard-mix-private.h \
+  MagickCore/composite-channel-copy-black-to-divide-dst-private.h \
+  MagickCore/composite-channel-divide-src-to-hard-mix-private.h \
   MagickCore/composite-channel-hue-to-luminize-private.h \
   MagickCore/composite-channel-mathematics-to-multiply-private.h \
   MagickCore/composite-channel-no-to-saturate-private.h \

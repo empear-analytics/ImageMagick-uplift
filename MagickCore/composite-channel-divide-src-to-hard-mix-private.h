@@ -14,82 +14,20 @@
   limitations under the License.
 
   MagickCore private composite channel color methods:
-  CompositeChannelRangeDisplaceToHardMix, which CompositeChannelColor reaches
-  for the operators from DisplaceCompositeOp to HardMixCompositeOp, and the
+  CompositeChannelRangeDivideSrcToHardMix, which CompositeChannelColor reaches
+  for the operators from DivideSrcCompositeOp to HardMixCompositeOp, and the
   selections it calls for each run of them. composite-image.c includes this
   header only, directly after
-  composite-channel-copy-black-to-difference-private.h.
+  composite-channel-copy-black-to-divide-dst-private.h.
 */
-#ifndef MAGICKCORE_COMPOSITE_CHANNEL_DISPLACE_TO_HARD_MIX_PRIVATE_H
-#define MAGICKCORE_COMPOSITE_CHANNEL_DISPLACE_TO_HARD_MIX_PRIVATE_H
+#ifndef MAGICKCORE_COMPOSITE_CHANNEL_DIVIDE_SRC_TO_HARD_MIX_PRIVATE_H
+#define MAGICKCORE_COMPOSITE_CHANNEL_DIVIDE_SRC_TO_HARD_MIX_PRIVATE_H
 
 #if defined(__cplusplus) || defined(c_plusplus)
 extern "C" {
 #endif
 
-static void CompositeChannelColorDisplaceToDivideDst(
-  const CompositeRowInputs *row,const CompositePixelInputs *authentic,
-  const CompositeChannelInputs *tile,MagickRealType *pixel)
-{
-  const CompositeOperator
-    compose = row->compose;
-
-  const MagickRealType
-    canvas_dissolve = row->canvas_dissolve,
-    source_dissolve = row->source_dissolve;
-
-  const MagickBooleanType
-    compose_sync = row->compose_sync;
-
-  const MagickRealType
-    Da = authentic->Da,
-    Sa = authentic->Sa;
-
-  const MagickRealType
-    Dc = tile->Dc,
-    Dca = tile->Dca,
-    Sc = tile->Sc,
-    Sca = tile->Sca;
-
-  const double
-    gamma = tile->gamma;
-
-  switch (compose)
-  {
-    case DisplaceCompositeOp:
-    case DistortCompositeOp:
-    {
-      (*pixel)=Sc;
-      break;
-    }
-    case DissolveCompositeOp:
-    {
-      (*pixel)=gamma*(source_dissolve*Sa*Sc-source_dissolve*Sa*
-        canvas_dissolve*Da*Dc+canvas_dissolve*Da*Dc);
-      break;
-    }
-    case DivideDstCompositeOp:
-    {
-      if (compose_sync == MagickFalse)
-        {
-          (*pixel)=GetChannelQuotient(Sc,Dc);
-          break;
-        }
-      if (fabs(Dca) < MagickEpsilon)
-        (*pixel)=(double) QuantumRange*gamma*(Sca+(1.0-Sa));
-      else
-        (*pixel)=(double) QuantumRange*gamma*(Sca/Dca+Sca*(1.0-Da)+Dca*(1.0-Sa));
-      break;
-    }
-    default:
-    {
-      (*pixel)=Sc;
-      break;
-    }
-  }
-}
-
-static void CompositeChannelColorDivideSrcToDstIn(const CompositeRowInputs *row,
+static void CompositeChannelColorDivideSrc(const CompositeRowInputs *row,
   const CompositePixelInputs *authentic,const CompositeChannelInputs *tile,
   MagickRealType *pixel)
 {
@@ -114,11 +52,6 @@ static void CompositeChannelColorDivideSrcToDstIn(const CompositeRowInputs *row,
 
   switch (compose)
   {
-    case DstCompositeOp:
-    {
-      (*pixel)=Dc;
-      break;
-    }
     case DivideSrcCompositeOp:
     {
       if (compose_sync == MagickFalse)
@@ -130,6 +63,41 @@ static void CompositeChannelColorDivideSrcToDstIn(const CompositeRowInputs *row,
         (*pixel)=(double) QuantumRange*gamma*(Dca+(1.0-Da));
       else
         (*pixel)=(double) QuantumRange*gamma*(Dca/Sca+Dca*(1.0-Sa)+Sca*(1.0-Da));
+      break;
+    }
+    default:
+    {
+      (*pixel)=Sc;
+      break;
+    }
+  }
+}
+
+static void CompositeChannelColorDstAtopToDstIn(const CompositeRowInputs *row,
+  const CompositePixelInputs *authentic,const CompositeChannelInputs *tile,
+  MagickRealType *pixel)
+{
+  const CompositeOperator
+    compose = row->compose;
+
+  const MagickRealType
+    Da = authentic->Da,
+    Sa = authentic->Sa;
+
+  const MagickRealType
+    Dc = tile->Dc,
+    Dca = tile->Dca,
+    Sc = tile->Sc,
+    Sca = tile->Sca;
+
+  const double
+    gamma = tile->gamma;
+
+  switch (compose)
+  {
+    case DstCompositeOp:
+    {
+      (*pixel)=Dc;
       break;
     }
     case DstAtopCompositeOp:
@@ -296,21 +264,21 @@ static void CompositeChannelColorHardMix(const CompositeRowInputs *row,
   }
 }
 
-static void CompositeChannelRangeDisplaceToHardMix(
+static void CompositeChannelRangeDivideSrcToHardMix(
   const CompositeRowInputs *row,const CompositePixelInputs *authentic,
   const CompositeChannelInputs *tile,MagickRealType *pixel)
 {
   const CompositeOperator
     compose = row->compose;
 
-  if (compose <= DivideDstCompositeOp)
+  if (compose <= DivideSrcCompositeOp)
     {
-      CompositeChannelColorDisplaceToDivideDst(row,authentic,tile,pixel);
+      CompositeChannelColorDivideSrc(row,authentic,tile,pixel);
       return;
     }
   if (compose <= DstInCompositeOp)
     {
-      CompositeChannelColorDivideSrcToDstIn(row,authentic,tile,pixel);
+      CompositeChannelColorDstAtopToDstIn(row,authentic,tile,pixel);
       return;
     }
   if (compose <= ExclusionCompositeOp)

@@ -17,7 +17,7 @@
   CompositeChannelRangeHueToLuminize, which CompositeChannelColor reaches for
   the operators from HueCompositeOp to LuminizeCompositeOp, and the selections
   it calls for each run of them. composite-image.c includes this header only,
-  directly after composite-channel-displace-to-hard-mix-private.h.
+  directly after composite-channel-divide-src-to-hard-mix-private.h.
 */
 #ifndef MAGICKCORE_COMPOSITE_CHANNEL_HUE_TO_LUMINIZE_PRIVATE_H
 #define MAGICKCORE_COMPOSITE_CHANNEL_HUE_TO_LUMINIZE_PRIVATE_H
