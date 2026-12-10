@@ -2979,6 +2979,24 @@ merges code, not parameters.
    function that names it (the caller, when it comes before the table), and takes the
    part the function had there: one direct call and the table's mention. (d) holds as
    written for that file, the adapter counting as the function's old out-of-line copy.
+   *Inlining in the timing build* (amendment, 2026-12-10, M154 lane h). When the gcc
+   timing build (`gcc-16 -O2 -fopenmp`, the changed callers compiled to assembly at the
+   timing tree's own flags) shows a per-pixel path calling the bundled function or its
+   adapter out of line where it inlined the old function (a new `bl` per pixel, or a
+   tail branch to the adapter), the bundled function is declared `static
+   magick_attribute((__always_inline__)) inline` in its header (a GCC and Clang
+   attribute; the macro is empty for other compilers), its parameter list re-wrapped and
+   nothing else changed, as Recipe TI step 6 does; the adapter and the callers stay as
+   they are. With the struct, gcc sizes the body above its inline limit (the pointers
+   now arrive through `target`, not as addresses of the caller's locals), so it keeps
+   one copy and calls it; forced, the struct folds into the caller's locals again. Proof:
+   each changed caller's gcc assembly, function by function with constant-pool labels
+   resolved, the same as the tree with the bundling step reverted (`git diff <step>
+   <step>^ | patch -p1` on an exported tip) up to `__LINE__`, register allocation and
+   block order, no call added or gone; every other includer that calls the function
+   code generation only; the oracle build's `HDRS=1 obj_identical.sh` on every includer
+   that calls it. Forcing the adapter or the caller as well is not needed and can push
+   the caller out of line instead (`Contrast`, measured).
    (d) Objects: in an OpenMP `-O2` tree (`tools/omp_compare.sh build`), every object whose
    dependency files name the header is identical after `objcopy --strip-debug`, except the
    table's file and the files with a changed call. Those, compiled at the tree's flags with
@@ -34529,3 +34547,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-09 | AMEND | B | Step 5, one-line form: also allowed when the two-line layout would make a caller a *Large Method* that was not one, not only lengthen one already reported; the declaration may then exceed 80 columns, the call keeping that limit | `ConvertGenericToRGB`'s call in `composite-channel-hue-to-luminize-private.h`'s `CompositeChannelColorHueToIntensity` (campaign B, M154 lane f, the owner's ruling of 2026-12-09): 67 lines, 71 with the two-line block form, 70 with the declaration wrapped, both *Large Method* (10.0 -> 9.6); 69 and 10.0 with one line | mandate (2026-12-04) |
 | 2026-12-09 | AMEND | B | Block form, *Element reads and reading calls*: an argument that is arithmetic on such a call and literals or identifiers (`QuantumScale*GetPixelRed(image,q)`) is copied whole into the initialiser | `ConvertGenericToRGB`'s per-pixel call in `colorspace-transform-image.c`'s `GenericPixelsTosRGB` (campaign B, M154 lane f): `GetPixelRed`, `GetPixelGreen` and `GetPixelBlue` only read the pixel and the channel map | mandate (2026-12-04) |
 | 2026-12-09 | AMEND | B | Step 1, MagickPrivate form, *Per-call values stay parameters*: for a function that runs per pixel, the group is the arguments that are the same at every call of a caller; the values each call computes stay parameters (at most four in all), and a step that bundled them may be redone in this form, fix-forward, its typedef returning to the defining file when that file's helpers take it | `ConvertGenericToRGB` (campaign B, M154 lane g): `2acb08f0d` put `X`, `Y` and `Z` into the struct, and `-colorspace HCL -colorspace sRGB` ran 4.3 to 5.5 % slower (store and reload of each member on the data path); with the three as parameters gcc -O2 emits the old instruction counts on the hot paths | mandate (2026-12-04) |
+| 2026-12-10 | AMEND | B | *Function-pointer table adapter*, inlining in the timing build: when gcc-16 -O2 -fopenmp calls the bundled function or its adapter out of line on a per-pixel path that inlined the old function, the header function is declared `static magick_attribute((__always_inline__)) inline`, nothing else changing (Recipe TI step 6's form); proof: the changed callers' gcc assembly equal to the step-reverted tree's up to `__LINE__`, registers and block order, other callers code generation only, oracle `HDRS=1` objects | `colorspace-hsb-hsi-to-rgb-private.h`'s `ConvertHSBToRGB` after 9fecab775: `ContrastImage._omp_fn.0` called `ConvertHSBToRGB.isra.0` per pixel and `ModulateColor` tail-branched to `ConvertHSBToRGBEntry` (`-contrast` +2.3 to 4.2 %, HSB `-modulate` +1.8 to 2.7 % at one thread); forced, both inline it again, `ModulateColor` identical to the reverted tree's and `ContrastImage._omp_fn.0` too (campaign B, M154 lane h) | mandate (2026-12-04) |

@@ -23,8 +23,9 @@
 extern "C" {
 #endif
 
-static inline void ConvertHSBToRGB(const double hue,const double saturation,
-  const double brightness,const XYZToRGBTarget *target)
+static magick_attribute((__always_inline__)) inline void ConvertHSBToRGB(
+  const double hue,const double saturation,const double brightness,
+  const XYZToRGBTarget *target)
 {
   double
     f,
