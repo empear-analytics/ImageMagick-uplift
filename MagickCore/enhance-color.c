@@ -752,9 +752,9 @@ static inline void ModulateHCL(const ModulateInfo *modulate_info,
   ModulateHueSpace(&conversion,red,green,blue);
 }
 
-static inline void ConvertHCLpToRGBEntry(const double hue,
-  const double chroma,const double luma,double *red,double *green,
-  double *blue)
+static magick_attribute((__always_inline__)) inline void ConvertHCLpToRGBEntry(
+  const double hue,const double chroma,const double luma,double *red,
+  double *green,double *blue)
 {
   const XYZToRGBTarget
     target = { red, green, blue };
