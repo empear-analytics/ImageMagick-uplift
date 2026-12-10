@@ -3063,6 +3063,26 @@ merges code, not parameters.
    loop, as Recipe OC step 6 and Recipe LB step 4 fill theirs, when nothing from the
    fill to the loop's end writes an identifier or a member that an initialiser reads
    (row pointers advanced along the row are not members). Every other step holds.
+   *Addressed locals of the body* (amendment, 2026-12-10, M154 lane j, for
+   `colorspace-transform-image.c`'s `GenericPixelsTosRGB`, the per-pixel call of
+   `ConvertGenericToRGB`). When a member is the address `(&v)` of a local that the loop
+   body declares, `v`'s declaration may move, type and name unchanged and still without
+   an initialiser, from the body's declarations to the function's own, so that the struct
+   can be filled before the loop: allowed when no statement of an iteration reads `v`
+   before that iteration writes it (here the call writes all three through the members on
+   every path of the callee, its last `default:` included). Each iteration then reads the
+   value it wrote, as before; the function has no OpenMP region of its own, so the local
+   stays private to the thread that calls it. The struct may then be the `const`
+   declaration with its initialiser that stands last among the function's declarations,
+   directly before the loop, member accesses included (`image->colorspace`): no statement
+   stands between the fill and the loop, which is the block form's argument, and nothing
+   in the loop writes a member it reads. Why: for a function of step 1's
+   *Per-call values stay parameters* form called per pixel, a struct filled in the loop
+   body is stored on every pixel and reloaded by the callee (gcc-16 -O2, `8294b0d86`: five
+   stores per pixel in `TransformsRGBImage`, and `-set colorspace HSL -colorspace sRGB`
+   on a 4000x4000 image ran 5.4 % slower than before the bundle at one thread); filled
+   once per row, the pixel loop drops to 30 instructions from the 37 it had with the old
+   nine arguments, and the callee reads members written long before.
    Block form (2026-11-17): a struct whose initialiser has member accesses, casts, or a
    dereference `*p` of a pointer local whose target the caller's own statements wrote
    (`*tempImageBuffer`, filled by an earlier call), may instead be declared `const`
@@ -34575,3 +34595,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-09 | AMEND | B | Step 1, MagickPrivate form, *Per-call values stay parameters*: for a function that runs per pixel, the group is the arguments that are the same at every call of a caller; the values each call computes stay parameters (at most four in all), and a step that bundled them may be redone in this form, fix-forward, its typedef returning to the defining file when that file's helpers take it | `ConvertGenericToRGB` (campaign B, M154 lane g): `2acb08f0d` put `X`, `Y` and `Z` into the struct, and `-colorspace HCL -colorspace sRGB` ran 4.3 to 5.5 % slower (store and reload of each member on the data path); with the three as parameters gcc -O2 emits the old instruction counts on the hot paths | mandate (2026-12-04) |
 | 2026-12-10 | AMEND | B | *Function-pointer table adapter*, inlining in the timing build: when gcc-16 -O2 -fopenmp calls the bundled function or its adapter out of line on a per-pixel path that inlined the old function, the header function is declared `static magick_attribute((__always_inline__)) inline`, nothing else changing (Recipe TI step 6's form); proof: the changed callers' gcc assembly equal to the step-reverted tree's up to `__LINE__`, registers and block order, other callers code generation only, oracle `HDRS=1` objects | `colorspace-hsb-hsi-to-rgb-private.h`'s `ConvertHSBToRGB` after 9fecab775: `ContrastImage._omp_fn.0` called `ConvertHSBToRGB.isra.0` per pixel and `ModulateColor` tail-branched to `ConvertHSBToRGBEntry` (`-contrast` +2.3 to 4.2 %, HSB `-modulate` +1.8 to 2.7 % at one thread); forced, both inline it again, `ModulateColor` identical to the reverted tree's and `ContrastImage._omp_fn.0` too (campaign B, M154 lane h) | mandate (2026-12-04) |
 | 2026-12-10 | AMEND | ES | Step 8, *the real object*: besides the skeleton's dispatch, read the hot paths of the inlined OpenMP object against the reference: no leaf left out of line and no `ldp` reloading two stack slots written by separate stores (not forwarded on Apple cores); when one appears, a step of its own moves the pivot after the last carve (the guards between old and new `P` move unchanged from one half's range function to the other, the halves renamed; `--renamed` guard and `range_split_check.py`); a half may hold up to six range functions | `CompositeChannelColor` (campaign B, M154 lane i): `-compose Interpolate` +10 % wall clock after the split (`ldp d29, d31, [x29, 192]` after the second `cos`, absent at the base); pivot `LuminizeCompositeOp` to `DifferenceCompositeOp` removes it, every leaf inlined; pivots after `HardMixCompositeOp` and `MultiplyCompositeOp` left `CompositeChannelColorColorize` out of line | mandate (2026-10-24) |
+| 2026-12-10 | AMEND | B | Step 5, *Form for a call in a loop*, *Addressed locals of the body*: a local of the loop body whose address fills a member may be declared among the function's own declarations instead (type and name unchanged, no initialiser), when no iteration reads it before writing it; the struct may then be the `const` declaration standing last before the loop, member accesses included | `ConvertGenericToRGB`'s per-pixel call in `colorspace-transform-image.c`'s `GenericPixelsTosRGB` (campaign B, M154 lane j): filled in the loop body, the context was stored on every pixel and `-set colorspace HSL -colorspace sRGB` ran 5.4 % slower (one thread) than before `2acb08f0d`; filled once per row, gcc-16 -O2 emits 30 instructions per pixel against 37 | mandate (2026-12-04) |
