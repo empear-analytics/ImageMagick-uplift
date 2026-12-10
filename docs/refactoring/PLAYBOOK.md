@@ -33511,7 +33511,14 @@ RC, which move a case's body and leave every label, and the cc with it, in the c
    new `P` move, unchanged and in order, from one half's range function to the other, each
    half named after its new range (`refactor_guard.py --calls --combined --renamed
    OLD=NEW` for the two halves, `range_split_check.py` OK); take a pivot whose object has
-   neither.
+   neither. *Declaration form* (when the `ldp` reloads two values a call wrote through
+   pointer arguments into locals of one leaf, `ConvertRGBToGeneric`'s `hue`, `chroma`,
+   `luma`): the step of its own moves one of those locals to the head of the leaf's
+   declaration list, its initialiser text unchanged and nothing else changing, so that no
+   two locals reloaded together after the call are declared next to each other; gcc-16
+   gives a leaf's locals their stack slots in declaration order, and each value then comes
+   back with an `ldr` fed by the one store that wrote it. Read the object of every operator
+   whose leaf changed (no `ldp` over two stores left, no other operator's path changed).
 
 **Before:**
 
@@ -33630,6 +33637,12 @@ static void CompositeChannelColor(const CompositeRowInputs *row,
   (`-compose Multiply` -14 %), the old `switch`'s scratch locals no longer zeroed per
   channel, but `-compose Interpolate` lost 10 %: after its second `cos` the first term and
   a spilled loop value came back in one `ldp` over two stores.
+- Why step 8's declaration form keeps the behaviour. The locals keep their type and
+  initialiser; a declaration with a constant initialiser has no side effect, so its place
+  in the list changes only the frame layout. It departs from the alphabetical order of
+  ImageMagick's declaration lists on purpose, and the commit says why. The layout is
+  gcc's choice, not a guarantee: the evidence is the object of the timing build, and a
+  later change to the leaf is read again for the same `ldp`.
 - Each step's halves and range functions are the end state's: the stub probe of step 2
   fixes the ranges before the first commit, so no carve moves a guard again; only step 8's
   pivot move does, after the last carve. The
@@ -33652,7 +33665,10 @@ take `magick_unused`, both found by `ci_gcc_mimic.sh` on the first carve. Amende
 2026-12-10 (M154 lane i): the pivot may move after the last carve when the real object
 shows an inlining loss or an `ldp` over two stores (`LuminizeCompositeOp` to
 `DifferenceCompositeOp`, which took the straddling reload off `-compose Interpolate`'s
-path). Added by Claude Code (Claude Opus 5.5) under the mandate of 2026-10-24.
+path). Amended 2026-12-10 (M154 lane l): step 8's declaration form, for an `ldp` over
+the stores a call made through pointers into a leaf's locals (`-compose Modulate`'s
+`ldp d0, d28` of `hue` and `luma` after `ConvertRGBToGeneric`, new with the split).
+Added by Claude Code (Claude Opus 5.5) under the mandate of 2026-10-24.
 
 ---
 
@@ -34616,3 +34632,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-10 | AMEND | B | *Function-pointer table adapter*, *Adapter forced too; out of line since an earlier step*: the inlining amendment also applies when an earlier step on the header function (Recipe Z) put it out of line, against the tree before that step; when forcing the header function alone only moves gcc's tail branch to the adapter, the adapter is declared `static magick_attribute((__always_inline__)) inline` too, nothing else changing; proof: the caller's opcode multiset and stack slots equal to the reference's, other callers path by path | `enhance-color.c`'s `ModulateColor` on the HCLp path after 43c25ba66 (`colorspace-hcl-to-rgb-private.h`'s Z step): `b _ConvertHCLpToRGB.isra.0` per pixel (HCLp `-modulate` +4.2 % at one thread); the header forced alone gave `b _ConvertHCLpToRGBEntry`, the adapter alone `bl _ConvertHCLpToRGB`; both forced, 1047 instructions with 120336ae0's opcode multiset (campaign B, M154 round 2, lane k) | mandate (2026-12-04) |
 | 2026-12-10 | AMEND | ES | Step 8, *the real object*: besides the skeleton's dispatch, read the hot paths of the inlined OpenMP object against the reference: no leaf left out of line and no `ldp` reloading two stack slots written by separate stores (not forwarded on Apple cores); when one appears, a step of its own moves the pivot after the last carve (the guards between old and new `P` move unchanged from one half's range function to the other, the halves renamed; `--renamed` guard and `range_split_check.py`); a half may hold up to six range functions | `CompositeChannelColor` (campaign B, M154 lane i): `-compose Interpolate` +10 % wall clock after the split (`ldp d29, d31, [x29, 192]` after the second `cos`, absent at the base); pivot `LuminizeCompositeOp` to `DifferenceCompositeOp` removes it, every leaf inlined; pivots after `HardMixCompositeOp` and `MultiplyCompositeOp` left `CompositeChannelColorColorize` out of line | mandate (2026-10-24) |
 | 2026-12-10 | AMEND | B | Step 5, *Form for a call in a loop*, *Addressed locals of the body*: a local of the loop body whose address fills a member may be declared among the function's own declarations instead (type and name unchanged, no initialiser), when no iteration reads it before writing it; the struct may then be the `const` declaration standing last before the loop, member accesses included | `ConvertGenericToRGB`'s per-pixel call in `colorspace-transform-image.c`'s `GenericPixelsTosRGB` (campaign B, M154 lane j): filled in the loop body, the context was stored on every pixel and `-set colorspace HSL -colorspace sRGB` ran 5.4 % slower (one thread) than before `2acb08f0d`; filled once per row, gcc-16 -O2 emits 30 instructions per pixel against 37 | mandate (2026-12-04) |
+| 2026-12-10 | AMEND | ES | Step 8, *declaration form*: when the straddling `ldp` reloads two values a call wrote through pointer arguments into locals of one leaf, a step of its own may move one of those locals to the head of the leaf's declaration list (initialiser unchanged, nothing else changing) so that no two locals reloaded together are declared next to each other; gcc-16 lays a leaf's locals out in declaration order; the objects of the changed operators are read again | `CompositeChannelColorModulate` (campaign B, M154 lane l): at 12da2597e `-compose Modulate` reloads `hue` and `luma` after `ConvertRGBToGeneric` with one `ldp d0, d28, [x29, 488]` (absent at 120336ae0), +2.3 to 2.7 % wall clock; with `hue` declared first the two values come back with one `ldr` each and no other operator's path changes; the same `ldp` in the Hue, Saturate, Luminize and Colorize leaves | mandate (2026-10-24) |

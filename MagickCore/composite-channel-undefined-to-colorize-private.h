@@ -226,10 +226,10 @@ static void CompositeChannelColorColorize(const CompositeRowInputs *row,
     Sc = tile->Sc;
 
   MagickRealType
+    hue = 0.0,
     blue = 0.0,
     chroma = 0.0,
     green = 0.0,
-    hue = 0.0,
     luma = 0.0,
     red = 0.0,
     sans = 0.0;
