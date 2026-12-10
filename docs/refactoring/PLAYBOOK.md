@@ -33413,7 +33413,8 @@ RC, which move a case's body and leave every label, and the cc with it, in the c
    leaves into *range functions* of at most five leaves, one new header each, and, when
    there are more than three range functions, split them into a lower and an upper half
    at a pivot enumerator `P` (step 5); the leaves of each half are cut within the half.
-   Probe the whole end state with `tools/ch.py` before the first step: every new header
+   A half may hold up to six range functions, so `P` need not halve them, and step 8 may
+   move it after the last carve. Probe the whole end state with `tools/ch.py` before the first step: every new header
    holds at most six functions (*Overall Code Complexity* and *Overall Function Size* come
    with the seventh) and no two leaves of one header may be clones.
 3. A *leaf* over the range `lo..hi` is a new `static void` function with `F`'s parameters
@@ -33461,6 +33462,17 @@ RC, which move a case's body and leave every label, and the cc with it, in the c
    the routing; a skeleton of the same functions with the bodies replaced by calls of an
    external `sink(n)`, compiled with the OpenMP build's compiler, gives the instructions from
    entry to the body); when any value's path grows, the commit carries `Timing: pending`.
+   Read also the hot paths of the real object, where every leaf is inlined into one
+   function and shares its registers and spill slots, against the reference build: no leaf
+   left out of line (a `bl` to it), and no `ldp` that reloads two stack slots written by two
+   separate stores (a value spilled before a call and a result spilled after it, reloaded
+   together after the next call), where the reference has none: on Apple cores a load fed
+   by two stores is not forwarded and waits until both commit. When one appears, move the
+   pivot in a step of its own: the guards of the range functions between the old and the
+   new `P` move, unchanged and in order, from one half's range function to the other, each
+   half named after its new range (`refactor_guard.py --calls --combined --renamed
+   OLD=NEW` for the two halves, `range_split_check.py` OK); take a pivot whose object has
+   neither.
 
 **Before:**
 
@@ -33569,8 +33581,19 @@ static void CompositeChannelColor(const CompositeRowInputs *row,
   whole tree back into the caller; what changes per call is the dispatch, a few
   predictable compares in place of the compiler's own decision tree over the labels.
   Group bodies are unchanged. A group copied into two leaves compiles twice.
+- What step 8's skeleton cannot see. With the bodies replaced by `sink(n)` calls it counts
+  the dispatch alone; in the real function the tree is inlined into one OpenMP region, so a
+  carve also changes the register allocation and the spill slots of groups it never
+  touched, and the growth can push a leaf over gcc's inlining limits (with the pivot after
+  `HardMixCompositeOp` or `MultiplyCompositeOp`, gcc-16 kept `CompositeChannelColorColorize`
+  out of line and stored the channel inputs to memory for every operator). The end state
+  of `CompositeChannelColor` gained on the skeleton and on most operators' wall clock
+  (`-compose Multiply` -14 %), the old `switch`'s scratch locals no longer zeroed per
+  channel, but `-compose Interpolate` lost 10 %: after its second `cos` the first term and
+  a spilled loop value came back in one `ldp` over two stores.
 - Each step's halves and range functions are the end state's: the stub probe of step 2
-  fixes the ranges before the first commit, so no later step moves a guard again. The
+  fixes the ranges before the first commit, so no carve moves a guard again; only step 8's
+  pivot move does, after the last carve. The
   first step, which only halves the `switch`, can lower `F`'s file (two complex functions
   where one stood): it is a chain step under the 2026-11-16 ruling, committed with
   `--no-verify` and disclosed, after the end state's probe.
@@ -33586,8 +33609,11 @@ five Recipe SD links. The end state's stub probe: `composite-channel-private.h` 
 dispatch, from entry to body, 18.7 instructions on average over the 83 operators (29 at
 most) before and 17.0 (25 at most) after, gcc-16 `-O2`. Amended the same day (M154 lane
 c, after the first step): every leaf carries the `default:` group and unused parameters
-take `magick_unused`, both found by `ci_gcc_mimic.sh` on the first carve. Added by Claude Code (Claude Opus
-5.5) under the mandate of 2026-10-24.
+take `magick_unused`, both found by `ci_gcc_mimic.sh` on the first carve. Amended
+2026-12-10 (M154 lane i): the pivot may move after the last carve when the real object
+shows an inlining loss or an `ldp` over two stores (`LuminizeCompositeOp` to
+`DifferenceCompositeOp`, which took the straddling reload off `-compose Interpolate`'s
+path). Added by Claude Code (Claude Opus 5.5) under the mandate of 2026-10-24.
 
 ---
 
@@ -34548,3 +34574,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-09 | AMEND | B | Block form, *Element reads and reading calls*: an argument that is arithmetic on such a call and literals or identifiers (`QuantumScale*GetPixelRed(image,q)`) is copied whole into the initialiser | `ConvertGenericToRGB`'s per-pixel call in `colorspace-transform-image.c`'s `GenericPixelsTosRGB` (campaign B, M154 lane f): `GetPixelRed`, `GetPixelGreen` and `GetPixelBlue` only read the pixel and the channel map | mandate (2026-12-04) |
 | 2026-12-09 | AMEND | B | Step 1, MagickPrivate form, *Per-call values stay parameters*: for a function that runs per pixel, the group is the arguments that are the same at every call of a caller; the values each call computes stay parameters (at most four in all), and a step that bundled them may be redone in this form, fix-forward, its typedef returning to the defining file when that file's helpers take it | `ConvertGenericToRGB` (campaign B, M154 lane g): `2acb08f0d` put `X`, `Y` and `Z` into the struct, and `-colorspace HCL -colorspace sRGB` ran 4.3 to 5.5 % slower (store and reload of each member on the data path); with the three as parameters gcc -O2 emits the old instruction counts on the hot paths | mandate (2026-12-04) |
 | 2026-12-10 | AMEND | B | *Function-pointer table adapter*, inlining in the timing build: when gcc-16 -O2 -fopenmp calls the bundled function or its adapter out of line on a per-pixel path that inlined the old function, the header function is declared `static magick_attribute((__always_inline__)) inline`, nothing else changing (Recipe TI step 6's form); proof: the changed callers' gcc assembly equal to the step-reverted tree's up to `__LINE__`, registers and block order, other callers code generation only, oracle `HDRS=1` objects | `colorspace-hsb-hsi-to-rgb-private.h`'s `ConvertHSBToRGB` after 9fecab775: `ContrastImage._omp_fn.0` called `ConvertHSBToRGB.isra.0` per pixel and `ModulateColor` tail-branched to `ConvertHSBToRGBEntry` (`-contrast` +2.3 to 4.2 %, HSB `-modulate` +1.8 to 2.7 % at one thread); forced, both inline it again, `ModulateColor` identical to the reverted tree's and `ContrastImage._omp_fn.0` too (campaign B, M154 lane h) | mandate (2026-12-04) |
+| 2026-12-10 | AMEND | ES | Step 8, *the real object*: besides the skeleton's dispatch, read the hot paths of the inlined OpenMP object against the reference: no leaf left out of line and no `ldp` reloading two stack slots written by separate stores (not forwarded on Apple cores); when one appears, a step of its own moves the pivot after the last carve (the guards between old and new `P` move unchanged from one half's range function to the other, the halves renamed; `--renamed` guard and `range_split_check.py`); a half may hold up to six range functions | `CompositeChannelColor` (campaign B, M154 lane i): `-compose Interpolate` +10 % wall clock after the split (`ldp d29, d31, [x29, 192]` after the second `cos`, absent at the base); pivot `LuminizeCompositeOp` to `DifferenceCompositeOp` removes it, every leaf inlined; pivots after `HardMixCompositeOp` and `MultiplyCompositeOp` left `CompositeChannelColorColorize` out of line | mandate (2026-10-24) |
