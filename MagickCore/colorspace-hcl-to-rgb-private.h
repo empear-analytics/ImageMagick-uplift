@@ -75,8 +75,9 @@ static inline void ConvertHCLpToRGBClamp(const double luma,const double c,
       }
 }
 
-static inline void ConvertHCLpToRGB(const double hue,const double chroma,
-  const double luma,const XYZToRGBTarget *target)
+static magick_attribute((__always_inline__)) inline void ConvertHCLpToRGB(
+  const double hue,const double chroma,const double luma,
+  const XYZToRGBTarget *target)
 {
   double
     b,
