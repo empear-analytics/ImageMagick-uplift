@@ -1,5 +1,25 @@
 # Backlog
 
+> **Status, 2026-12-11: campaign B's MagickCore work is complete** (PRs #150 and #151,
+> merged into `main` on 2026-12-11). The close-out sweep of `main` at `00e31d1d9f`
+> ([`codehealth-final-2026-12-11.json`](codehealth-final-2026-12-11.json), `cs-mcp`
+> 1.5.16) gives MagickCore's 318 `.c` files a mean of **9.93**: 0 red, 0 yellow, 66 green
+> and 252 at 10 (baseline: 95 files, mean 4.36, 51 red). The 95 baseline files, all still
+> present, average 9.97; the others were split off them. With the headers scored by
+> `tools/ch.py` the same day: 820 scored files, mean 9.95, 731 at 10, none red (162
+> headers without a score: declarations, macros, included fragments or tables). The
+> baseline re-scored with `cs-mcp` 1.5.16
+> ([`codehealth-baseline-rescored.json`](codehealth-baseline-rescored.json)) matches the
+> committed baseline file by file. The 89 MagickCore files below 10 are final plateaus,
+> each with its row and ruling in the playbook's *Known plateaus*: 66 `.c` files and
+> `pixel-accessor.h` at 9.68 (public `MagickExport` signatures) and 22 OpenCL kernel
+> headers at 6.61 to 9.68. See [`README.md`](README.md), *Close-out measurement*.
+>
+> The MagickCore sections below (*Order of work*, *Functions this build does not
+> compile* and the four groups under *MagickCore*) are kept as the historical plan. Their
+> Code Health and Status columns show the state when they were last edited, not the
+> final one. *Other subsystems* is unchanged: the campaign's scope was MagickCore only.
+
 Every MagickCore file, ranked by whether the oracle can protect a refactoring of it, then
 by Code Health. Scores are the committed baseline
 ([`codehealth-baseline.json`](codehealth-baseline.json), 2026-09-29, `cs-mcp` 1.5.6,
@@ -22,7 +42,7 @@ How the groups were drawn:
 Update the **Status** column as work lands: `open`, `in progress`, the reached score
 (e.g. `10.00`), or `plateau 8.7` with a note in the playbook's *Known plateaus*.
 
-## Order of work
+## Order of work (done, historical)
 
 1. **Ready image-processing files first**, where a mistake is caught and cheap: `resize.c`,
    `compare.c`, `enhance.c`, `morphology.c`, `visual-effects.c`, `colorspace.c`,
@@ -40,7 +60,7 @@ Update the **Status** column as work lands: `open`, `in progress`, the reached s
    what they do (see *The infrastructure files are the weak spot* in `MUTATION.md`).
 5. **Not built here**: on the Linux or Windows machine, where these files compile.
 
-### Functions this build does not compile
+### Functions this build does not compile (historical)
 
 A file's figures cover only the code this build compiles, and CodeScene scores the whole
 file regardless. Among the ready and check-per-function files, four hold flagged functions
@@ -67,7 +87,10 @@ needs before refactoring:
 | `Magick++/lib/` | 19 | 8.89 | 0 | a harness that calls the C++ API; the oracle does not reach it at all |
 | `filters/`, `utilities/` | 2 | 8.57 | 0 | small; the oracle reaches both |
 
-## MagickCore
+## MagickCore (done, historical)
+
+Done 2026-12-11; see the status note at the top. The tables below are the plan as it
+stood, with figures from before the campaign or from its early rounds.
 
 ### Ready: well protected, start here (18 files)
 
