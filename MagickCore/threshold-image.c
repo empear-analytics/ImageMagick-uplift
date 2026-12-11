@@ -489,6 +489,34 @@ typedef struct _ColorThresholdRange
     illuminant;
 } ColorThresholdRange;
 
+static void ConvertColorThresholdRangeLab(const ColorThresholdRange *range,
+  PixelInfo *start,PixelInfo *stop)
+{
+  switch (range->image->colorspace)
+  {
+    case LabColorspace:
+    {
+      ConvertRGBToLab(range->start_color->red,range->start_color->green,
+        range->start_color->blue,range->illuminant,&(*start).red,
+        &(*start).green,&(*start).blue);
+      ConvertRGBToLab(range->stop_color->red,range->stop_color->green,
+        range->stop_color->blue,range->illuminant,&(*stop).red,
+        &(*stop).green,&(*stop).blue);
+      break;
+    }
+    default:
+    {
+      (*start).red*=QuantumScale;
+      (*start).green*=QuantumScale;
+      (*start).blue*=QuantumScale;
+      (*stop).red*=QuantumScale;
+      (*stop).green*=QuantumScale;
+      (*stop).blue*=QuantumScale;
+      break;
+    }
+  }
+}
+
 static void ConvertColorThresholdRange(const ColorThresholdRange *range,
   PixelInfo *start,PixelInfo *stop)
 {
@@ -534,24 +562,9 @@ static void ConvertColorThresholdRange(const ColorThresholdRange *range,
         range->stop_color->blue,&(*stop).red,&(*stop).green,&(*stop).blue);
       break;
     }
-    case LabColorspace:
-    {
-      ConvertRGBToLab(range->start_color->red,range->start_color->green,
-        range->start_color->blue,range->illuminant,&(*start).red,
-        &(*start).green,&(*start).blue);
-      ConvertRGBToLab(range->stop_color->red,range->stop_color->green,
-        range->stop_color->blue,range->illuminant,&(*stop).red,
-        &(*stop).green,&(*stop).blue);
-      break;
-    }
     default:
     {
-      (*start).red*=QuantumScale;
-      (*start).green*=QuantumScale;
-      (*start).blue*=QuantumScale;
-      (*stop).red*=QuantumScale;
-      (*stop).green*=QuantumScale;
-      (*stop).blue*=QuantumScale;
+      ConvertColorThresholdRangeLab(range,start,stop);
       break;
     }
   }
