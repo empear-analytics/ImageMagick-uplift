@@ -237,6 +237,15 @@ static inline void ConvertHSBToRGBEntry(const double hue,
   ConvertHSBToRGB(hue,saturation,brightness,&target);
 }
 
+static inline void ConvertRGBToHSBEntry(const double red,const double green,
+  const double blue,double *hue,double *saturation,double *brightness)
+{
+  const RGBToGenericTarget
+    target = { hue, saturation, brightness };
+
+  ConvertRGBToHSB(red,green,blue,&target);
+}
+
 static inline void Contrast(const int sign,double *red,double *green,
   double *blue)
 {
@@ -248,7 +257,7 @@ static inline void Contrast(const int sign,double *red,double *green,
   /*
     Enhance contrast: dark color become darker, light color become lighter.
   */
-  ConvertRGBToHSB(*red,*green,*blue,&hue,&saturation,&brightness);
+  ConvertRGBToHSBEntry(*red,*green,*blue,&hue,&saturation,&brightness);
   brightness+=0.5*sign*(0.5*(sin((double) (MagickPI*(brightness-0.5)))+1.0)-
     brightness);
   if (brightness > 1.0)
@@ -766,17 +775,11 @@ static inline void ModulateHCLp(const ModulateInfo *modulate_info,
   ModulateHueSpace(&conversion,red,green,blue);
 }
 
-static inline void ConvertRGBToHSBEntry(const double red,const double green,
-  const double blue,const RGBToGenericTarget *target)
-{
-  ConvertRGBToHSB(red,green,blue,target->X,target->Y,target->Z);
-}
-
 static inline void ModulateHSB(const ModulateInfo *modulate_info,
   double *red,double *green,double *blue)
 {
   const ModulateConversion
-    conversion = { modulate_info,ConvertRGBToHSBEntry,ConvertHSBToRGB };
+    conversion = { modulate_info,ConvertRGBToHSB,ConvertHSBToRGB };
 
   ModulateHueSpace(&conversion,red,green,blue);
 }
