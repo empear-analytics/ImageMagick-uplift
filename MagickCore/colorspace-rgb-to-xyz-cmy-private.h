@@ -31,7 +31,10 @@ static inline void ConvertRGBToCAT02LMS(const double R,const double G,
     Y,
     Z;
 
-  ConvertRGBToXYZ(R,G,B,&X,&Y,&Z);
+  const RGBToGenericTarget
+    xyz_target = { (&X), (&Y), (&Z) };
+
+  ConvertRGBToXYZ(R,G,B,&xyz_target);
   ConvertXYZToCAT02LMS(X,Y,Z,target);
 }
 

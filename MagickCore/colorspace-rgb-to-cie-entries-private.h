@@ -31,7 +31,10 @@ static inline void ConvertRGBToProPhoto(const double red,const double green,
     Y,
     Z;
 
-  ConvertRGBToXYZ(red,green,blue,&X,&Y,&Z);
+  const RGBToGenericTarget
+    xyz_target = { (&X), (&Y), (&Z) };
+
+  ConvertRGBToXYZ(red,green,blue,&xyz_target);
   {
     const ConvertXYZInput
       xyz = { X, Y, Z };
@@ -69,10 +72,13 @@ static inline void ConvertRGBToLMS(const double red,const double green,
     Y,
     Z;
 
+  const RGBToGenericTarget
+    xyz_target = { (&X), (&Y), (&Z) };
+
   const XYZToLMSTarget
     target = { L, M, S };
 
-  ConvertRGBToXYZ(red,green,blue,&X,&Y,&Z);
+  ConvertRGBToXYZ(red,green,blue,&xyz_target);
   ConvertXYZToLMS(X,Y,Z,&target);
 }
 
@@ -85,10 +91,13 @@ static inline void ConvertRGBToLuv(const double red,const double green,
     Y,
     Z;
 
+  const RGBToGenericTarget
+    xyz_target = { (&X), (&Y), (&Z) };
+
   const XYZToLuvTarget
     target = { illuminant, L, u, v };
 
-  ConvertRGBToXYZ(red,green,blue,&X,&Y,&Z);
+  ConvertRGBToXYZ(red,green,blue,&xyz_target);
   ConvertXYZToLuv(X,Y,Z,&target);
 }
 
@@ -101,7 +110,10 @@ static inline void ConvertRGBToxyY(const double red,const double green,
     Y,
     Z;
 
-  ConvertRGBToXYZ(red,green,blue,&X,&Y,&Z);
+  const RGBToGenericTarget
+    xyz_target = { (&X), (&Y), (&Z) };
+
+  ConvertRGBToXYZ(red,green,blue,&xyz_target);
   gamma=MagickSafeReciprocal(X+Y+Z);
   *low_x=gamma*X;
   *low_y=gamma*Y;

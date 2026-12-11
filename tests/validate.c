@@ -387,9 +387,12 @@ static MagickBooleanType ValidateRGBToXYZ()
     y,
     z;
 
+  const RGBToGenericTarget
+    target = { (&x), (&y), (&z) };
+
   (void) FormatLocaleFile(stdout,"  RGBToXYZ");
   ConvertRGBToXYZ(0.545877*(double) QuantumRange,0.966567*(double)
-    QuantumRange,0.463759*(double) QuantumRange,&x,&y,&z);
+    QuantumRange,0.463759*(double) QuantumRange,&target);
   if ((fabs(x-0.470646) >= ReferenceEpsilon) ||
       (fabs(y-0.730178) >= ReferenceEpsilon) ||
       (fabs(z-0.288324) >= ReferenceEpsilon))

@@ -40,7 +40,10 @@ static inline void ConvertRGBToJzazbz(const RGBToJzazbzInput *rgb,double *Jz,
     Y,
     Z;
 
-  ConvertRGBToXYZ(rgb->red,rgb->blue,rgb->green,&X,&Y,&Z);
+  const RGBToGenericTarget
+    xyz_target = { (&X), (&Y), (&Z) };
+
+  ConvertRGBToXYZ(rgb->red,rgb->blue,rgb->green,&xyz_target);
   {
     const XYZToJzazbzInput
       xyz = { X, Y, Z, rgb->white_luminance };

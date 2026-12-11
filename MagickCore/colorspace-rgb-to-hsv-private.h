@@ -31,7 +31,10 @@ static inline void ConvertRGBToAdobe98(const double red,const double green,
     Y,
     Z;
 
-  ConvertRGBToXYZ(red,green,blue,&X,&Y,&Z);
+  const RGBToGenericTarget
+    xyz_target = { (&X), (&Y), (&Z) };
+
+  ConvertRGBToXYZ(red,green,blue,&xyz_target);
   {
     const XYZToAdobe98Input
       xyz = { X, Y, Z };
@@ -77,10 +80,13 @@ static inline void ConvertRGBToDisplayP3(const double red,const double green,
     Y,
     Z;
 
+  const RGBToGenericTarget
+    xyz_target = { (&X), (&Y), (&Z) };
+
   const XYZToDisplayP3Target
     target = { r, g, b };
 
-  ConvertRGBToXYZ(red,green,blue,&X,&Y,&Z);
+  ConvertRGBToXYZ(red,green,blue,&xyz_target);
   ConvertXYZToDisplayP3(X,Y,Z,&target);
 }
 

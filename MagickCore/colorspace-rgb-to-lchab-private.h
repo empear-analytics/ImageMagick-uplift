@@ -32,7 +32,10 @@ static inline void ConvertRGBToLab(const double red,const double green,
     Y,
     Z;
 
-  ConvertRGBToXYZ(red,green,blue,&X,&Y,&Z);
+  const RGBToGenericTarget
+    xyz_target = { (&X), (&Y), (&Z) };
+
+  ConvertRGBToXYZ(red,green,blue,&xyz_target);
   {
     const LabXYZInput
       xyz = { X, Y, Z, illuminant };
@@ -64,13 +67,16 @@ static inline void ConvertRGBToLCHab(const double red,const double green,
     Y,
     Z;
 
+  const RGBToGenericTarget
+    xyz_target = { (&X), (&Y), (&Z) };
+
   /*
     Convert RGB to LCHab colorspace.
   */
   assert(luma != (double *) NULL);
   assert(chroma != (double *) NULL);
   assert(hue != (double *) NULL);
-  ConvertRGBToXYZ(red,green,blue,&X,&Y,&Z);
+  ConvertRGBToXYZ(red,green,blue,&xyz_target);
   {
     const LabXYZInput
       xyz = { X, Y, Z, illuminant };
