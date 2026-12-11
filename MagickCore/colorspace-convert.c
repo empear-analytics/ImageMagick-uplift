@@ -270,7 +270,7 @@ static const RGBToGenericMethod
     { LuvColorspace, NULL, ConvertRGBToLuv, NULL, NULL },
     { OklabColorspace, ConvertRGBToOklab, NULL, NULL, NULL },
     { OklchColorspace, ConvertRGBToOklch, NULL, NULL, NULL },
-    { ProPhotoColorspace, ConvertRGBToProPhoto, NULL, NULL, NULL },
+    { ProPhotoColorspace, NULL, NULL, ConvertRGBToProPhoto, NULL },
     { xyYColorspace, ConvertRGBToxyY, NULL, NULL, NULL },
     { XYZColorspace, NULL, NULL, ConvertRGBToXYZ, NULL },
     { YCbCrColorspace, ConvertRGBToYCbCr, NULL, NULL, NULL },
