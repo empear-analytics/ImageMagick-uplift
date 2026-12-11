@@ -230,6 +230,14 @@ typedef struct _RGBToGenericMethod
   void
     (*convert_illuminant)(const double,const double,const double,
       const IlluminantType,double *,double *,double *);
+
+  void
+    (*convert_target)(const double,const double,const double,
+      const RGBToGenericTarget *);
+
+  void
+    (*convert_illuminant_target)(const double,const double,const double,
+      const RGBToIlluminantTarget *);
 } RGBToGenericMethod;
 
 static inline void ConvertRGBToCMYEntry(const double red,const double green,
@@ -244,32 +252,32 @@ static inline void ConvertRGBToCMYEntry(const double red,const double green,
 static const RGBToGenericMethod
   RGBToGenericMethods[] =
   {
-    { Adobe98Colorspace, ConvertRGBToAdobe98, NULL },
-    { CMYColorspace, ConvertRGBToCMYEntry, NULL },
-    { DisplayP3Colorspace, ConvertRGBToDisplayP3, NULL },
-    { HCLColorspace, ConvertRGBToHCL, NULL },
-    { HCLpColorspace, ConvertRGBToHCLp, NULL },
-    { HSBColorspace, ConvertRGBToHSB, NULL },
-    { HSIColorspace, ConvertRGBToHSI, NULL },
-    { HSLColorspace, ConvertRGBToHSL, NULL },
-    { HSVColorspace, ConvertRGBToHSV, NULL },
-    { HWBColorspace, ConvertRGBToHWB, NULL },
-    { LabColorspace, NULL, ConvertRGBToLab },
-    { LCHColorspace, NULL, ConvertRGBToLCHab },
-    { LCHabColorspace, NULL, ConvertRGBToLCHab },
-    { LCHuvColorspace, NULL, ConvertRGBToLCHuv },
-    { LMSColorspace, ConvertRGBToLMS, NULL },
-    { LuvColorspace, NULL, ConvertRGBToLuv },
-    { OklabColorspace, ConvertRGBToOklab, NULL },
-    { OklchColorspace, ConvertRGBToOklch, NULL },
-    { ProPhotoColorspace, ConvertRGBToProPhoto, NULL },
-    { xyYColorspace, ConvertRGBToxyY, NULL },
-    { XYZColorspace, ConvertRGBToXYZ, NULL },
-    { YCbCrColorspace, ConvertRGBToYCbCr, NULL },
-    { YDbDrColorspace, ConvertRGBToYDbDr, NULL },
-    { YIQColorspace, ConvertRGBToYIQ, NULL },
-    { YPbPrColorspace, ConvertRGBToYPbPr, NULL },
-    { YUVColorspace, ConvertRGBToYUV, NULL }
+    { Adobe98Colorspace, ConvertRGBToAdobe98, NULL, NULL, NULL },
+    { CMYColorspace, ConvertRGBToCMYEntry, NULL, NULL, NULL },
+    { DisplayP3Colorspace, ConvertRGBToDisplayP3, NULL, NULL, NULL },
+    { HCLColorspace, ConvertRGBToHCL, NULL, NULL, NULL },
+    { HCLpColorspace, ConvertRGBToHCLp, NULL, NULL, NULL },
+    { HSBColorspace, ConvertRGBToHSB, NULL, NULL, NULL },
+    { HSIColorspace, ConvertRGBToHSI, NULL, NULL, NULL },
+    { HSLColorspace, ConvertRGBToHSL, NULL, NULL, NULL },
+    { HSVColorspace, ConvertRGBToHSV, NULL, NULL, NULL },
+    { HWBColorspace, ConvertRGBToHWB, NULL, NULL, NULL },
+    { LabColorspace, NULL, ConvertRGBToLab, NULL, NULL },
+    { LCHColorspace, NULL, ConvertRGBToLCHab, NULL, NULL },
+    { LCHabColorspace, NULL, ConvertRGBToLCHab, NULL, NULL },
+    { LCHuvColorspace, NULL, ConvertRGBToLCHuv, NULL, NULL },
+    { LMSColorspace, ConvertRGBToLMS, NULL, NULL, NULL },
+    { LuvColorspace, NULL, ConvertRGBToLuv, NULL, NULL },
+    { OklabColorspace, ConvertRGBToOklab, NULL, NULL, NULL },
+    { OklchColorspace, ConvertRGBToOklch, NULL, NULL, NULL },
+    { ProPhotoColorspace, ConvertRGBToProPhoto, NULL, NULL, NULL },
+    { xyYColorspace, ConvertRGBToxyY, NULL, NULL, NULL },
+    { XYZColorspace, ConvertRGBToXYZ, NULL, NULL, NULL },
+    { YCbCrColorspace, ConvertRGBToYCbCr, NULL, NULL, NULL },
+    { YDbDrColorspace, ConvertRGBToYDbDr, NULL, NULL, NULL },
+    { YIQColorspace, ConvertRGBToYIQ, NULL, NULL, NULL },
+    { YPbPrColorspace, ConvertRGBToYPbPr, NULL, NULL, NULL },
+    { YUVColorspace, ConvertRGBToYUV, NULL, NULL, NULL }
   };
 
 static const RGBToGenericMethod *GetRGBToGenericMethod(
@@ -320,6 +328,12 @@ MagickPrivate void ConvertRGBToGeneric(const ColorspaceType colorspace,
     }
     default:
     {
+      const RGBToGenericTarget
+        target = { X, Y, Z };
+
+      const RGBToIlluminantTarget
+        illuminant_target = { illuminant, X, Y, Z };
+
       method=GetRGBToGenericMethod(colorspace);
       if (method == (const RGBToGenericMethod *) NULL)
         {
@@ -328,7 +342,11 @@ MagickPrivate void ConvertRGBToGeneric(const ColorspaceType colorspace,
           *Z=QuantumScale*B;
           break;
         }
-      if (method->convert != NULL)
+      if (method->convert_target != NULL)
+        method->convert_target(R,G,B,&target);
+      else if (method->convert_illuminant_target != NULL)
+        method->convert_illuminant_target(R,G,B,&illuminant_target);
+      else if (method->convert != NULL)
         method->convert(R,G,B,X,Y,Z);
       else
         method->convert_illuminant(R,G,B,illuminant,X,Y,Z);

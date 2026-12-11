@@ -23,6 +23,25 @@
 extern "C" {
 #endif
 
+typedef struct _RGBToGenericTarget
+{
+  double
+    *X,
+    *Y,
+    *Z;
+} RGBToGenericTarget;
+
+typedef struct _RGBToIlluminantTarget
+{
+  IlluminantType
+    illuminant;
+
+  double
+    *X,
+    *Y,
+    *Z;
+} RGBToIlluminantTarget;
+
 typedef struct _CAT02LMSTarget
 {
   double
