@@ -207,9 +207,12 @@ static MagickBooleanType ValidateRGBToJPEGYCbCr()
     Cr,
     Y;
 
+  const RGBToGenericTarget
+    target = { (&Y), (&Cb), (&Cr) };
+
   (void) FormatLocaleFile(stdout,"  RGBToJPEGYCbCr");
   ConvertRGBToYCbCr(0.545877*(double) QuantumRange,0.966567*(double)
-    QuantumRange,0.463759*(double) QuantumRange,&Y,&Cb,&Cr);
+    QuantumRange,0.463759*(double) QuantumRange,&target);
   if ((fabs(Y-0.783460) >= ReferenceEpsilon) ||
       (fabs(Cb-0.319581) >= ReferenceEpsilon) ||
       (fabs(Cr-0.330539) >= ReferenceEpsilon))
@@ -522,9 +525,12 @@ static MagickBooleanType ValidateRGBToYPbPr()
     Pr,
     y;
 
+  const RGBToGenericTarget
+    target = { (&y), (&Pb), (&Pr) };
+
   (void) FormatLocaleFile(stdout,"  RGBToYPbPr");
   ConvertRGBToYPbPr(0.545877*(double) QuantumRange,0.966567*(double)
-    QuantumRange,0.463759*(double) QuantumRange,&y,&Pb,&Pr);
+    QuantumRange,0.463759*(double) QuantumRange,&target);
   if ((fabs(y-0.783460) >= ReferenceEpsilon) ||
       (fabs(Pb-(-0.180419)) >= ReferenceEpsilon) ||
       (fabs(Pr-(-0.169461)) >= ReferenceEpsilon))

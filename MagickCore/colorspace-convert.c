@@ -273,10 +273,10 @@ static const RGBToGenericMethod
     { ProPhotoColorspace, NULL, NULL, ConvertRGBToProPhoto, NULL },
     { xyYColorspace, NULL, NULL, ConvertRGBToxyY, NULL },
     { XYZColorspace, NULL, NULL, ConvertRGBToXYZ, NULL },
-    { YCbCrColorspace, ConvertRGBToYCbCr, NULL, NULL, NULL },
+    { YCbCrColorspace, NULL, NULL, ConvertRGBToYCbCr, NULL },
     { YDbDrColorspace, NULL, NULL, ConvertRGBToYDbDr, NULL },
     { YIQColorspace, NULL, NULL, ConvertRGBToYIQ, NULL },
-    { YPbPrColorspace, ConvertRGBToYPbPr, NULL, NULL, NULL },
+    { YPbPrColorspace, NULL, NULL, ConvertRGBToYPbPr, NULL },
     { YUVColorspace, NULL, NULL, ConvertRGBToYUV, NULL }
   };
 
