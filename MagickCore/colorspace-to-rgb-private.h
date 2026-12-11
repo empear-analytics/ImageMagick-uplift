@@ -24,8 +24,13 @@ extern "C" {
 #endif
 
 static inline void ConvertHSVToRGB(const double hue,const double saturation,
-  const double value,double *red,double *green,double *blue)
+  const double value,const XYZToRGBTarget *target)
 {
+  double
+    *const red = target->red,
+    *const green = target->green,
+    *const blue = target->blue;
+
   double
     c,
     h,
@@ -104,8 +109,13 @@ static inline double GetHWBHueFraction(const double hue,const ssize_t i)
 }
 
 static inline void ConvertHWBToRGB(const double hue,const double whiteness,
-  const double blackness,double *red,double *green,double *blue)
+  const double blackness,const XYZToRGBTarget *target)
 {
+  double
+    *const red = target->red,
+    *const green = target->green,
+    *const blue = target->blue;
+
   double
     b,
     f,

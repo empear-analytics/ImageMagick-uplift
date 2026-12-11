@@ -3028,6 +3028,136 @@ merges code, not parameters.
    reached caller. The table's file keeps its score, and the adapter's own *Excess Number
    of Function Arguments* stands there only then; the message gives that finding before
    and after.
+   *Shared target of a method type* (owner, 2026-12-11, route (a) of PR #150's question
+   5; added 2026-12-11, campaign B, M155 lane a). When the entries of a function-pointer
+   table, or of a method member that several struct initialisers fill, hold their files
+   below 10 by *Excess Number of Function Arguments* because they return their results
+   through pointer parameters, the method type may change instead of each entry gaining
+   an adapter with the old list (which raises *Primitive Obsession* in the table's file:
+   `colorspace-convert.c` 9.68 -> 9.09 with two adapters of three `double`s). The output
+   pointers, with an input every entry of the slot takes after them (`illuminant`),
+   become one `const` pointer to a target struct that the slot's entries share, declared
+   in a private header that the table's file and every entry's header include first
+   (`colorspace-rgb-xyz-cat02-private.h`'s `RGBToGenericTarget { X, Y, Z }` and
+   `RGBToIlluminantTarget { illuminant, X, Y, Z }`); its members are named as the slot's
+   dispatcher names the outputs, so step 2's names do not apply, and a slot whose
+   entries already share a target (`XYZToRGBTarget`, `LabRGBTarget`) keeps it. Three
+   kinds of commit, each its own. (i) *Method-type commit.* For a table, its struct type
+   gains after the old members one member per old member, typed with the target
+   (`convert_target`, `convert_illuminant_target`); every row gains `NULL` for them,
+   written out; the dispatcher fills the targets by steps 4 and 5 and calls a new member
+   first when it is set, the old calls kept for rows not yet moved. For a method member
+   filled by struct initialisers (`enhance-color.c`'s `ModulateConversion`), the method
+   type may instead change at once, split into a from- and a to-type when one type
+   served both: an initialiser whose function keeps the old list names an adapter
+   `<Function>Entry` with the new list, a `static inline` function directly above the
+   first function naming it whose body is the one call passing the members in order,
+   and an initialiser whose function already takes the slot's target names it directly
+   (its old adapter leaves). (ii) *Entry step.* Each entry then takes the target by step
+   1's header form, one commit per function (or per header when its functions must change
+   together), its body binding `*const` locals of the old parameter names (and `const`
+   locals of the inputs) from the members in order at its top, so its statements are
+   unchanged; in the same commit its row names it in the new member (the old ones
+   `NULL`), its adapters leave, and every direct call fills the target by steps 4 to 7.
+   An entry that already takes a target of its own (`ConvertRGBToCMY`'s `CMYTarget`)
+   takes the shared one instead, its typedef leaving when nothing else names it. A body
+   that already holds a local named `target` names the parameter `output`
+   (`ConvertRGBToLCHuv`). An entry that only passes its outputs on to another entry of
+   the header (`ConvertRGBToYCbCr` to `ConvertRGBToYPbPr`) changes in the callee's commit
+   and passes its target on (step 8). *Direct caller whose code changes* (amendment,
+   2026-12-11, M155 lane a). When filling the target at a direct call changes the
+   caller's code generation and the oracle diverges or the caller's object differs from
+   the method-type commit's (`enhance-color.c`'s `Contrast`: clang -O2 no longer inlined
+   `ConvertRGBToHSB`, cost 345 against 325, because the asserts' pointers arrive as
+   loads, and a NaN's sign bit flipped on `-contrast`), the two forms of the
+   *Function-pointer table adapter* apply together: the caller calls a `static inline`
+   adapter `<Function>Entry` with the old list, directly above it, its arguments
+   unchanged token for token (*Direct call in the table's file*), and the entry is
+   declared `static magick_attribute((__always_inline__)) inline` (*Inlining in the
+   timing build*). Neither alone is enough (forced alone, clang inlined it at an earlier
+   pass and swapped commutative `fmul` operands, the same flip). Proof: the caller's
+   object code instruction for instruction the same as at the method-type commit, and
+   the oracle on the caller. *Caller pushed out of line in the timing build*
+   (amendment, 2026-12-11, M155 timing). When the gcc timing build then calls the
+   caller itself per pixel where the round's base inlined it (`Contrast`: at
+   7d78c3886f a 181-instruction function behind `bl _Contrast` in
+   `ContrastImage._omp_fn.0` and `ContrastImage`, `-contrast` +13 % on one thread;
+   the forced entry enters the caller at early inlining, where at the base gcc split
+   the entry's asserts off, `ConvertRGBToHSB.part.0`, and the caller stayed small
+   enough to inline), the caller is declared `static
+   magick_attribute((__always_inline__)) inline` as well, its parameter list
+   re-wrapped and nothing else changed; the entry
+   and the adapter stay as they are. This reverses, for this case only, the remark of
+   *Inlining in the timing build* that forcing the caller is not needed. Proof: in the
+   gcc timing tree each function the caller now inlines into has the opcode multiset
+   it has at the round's base (`ContrastImage._omp_fn.0` 255, `ContrastImage` 284) and
+   no other function of the file changes; clang, which keeps the caller out of line at
+   the base and at the tip, now inlines it, so the oracle build's object differs and
+   the evidence is the oracle with `--no-cache` on every case that reaches the caller
+   (68 for `Contrast`, `mogrify -contrast` and `+contrast` among them), 0 diverged, and
+   the timing back within noise of the base. *Preparing a caller.* When the targets a
+   direct call needs would make its caller a *Large Method* (or lower its file
+   otherwise), an existing
+   recipe splits the caller first, in a commit of its own (Recipe SD on
+   `threshold-image.c`'s `ConvertColorThresholdRange`, 10.0 -> 9.6 probed with the
+   targets); its declarations then stand at the top of the function or of the group's
+   block that calls.
+   (iii) *Closing commit.* When no row names an old member, the old members leave the
+   struct, the new ones take their names, every row loses the `NULL`s (i) gave it, and
+   an entry whose signature never changes (`MagickExport`, ruling (11) of 2026-12-04) is
+   named through an adapter of (i)'s form; the rows are then those before (i) but for
+   the adapters' names. Literals and the order of rows never change. Proof: the oracle on
+   the dispatcher and on every changed entry and caller; CI's warning tools
+   (`ci_warnings.sh`, `cxx_warnings.sh`) on the changed files; every touched file keeps
+   its score at each commit. Timing follows the owner's ruling of 2026-12-11 (reported,
+   not reverted, below 10 % on a CLI workload).
+   *Method-table form* (amendment, 2026-12-11, M155 lane b, under the owner's rulings of
+   2026-11-20, every entry of one function-pointer table in one commit, and 2026-12-11,
+   Code Health 10 before secondary performance). The bundled functions may be the
+   handlers of a method table: `static` functions that the code uses only through
+   function-pointer typedefs of a private header that is not installed
+   (`MAGICKCORE_NOINST_HDRS`), when no installed header and no `MagickExport` or
+   `MagickPrivate` signature names those typedefs (`cache-private.h`'s
+   `GetAuthenticPixelsHandler`, `QueueAuthenticPixelsHandler`, `GetVirtualPixelHandler`,
+   `GetOneAuthenticPixelFromHandler` and `GetOneVirtualPixelFromHandler`, slots of
+   `CacheMethods`). (a) `git grep -w` of every typedef and every slot member over the whole
+   tree lists each handler stored in a slot (in every table that fills it: here
+   `GetPixelCacheMethods`' cache handlers in `cache-methods.c` and `ReadStream`'s stream
+   handlers in `stream-read.c`), each call through a slot, each comparison of a slot with
+   `NULL` and each copy of a slot between tables (`cache.c`'s `SetPixelCacheMethods`
+   helpers); the message names them. (b) One commit changes each typedef, each handler of
+   those slots with its forward declaration (steps 2 and 3), each call through a slot and
+   each direct call of a handler (steps 4 to 7, the block form, the struct filled directly
+   before the call inside the branch that makes it). A public function that calls through
+   a slot keeps its signature; only that call changes inside it. Copies and `NULL`
+   comparisons do not change: the slot's type changes with its typedef. (c) The group's
+   typedef stands in the typedef header, above the pointer typedefs. It may be a typedef
+   that another private header declared with the group's names and exact types, moved
+   there verbatim when every file that includes that header includes the typedef header
+   first (`CacheRegion`, from `cache-virtual-private.h`, which only `cache.c` includes), or
+   a public type with the group's names and exact types (`OffsetInfo` for `x` and `y`, as
+   in the owner's 2026-12-04 ruling (4)). The slots' groups may differ: a slot whose group
+   also holds a method value takes a struct with it and the coordinates
+   (`VirtualPixelRegion`, `VirtualPixelOffset`). That choice keeps two public callers that
+   differ in that value from becoming *Code Duplication* twins: with `CacheRegion` and the
+   method as a fourth parameter, `GetAuthenticPixels` and `GetVirtualPixels` each held the
+   same `{ x, y, columns, rows }` block and `cache-methods.c` fell from 9.68 to 9.09. A
+   member that a handler no longer has a parameter for loses its `magick_unused` wrapper
+   and `magick_unreferenced` statement by *Unused-parameter macros* below. (d) Every member
+   of a slot's group is a per-call value (`x`, `y`, `columns`, `rows`), so step 1's
+   *Per-call values stay parameters* cannot leave the slot below five arguments; under the
+   2026-12-11 ruling the values travel in the struct, stored by the caller and loaded by
+   the handler on each call through the slot (once per row or per pixel, only where the
+   table is installed: `ReadStream`'s stream handlers for `identify`, `-ping` and the
+   `stream` utility), and the integration step times CLI workloads that reach them.
+   (e) Evidence: the oracle on each reached handler and each reached caller (`--function`
+   per name); a handler or call site no case reaches (`casemap.py` 0: here the cache
+   handlers, which `ReadStream` overrides in the one table that installs them) is checked
+   by reading as step 3 (every use of an old parameter names its member, or a `const`
+   binding of the old name reads it), `refactor_guard.py --calls` on each changed file
+   (nothing moved but *Unused-parameter macros*), and the build of every file that includes
+   the typedef header, as C (`-Wall -Wextra -Wshadow -Wdeclaration-after-statement`) and
+   as C++. Every file the commit touches keeps its score.
 2. Declare a `typedef struct _Name { ... } Name;` under *Typedef declarations* near the
    top of the file, one member per parameter in the group, with the parameter's type and
    name.
@@ -22504,7 +22634,7 @@ and you do not add one, record it here: the file, its score, and the smells left
 | `MagickCore/quantum-import.c` | 9.68 | Excess Number of Function Arguments only: the file is the public `ImportQuantumPixels` (6 arguments, `MagickExport`, declared in `quantum.h`) and the inline `GetImportPixels`; AGENTS.md forbids changing the public signature. Its body already hands the work to `ImportAlphaQuantum` and `ImportIndexFamilyQuantum` in `quantum-import-private.h` (struct `QuantumPixelSpan`, `QuantumImporter`). Stub probe (M147 lane c, 2026-12-04): the same file with a four-argument signature scores 10.0, so nothing else holds it; a Recipe S split would only move the finding. The twin of `quantum-export.c`'s plateau. | 2026-12-04, Mac (M147) |
 | `MagickCore/quantum-import-private.h` | 8.54 | Number of Functions in a Single Module only (241 statics: the per-depth x channel-order grid of `Import<Depth><Order>Quantum` loops, per pixel). The full file's score hides Code Duplication: every reduction of the count exposes it. End-state stub probes (M147 lane c, 2026-12-04, `build-oracle/probe/qi-endstate`, whole functions deleted by name as if merged): channel-order axis merged (148 statics) 7.32, Number of Functions + Duplication 109 functions; plus GrayAlpha/Index/IndexAlpha/Opacity/Multispectral per-depth loops (92) 7.32; plus Gray (73) 7.1, Lines of Code, Overall Code Complexity, Duplication 40; depth axis alone merged, only `AnyDepth` kept per family (71) 7.55; both axes merged (48) 7.55, Lines of Code, Duplication 16; also the per-depth `Import<Depth>PixelChannel` gone (39) 8.54, Duplication 9 functions. So even collapsing the file into depth- and order-generic loops (a redesign of the per-pixel import path, whose per-depth specialisation is there for speed) does not pass 8.54; no recipe chain raises it. Twin of `quantum-export-private.h`. **Not a plateau** (owner, 2026-12-06: "try again"). M150 lane b found a route with no code change: Recipe OH leading-run carves (Form A on a header this recipe produced) in runs of at most six functions. Short runs keep the per-depth x channel-order twins below CodeScene's file-level *Code Duplication* finding, which the 7,700-line file hides: a run of four to six functions (nine where it mixes families) scores 10.0, a longer run of the grid reports the twins. Probe (`greedy.py`, the longest run from the header's start scoring 10.0, repeated; `build-oracle/probe/m150b-greedy-i`): 42 runs, so 41 new headers and the last run kept, all 10.0; `quantum-import.c` keeps 9.68 with 34 or 35 more `#include` lines (CodeScene counts them into its first function, 36 makes it a *Large Method*), and the carved header with the other seven named in an include block of its own (nested placement, before its `extern "C"` opener) scores 10.0. The intermediate states fall to 7.32 (a stub-probed chain with disclosed `--no-verify`). The export twin took the same chain in M150 lane b: 34 carves, `quantum-export-private.h` 8.54 to 10.0, every new header 10.0, `quantum-export.c` 9.68 kept. **Done** (M150 lane b, 2026-12-06): 41 carves, 35 headers named by `quantum-import.c` and six by the carved header (Recipe OH's nested placement in an `extern "C"` header, `14c0337cd`); `quantum-import-private.h` 8.54 to 10.0, every new header 10.0, `quantum-import.c` 9.68 kept. | 2026-12-04, Mac (M147); 2026-12-06, Mac (M150) |
 | `MagickCore/constitute-pixels.c` | 9.68 | Excess Number of Function Arguments only: the file is the public `ConstituteImage` (6 arguments, `MagickExport`, declared in `constitute.h`), whose signature AGENTS.md forbids changing. Its body already hands the work to `SetImageDepthFromStorage` and `SetImageTraitsFromMap` (`constitute-pixels-private.h`, Recipes FD and TB in M142) and to `ImportImagePixels`. Stub probe (M147 lane c, 2026-12-04): the same file with a four-argument signature scores 10.0, so nothing else holds it; a Recipe S split would only move the finding. | 2026-12-04, Mac (M147) |
-| `MagickCore/stream-read-handlers-private.h` | 9.68 | Excess Number of Function Arguments only, on six functions: the five stream pixel-cache handlers `GetAuthenticPixelsStream` (6), `GetOneAuthenticPixelFromStream` (5), `GetOneVirtualPixelFromStream` (6), `GetVirtualPixelStream` (7) and `QueueAuthenticPixelsStream` (6), entries of `stream-read.c`'s `CacheMethods` table whose pointer typedefs in `cache-private.h` also type `cache.c`'s handlers, so their parameter lists cannot change in this lane; and the helper `IsOutsideStreamRegion` (5), which alone does not move the score. Stub probes (M147 lane c, 2026-12-04, before the carve): helper at four arguments 9.68, handlers at four arguments 10.0. Carved off `stream-read-private.h` (Recipe OH trailing run, `d81a329a5`), which went 9.68 to 10.0. Opening it needs the `CacheMethods` typedefs and every handler of both tables changed in one commit (Recipe B through the method table, owner 2026-11-20), across `cache-private.h`, `cache.c` and `stream-read*`. | 2026-12-04, Mac (M147) |
+| `MagickCore/stream-read-handlers-private.h` | 9.68 | Excess Number of Function Arguments only, on six functions: the five stream pixel-cache handlers `GetAuthenticPixelsStream` (6), `GetOneAuthenticPixelFromStream` (5), `GetOneVirtualPixelFromStream` (6), `GetVirtualPixelStream` (7) and `QueueAuthenticPixelsStream` (6), entries of `stream-read.c`'s `CacheMethods` table whose pointer typedefs in `cache-private.h` also type `cache.c`'s handlers, so their parameter lists cannot change in this lane; and the helper `IsOutsideStreamRegion` (5), which alone does not move the score. Stub probes (M147 lane c, 2026-12-04, before the carve): helper at four arguments 9.68, handlers at four arguments 10.0. Carved off `stream-read-private.h` (Recipe OH trailing run, `d81a329a5`), which went 9.68 to 10.0. Opening it needs the `CacheMethods` typedefs and every handler of both tables changed in one commit (Recipe B through the method table, owner 2026-11-20), across `cache-private.h`, `cache.c` and `stream-read*`. **Done** (M155 lane b, 2026-12-11, under the owner's ruling of that day): Recipe B's *Method-table form* (`53e9af83fe`) bundles the five coordinate slots of `CacheMethods` (`CacheRegion`, `OffsetInfo`, `VirtualPixelRegion`, `VirtualPixelOffset`), the stream and cache handlers and the public callers' slot calls changed in one commit (`2b82de82f7`); `cache.c` needed no change (it only copies and compares the slots). The header 9.68 to 10.0; `cache-methods.c` 9.68 kept, `cache-private.h`, `stream-read.c`, `stream-read-private.h` and `cache-virtual-private.h` 10.0 kept. | 2026-12-04, Mac (M147); 2026-12-11, Mac (M155) |
 | `MagickCore/module-filter.c` | 9.68 | Excess Number of Function Arguments only, on the two definitions of the public `InvokeDynamicImageFilter` (5 arguments, `MagickExport`, declared in `module.h`), one in each arm of `MAGICKCORE_MODULES_SUPPORT`; AGENTS.md forbids changing the signature. The file is the product of a Recipe S argument-count split of `module.c` (`3f7a7d260`, owner's ruling of 2026-12-04 afternoon), which the form records as a plateau held by the signature. Stub probe (M148 lane e, 2026-12-04): the same file with both signatures at four arguments scores 10.0, so nothing else holds it. | 2026-12-04, Mac (M148) |
 | `MagickCore/color-name.c` | 9.68 | Excess Number of Function Arguments only, on the public `QueryColorname` (5 arguments, `MagickExport`, declared in `color.h`; its `image` argument is unused but part of the API), whose signature AGENTS.md forbids changing. The file is the product of a Recipe S argument-count split of `color.c` (`c320d11c0`, owner's ruling of 2026-12-04 afternoon), which the form records as a plateau held by the signature. Stub probe (M148 lane e, 2026-12-04, `build-oracle/lane-tmp/m148e-color`): the same file with a four-argument signature scores 10.0, so nothing else holds it. Folding it into `color-equivalent.c` (the other 9.68 product) gives 9.09 (Overall Code Complexity). | 2026-12-04, Mac (M148) |
 | `MagickCore/profile-transform.c` | 9.68 | Excess Number of Function Arguments only (6 functions): the public `ProfileImage` (5 arguments, `MagickExport`, declared in `profile.h`), whose signature AGENTS.md forbids changing, and five LCMS statics only it reaches. The file is the product of the Recipe S argument-count split of `profile.c` (`8d9009db6`, owner's ruling (3) of 2026-12-06, #142 q8). Stub probe (M150 lane c, `build-oracle/lane-tmp/m150c/pt-stub.c`): every static at four arguments leaves 9.68 with `ProfileImage` alone carrying the finding, so the signature holds it; Recipe B on the statics would be flat. `profile.c` itself went 9.68 to 10.0 by the chain `fce82d943` (BF), three Recipe B steps and the two splits. | 2026-12-06, Mac (M150) |
@@ -34646,3 +34776,7 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-10 | AMEND | B | Step 5, *Form for a call in a loop*, *Addressed locals of the body*: a local of the loop body whose address fills a member may be declared among the function's own declarations instead (type and name unchanged, no initialiser), when no iteration reads it before writing it; the struct may then be the `const` declaration standing last before the loop, member accesses included | `ConvertGenericToRGB`'s per-pixel call in `colorspace-transform-image.c`'s `GenericPixelsTosRGB` (campaign B, M154 lane j): filled in the loop body, the context was stored on every pixel and `-set colorspace HSL -colorspace sRGB` ran 5.4 % slower (one thread) than before `2acb08f0d`; filled once per row, gcc-16 -O2 emits 30 instructions per pixel against 37 | mandate (2026-12-04) |
 | 2026-12-10 | AMEND | ES | Step 8, *declaration form*: when the straddling `ldp` reloads two values a call wrote through pointer arguments into locals of one leaf, a step of its own may move one of those locals to the head of the leaf's declaration list (initialiser unchanged, nothing else changing) so that no two locals reloaded together are declared next to each other; gcc-16 lays a leaf's locals out in declaration order; the objects of the changed operators are read again | `CompositeChannelColorModulate` (campaign B, M154 lane l): at 12da2597e `-compose Modulate` reloads `hue` and `luma` after `ConvertRGBToGeneric` with one `ldp d0, d28, [x29, 488]` (absent at 120336ae0), +2.3 to 2.7 % wall clock; with `hue` declared first the two values come back with one `ldr` each and no other operator's path changes; the same `ldp` in the Hue, Saturate, Luminize and Colorize leaves | mandate (2026-10-24) |
 | 2026-12-10 | AMEND | ES | Step 8, *re-carve at the pivot*: when an operator's path in the real object runs more compares of `e` than the reference's, its label one of several in a leaf behind the guards, the pivot move may take `P` inside a range, in a step of its own: the range's leaves up to `P` move unchanged to the end of the header before it (its range function gains the guard of its former last leaf), a leaf may be cut in two at a label (each part a step 3 leaf with the default group), each header whose range changed is renamed after it (`git mv`) with its range function and the halves (`--renamed`), at most five leaves per header; includes and Makefile lists follow | `CompositeChannelColor` (campaign B, M154 lane m2): `-compose DivideSrc` +3.2 % wall clock at af59023e34 (1 thread), its channel path 7 compose compares through `CompositeChannelColorDivideSrcToDstIn` (base 5); pivot `DifferenceCompositeOp` to `DivideDstCompositeOp`, `CompositeChannelColorDisplaceToDivideDst` moved to `composite-channel-copy-black-to-divide-dst-private.h`, the leaf cut into `CompositeChannelColorDivideSrc` and `CompositeChannelColorDstAtopToDstIn`: 3 compares, body unchanged, every leaf inlined, the same `ldp` set as af59023e34; DarkenIntensity and Difference +1 compare (their new guard); headers 10.0; timing pending | mandate (2026-10-24) |
+| 2026-12-11 | AMEND | B | Step 1, *Shared target of a method type*: the entries of a function-pointer table or of a method member filled by struct initialisers may take one target struct shared by the slot (members named as the dispatcher names the outputs, an input every entry takes after the outputs included), in three kinds of commit: (i) the table's struct gains target-typed members after the old ones (rows gain `NULL`s, the dispatcher calls a new member first), or an initialised method type changes at once with `<Function>Entry` adapters of the new list for entries not yet changed; (ii) one Recipe B header-form step per entry, its row moving to the new member, its adapters leaving, its direct calls filling the target; (iii) a closing commit dropping the old members, a `MagickExport` entry named through one adapter; literals and row order unchanged; proof oracle, CI warning tools, every touched file keeping its score at each commit | The colorspace converter headers held at 9.68 only by `RGBToGenericMethods` (`colorspace-convert.c`) and the modulate conversions (`enhance-color.c`); the Entry-adapter route drops `colorspace-convert.c` to 9.09 (*Primitive Obsession* from the second adapter of three `double`s, probed on M155 lane a) and `enhance-color.c` to 9.38; the transitional members keep `colorspace-convert.c` at 9.68 and the split modulate types keep `enhance-color.c` at 9.68 | owner |
+| 2026-12-11 | AMEND | B | Step 1, *Shared target of a method type* (ii), *Direct caller whose code changes* and *Preparing a caller*: a direct call whose caller's code generation changes with the filled target (oracle divergence or object differing from the method-type commit's) calls an old-list `<Function>Entry` adapter above it while the entry is declared `static magick_attribute((__always_inline__)) inline`, the two adapter forms of 2026-12-09 and 2026-12-10 together; a caller the targets would make a *Large Method* is split first by an existing recipe in its own commit; a body with a local `target` names the parameter `output`; an entry forwarding its outputs to a sibling changes in the sibling's commit and passes its target on | `enhance-color.c`'s `Contrast` with `ConvertRGBToHSB`: clang -O2 kept the entry out of line (cost 345, threshold 325), 605 of 9660 floats of `mogrify -contrast` NaN with the sign bit flipped; always_inline alone swapped `fmul` operands (same flip); both forms together gave Contrast's object 194 of 194 instructions as at eeb4317580 and the oracle 0 diverged; `threshold-image.c` 10.0 -> 9.6 without the SD split 3eaeec85dd (campaign B, M155 lane a) | owner |
+| 2026-12-11 | AMEND | B | Step 1, *Method-table form*: the bundled functions may be the `static` handlers of a method table typed by function-pointer typedefs of a non-installed private header that no installed header or public or private signature names; one commit changes every typedef, every handler of those slots in every table, every call through a slot and every direct call of a handler (block form), public callers keeping their signatures; the group's typedef may be one moved verbatim from another private header or a public type with the group's names and types; a slot whose group holds a method value bundles it with the coordinates; per-call values travel in the struct under the 2026-12-11 ruling; unreached handlers checked by reading, `--calls` and the C and C++ builds | `stream-read-handlers-private.h` (campaign B, M155 lane b): `CacheMethods`' five coordinate slots (`CacheRegion`, `OffsetInfo`, `VirtualPixelRegion`, `VirtualPixelOffset`), the stream handlers, `cache-methods.c`'s cache handlers and public callers; 9.68 to 10.0, `cache-methods.c` 9.68 kept (9.09 with the method as a separate parameter: `GetAuthenticPixels`/`GetVirtualPixels` twins) | mandate (2026-12-04) |
+| 2026-12-11 | AMEND | B | Step 1, *Shared target of a method type* (ii), *Caller pushed out of line in the timing build*: when the forced entry of *Direct caller whose code changes* makes the gcc timing build call the caller itself per pixel where the round's base inlined it, the caller is declared `static magick_attribute((__always_inline__)) inline` too, parameter list re-wrapped, nothing else changed; proof the gcc opcode multisets of the functions it inlines into equal to the base's, and, as clang's object changes, the oracle with `--no-cache` on every case reaching the caller, 0 diverged | `enhance-color.c`'s `Contrast` (campaign B, M155 timing): at 7d78c3886f gcc kept it out of line (181 instructions, `bl _Contrast` per pixel), `-contrast` +13 % and `+contrast` +14 % on one thread; forced, `ContrastImage._omp_fn.0` and `ContrastImage` have the base's opcode multisets (255, 284); clang inlines it into `ContrastImage` now (out of line at base and tip), oracle 68 cases 0 diverged | mandate (2026-12-11) |

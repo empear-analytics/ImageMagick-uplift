@@ -24,8 +24,13 @@ extern "C" {
 #endif
 
 static inline void ConvertRGBToOklab(const double red,const double green,
-  const double blue,double *L,double *a,double *b)
+  const double blue,const RGBToGenericTarget *target)
 {
+  double
+    *const L = target->X,
+    *const a = target->Y,
+    *const b = target->Z;
+
 #define Oklab_lR  (0.4122214708)
 #define Oklab_lG  (0.5363325363)
 #define Oklab_lB  (0.0514459929)
@@ -86,8 +91,13 @@ static inline void ConvertRGBToOklab(const double red,const double green,
 }
 
 static inline void ConvertRGBToOklch(const double red,const double green,
-  const double blue,double *L,double *C,double *H)
+  const double blue,const RGBToGenericTarget *target)
 {
+  double
+    *const L = target->X,
+    *const C = target->Y,
+    *const H = target->Z;
+
   /* Linear RGB → LMS */
   const double l = Oklab_lR*QuantumScale*DecodePixelGamma(red)+
     Oklab_lG*QuantumScale*DecodePixelGamma(green)+

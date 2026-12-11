@@ -682,14 +682,20 @@ static void SetHueColorFromGeometry(PixelInfo *color,
     }
     case HSVColorspace:
     {
+      const XYZToRGBTarget
+        target = { (&red), (&green), (&blue) };
+
       ConvertHSVToRGB(fmod(fmod(geometry_info.rho,360.0)+360.0,360.0)/
-        360.0,geometry_info.sigma,geometry_info.xi,&red,&green,&blue);
+        360.0,geometry_info.sigma,geometry_info.xi,&target);
       break;
     }
     case HWBColorspace:
     {
+      const XYZToRGBTarget
+        target = { (&red), (&green), (&blue) };
+
       ConvertHWBToRGB(fmod(fmod(geometry_info.rho,360.0)+360.0,360.0)/
-        360.0,geometry_info.sigma,geometry_info.xi,&red,&green,&blue);
+        360.0,geometry_info.sigma,geometry_info.xi,&target);
       break;
     }
     default:

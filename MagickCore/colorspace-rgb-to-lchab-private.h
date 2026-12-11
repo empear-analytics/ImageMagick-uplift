@@ -24,15 +24,25 @@ extern "C" {
 #endif
 
 static inline void ConvertRGBToLab(const double red,const double green,
-  const double blue,const IlluminantType illuminant,double *L,double *a,
-  double *b)
+  const double blue,const RGBToIlluminantTarget *target)
 {
+  const IlluminantType
+    illuminant = target->illuminant;
+
+  double
+    *const L = target->X,
+    *const a = target->Y,
+    *const b = target->Z;
+
   double
     X,
     Y,
     Z;
 
-  ConvertRGBToXYZ(red,green,blue,&X,&Y,&Z);
+  const RGBToGenericTarget
+    xyz_target = { (&X), (&Y), (&Z) };
+
+  ConvertRGBToXYZ(red,green,blue,&xyz_target);
   {
     const LabXYZInput
       xyz = { X, Y, Z, illuminant };
@@ -56,13 +66,23 @@ static inline void ConvertXYZToLCHab(const LabXYZInput *xyz,double *luma,
 }
 
 static inline void ConvertRGBToLCHab(const double red,const double green,
-  const double blue,const IlluminantType illuminant,double *luma,double *chroma,
-  double *hue)
+  const double blue,const RGBToIlluminantTarget *target)
 {
+  const IlluminantType
+    illuminant = target->illuminant;
+
+  double
+    *const luma = target->X,
+    *const chroma = target->Y,
+    *const hue = target->Z;
+
   double
     X,
     Y,
     Z;
+
+  const RGBToGenericTarget
+    xyz_target = { (&X), (&Y), (&Z) };
 
   /*
     Convert RGB to LCHab colorspace.
@@ -70,7 +90,7 @@ static inline void ConvertRGBToLCHab(const double red,const double green,
   assert(luma != (double *) NULL);
   assert(chroma != (double *) NULL);
   assert(hue != (double *) NULL);
-  ConvertRGBToXYZ(red,green,blue,&X,&Y,&Z);
+  ConvertRGBToXYZ(red,green,blue,&xyz_target);
   {
     const LabXYZInput
       xyz = { X, Y, Z, illuminant };

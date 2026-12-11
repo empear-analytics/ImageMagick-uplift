@@ -24,8 +24,13 @@ extern "C" {
 #endif
 
 static inline void ConvertRGBToHCL(const double red,const double green,
-  const double blue,double *hue,double *chroma,double *luma)
+  const double blue,const RGBToGenericTarget *target)
 {
+  double
+    *const hue = target->X,
+    *const chroma = target->Y,
+    *const luma = target->Z;
+
   double
     c,
     h,
@@ -57,8 +62,13 @@ static inline void ConvertRGBToHCL(const double red,const double green,
 }
 
 static inline void ConvertRGBToHCLp(const double red,const double green,
-  const double blue,double *hue,double *chroma,double *luma)
+  const double blue,const RGBToGenericTarget *target)
 {
+  double
+    *const hue = target->X,
+    *const chroma = target->Y,
+    *const luma = target->Z;
+
   double
     c,
     h,
@@ -101,9 +111,15 @@ static inline double GetMinimumOfThree(const double red,const double green,
   return(min);
 }
 
-static inline void ConvertRGBToHSB(const double red,const double green,
-  const double blue,double *hue,double *saturation,double *brightness)
+static magick_attribute((__always_inline__)) inline void ConvertRGBToHSB(
+  const double red,const double green,const double blue,
+  const RGBToGenericTarget *target)
 {
+  double
+    *const hue = target->X,
+    *const saturation = target->Y,
+    *const brightness = target->Z;
+
   double
     delta,
     max,

@@ -489,25 +489,61 @@ typedef struct _ColorThresholdRange
     illuminant;
 } ColorThresholdRange;
 
+static void ConvertColorThresholdRangeLab(const ColorThresholdRange *range,
+  PixelInfo *start,PixelInfo *stop)
+{
+  switch (range->image->colorspace)
+  {
+    case LabColorspace:
+    {
+      const RGBToIlluminantTarget
+        start_lab = { range->illuminant, (&(*start).red), (&(*start).green),
+          (&(*start).blue) },
+        stop_lab = { range->illuminant, (&(*stop).red), (&(*stop).green),
+          (&(*stop).blue) };
+
+      ConvertRGBToLab(range->start_color->red,range->start_color->green,
+        range->start_color->blue,&start_lab);
+      ConvertRGBToLab(range->stop_color->red,range->stop_color->green,
+        range->stop_color->blue,&stop_lab);
+      break;
+    }
+    default:
+    {
+      (*start).red*=QuantumScale;
+      (*start).green*=QuantumScale;
+      (*start).blue*=QuantumScale;
+      (*stop).red*=QuantumScale;
+      (*stop).green*=QuantumScale;
+      (*stop).blue*=QuantumScale;
+      break;
+    }
+  }
+}
+
 static void ConvertColorThresholdRange(const ColorThresholdRange *range,
   PixelInfo *start,PixelInfo *stop)
 {
+  const RGBToGenericTarget
+    start_target = { (&(*start).red), (&(*start).green), (&(*start).blue) },
+    stop_target = { (&(*stop).red), (&(*stop).green), (&(*stop).blue) };
+
   switch (range->image->colorspace)
   {
     case HCLColorspace:
     {
       ConvertRGBToHCL(range->start_color->red,range->start_color->green,
-        range->start_color->blue,&(*start).red,&(*start).green,&(*start).blue);
+        range->start_color->blue,&start_target);
       ConvertRGBToHCL(range->stop_color->red,range->stop_color->green,
-        range->stop_color->blue,&(*stop).red,&(*stop).green,&(*stop).blue);
+        range->stop_color->blue,&stop_target);
       break;
     }
     case HSBColorspace:
     {
       ConvertRGBToHSB(range->start_color->red,range->start_color->green,
-        range->start_color->blue,&(*start).red,&(*start).green,&(*start).blue);
+        range->start_color->blue,&start_target);
       ConvertRGBToHSB(range->stop_color->red,range->stop_color->green,
-        range->stop_color->blue,&(*stop).red,&(*stop).green,&(*stop).blue);
+        range->stop_color->blue,&stop_target);
       break;
     }
     case HSLColorspace:
@@ -521,37 +557,22 @@ static void ConvertColorThresholdRange(const ColorThresholdRange *range,
     case HSVColorspace:
     {
       ConvertRGBToHSV(range->start_color->red,range->start_color->green,
-        range->start_color->blue,&(*start).red,&(*start).green,&(*start).blue);
+        range->start_color->blue,&start_target);
       ConvertRGBToHSV(range->stop_color->red,range->stop_color->green,
-        range->stop_color->blue,&(*stop).red,&(*stop).green,&(*stop).blue);
+        range->stop_color->blue,&stop_target);
       break;
     }
     case HWBColorspace:
     {
       ConvertRGBToHWB(range->start_color->red,range->start_color->green,
-        range->start_color->blue,&(*start).red,&(*start).green,&(*start).blue);
+        range->start_color->blue,&start_target);
       ConvertRGBToHWB(range->stop_color->red,range->stop_color->green,
-        range->stop_color->blue,&(*stop).red,&(*stop).green,&(*stop).blue);
-      break;
-    }
-    case LabColorspace:
-    {
-      ConvertRGBToLab(range->start_color->red,range->start_color->green,
-        range->start_color->blue,range->illuminant,&(*start).red,
-        &(*start).green,&(*start).blue);
-      ConvertRGBToLab(range->stop_color->red,range->stop_color->green,
-        range->stop_color->blue,range->illuminant,&(*stop).red,
-        &(*stop).green,&(*stop).blue);
+        range->stop_color->blue,&stop_target);
       break;
     }
     default:
     {
-      (*start).red*=QuantumScale;
-      (*start).green*=QuantumScale;
-      (*start).blue*=QuantumScale;
-      (*stop).red*=QuantumScale;
-      (*stop).green*=QuantumScale;
-      (*stop).blue*=QuantumScale;
+      ConvertColorThresholdRangeLab(range,start,stop);
       break;
     }
   }

@@ -23,6 +23,25 @@
 extern "C" {
 #endif
 
+typedef struct _RGBToGenericTarget
+{
+  double
+    *X,
+    *Y,
+    *Z;
+} RGBToGenericTarget;
+
+typedef struct _RGBToIlluminantTarget
+{
+  IlluminantType
+    illuminant;
+
+  double
+    *X,
+    *Y,
+    *Z;
+} RGBToIlluminantTarget;
+
 typedef struct _CAT02LMSTarget
 {
   double
@@ -40,8 +59,13 @@ static inline void ConvertXYZToCAT02LMS(const double X,const double Y,
 }
 
 static inline void ConvertRGBToXYZ(const double red,const double green,
-  const double blue,double *X,double *Y,double *Z)
+  const double blue,const RGBToGenericTarget *target)
 {
+  double
+    *const X = target->X,
+    *const Y = target->Y,
+    *const Z = target->Z;
+
   double
     b,
     g,

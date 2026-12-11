@@ -33,31 +33,64 @@ extern "C" {
 typedef void
   *Cache;
 
+typedef struct _CacheRegion
+{
+  ssize_t
+    x,
+    y;
+
+  size_t
+    columns,
+    rows;
+} CacheRegion;
+
+typedef struct _VirtualPixelOffset
+{
+  VirtualPixelMethod
+    virtual_pixel_method;
+
+  ssize_t
+    x,
+    y;
+} VirtualPixelOffset;
+
+typedef struct _VirtualPixelRegion
+{
+  VirtualPixelMethod
+    virtual_pixel_method;
+
+  ssize_t
+    x,
+    y;
+
+  size_t
+    columns,
+    rows;
+} VirtualPixelRegion;
+
 typedef MagickBooleanType
-  (*GetOneAuthenticPixelFromHandler)(Image *,const ssize_t,const ssize_t,
+  (*GetOneAuthenticPixelFromHandler)(Image *,const OffsetInfo *,Quantum *,
+    ExceptionInfo *),
+  (*GetOneVirtualPixelFromHandler)(const Image *,const VirtualPixelOffset *,
     Quantum *,ExceptionInfo *),
-  (*GetOneVirtualPixelFromHandler)(const Image *,const VirtualPixelMethod,
-    const ssize_t,const ssize_t,Quantum *,ExceptionInfo *),
   (*SyncAuthenticPixelsHandler)(Image *,ExceptionInfo *);
 
 typedef const Quantum
-  *(*GetVirtualPixelHandler)(const Image *,const VirtualPixelMethod,
-    const ssize_t,const ssize_t,const size_t,const size_t,ExceptionInfo *),
+  *(*GetVirtualPixelHandler)(const Image *,const VirtualPixelRegion *,
+    ExceptionInfo *),
   *(*GetVirtualPixelsHandler)(const Image *);
 
 typedef const void
   *(*GetVirtualMetacontentFromHandler)(const Image *);
 
 typedef Quantum
-  *(*GetAuthenticPixelsHandler)(Image *,const ssize_t,const ssize_t,
-    const size_t,const size_t,ExceptionInfo *);
+  *(*GetAuthenticPixelsHandler)(Image *,const CacheRegion *,ExceptionInfo *);
 
 typedef Quantum
   *(*GetAuthenticPixelsFromHandler)(const Image *);
 
 typedef Quantum
-  *(*QueueAuthenticPixelsHandler)(Image *,const ssize_t,const ssize_t,
-    const size_t,const size_t,ExceptionInfo *);
+  *(*QueueAuthenticPixelsHandler)(Image *,const CacheRegion *,ExceptionInfo *);
 
 typedef void
   (*DestroyPixelHandler)(Image *);
