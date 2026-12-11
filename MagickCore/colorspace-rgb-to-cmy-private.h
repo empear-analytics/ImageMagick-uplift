@@ -23,20 +23,17 @@
 extern "C" {
 #endif
 
-typedef struct _CMYTarget
+static inline void ConvertRGBToCMY(const double red,const double green,
+  const double blue,const RGBToGenericTarget *target)
 {
   double
-    *cyan,
-    *magenta,
-    *yellow;
-} CMYTarget;
+    *const cyan = target->X,
+    *const magenta = target->Y,
+    *const yellow = target->Z;
 
-static inline void ConvertRGBToCMY(const double red,const double green,
-  const double blue,const CMYTarget *target)
-{
-  *target->cyan=QuantumScale*((double) QuantumRange-red);
-  *target->magenta=QuantumScale*((double) QuantumRange-green);
-  *target->yellow=QuantumScale*((double) QuantumRange-blue);
+  *cyan=QuantumScale*((double) QuantumRange-red);
+  *magenta=QuantumScale*((double) QuantumRange-green);
+  *yellow=QuantumScale*((double) QuantumRange-blue);
 }
 
 #if defined(__cplusplus) || defined(c_plusplus)
