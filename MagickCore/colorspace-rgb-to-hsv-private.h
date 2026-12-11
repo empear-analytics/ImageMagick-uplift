@@ -147,8 +147,13 @@ static inline void ConvertRGBToHSV(const double red,const double green,
 }
 
 static inline void ConvertRGBToHWB(const double red,const double green,
-  const double blue,double *hue,double *whiteness,double *blackness)
+  const double blue,const RGBToGenericTarget *target)
 {
+  double
+    *const hue = target->X,
+    *const whiteness = target->Y,
+    *const blackness = target->Z;
+
   double
     f,
     p,
