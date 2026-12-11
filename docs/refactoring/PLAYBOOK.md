@@ -3028,6 +3028,48 @@ merges code, not parameters.
    reached caller. The table's file keeps its score, and the adapter's own *Excess Number
    of Function Arguments* stands there only then; the message gives that finding before
    and after.
+   *Shared target of a method type* (owner, 2026-12-11, route (a) of PR #150's question
+   5; added 2026-12-11, campaign B, M155 lane a). When the entries of a function-pointer
+   table, or of a method member that several struct initialisers fill, hold their files
+   below 10 by *Excess Number of Function Arguments* because they return their results
+   through pointer parameters, the method type may change instead of each entry gaining
+   an adapter with the old list (which raises *Primitive Obsession* in the table's file:
+   `colorspace-convert.c` 9.68 -> 9.09 with two adapters of three `double`s). The output
+   pointers, with an input every entry of the slot takes after them (`illuminant`),
+   become one `const` pointer to a target struct that the slot's entries share, declared
+   in a private header that the table's file and every entry's header include first
+   (`colorspace-rgb-xyz-cat02-private.h`'s `RGBToGenericTarget { X, Y, Z }` and
+   `RGBToIlluminantTarget { illuminant, X, Y, Z }`); its members are named as the slot's
+   dispatcher names the outputs, so step 2's names do not apply, and a slot whose
+   entries already share a target (`XYZToRGBTarget`, `LabRGBTarget`) keeps it. Three
+   kinds of commit, each its own. (i) *Method-type commit.* For a table, its struct type
+   gains after the old members one member per old member, typed with the target
+   (`convert_target`, `convert_illuminant_target`); every row gains `NULL` for them,
+   written out; the dispatcher fills the targets by steps 4 and 5 and calls a new member
+   first when it is set, the old calls kept for rows not yet moved. For a method member
+   filled by struct initialisers (`enhance-color.c`'s `ModulateConversion`), the method
+   type may instead change at once, split into a from- and a to-type when one type
+   served both: an initialiser whose function keeps the old list names an adapter
+   `<Function>Entry` with the new list, a `static inline` function directly above the
+   first function naming it whose body is the one call passing the members in order,
+   and an initialiser whose function already takes the slot's target names it directly
+   (its old adapter leaves). (ii) *Entry step.* Each entry then takes the target by step
+   1's header form, one commit per function (or per header when its functions must change
+   together), its body binding `*const` locals of the old parameter names (and `const`
+   locals of the inputs) from the members in order at its top, so its statements are
+   unchanged; in the same commit its row names it in the new member (the old ones
+   `NULL`), its adapters leave, and every direct call fills the target by steps 4 to 7.
+   An entry that already takes a target of its own (`ConvertRGBToCMY`'s `CMYTarget`)
+   takes the shared one instead, its typedef leaving when nothing else names it.
+   (iii) *Closing commit.* When no row names an old member, the old members leave the
+   struct, the new ones take their names, every row loses the `NULL`s (i) gave it, and
+   an entry whose signature never changes (`MagickExport`, ruling (11) of 2026-12-04) is
+   named through an adapter of (i)'s form; the rows are then those before (i) but for
+   the adapters' names. Literals and the order of rows never change. Proof: the oracle on
+   the dispatcher and on every changed entry and caller; CI's warning tools
+   (`ci_warnings.sh`, `cxx_warnings.sh`) on the changed files; every touched file keeps
+   its score at each commit. Timing follows the owner's ruling of 2026-12-11 (reported,
+   not reverted, below 10 % on a CLI workload).
 2. Declare a `typedef struct _Name { ... } Name;` under *Typedef declarations* near the
    top of the file, one member per parameter in the group, with the parameter's type and
    name.
@@ -34646,3 +34688,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-10 | AMEND | B | Step 5, *Form for a call in a loop*, *Addressed locals of the body*: a local of the loop body whose address fills a member may be declared among the function's own declarations instead (type and name unchanged, no initialiser), when no iteration reads it before writing it; the struct may then be the `const` declaration standing last before the loop, member accesses included | `ConvertGenericToRGB`'s per-pixel call in `colorspace-transform-image.c`'s `GenericPixelsTosRGB` (campaign B, M154 lane j): filled in the loop body, the context was stored on every pixel and `-set colorspace HSL -colorspace sRGB` ran 5.4 % slower (one thread) than before `2acb08f0d`; filled once per row, gcc-16 -O2 emits 30 instructions per pixel against 37 | mandate (2026-12-04) |
 | 2026-12-10 | AMEND | ES | Step 8, *declaration form*: when the straddling `ldp` reloads two values a call wrote through pointer arguments into locals of one leaf, a step of its own may move one of those locals to the head of the leaf's declaration list (initialiser unchanged, nothing else changing) so that no two locals reloaded together are declared next to each other; gcc-16 lays a leaf's locals out in declaration order; the objects of the changed operators are read again | `CompositeChannelColorModulate` (campaign B, M154 lane l): at 12da2597e `-compose Modulate` reloads `hue` and `luma` after `ConvertRGBToGeneric` with one `ldp d0, d28, [x29, 488]` (absent at 120336ae0), +2.3 to 2.7 % wall clock; with `hue` declared first the two values come back with one `ldr` each and no other operator's path changes; the same `ldp` in the Hue, Saturate, Luminize and Colorize leaves | mandate (2026-10-24) |
 | 2026-12-10 | AMEND | ES | Step 8, *re-carve at the pivot*: when an operator's path in the real object runs more compares of `e` than the reference's, its label one of several in a leaf behind the guards, the pivot move may take `P` inside a range, in a step of its own: the range's leaves up to `P` move unchanged to the end of the header before it (its range function gains the guard of its former last leaf), a leaf may be cut in two at a label (each part a step 3 leaf with the default group), each header whose range changed is renamed after it (`git mv`) with its range function and the halves (`--renamed`), at most five leaves per header; includes and Makefile lists follow | `CompositeChannelColor` (campaign B, M154 lane m2): `-compose DivideSrc` +3.2 % wall clock at af59023e34 (1 thread), its channel path 7 compose compares through `CompositeChannelColorDivideSrcToDstIn` (base 5); pivot `DifferenceCompositeOp` to `DivideDstCompositeOp`, `CompositeChannelColorDisplaceToDivideDst` moved to `composite-channel-copy-black-to-divide-dst-private.h`, the leaf cut into `CompositeChannelColorDivideSrc` and `CompositeChannelColorDstAtopToDstIn`: 3 compares, body unchanged, every leaf inlined, the same `ldp` set as af59023e34; DarkenIntensity and Difference +1 compare (their new guard); headers 10.0; timing pending | mandate (2026-10-24) |
+| 2026-12-11 | AMEND | B | Step 1, *Shared target of a method type*: the entries of a function-pointer table or of a method member filled by struct initialisers may take one target struct shared by the slot (members named as the dispatcher names the outputs, an input every entry takes after the outputs included), in three kinds of commit: (i) the table's struct gains target-typed members after the old ones (rows gain `NULL`s, the dispatcher calls a new member first), or an initialised method type changes at once with `<Function>Entry` adapters of the new list for entries not yet changed; (ii) one Recipe B header-form step per entry, its row moving to the new member, its adapters leaving, its direct calls filling the target; (iii) a closing commit dropping the old members, a `MagickExport` entry named through one adapter; literals and row order unchanged; proof oracle, CI warning tools, every touched file keeping its score at each commit | The colorspace converter headers held at 9.68 only by `RGBToGenericMethods` (`colorspace-convert.c`) and the modulate conversions (`enhance-color.c`); the Entry-adapter route drops `colorspace-convert.c` to 9.09 (*Primitive Obsession* from the second adapter of three `double`s, probed on M155 lane a) and `enhance-color.c` to 9.38; the transitional members keep `colorspace-convert.c` at 9.68 and the split modulate types keep `enhance-color.c` at 9.68 | owner |
