@@ -1,0 +1,2157 @@
+{
+ "date": "2026-12-11",
+ "cs_mcp_version": "1.5.16",
+ "commit": "00e31d1d9f",
+ "only": null,
+ "total_candidates": 519,
+ "scored": 519,
+ "unscorable": 0,
+ "bands": {
+  "red": 52,
+  "yellow": 97,
+  "green": 98,
+  "optimal": 272
+ },
+ "mean": 8.63,
+ "subsystems": {
+  "Magick++/lib/": {
+   "files": 19,
+   "mean": 8.89,
+   "bands": {
+    "red": 0,
+    "yellow": 9,
+    "green": 0,
+    "optimal": 10
+   }
+  },
+  "MagickCore/": {
+   "files": 318,
+   "mean": 9.93,
+   "bands": {
+    "red": 0,
+    "yellow": 0,
+    "green": 66,
+    "optimal": 252
+   }
+  },
+  "MagickWand/": {
+   "files": 34,
+   "mean": 6.59,
+   "bands": {
+    "red": 11,
+    "yellow": 10,
+    "green": 8,
+    "optimal": 5
+   }
+  },
+  "coders/": {
+   "files": 146,
+   "mean": 6.22,
+   "bands": {
+    "red": 41,
+    "yellow": 77,
+    "green": 23,
+    "optimal": 5
+   }
+  },
+  "filters/": {
+   "files": 1,
+   "mean": 8.14,
+   "bands": {
+    "red": 0,
+    "yellow": 1,
+    "green": 0,
+    "optimal": 0
+   }
+  },
+  "utilities/": {
+   "files": 1,
+   "mean": 9.0,
+   "bands": {
+    "red": 0,
+    "yellow": 0,
+    "green": 1,
+    "optimal": 0
+   }
+  }
+ },
+ "scores": [
+  {
+   "path": "coders/png.c",
+   "score": 1.0011997802297097
+  },
+  {
+   "path": "MagickWand/mogrify.c",
+   "score": 1.13
+  },
+  {
+   "path": "coders/psd.c",
+   "score": 1.29
+  },
+  {
+   "path": "coders/uhdr.c",
+   "score": 1.34
+  },
+  {
+   "path": "MagickWand/operation.c",
+   "score": 1.37
+  },
+  {
+   "path": "coders/tiff.c",
+   "score": 1.39
+  },
+  {
+   "path": "coders/dds.c",
+   "score": 1.44
+  },
+  {
+   "path": "coders/bmp.c",
+   "score": 1.68
+  },
+  {
+   "path": "coders/svg.c",
+   "score": 1.71
+  },
+  {
+   "path": "coders/msl.c",
+   "score": 1.74
+  },
+  {
+   "path": "coders/pnm.c",
+   "score": 1.81
+  },
+  {
+   "path": "coders/pict.c",
+   "score": 1.83
+  },
+  {
+   "path": "coders/pdf.c",
+   "score": 1.87
+  },
+  {
+   "path": "coders/dcm.c",
+   "score": 2.11
+  },
+  {
+   "path": "coders/ps.c",
+   "score": 2.13
+  },
+  {
+   "path": "coders/jpeg.c",
+   "score": 2.14
+  },
+  {
+   "path": "coders/json.c",
+   "score": 2.14
+  },
+  {
+   "path": "coders/miff.c",
+   "score": 2.2
+  },
+  {
+   "path": "coders/heic.c",
+   "score": 2.22
+  },
+  {
+   "path": "coders/wbinfo.c",
+   "score": 2.23
+  },
+  {
+   "path": "coders/yaml.c",
+   "score": 2.23
+  },
+  {
+   "path": "coders/meta.c",
+   "score": 2.33
+  },
+  {
+   "path": "coders/mat.c",
+   "score": 2.42
+  },
+  {
+   "path": "coders/sixel.c",
+   "score": 2.5
+  },
+  {
+   "path": "coders/wpg.c",
+   "score": 2.5
+  },
+  {
+   "path": "MagickWand/composite.c",
+   "score": 2.72
+  },
+  {
+   "path": "MagickWand/deprecate.c",
+   "score": 2.75
+  },
+  {
+   "path": "coders/pcx.c",
+   "score": 2.76
+  },
+  {
+   "path": "MagickWand/magick-cli.c",
+   "score": 2.84
+  },
+  {
+   "path": "MagickWand/compare.c",
+   "score": 2.91
+  },
+  {
+   "path": "MagickWand/drawing-wand.c",
+   "score": 2.95
+  },
+  {
+   "path": "MagickWand/montage.c",
+   "score": 2.99
+  },
+  {
+   "path": "coders/dib.c",
+   "score": 3.02
+  },
+  {
+   "path": "coders/icon.c",
+   "score": 3.03
+  },
+  {
+   "path": "coders/dpx.c",
+   "score": 3.04
+  },
+  {
+   "path": "coders/ps3.c",
+   "score": 3.06
+  },
+  {
+   "path": "coders/xcf.c",
+   "score": 3.09
+  },
+  {
+   "path": "coders/wmf.c",
+   "score": 3.11
+  },
+  {
+   "path": "coders/rgb.c",
+   "score": 3.15
+  },
+  {
+   "path": "MagickWand/display.c",
+   "score": 3.23
+  },
+  {
+   "path": "coders/mpc.c",
+   "score": 3.28
+  },
+  {
+   "path": "coders/cmyk.c",
+   "score": 3.31
+  },
+  {
+   "path": "coders/sgi.c",
+   "score": 3.32
+  },
+  {
+   "path": "coders/tga.c",
+   "score": 3.36
+  },
+  {
+   "path": "MagickWand/animate.c",
+   "score": 3.45
+  },
+  {
+   "path": "coders/gif.c",
+   "score": 3.52
+  },
+  {
+   "path": "coders/ase.c",
+   "score": 3.53
+  },
+  {
+   "path": "coders/bgr.c",
+   "score": 3.58
+  },
+  {
+   "path": "coders/ycbcr.c",
+   "score": 3.62
+  },
+  {
+   "path": "MagickWand/import.c",
+   "score": 3.68
+  },
+  {
+   "path": "coders/ftxt.c",
+   "score": 3.87
+  },
+  {
+   "path": "coders/jp2.c",
+   "score": 3.88
+  },
+  {
+   "path": "coders/viff.c",
+   "score": 4.04
+  },
+  {
+   "path": "coders/jxl.c",
+   "score": 4.1
+  },
+  {
+   "path": "coders/xpm.c",
+   "score": 4.12
+  },
+  {
+   "path": "coders/fits.c",
+   "score": 4.16
+  },
+  {
+   "path": "MagickWand/identify.c",
+   "score": 4.21
+  },
+  {
+   "path": "coders/exr.c",
+   "score": 4.25
+  },
+  {
+   "path": "coders/pcd.c",
+   "score": 4.26
+  },
+  {
+   "path": "coders/webp.c",
+   "score": 4.45
+  },
+  {
+   "path": "coders/palm.c",
+   "score": 4.52
+  },
+  {
+   "path": "coders/pcl.c",
+   "score": 4.72
+  },
+  {
+   "path": "coders/gray.c",
+   "score": 4.74
+  },
+  {
+   "path": "coders/xwd.c",
+   "score": 4.74
+  },
+  {
+   "path": "coders/sun.c",
+   "score": 4.75
+  },
+  {
+   "path": "MagickWand/stream.c",
+   "score": 4.92
+  },
+  {
+   "path": "coders/ps2.c",
+   "score": 4.95
+  },
+  {
+   "path": "coders/cut.c",
+   "score": 4.99
+  },
+  {
+   "path": "coders/yuv.c",
+   "score": 5.1
+  },
+  {
+   "path": "coders/tim2.c",
+   "score": 5.11
+  },
+  {
+   "path": "coders/hdr.c",
+   "score": 5.36
+  },
+  {
+   "path": "coders/pdb.c",
+   "score": 5.41
+  },
+  {
+   "path": "coders/vips.c",
+   "score": 5.43
+  },
+  {
+   "path": "MagickWand/magick-property.c",
+   "score": 5.52
+  },
+  {
+   "path": "coders/fpx.c",
+   "score": 5.62
+  },
+  {
+   "path": "coders/djvu.c",
+   "score": 5.81
+  },
+  {
+   "path": "coders/emf.c",
+   "score": 5.87
+  },
+  {
+   "path": "coders/cin.c",
+   "score": 5.88
+  },
+  {
+   "path": "coders/ashlar.c",
+   "score": 5.89
+  },
+  {
+   "path": "MagickWand/wand-view.c",
+   "score": 5.91
+  },
+  {
+   "path": "Magick++/lib/Exception.cpp",
+   "score": 5.92
+  },
+  {
+   "path": "coders/rle.c",
+   "score": 5.93
+  },
+  {
+   "path": "coders/qoi.c",
+   "score": 6.05
+  },
+  {
+   "path": "coders/txt.c",
+   "score": 6.4
+  },
+  {
+   "path": "coders/video.c",
+   "score": 6.44
+  },
+  {
+   "path": "coders/xbm.c",
+   "score": 6.73
+  },
+  {
+   "path": "MagickWand/magick-image.c",
+   "score": 6.87
+  },
+  {
+   "path": "Magick++/lib/Image.cpp",
+   "score": 6.89
+  },
+  {
+   "path": "coders/label.c",
+   "score": 6.93
+  },
+  {
+   "path": "coders/ipl.c",
+   "score": 7.0
+  },
+  {
+   "path": "Magick++/lib/Drawable.cpp",
+   "score": 7.1
+  },
+  {
+   "path": "coders/dng.c",
+   "score": 7.17
+  },
+  {
+   "path": "coders/sct.c",
+   "score": 7.23
+  },
+  {
+   "path": "coders/sf3.c",
+   "score": 7.25
+  },
+  {
+   "path": "coders/raw.c",
+   "score": 7.26
+  },
+  {
+   "path": "coders/caption.c",
+   "score": 7.27
+  },
+  {
+   "path": "coders/vicar.c",
+   "score": 7.34
+  },
+  {
+   "path": "coders/tim.c",
+   "score": 7.41
+  },
+  {
+   "path": "coders/dps.c",
+   "score": 7.46
+  },
+  {
+   "path": "coders/jbig.c",
+   "score": 7.51
+  },
+  {
+   "path": "coders/cals.c",
+   "score": 7.52
+  },
+  {
+   "path": "Magick++/lib/STL.cpp",
+   "score": 7.55
+  },
+  {
+   "path": "coders/cube.c",
+   "score": 7.73
+  },
+  {
+   "path": "MagickWand/script-token.c",
+   "score": 7.77
+  },
+  {
+   "path": "MagickWand/pixel-iterator.c",
+   "score": 7.78
+  },
+  {
+   "path": "coders/rla.c",
+   "score": 7.78
+  },
+  {
+   "path": "coders/html.c",
+   "score": 7.83
+  },
+  {
+   "path": "MagickWand/conjure.c",
+   "score": 7.86
+  },
+  {
+   "path": "coders/aai.c",
+   "score": 7.89
+  },
+  {
+   "path": "Magick++/lib/Color.cpp",
+   "score": 7.9
+  },
+  {
+   "path": "coders/pix.c",
+   "score": 7.9
+  },
+  {
+   "path": "coders/avs.c",
+   "score": 7.95
+  },
+  {
+   "path": "coders/flif.c",
+   "score": 7.96
+  },
+  {
+   "path": "coders/pango.c",
+   "score": 8.02
+  },
+  {
+   "path": "Magick++/lib/Pixels.cpp",
+   "score": 8.03
+  },
+  {
+   "path": "MagickWand/pixel-wand.c",
+   "score": 8.03
+  },
+  {
+   "path": "coders/mtv.c",
+   "score": 8.03
+  },
+  {
+   "path": "coders/dmr.c",
+   "score": 8.13
+  },
+  {
+   "path": "filters/analyze.c",
+   "score": 8.14
+  },
+  {
+   "path": "coders/uil.c",
+   "score": 8.18
+  },
+  {
+   "path": "coders/mac.c",
+   "score": 8.19
+  },
+  {
+   "path": "coders/otb.c",
+   "score": 8.23
+  },
+  {
+   "path": "coders/xps.c",
+   "score": 8.26
+  },
+  {
+   "path": "MagickWand/magick-wand.c",
+   "score": 8.28
+  },
+  {
+   "path": "coders/wbmp.c",
+   "score": 8.28
+  },
+  {
+   "path": "coders/fl32.c",
+   "score": 8.31
+  },
+  {
+   "path": "coders/mono.c",
+   "score": 8.35
+  },
+  {
+   "path": "Magick++/lib/Geometry.cpp",
+   "score": 8.4
+  },
+  {
+   "path": "coders/map.c",
+   "score": 8.4
+  },
+  {
+   "path": "coders/braille.c",
+   "score": 8.42
+  },
+  {
+   "path": "coders/histogram.c",
+   "score": 8.45
+  },
+  {
+   "path": "coders/scr.c",
+   "score": 8.48
+  },
+  {
+   "path": "coders/stegano.c",
+   "score": 8.52
+  },
+  {
+   "path": "coders/ttf.c",
+   "score": 8.52
+  },
+  {
+   "path": "Magick++/lib/Options.cpp",
+   "score": 8.54
+  },
+  {
+   "path": "Magick++/lib/Statistic.cpp",
+   "score": 8.54
+  },
+  {
+   "path": "coders/pes.c",
+   "score": 8.58
+  },
+  {
+   "path": "coders/cip.c",
+   "score": 8.66
+  },
+  {
+   "path": "coders/ept.c",
+   "score": 8.66
+  },
+  {
+   "path": "coders/hald.c",
+   "score": 8.69
+  },
+  {
+   "path": "coders/sfw.c",
+   "score": 8.73
+  },
+  {
+   "path": "coders/pgx.c",
+   "score": 8.74
+  },
+  {
+   "path": "coders/debug.c",
+   "score": 8.83
+  },
+  {
+   "path": "coders/magick.c",
+   "score": 8.86
+  },
+  {
+   "path": "coders/pwp.c",
+   "score": 8.89
+  },
+  {
+   "path": "coders/rgf.c",
+   "score": 8.9
+  },
+  {
+   "path": "coders/jnx.c",
+   "score": 8.94
+  },
+  {
+   "path": "coders/screenshot.c",
+   "score": 8.95
+  },
+  {
+   "path": "coders/gradient.c",
+   "score": 8.98
+  },
+  {
+   "path": "utilities/magick.c",
+   "score": 9.0
+  },
+  {
+   "path": "coders/fax.c",
+   "score": 9.09
+  },
+  {
+   "path": "coders/mask.c",
+   "score": 9.12
+  },
+  {
+   "path": "coders/plasma.c",
+   "score": 9.12
+  },
+  {
+   "path": "coders/uyvy.c",
+   "score": 9.13
+  },
+  {
+   "path": "coders/art.c",
+   "score": 9.19
+  },
+  {
+   "path": "coders/inline.c",
+   "score": 9.19
+  },
+  {
+   "path": "coders/ora.c",
+   "score": 9.23
+  },
+  {
+   "path": "coders/clipboard.c",
+   "score": 9.25
+  },
+  {
+   "path": "coders/farbfeld.c",
+   "score": 9.25
+  },
+  {
+   "path": "coders/hrz.c",
+   "score": 9.25
+  },
+  {
+   "path": "coders/mvg.c",
+   "score": 9.26
+  },
+  {
+   "path": "coders/bayer.c",
+   "score": 9.3
+  },
+  {
+   "path": "coders/strimg.c",
+   "score": 9.31
+  },
+  {
+   "path": "coders/vid.c",
+   "score": 9.35
+  },
+  {
+   "path": "coders/xc.c",
+   "score": 9.47
+  },
+  {
+   "path": "coders/url.c",
+   "score": 9.48
+  },
+  {
+   "path": "coders/info.c",
+   "score": 9.53
+  },
+  {
+   "path": "coders/kernel.c",
+   "score": 9.53
+  },
+  {
+   "path": "coders/c2pa.c",
+   "score": 9.57
+  },
+  {
+   "path": "MagickWand/tests/script-token-test.c",
+   "score": 9.58
+  },
+  {
+   "path": "MagickWand/tests/loop_over_lists.c",
+   "score": 9.59
+  },
+  {
+   "path": "coders/thumbnail.c",
+   "score": 9.59
+  },
+  {
+   "path": "MagickWand/tests/add_first_lists.c",
+   "score": 9.6
+  },
+  {
+   "path": "MagickWand/tests/add_last_lists.c",
+   "score": 9.6
+  },
+  {
+   "path": "MagickWand/tests/add_mixed_lists.c",
+   "score": 9.6
+  },
+  {
+   "path": "MagickWand/tests/add_norm_lists.c",
+   "score": 9.6
+  },
+  {
+   "path": "MagickCore/animate-window.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/annotate-caption.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/blob-inject.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/cache-methods.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/cache-persist.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/cache-view-region.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/color-equivalent.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/color-name.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/colorspace-convert.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/compare-image.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/compare-similarity-image.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/composite-image.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/constitute-pixels.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/delegate-invoke.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/delegate.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/display-image.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/distort-sparse.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/distort.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/draw-pattern.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/effect-blur-adaptive-filters.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/effect-blur-bilateral.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/effect-blur-selective.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/effect-sharpen.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/enhance-clahe.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/enhance-color.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/enhance-level-colors.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/enhance-level-image.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/enhance-levelize.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/exception-throw.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/feature-hough.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/feature.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/geometry-get.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/histogram-stretch.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/image-filename.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/image-fill.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/image-view.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/layer-composite.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/log-event.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/module-filter.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/morphology.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/nt-base-wide.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/paint-floodfill.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/paint.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/pixel-export.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/pixel-import.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/pixel-interpolate.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/profile-transform.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/quantize-kmeans.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/quantum-export.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/quantum-import.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/resample-ewa.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/resize-image.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/resize-liquid.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/segment-threshold.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/segment.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/static.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/statistic-function.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/statistic-image.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/string-format.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/threshold-adaptive.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/threshold-range.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/type-family.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/visual-effects-pixel.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/visual-effects-plasma.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/visual-effects-polaroid.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickCore/visual-effects-stereo.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickWand/tests/add_index.c",
+   "score": 9.68
+  },
+  {
+   "path": "MagickWand/tests/add_mixed.c",
+   "score": 9.68
+  },
+  {
+   "path": "coders/matte.c",
+   "score": 9.68
+  },
+  {
+   "path": "coders/null.c",
+   "score": 9.68
+  },
+  {
+   "path": "coders/tile.c",
+   "score": 9.68
+  },
+  {
+   "path": "Magick++/lib/Blob.cpp",
+   "score": 10.0
+  },
+  {
+   "path": "Magick++/lib/BlobRef.cpp",
+   "score": 10.0
+  },
+  {
+   "path": "Magick++/lib/CoderInfo.cpp",
+   "score": 10.0
+  },
+  {
+   "path": "Magick++/lib/Functions.cpp",
+   "score": 10.0
+  },
+  {
+   "path": "Magick++/lib/ImageRef.cpp",
+   "score": 10.0
+  },
+  {
+   "path": "Magick++/lib/Montage.cpp",
+   "score": 10.0
+  },
+  {
+   "path": "Magick++/lib/ResourceLimits.cpp",
+   "score": 10.0
+  },
+  {
+   "path": "Magick++/lib/SecurityPolicy.cpp",
+   "score": 10.0
+  },
+  {
+   "path": "Magick++/lib/Thread.cpp",
+   "score": 10.0
+  },
+  {
+   "path": "Magick++/lib/TypeMetric.cpp",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/accelerate-blur.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/accelerate-contrast-stretch.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/accelerate-denoise.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/accelerate-despeckle.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/accelerate-histogram.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/accelerate-local-contrast.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/accelerate-motion-blur.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/accelerate-point.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/accelerate-resize.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/accelerate-rotational-blur.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/accelerate-unsharp.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/accelerate.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/animate.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/annotate-metrics.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/annotate.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/artifact.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/attribute-bounds.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/attribute-depth-measure.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/attribute-depth.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/attribute-hull.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/attribute.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/blob-custom.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/blob-file-io.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/blob-file.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/blob-image.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/blob-open.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/blob-query.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/blob-raw-read.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/blob-raw-write.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/blob-read.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/blob-seek.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/blob-stream.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/blob-to-blob.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/blob-to-custom.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/blob-write.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/blob.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/cache-access.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/cache-opencl.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/cache-view.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/cache.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/channel-alpha.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/channel-combine.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/channel.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/cipher.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/client.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/coder-list.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/coder.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/color-tuple.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/color.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/colormap.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/colorspace-generic-rgb.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/colorspace-transform-image.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/colorspace-transform.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/colorspace.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/compare-similarity.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/compare.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/composite.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/compress-lzw.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/compress.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/configure-paths.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/configure.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/constitute-codec.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/constitute-encode.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/constitute-write.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/constitute.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/decorate-raise.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/decorate.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/deprecate.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/display.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/distort-affine.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/distort-resize.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/distribute-cache.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/draw-affine.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/draw-gradient.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/draw-info.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/draw-primitive.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/draw.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/effect-adaptive.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/effect-blur-adaptive.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/effect-blur.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/effect-despeckle.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/effect-emboss.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/effect-filter.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/effect-preview.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/effect.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/enhance-balance.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/enhance-equalize.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/enhance-level.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/enhance-tone.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/enhance.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/exception.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/feature-texture.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/fourier-complex.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/fourier.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/fx-execute.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/fx.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/gem.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/geometry-parse.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/geometry.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/histogram.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/identify.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/image-append.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/image-mask.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/image-settings.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/image.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/layer-dispose.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/layer-frames.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/layer-merge.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/layer-optimize.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/layer.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/linked-list.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/list.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/locale-format.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/locale-options.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/locale.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/log.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/magic.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/magick.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/magnify.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/matrix-gauss.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/matrix.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/memory-copy.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/memory-quantum.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/memory.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/mime.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/module.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/monitor.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/montage-info.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/montage.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/morphology-apply.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/morphology-builtin.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/morphology-primitive.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/nt-base-command.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/nt-base-ghostscript.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/nt-base.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/nt-feature.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/opencl-device.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/opencl-enqueue.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/opencl-environment.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/opencl-initialize.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/opencl.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/option-image.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/option.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/pixel-fuzzy.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/pixel-gamma.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/pixel.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/policy-path.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/policy-value.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/policy.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/prepress.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/profile-property.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/profile-sync.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/profile.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/property.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/quantize-error.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/quantize-info.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/quantize-posterize.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/quantize-remap.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/quantize.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/quantum-type.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/quantum.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/random.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/registry.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/resample.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/resize-rescale.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/resize-sample.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/resize-scale.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/resize.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/resource.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/semaphore.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/shear-deskew.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/shear-rotate.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/shear.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/signature.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/splay-tree.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/statistic-measure.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/statistic-moments.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/statistic-polynomial.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/statistic.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/stream-read.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/stream.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/string-argv.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/string-copy.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/string-doubles.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/string-escape.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/string-info.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/string-list.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/string-si.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/string-strip.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/string-value.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/string.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/thread.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/threshold-auto.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/threshold-image.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/threshold-level.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/threshold.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/timer.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/token-glob.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/token-isglob.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/token-next.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/token.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/transform-crop.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/transform-region.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/transform-tiles.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/transform.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/type-list.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/type.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/utility-base64.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/utility-census.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/utility-expand.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/utility-path-components.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/utility-path.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/utility-unique.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/utility.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/version.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/vision-components.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/vision.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/visual-effects-blueshift.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/visual-effects-color-matrix.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/visual-effects-colorize.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/visual-effects-morph.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/visual-effects-noise.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/visual-effects-pixel-methods.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/visual-effects-sepia.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/visual-effects-stegano.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/visual-effects-wavelet.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/visual-effects.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/vms.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/widget-color.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/widget-command.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/widget-confirm.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/widget-dialog.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/widget-file.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/widget-font.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/widget-list.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/widget-menu.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/widget-prefs.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/widget-text.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/widget.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/xml-tree-file.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/xml-tree.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/xwindow-annotate.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/xwindow-free.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/xwindow-image.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/xwindow-import-image.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/xwindow-import.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/xwindow-info.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/xwindow-pixel.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/xwindow-search.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/xwindow-text.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/xwindow-visual.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickCore/xwindow.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickWand/tests/add_first.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickWand/tests/add_last.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickWand/tests/add_norm.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickWand/wand.c",
+   "score": 10.0
+  },
+  {
+   "path": "MagickWand/wandcli.c",
+   "score": 10.0
+  },
+  {
+   "path": "coders/clip.c",
+   "score": 10.0
+  },
+  {
+   "path": "coders/dot.c",
+   "score": 10.0
+  },
+  {
+   "path": "coders/mpr.c",
+   "score": 10.0
+  },
+  {
+   "path": "coders/pattern.c",
+   "score": 10.0
+  },
+  {
+   "path": "coders/x.c",
+   "score": 10.0
+  }
+ ],
+ "unscorable_files": []
+}
