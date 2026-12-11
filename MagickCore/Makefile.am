@@ -289,14 +289,27 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/composite-channel-blend-private.h \
   MagickCore/composite-channel-mix-private.h \
   MagickCore/composite-channel-groups-private.h \
-  MagickCore/composite-channel-undefined-to-colorize-private.h \
-  MagickCore/composite-channel-copy-black-to-divide-dst-private.h \
-  MagickCore/composite-channel-divide-src-to-hard-mix-private.h \
-  MagickCore/composite-channel-hue-to-luminize-private.h \
-  MagickCore/composite-channel-mathematics-to-multiply-private.h \
-  MagickCore/composite-channel-no-to-saturate-private.h \
-  MagickCore/composite-channel-screen-to-threshold-private.h \
-  MagickCore/composite-channel-vivid-light-to-divide-private.h \
+  MagickCore/composite-channel-undefined-to-color-burn-private.h \
+  MagickCore/composite-channel-bumpmap-to-copy-private.h \
+  MagickCore/composite-channel-copy-black-to-copy-yellow-private.h \
+  MagickCore/composite-channel-copy-red-private.h \
+  MagickCore/composite-channel-color-dodge-to-dissolve-private.h \
+  MagickCore/composite-channel-difference-to-dst-atop-private.h \
+  MagickCore/composite-channel-divide-src-to-dst-over-private.h \
+  MagickCore/composite-channel-dst-out-to-hard-mix-private.h \
+  MagickCore/composite-channel-darken-to-exclusion-private.h \
+  MagickCore/composite-channel-in-to-lighten-intensity-private.h \
+  MagickCore/composite-channel-lighten-to-luminize-private.h \
+  MagickCore/composite-channel-linear-burn-to-linear-light-private.h \
+  MagickCore/composite-channel-minus-dst-to-modulate-private.h \
+  MagickCore/composite-channel-modulus-subtract-to-multiply-private.h \
+  MagickCore/composite-channel-mathematics-to-pegtop-light-private.h \
+  MagickCore/composite-channel-overlay-to-screen-private.h \
+  MagickCore/composite-channel-soft-light-to-src-in-private.h \
+  MagickCore/composite-channel-pin-light-to-stereo-private.h \
+  MagickCore/composite-channel-threshold-to-interpolate-private.h \
+  MagickCore/composite-channel-reflect-to-divide-private.h \
+  MagickCore/composite-channel-src-out-to-rmse-private.h \
   MagickCore/composite-channel-private.h \
   MagickCore/composite-image-blend-private.h \
   MagickCore/composite-image-over-private.h \
@@ -1291,14 +1304,27 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/composite-channel-blend-private.h \
   MagickCore/composite-channel-mix-private.h \
   MagickCore/composite-channel-groups-private.h \
-  MagickCore/composite-channel-undefined-to-colorize-private.h \
-  MagickCore/composite-channel-copy-black-to-divide-dst-private.h \
-  MagickCore/composite-channel-divide-src-to-hard-mix-private.h \
-  MagickCore/composite-channel-hue-to-luminize-private.h \
-  MagickCore/composite-channel-mathematics-to-multiply-private.h \
-  MagickCore/composite-channel-no-to-saturate-private.h \
-  MagickCore/composite-channel-screen-to-threshold-private.h \
-  MagickCore/composite-channel-vivid-light-to-divide-private.h \
+  MagickCore/composite-channel-undefined-to-color-burn-private.h \
+  MagickCore/composite-channel-bumpmap-to-copy-private.h \
+  MagickCore/composite-channel-copy-black-to-copy-yellow-private.h \
+  MagickCore/composite-channel-copy-red-private.h \
+  MagickCore/composite-channel-color-dodge-to-dissolve-private.h \
+  MagickCore/composite-channel-difference-to-dst-atop-private.h \
+  MagickCore/composite-channel-divide-src-to-dst-over-private.h \
+  MagickCore/composite-channel-dst-out-to-hard-mix-private.h \
+  MagickCore/composite-channel-darken-to-exclusion-private.h \
+  MagickCore/composite-channel-in-to-lighten-intensity-private.h \
+  MagickCore/composite-channel-lighten-to-luminize-private.h \
+  MagickCore/composite-channel-linear-burn-to-linear-light-private.h \
+  MagickCore/composite-channel-minus-dst-to-modulate-private.h \
+  MagickCore/composite-channel-modulus-subtract-to-multiply-private.h \
+  MagickCore/composite-channel-mathematics-to-pegtop-light-private.h \
+  MagickCore/composite-channel-overlay-to-screen-private.h \
+  MagickCore/composite-channel-soft-light-to-src-in-private.h \
+  MagickCore/composite-channel-pin-light-to-stereo-private.h \
+  MagickCore/composite-channel-threshold-to-interpolate-private.h \
+  MagickCore/composite-channel-reflect-to-divide-private.h \
+  MagickCore/composite-channel-src-out-to-rmse-private.h \
   MagickCore/composite-channel-private.h \
   MagickCore/composite-image-blend-private.h \
   MagickCore/composite-image-over-private.h \

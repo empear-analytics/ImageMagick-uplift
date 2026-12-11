@@ -16,7 +16,7 @@
   MagickCore private composite channel color methods: the row, pixel and
   channel input structs, and GetCompositeChannelColor. composite-image.c
   includes this header only, directly before
-  composite-channel-undefined-to-colorize-private.h.
+  composite-channel-undefined-to-color-burn-private.h.
 */
 #ifndef MAGICKCORE_COMPOSITE_CHANNEL_GROUPS_PRIVATE_H
 #define MAGICKCORE_COMPOSITE_CHANNEL_GROUPS_PRIVATE_H
