@@ -520,14 +520,18 @@ static void ConvertColorThresholdRangeLab(const ColorThresholdRange *range,
 static void ConvertColorThresholdRange(const ColorThresholdRange *range,
   PixelInfo *start,PixelInfo *stop)
 {
+  const RGBToGenericTarget
+    start_target = { (&(*start).red), (&(*start).green), (&(*start).blue) },
+    stop_target = { (&(*stop).red), (&(*stop).green), (&(*stop).blue) };
+
   switch (range->image->colorspace)
   {
     case HCLColorspace:
     {
       ConvertRGBToHCL(range->start_color->red,range->start_color->green,
-        range->start_color->blue,&(*start).red,&(*start).green,&(*start).blue);
+        range->start_color->blue,&start_target);
       ConvertRGBToHCL(range->stop_color->red,range->stop_color->green,
-        range->stop_color->blue,&(*stop).red,&(*stop).green,&(*stop).blue);
+        range->stop_color->blue,&stop_target);
       break;
     }
     case HSBColorspace:
