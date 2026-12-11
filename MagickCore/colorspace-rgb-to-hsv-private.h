@@ -78,8 +78,13 @@ static inline void ConvertXYZToDisplayP3(const double X,const double Y,
 }
 
 static inline void ConvertRGBToDisplayP3(const double red,const double green,
-  const double blue,double *r,double *g,double *b)
+  const double blue,const RGBToGenericTarget *output)
 {
+  double
+    *const r = output->X,
+    *const g = output->Y,
+    *const b = output->Z;
+
   double
     X,
     Y,
