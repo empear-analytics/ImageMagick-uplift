@@ -553,9 +553,9 @@ static void ConvertColorThresholdRange(const ColorThresholdRange *range,
     case HSVColorspace:
     {
       ConvertRGBToHSV(range->start_color->red,range->start_color->green,
-        range->start_color->blue,&(*start).red,&(*start).green,&(*start).blue);
+        range->start_color->blue,&start_target);
       ConvertRGBToHSV(range->stop_color->red,range->stop_color->green,
-        range->stop_color->blue,&(*stop).red,&(*stop).green,&(*stop).blue);
+        range->stop_color->blue,&stop_target);
       break;
     }
     case HWBColorspace:

@@ -184,9 +184,12 @@ static MagickBooleanType ValidateRGBToHSV()
     s,
     v;
 
+  const RGBToGenericTarget
+    target = { (&h), (&s), (&v) };
+
   (void) FormatLocaleFile(stdout,"  RGBToHSV");
   ConvertRGBToHSV(0.545877*(double) QuantumRange,0.966567*(double)
-    QuantumRange,0.463759*(double) QuantumRange,&h,&s,&v);
+    QuantumRange,0.463759*(double) QuantumRange,&target);
   if ((fabs(h-110.200859/360.0) >= ReferenceEpsilon) ||
       (fabs(s-0.520200) >= ReferenceEpsilon) ||
       (fabs(v-0.966567) >= ReferenceEpsilon))

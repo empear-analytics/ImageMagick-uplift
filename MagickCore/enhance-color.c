@@ -821,12 +821,6 @@ static inline void ModulateHSL(const ModulateInfo *modulate_info,
   ModulateHueSpace(&conversion,red,green,blue);
 }
 
-static inline void ConvertRGBToHSVEntry(const double red,const double green,
-  const double blue,const RGBToGenericTarget *target)
-{
-  ConvertRGBToHSV(red,green,blue,target->X,target->Y,target->Z);
-}
-
 static inline void ConvertHSVToRGBEntry(const double hue,
   const double saturation,const double value,const XYZToRGBTarget *target)
 {
@@ -838,7 +832,7 @@ static inline void ModulateHSV(const ModulateInfo *modulate_info,
   double *red,double *green,double *blue)
 {
   const ModulateConversion
-    conversion = { modulate_info,ConvertRGBToHSVEntry,ConvertHSVToRGBEntry };
+    conversion = { modulate_info,ConvertRGBToHSV,ConvertHSVToRGBEntry };
 
   ModulateHueSpace(&conversion,red,green,blue);
 }

@@ -101,8 +101,13 @@ static inline void ConvertRGBToDisplayP3(const double red,const double green,
 }
 
 static inline void ConvertRGBToHSV(const double red,const double green,
-  const double blue,double *hue,double *saturation,double *value)
+  const double blue,const RGBToGenericTarget *target)
 {
+  double
+    *const hue = target->X,
+    *const saturation = target->Y,
+    *const value = target->Z;
+
   double
     c,
     max,

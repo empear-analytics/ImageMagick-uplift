@@ -260,7 +260,7 @@ static const RGBToGenericMethod
     { HSBColorspace, NULL, NULL, ConvertRGBToHSB, NULL },
     { HSIColorspace, ConvertRGBToHSI, NULL, NULL, NULL },
     { HSLColorspace, ConvertRGBToHSL, NULL, NULL, NULL },
-    { HSVColorspace, ConvertRGBToHSV, NULL, NULL, NULL },
+    { HSVColorspace, NULL, NULL, ConvertRGBToHSV, NULL },
     { HWBColorspace, ConvertRGBToHWB, NULL, NULL, NULL },
     { LabColorspace, NULL, ConvertRGBToLab, NULL, NULL },
     { LCHColorspace, NULL, ConvertRGBToLCHab, NULL, NULL },
