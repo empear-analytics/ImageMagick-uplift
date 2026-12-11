@@ -483,9 +483,12 @@ static MagickBooleanType ValidateRGBToYIQ()
     q,
     y;
 
+  const RGBToGenericTarget
+    target = { (&y), (&i), (&q) };
+
   (void) FormatLocaleFile(stdout,"  RGBToYIQ");
   ConvertRGBToYIQ(0.545877*(double) QuantumRange,0.966567*(double)
-    QuantumRange,0.463759*(double) QuantumRange,&y,&i,&q);
+    QuantumRange,0.463759*(double) QuantumRange,&target);
   if ((fabs(y-0.783460) >= ReferenceEpsilon) ||
       (fabs(i-(-0.089078)) >= ReferenceEpsilon) ||
       (fabs(q-(-0.245399)) >= ReferenceEpsilon))
