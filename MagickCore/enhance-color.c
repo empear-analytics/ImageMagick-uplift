@@ -840,6 +840,9 @@ static inline void ModulateHWB(const ModulateInfo *modulate_info,
   const RGBToGenericTarget
     hwb = { (&hue), (&whiteness), (&blackness) };
 
+  const XYZToRGBTarget
+    rgb = { red, green, blue };
+
   /*
     Increase or decrease color blackness, whiteness, or hue.
   */
@@ -847,7 +850,7 @@ static inline void ModulateHWB(const ModulateInfo *modulate_info,
   hue+=fmod((percent_hue-100.0),200.0)/200.0;
   blackness*=0.01*percent_blackness;
   whiteness*=0.01*percent_whiteness;
-  ConvertHWBToRGB(hue,whiteness,blackness,red,green,blue);
+  ConvertHWBToRGB(hue,whiteness,blackness,&rgb);
 }
 
 typedef void
