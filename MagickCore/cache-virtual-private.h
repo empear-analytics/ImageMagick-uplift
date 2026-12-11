@@ -107,17 +107,6 @@ static inline MagickModulo VirtualPixelModulo(const ssize_t offset,
   return(modulo);
 }
 
-typedef struct _CacheRegion
-{
-  ssize_t
-    x,
-    y;
-
-  size_t
-    columns,
-    rows;
-} CacheRegion;
-
 static inline MagickBooleanType IsRegionInsideCache(const CacheInfo *cache_info,
   const CacheRegion *region)
 {

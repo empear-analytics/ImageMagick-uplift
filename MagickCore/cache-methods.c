@@ -100,25 +100,23 @@ extern "C" {
 #endif
 
 static const Quantum
-  *GetVirtualPixelCache(const Image *,const VirtualPixelMethod,const ssize_t,
-    const ssize_t,const size_t,const size_t,ExceptionInfo *),
+  *GetVirtualPixelCache(const Image *,const VirtualPixelRegion *,
+    ExceptionInfo *),
   *GetVirtualPixelsCache(const Image *);
 
 static const void
   *GetVirtualMetacontentFromCache(const Image *);
 
 static MagickBooleanType
-  GetOneAuthenticPixelFromCache(Image *,const ssize_t,const ssize_t,Quantum *,
+  GetOneAuthenticPixelFromCache(Image *,const OffsetInfo *,Quantum *,
     ExceptionInfo *),
-  GetOneVirtualPixelFromCache(const Image *,const VirtualPixelMethod,
-    const ssize_t,const ssize_t,Quantum *,ExceptionInfo *),
+  GetOneVirtualPixelFromCache(const Image *,const VirtualPixelOffset *,
+    Quantum *,ExceptionInfo *),
   SyncAuthenticPixelsCache(Image *,ExceptionInfo *);
 
 static Quantum
-  *GetAuthenticPixelsCache(Image *,const ssize_t,const ssize_t,const size_t,
-    const size_t,ExceptionInfo *),
-  *QueueAuthenticPixelsCache(Image *,const ssize_t,const ssize_t,const size_t,
-    const size_t,ExceptionInfo *);
+  *GetAuthenticPixelsCache(Image *,const CacheRegion *,ExceptionInfo *),
+  *QueueAuthenticPixelsCache(Image *,const CacheRegion *,ExceptionInfo *);
 
 #if defined(__cplusplus) || defined(c_plusplus)
 }
@@ -269,8 +267,11 @@ MagickExport Quantum *GetAuthenticPixels(Image *image,const ssize_t x,
   if (cache_info->methods.get_authentic_pixels_handler !=
       (GetAuthenticPixelsHandler) NULL)
     {
-      pixels=cache_info->methods.get_authentic_pixels_handler(image,x,y,columns,
-        rows,exception);
+      const CacheRegion
+        cache_region = { x, y, columns, rows };
+
+      pixels=cache_info->methods.get_authentic_pixels_handler(image,
+        &cache_region,exception);
       return(pixels);
     }
   assert(id < (int) cache_info->number_threads);
@@ -308,9 +309,8 @@ MagickExport Quantum *GetAuthenticPixels(Image *image,const ssize_t x,
 %    o exception: return any errors or warnings in this structure.
 %
 */
-static Quantum *GetAuthenticPixelsCache(Image *image,const ssize_t x,
-  const ssize_t y,const size_t columns,const size_t rows,
-  ExceptionInfo *exception)
+static Quantum *GetAuthenticPixelsCache(Image *image,
+  const CacheRegion *cache_region,ExceptionInfo *exception)
 {
   CacheInfo
     *magick_restrict cache_info;
@@ -331,7 +331,8 @@ static Quantum *GetAuthenticPixelsCache(Image *image,const ssize_t x,
   assert(id < (int) cache_info->number_threads);
   {
     const AuthenticPixelCacheRegion
-      region = { x, y, columns, rows, cache_info->nexus_info[id] };
+      region = { cache_region->x, cache_region->y, cache_region->columns,
+        cache_region->rows, cache_info->nexus_info[id] };
 
     pixels=GetAuthenticPixelCacheNexus(image,&region,exception);
   }
@@ -406,8 +407,18 @@ MagickExport MagickBooleanType GetOneAuthenticPixel(Image *image,
   assert(cache_info->signature == MagickCoreSignature);
   (void) memset(pixel,0,MaxPixelChannels*sizeof(*pixel));
   if (cache_info->methods.get_one_authentic_pixel_from_handler != (GetOneAuthenticPixelFromHandler) NULL)
-    return(cache_info->methods.get_one_authentic_pixel_from_handler(image,x,y,pixel,exception));
-  q=GetAuthenticPixelsCache(image,x,y,1UL,1UL,exception);
+    {
+      const OffsetInfo
+        offset = { x, y };
+
+      return(cache_info->methods.get_one_authentic_pixel_from_handler(image,&offset,pixel,exception));
+    }
+  {
+    const CacheRegion
+      cache_region = { x, y, 1UL, 1UL };
+
+    q=GetAuthenticPixelsCache(image,&cache_region,exception);
+  }
   return(CopyPixel(image,q,pixel));
 }
 
@@ -437,7 +448,7 @@ MagickExport MagickBooleanType GetOneAuthenticPixel(Image *image,
 %
 */
 static MagickBooleanType GetOneAuthenticPixelFromCache(Image *image,
-  const ssize_t x,const ssize_t y,Quantum *pixel,ExceptionInfo *exception)
+  const OffsetInfo *offset,Quantum *pixel,ExceptionInfo *exception)
 {
   CacheInfo
     *magick_restrict cache_info;
@@ -457,7 +468,7 @@ static MagickBooleanType GetOneAuthenticPixelFromCache(Image *image,
   (void) memset(pixel,0,MaxPixelChannels*sizeof(*pixel));
   {
     const AuthenticPixelCacheRegion
-      region = { x, y, 1UL, 1UL, cache_info->nexus_info[id] };
+      region = { offset->x, offset->y, 1UL, 1UL, cache_info->nexus_info[id] };
 
     q=GetAuthenticPixelCacheNexus(image,&region,exception);
   }
@@ -509,8 +520,13 @@ MagickExport MagickBooleanType GetOneVirtualPixel(const Image *image,
   (void) memset(pixel,0,MaxPixelChannels*sizeof(*pixel));
   if (cache_info->methods.get_one_virtual_pixel_from_handler !=
        (GetOneVirtualPixelFromHandler) NULL)
-    return(cache_info->methods.get_one_virtual_pixel_from_handler(image,
-      GetPixelCacheVirtualMethod(image),x,y,pixel,exception));
+    {
+      const VirtualPixelOffset
+        offset = { GetPixelCacheVirtualMethod(image), x, y };
+
+      return(cache_info->methods.get_one_virtual_pixel_from_handler(image,
+        &offset,pixel,exception));
+    }
   assert(id < (int) cache_info->number_threads);
   {
     const VirtualPixelCacheQuery
@@ -551,8 +567,7 @@ MagickExport MagickBooleanType GetOneVirtualPixel(const Image *image,
 %
 */
 static MagickBooleanType GetOneVirtualPixelFromCache(const Image *image,
-  const VirtualPixelMethod virtual_pixel_method,const ssize_t x,const ssize_t y,
-  Quantum *pixel,ExceptionInfo *exception)
+  const VirtualPixelOffset *offset,Quantum *pixel,ExceptionInfo *exception)
 {
   CacheInfo
     *magick_restrict cache_info;
@@ -572,10 +587,10 @@ static MagickBooleanType GetOneVirtualPixelFromCache(const Image *image,
   (void) memset(pixel,0,MaxPixelChannels*sizeof(*pixel));
   {
     const VirtualPixelCacheQuery
-      query = { image, virtual_pixel_method, 1UL, 1UL,
+      query = { image, offset->virtual_pixel_method, 1UL, 1UL,
         cache_info->nexus_info[id] };
 
-    p=GetVirtualPixelCacheNexus(&query,x,y,exception);
+    p=GetVirtualPixelCacheNexus(&query,offset->x,offset->y,exception);
   }
   return(CopyPixel(image,p,pixel));
 }
@@ -733,18 +748,17 @@ static const void *GetVirtualMetacontentFromCache(const Image *image)
 %
 */
 static const Quantum *GetVirtualPixelCache(const Image *image,
-  const VirtualPixelMethod virtual_pixel_method,const ssize_t x,const ssize_t y,
-  const size_t columns,const size_t rows,ExceptionInfo *exception)
+  const VirtualPixelRegion *region,ExceptionInfo *exception)
 {
   const Quantum
     *magick_restrict p;
 
   {
     const VirtualPixelCacheQuery
-      query = { image, virtual_pixel_method, columns, rows,
-        GetImageThreadNexus(image) };
+      query = { image, region->virtual_pixel_method, region->columns,
+        region->rows, GetImageThreadNexus(image) };
 
-    p=GetVirtualPixelCacheNexus(&query,x,y,exception);
+    p=GetVirtualPixelCacheNexus(&query,region->x,region->y,exception);
   }
   return(p);
 }
@@ -803,8 +817,13 @@ MagickExport const Quantum *GetVirtualPixels(const Image *image,
   cache_info=GetImageCacheInfo(image);
   if (cache_info->methods.get_virtual_pixel_handler !=
        (GetVirtualPixelHandler) NULL)
-    return(cache_info->methods.get_virtual_pixel_handler(image,
-      GetPixelCacheVirtualMethod(image),x,y,columns,rows,exception));
+    {
+      const VirtualPixelRegion
+        region = { GetPixelCacheVirtualMethod(image), x, y, columns, rows };
+
+      return(cache_info->methods.get_virtual_pixel_handler(image,&region,
+        exception));
+    }
   assert(id < (int) cache_info->number_threads);
   {
     const VirtualPixelCacheQuery
@@ -869,9 +888,8 @@ static const Quantum *GetVirtualPixelsCache(const Image *image)
 %    o exception: return any errors or warnings in this structure.
 %
 */
-static Quantum *QueueAuthenticPixelsCache(Image *image,const ssize_t x,
-  const ssize_t y,const size_t columns,const size_t rows,
-  ExceptionInfo *exception)
+static Quantum *QueueAuthenticPixelsCache(Image *image,
+  const CacheRegion *cache_region,ExceptionInfo *exception)
 {
   CacheInfo
     *magick_restrict cache_info;
@@ -890,7 +908,8 @@ static Quantum *QueueAuthenticPixelsCache(Image *image,const ssize_t x,
   assert(id < (int) cache_info->number_threads);
   {
     const AuthenticPixelCacheRegion
-      region = { x, y, columns, rows, cache_info->nexus_info[id] };
+      region = { cache_region->x, cache_region->y, cache_region->columns,
+        cache_region->rows, cache_info->nexus_info[id] };
 
     pixels=QueueAuthenticPixelCacheNexus(image,&region,MagickFalse,exception);
   }
@@ -968,8 +987,11 @@ MagickExport Quantum *QueueAuthenticPixels(Image *image,const ssize_t x,
   if (cache_info->methods.queue_authentic_pixels_handler !=
       (QueueAuthenticPixelsHandler) NULL)
     {
-      pixels=cache_info->methods.queue_authentic_pixels_handler(image,x,y,
-        columns,rows,exception);
+      const CacheRegion
+        cache_region = { x, y, columns, rows };
+
+      pixels=cache_info->methods.queue_authentic_pixels_handler(image,
+        &cache_region,exception);
       return(pixels);
     }
   assert(id < (int) cache_info->number_threads);

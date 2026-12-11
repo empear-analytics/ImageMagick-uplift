@@ -54,9 +54,8 @@ extern "C" {
 %    o exception: return any errors or warnings in this structure.
 %
 */
-static Quantum *GetAuthenticPixelsStream(Image *image,const ssize_t x,
-  const ssize_t y,const size_t columns,const size_t rows,
-  ExceptionInfo *exception)
+static Quantum *GetAuthenticPixelsStream(Image *image,
+  const CacheRegion *region,ExceptionInfo *exception)
 {
   Quantum
     *pixels;
@@ -65,7 +64,7 @@ static Quantum *GetAuthenticPixelsStream(Image *image,const ssize_t x,
   assert(image->signature == MagickCoreSignature);
   if (IsEventLogging() != MagickFalse)
     (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",image->filename);
-  pixels=QueueAuthenticPixelsStream(image,x,y,columns,rows,exception);
+  pixels=QueueAuthenticPixelsStream(image,region,exception);
   return(pixels);
 }
 
@@ -142,7 +141,7 @@ static void SetStreamBackgroundPixel(const Image *image,Quantum *pixel)
 }
 
 static MagickBooleanType GetOneAuthenticPixelFromStream(Image *image,
-  const ssize_t x,const ssize_t y,Quantum *pixel,ExceptionInfo *exception)
+  const OffsetInfo *offset,Quantum *pixel,ExceptionInfo *exception)
 {
   Quantum
     *p;
@@ -153,7 +152,12 @@ static MagickBooleanType GetOneAuthenticPixelFromStream(Image *image,
   assert(image != (Image *) NULL);
   assert(image->signature == MagickCoreSignature);
   (void) memset(pixel,0,MaxPixelChannels*sizeof(*pixel));
-  p=GetAuthenticPixelsStream(image,x,y,1,1,exception);
+  {
+    const CacheRegion
+      region = { offset->x, offset->y, 1, 1 };
+
+    p=GetAuthenticPixelsStream(image,&region,exception);
+  }
   if (p == (Quantum *) NULL)
     {
       SetStreamBackgroundPixel(image,pixel);
@@ -201,8 +205,7 @@ static MagickBooleanType GetOneAuthenticPixelFromStream(Image *image,
 %
 */
 static MagickBooleanType GetOneVirtualPixelFromStream(const Image *image,
-  const VirtualPixelMethod virtual_pixel_method,const ssize_t x,const ssize_t y,
-  Quantum *pixel,ExceptionInfo *exception)
+  const VirtualPixelOffset *offset,Quantum *pixel,ExceptionInfo *exception)
 {
   const Quantum
     *p;
@@ -213,7 +216,12 @@ static MagickBooleanType GetOneVirtualPixelFromStream(const Image *image,
   assert(image != (Image *) NULL);
   assert(image->signature == MagickCoreSignature);
   (void) memset(pixel,0,MaxPixelChannels*sizeof(*pixel));
-  p=GetVirtualPixelStream(image,virtual_pixel_method,x,y,1,1,exception);
+  {
+    const VirtualPixelRegion
+      region = { offset->virtual_pixel_method, offset->x, offset->y, 1, 1 };
+
+    p=GetVirtualPixelStream(image,&region,exception);
+  }
   if (p == (const Quantum *) NULL)
     {
       pixel[RedPixelChannel]=ClampToQuantum(image->background_color.red);
@@ -360,8 +368,16 @@ static inline MagickBooleanType AcquireStreamPixels(CacheInfo *cache_info,
 }
 
 static inline MagickBooleanType IsOutsideStreamRegion(const Image *image,
-  const ssize_t x,const ssize_t y,const size_t columns,const size_t rows)
+  const VirtualPixelRegion *region)
 {
+  const ssize_t
+    x = region->x,
+    y = region->y;
+
+  const size_t
+    columns = region->columns,
+    rows = region->rows;
+
   return(((x < 0) || (y < 0) ||
     ((x+(ssize_t) columns) > (ssize_t) image->columns) ||
     ((y+(ssize_t) rows) > (ssize_t) image->rows) ||
@@ -427,14 +443,10 @@ static Quantum *AcquireStreamRegion(CacheInfo *cache_info,const size_t columns,
 }
 
 static const Quantum *GetVirtualPixelStream(const Image *image,
-  const VirtualPixelMethod magick_unused(virtual_pixel_method),const ssize_t x,
-  const ssize_t y,const size_t columns,const size_t rows,
-  ExceptionInfo *exception)
+  const VirtualPixelRegion *region,ExceptionInfo *exception)
 {
   CacheInfo
     *cache_info;
-
-  magick_unreferenced(virtual_pixel_method);
 
   /*
     Validate pixel cache geometry.
@@ -443,7 +455,7 @@ static const Quantum *GetVirtualPixelStream(const Image *image,
   assert(image->signature == MagickCoreSignature);
   if (IsEventLogging() != MagickFalse)
     (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",image->filename);
-  if (IsOutsideStreamRegion(image,x,y,columns,rows) != MagickFalse)
+  if (IsOutsideStreamRegion(image,region) != MagickFalse)
     {
       (void) ThrowMagickException(exception,GetMagickModule(),StreamError,
         "ImageDoesNotContainTheStreamGeometry","`%s'",image->filename);
@@ -454,7 +466,8 @@ static const Quantum *GetVirtualPixelStream(const Image *image,
   /*
     Pixels are stored in a temporary buffer until they are synced to the cache.
   */
-  return(AcquireStreamRegion(cache_info,columns,rows,exception));
+  return(AcquireStreamRegion(cache_info,region->columns,region->rows,
+    exception));
 }
 
 /*
@@ -540,9 +553,8 @@ static inline MagickBooleanType IsOutsideStreamPixel(const Image *image,
     (y >= (ssize_t) image->rows)) ? MagickTrue : MagickFalse);
 }
 
-static Quantum *QueueAuthenticPixelsStream(Image *image,const ssize_t x,
-  const ssize_t y,const size_t columns,const size_t rows,
-  ExceptionInfo *exception)
+static Quantum *QueueAuthenticPixelsStream(Image *image,
+  const CacheRegion *region,ExceptionInfo *exception)
 {
   CacheInfo
     *cache_info;
@@ -557,7 +569,7 @@ static Quantum *QueueAuthenticPixelsStream(Image *image,const ssize_t x,
     Validate pixel cache geometry.
   */
   assert(image != (Image *) NULL);
-  if (IsOutsideStreamPixel(image,x,y) != MagickFalse)
+  if (IsOutsideStreamPixel(image,region->x,region->y) != MagickFalse)
     {
       (void) ThrowMagickException(exception,GetMagickModule(),StreamError,
         "ImageDoesNotContainTheStreamGeometry","`%s'",image->filename);
@@ -593,9 +605,10 @@ static Quantum *QueueAuthenticPixelsStream(Image *image,const ssize_t x,
   /*
     Pixels are stored in a temporary buffer until they are synced to the cache.
   */
-  cache_info->columns=columns;
-  cache_info->rows=rows;
-  return(AcquireStreamRegion(cache_info,columns,rows,exception));
+  cache_info->columns=region->columns;
+  cache_info->rows=region->rows;
+  return(AcquireStreamRegion(cache_info,region->columns,region->rows,
+    exception));
 }
 
 #if defined(__cplusplus) || defined(c_plusplus)
