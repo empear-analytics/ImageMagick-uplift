@@ -104,9 +104,16 @@ static inline void ConvertXYZToLCHuv(const double X,const double Y,
 }
 
 static inline void ConvertRGBToLCHuv(const double red,const double green,
-  const double blue,const IlluminantType illuminant,double *luma,double *chroma,
-  double *hue)
+  const double blue,const RGBToIlluminantTarget *output)
 {
+  const IlluminantType
+    illuminant = output->illuminant;
+
+  double
+    *const luma = output->X,
+    *const chroma = output->Y,
+    *const hue = output->Z;
+
   double
     X,
     Y,

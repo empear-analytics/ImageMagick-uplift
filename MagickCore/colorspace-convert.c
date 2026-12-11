@@ -265,7 +265,7 @@ static const RGBToGenericMethod
     { LabColorspace, NULL, NULL, NULL, ConvertRGBToLab },
     { LCHColorspace, NULL, NULL, NULL, ConvertRGBToLCHab },
     { LCHabColorspace, NULL, NULL, NULL, ConvertRGBToLCHab },
-    { LCHuvColorspace, NULL, ConvertRGBToLCHuv, NULL, NULL },
+    { LCHuvColorspace, NULL, NULL, NULL, ConvertRGBToLCHuv },
     { LMSColorspace, NULL, NULL, ConvertRGBToLMS, NULL },
     { LuvColorspace, NULL, NULL, NULL, ConvertRGBToLuv },
     { OklabColorspace, ConvertRGBToOklab, NULL, NULL, NULL },
