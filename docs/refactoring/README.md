@@ -85,7 +85,8 @@ determine Code Health score", asked three times): 145 hold no function body, the
 are fragments included in place or `static const` tables. `.c` and `.h` together: 820
 scored files, mean 9.95, 731 at 10, none red; the 5 yellow files are OpenCL kernel
 headers. Every MagickCore file below 10 has a row in the playbook's *Known plateaus*
-naming the ruling that holds it there.
+naming the owner's ruling that holds it there (for six kernel fragments campaign A
+re-cut on 2026-12-03, the 2026-12-07 kernel ruling's reason, pending confirmation).
 
 ---
 
