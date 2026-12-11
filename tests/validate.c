@@ -463,9 +463,12 @@ static MagickBooleanType ValidateRGBToYDbDr()
     Dr,
     Y;
 
+  const RGBToGenericTarget
+    target = { (&Y), (&Db), (&Dr) };
+
   (void) FormatLocaleFile(stdout,"  RGBToYDbDr");
   ConvertRGBToYDbDr(0.545877*(double) QuantumRange,0.966567*(double)
-    QuantumRange,0.463759*(double) QuantumRange,&Y,&Db,&Dr);
+    QuantumRange,0.463759*(double) QuantumRange,&target);
   if ((fabs(Y-0.783460) >= ReferenceEpsilon) ||
       (fabs(Db-(-0.480932)) >= ReferenceEpsilon) ||
       (fabs(Dr-0.451670) >= ReferenceEpsilon))
