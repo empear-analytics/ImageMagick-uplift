@@ -22,7 +22,7 @@
 extern "C" {
 #endif
 
-static void CompositeChannelRangeUndefinedToDifference(
+static void CompositeChannelRangeUndefinedToDivideDst(
   const CompositeRowInputs *row,const CompositePixelInputs *authentic,
   const CompositeChannelInputs *tile,MagickRealType *pixel)
 {
@@ -34,10 +34,10 @@ static void CompositeChannelRangeUndefinedToDifference(
       CompositeChannelRangeUndefinedToColorize(row,authentic,tile,pixel);
       return;
     }
-  CompositeChannelRangeCopyBlackToDifference(row,authentic,tile,pixel);
+  CompositeChannelRangeCopyBlackToDivideDst(row,authentic,tile,pixel);
 }
 
-static void CompositeChannelRangeDisplaceToDivide(
+static void CompositeChannelRangeDivideSrcToDivide(
   const CompositeRowInputs *row,const CompositePixelInputs *authentic,
   const CompositeChannelInputs *tile,MagickRealType *pixel)
 {
@@ -46,7 +46,7 @@ static void CompositeChannelRangeDisplaceToDivide(
 
   if (compose <= HardMixCompositeOp)
     {
-      CompositeChannelRangeDisplaceToHardMix(row,authentic,tile,pixel);
+      CompositeChannelRangeDivideSrcToHardMix(row,authentic,tile,pixel);
       return;
     }
   if (compose <= LuminizeCompositeOp)
@@ -79,12 +79,12 @@ static void CompositeChannelColor(const CompositeRowInputs *row,
   const CompositeOperator
     compose = row->compose;
 
-  if (compose <= DifferenceCompositeOp)
+  if (compose <= DivideDstCompositeOp)
     {
-      CompositeChannelRangeUndefinedToDifference(row,authentic,tile,pixel);
+      CompositeChannelRangeUndefinedToDivideDst(row,authentic,tile,pixel);
       return;
     }
-  CompositeChannelRangeDisplaceToDivide(row,authentic,tile,pixel);
+  CompositeChannelRangeDivideSrcToDivide(row,authentic,tile,pixel);
 }
 
 #if defined(__cplusplus) || defined(c_plusplus)

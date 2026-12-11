@@ -14,14 +14,14 @@
   limitations under the License.
 
   MagickCore private composite channel color methods:
-  CompositeChannelRangeCopyBlackToDifference, which CompositeChannelColor
+  CompositeChannelRangeCopyBlackToDivideDst, which CompositeChannelColor
   reaches for the operators from CopyBlackCompositeOp to
-  DifferenceCompositeOp, and the selections it calls for each run of them.
+  DivideDstCompositeOp, and the selections it calls for each run of them.
   composite-image.c includes this header only, directly after
   composite-channel-undefined-to-colorize-private.h.
 */
-#ifndef MAGICKCORE_COMPOSITE_CHANNEL_COPY_BLACK_TO_DIFFERENCE_PRIVATE_H
-#define MAGICKCORE_COMPOSITE_CHANNEL_COPY_BLACK_TO_DIFFERENCE_PRIVATE_H
+#ifndef MAGICKCORE_COMPOSITE_CHANNEL_COPY_BLACK_TO_DIVIDE_DST_PRIVATE_H
+#define MAGICKCORE_COMPOSITE_CHANNEL_COPY_BLACK_TO_DIVIDE_DST_PRIVATE_H
 
 #if defined(__cplusplus) || defined(c_plusplus)
 extern "C" {
@@ -245,7 +245,69 @@ static void CompositeChannelColorDarkenIntensityToDifference(
   }
 }
 
-static void CompositeChannelRangeCopyBlackToDifference(
+static void CompositeChannelColorDisplaceToDivideDst(
+  const CompositeRowInputs *row,const CompositePixelInputs *authentic,
+  const CompositeChannelInputs *tile,MagickRealType *pixel)
+{
+  const CompositeOperator
+    compose = row->compose;
+
+  const MagickRealType
+    canvas_dissolve = row->canvas_dissolve,
+    source_dissolve = row->source_dissolve;
+
+  const MagickBooleanType
+    compose_sync = row->compose_sync;
+
+  const MagickRealType
+    Da = authentic->Da,
+    Sa = authentic->Sa;
+
+  const MagickRealType
+    Dc = tile->Dc,
+    Dca = tile->Dca,
+    Sc = tile->Sc,
+    Sca = tile->Sca;
+
+  const double
+    gamma = tile->gamma;
+
+  switch (compose)
+  {
+    case DisplaceCompositeOp:
+    case DistortCompositeOp:
+    {
+      (*pixel)=Sc;
+      break;
+    }
+    case DissolveCompositeOp:
+    {
+      (*pixel)=gamma*(source_dissolve*Sa*Sc-source_dissolve*Sa*
+        canvas_dissolve*Da*Dc+canvas_dissolve*Da*Dc);
+      break;
+    }
+    case DivideDstCompositeOp:
+    {
+      if (compose_sync == MagickFalse)
+        {
+          (*pixel)=GetChannelQuotient(Sc,Dc);
+          break;
+        }
+      if (fabs(Dca) < MagickEpsilon)
+        (*pixel)=(double) QuantumRange*gamma*(Sca+(1.0-Sa));
+      else
+        (*pixel)=(double) QuantumRange*gamma*(Sca/Dca+Sca*(1.0-Da)+Dca*(1.0-Sa));
+      break;
+    }
+    default:
+    {
+      (*pixel)=Sc;
+      break;
+    }
+  }
+}
+
+static void CompositeChannelRangeCopyBlackToDivideDst(
   const CompositeRowInputs *row,const CompositePixelInputs *authentic,
   const CompositeChannelInputs *tile,MagickRealType *pixel)
 {
@@ -267,7 +329,13 @@ static void CompositeChannelRangeCopyBlackToDifference(
       CompositeChannelColorCopyRedToDarken(row,authentic,tile,pixel);
       return;
     }
-  CompositeChannelColorDarkenIntensityToDifference(row,authentic,tile,pixel);
+  if (compose <= DifferenceCompositeOp)
+    {
+      CompositeChannelColorDarkenIntensityToDifference(row,authentic,tile,
+        pixel);
+      return;
+    }
+  CompositeChannelColorDisplaceToDivideDst(row,authentic,tile,pixel);
 }
 
 #if defined(__cplusplus) || defined(c_plusplus)
