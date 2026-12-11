@@ -311,9 +311,12 @@ static MagickBooleanType ValidateRGBToLMS()
     M,
     S;
 
+  const RGBToGenericTarget
+    target = { (&L), (&M), (&S) };
+
   (void) FormatLocaleFile(stdout,"  RGBToLMS");
   ConvertRGBToLMS(0.545877*(double) QuantumRange,0.966567*(double)
-    QuantumRange,0.463759*(double) QuantumRange,&L,&M,&S);
+    QuantumRange,0.463759*(double) QuantumRange,&target);
   if ((fabs(L-0.611749) >= ReferenceEpsilon) ||
       (fabs(M-0.910088) >= ReferenceEpsilon) ||
       (fabs(S-0.294880) >= ReferenceEpsilon))

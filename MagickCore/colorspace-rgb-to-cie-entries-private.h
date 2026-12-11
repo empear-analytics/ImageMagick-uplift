@@ -70,8 +70,13 @@ static inline void ConvertXYZToLMS(const double x,const double y,
 }
 
 static inline void ConvertRGBToLMS(const double red,const double green,
-  const double blue,double *L,double *M,double *S)
+  const double blue,const RGBToGenericTarget *output)
 {
+  double
+    *const L = output->X,
+    *const M = output->Y,
+    *const S = output->Z;
+
   double
     X,
     Y,
