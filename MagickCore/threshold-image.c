@@ -496,12 +496,16 @@ static void ConvertColorThresholdRangeLab(const ColorThresholdRange *range,
   {
     case LabColorspace:
     {
+      const RGBToIlluminantTarget
+        start_lab = { range->illuminant, (&(*start).red), (&(*start).green),
+          (&(*start).blue) },
+        stop_lab = { range->illuminant, (&(*stop).red), (&(*stop).green),
+          (&(*stop).blue) };
+
       ConvertRGBToLab(range->start_color->red,range->start_color->green,
-        range->start_color->blue,range->illuminant,&(*start).red,
-        &(*start).green,&(*start).blue);
+        range->start_color->blue,&start_lab);
       ConvertRGBToLab(range->stop_color->red,range->stop_color->green,
-        range->stop_color->blue,range->illuminant,&(*stop).red,
-        &(*stop).green,&(*stop).blue);
+        range->stop_color->blue,&stop_lab);
       break;
     }
     default:

@@ -260,9 +260,12 @@ static MagickBooleanType ValidateRGBToLab()
     b,
     L;
 
+  const RGBToIlluminantTarget
+    target = { D65Illuminant, (&L), (&a), (&b) };
+
   (void) FormatLocaleFile(stdout,"  RGBToLab");
   ConvertRGBToLab(0.545877*(double) QuantumRange,0.966567*(double)
-    QuantumRange,0.463759*(double) QuantumRange,D65Illuminant,&L,&a,&b);
+    QuantumRange,0.463759*(double) QuantumRange,&target);
   if ((fabs(L-(88.456154/100.0)) >= ReferenceEpsilon) ||
       (fabs(a-(-54.671483/255.0+0.5)) >= ReferenceEpsilon) ||
       (fabs((double) b-(51.662818/255.0+0.5)) >= ReferenceEpsilon))

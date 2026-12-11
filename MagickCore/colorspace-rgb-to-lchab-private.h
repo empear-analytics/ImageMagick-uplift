@@ -24,9 +24,16 @@ extern "C" {
 #endif
 
 static inline void ConvertRGBToLab(const double red,const double green,
-  const double blue,const IlluminantType illuminant,double *L,double *a,
-  double *b)
+  const double blue,const RGBToIlluminantTarget *target)
 {
+  const IlluminantType
+    illuminant = target->illuminant;
+
+  double
+    *const L = target->X,
+    *const a = target->Y,
+    *const b = target->Z;
+
   double
     X,
     Y,
