@@ -119,8 +119,13 @@ static inline void ConvertRGBToLuv(const double red,const double green,
 }
 
 static inline void ConvertRGBToxyY(const double red,const double green,
-  const double blue,double *low_x,double *low_y,double *cap_Y)
+  const double blue,const RGBToGenericTarget *target)
 {
+  double
+    *const low_x = target->X,
+    *const low_y = target->Y,
+    *const cap_Y = target->Z;
+
   double
     gamma,
     X,
