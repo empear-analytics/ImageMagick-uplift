@@ -3028,6 +3028,53 @@ merges code, not parameters.
    reached caller. The table's file keeps its score, and the adapter's own *Excess Number
    of Function Arguments* stands there only then; the message gives that finding before
    and after.
+   *Method-table form* (amendment, 2026-12-11, M155 lane b, under the owner's rulings of
+   2026-11-20, every entry of one function-pointer table in one commit, and 2026-12-11,
+   Code Health 10 before secondary performance). The bundled functions may be the
+   handlers of a method table: `static` functions that the code uses only through
+   function-pointer typedefs of a private header that is not installed
+   (`MAGICKCORE_NOINST_HDRS`), when no installed header and no `MagickExport` or
+   `MagickPrivate` signature names those typedefs (`cache-private.h`'s
+   `GetAuthenticPixelsHandler`, `QueueAuthenticPixelsHandler`, `GetVirtualPixelHandler`,
+   `GetOneAuthenticPixelFromHandler` and `GetOneVirtualPixelFromHandler`, slots of
+   `CacheMethods`). (a) `git grep -w` of every typedef and every slot member over the whole
+   tree lists each handler stored in a slot (in every table that fills it: here
+   `GetPixelCacheMethods`' cache handlers in `cache-methods.c` and `ReadStream`'s stream
+   handlers in `stream-read.c`), each call through a slot, each comparison of a slot with
+   `NULL` and each copy of a slot between tables (`cache.c`'s `SetPixelCacheMethods`
+   helpers); the message names them. (b) One commit changes each typedef, each handler of
+   those slots with its forward declaration (steps 2 and 3), each call through a slot and
+   each direct call of a handler (steps 4 to 7, the block form, the struct filled directly
+   before the call inside the branch that makes it). A public function that calls through
+   a slot keeps its signature; only that call changes inside it. Copies and `NULL`
+   comparisons do not change: the slot's type changes with its typedef. (c) The group's
+   typedef stands in the typedef header, above the pointer typedefs. It may be a typedef
+   that another private header declared with the group's names and exact types, moved
+   there verbatim when every file that includes that header includes the typedef header
+   first (`CacheRegion`, from `cache-virtual-private.h`, which only `cache.c` includes), or
+   a public type with the group's names and exact types (`OffsetInfo` for `x` and `y`, as
+   in the owner's 2026-12-04 ruling (4)). The slots' groups may differ: a slot whose group
+   also holds a method value takes a struct with it and the coordinates
+   (`VirtualPixelRegion`, `VirtualPixelOffset`). That choice keeps two public callers that
+   differ in that value from becoming *Code Duplication* twins: with `CacheRegion` and the
+   method as a fourth parameter, `GetAuthenticPixels` and `GetVirtualPixels` each held the
+   same `{ x, y, columns, rows }` block and `cache-methods.c` fell from 9.68 to 9.09. A
+   member that a handler no longer has a parameter for loses its `magick_unused` wrapper
+   and `magick_unreferenced` statement by *Unused-parameter macros* below. (d) Every member
+   of a slot's group is a per-call value (`x`, `y`, `columns`, `rows`), so step 1's
+   *Per-call values stay parameters* cannot leave the slot below five arguments; under the
+   2026-12-11 ruling the values travel in the struct, stored by the caller and loaded by
+   the handler on each call through the slot (once per row or per pixel, only where the
+   table is installed: `ReadStream`'s stream handlers for `identify`, `-ping` and the
+   `stream` utility), and the integration step times CLI workloads that reach them.
+   (e) Evidence: the oracle on each reached handler and each reached caller (`--function`
+   per name); a handler or call site no case reaches (`casemap.py` 0: here the cache
+   handlers, which `ReadStream` overrides in the one table that installs them) is checked
+   by reading as step 3 (every use of an old parameter names its member, or a `const`
+   binding of the old name reads it), `refactor_guard.py --calls` on each changed file
+   (nothing moved but *Unused-parameter macros*), and the build of every file that includes
+   the typedef header, as C (`-Wall -Wextra -Wshadow -Wdeclaration-after-statement`) and
+   as C++. Every file the commit touches keeps its score.
 2. Declare a `typedef struct _Name { ... } Name;` under *Typedef declarations* near the
    top of the file, one member per parameter in the group, with the parameter's type and
    name.
@@ -34646,3 +34693,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-10 | AMEND | B | Step 5, *Form for a call in a loop*, *Addressed locals of the body*: a local of the loop body whose address fills a member may be declared among the function's own declarations instead (type and name unchanged, no initialiser), when no iteration reads it before writing it; the struct may then be the `const` declaration standing last before the loop, member accesses included | `ConvertGenericToRGB`'s per-pixel call in `colorspace-transform-image.c`'s `GenericPixelsTosRGB` (campaign B, M154 lane j): filled in the loop body, the context was stored on every pixel and `-set colorspace HSL -colorspace sRGB` ran 5.4 % slower (one thread) than before `2acb08f0d`; filled once per row, gcc-16 -O2 emits 30 instructions per pixel against 37 | mandate (2026-12-04) |
 | 2026-12-10 | AMEND | ES | Step 8, *declaration form*: when the straddling `ldp` reloads two values a call wrote through pointer arguments into locals of one leaf, a step of its own may move one of those locals to the head of the leaf's declaration list (initialiser unchanged, nothing else changing) so that no two locals reloaded together are declared next to each other; gcc-16 lays a leaf's locals out in declaration order; the objects of the changed operators are read again | `CompositeChannelColorModulate` (campaign B, M154 lane l): at 12da2597e `-compose Modulate` reloads `hue` and `luma` after `ConvertRGBToGeneric` with one `ldp d0, d28, [x29, 488]` (absent at 120336ae0), +2.3 to 2.7 % wall clock; with `hue` declared first the two values come back with one `ldr` each and no other operator's path changes; the same `ldp` in the Hue, Saturate, Luminize and Colorize leaves | mandate (2026-10-24) |
 | 2026-12-10 | AMEND | ES | Step 8, *re-carve at the pivot*: when an operator's path in the real object runs more compares of `e` than the reference's, its label one of several in a leaf behind the guards, the pivot move may take `P` inside a range, in a step of its own: the range's leaves up to `P` move unchanged to the end of the header before it (its range function gains the guard of its former last leaf), a leaf may be cut in two at a label (each part a step 3 leaf with the default group), each header whose range changed is renamed after it (`git mv`) with its range function and the halves (`--renamed`), at most five leaves per header; includes and Makefile lists follow | `CompositeChannelColor` (campaign B, M154 lane m2): `-compose DivideSrc` +3.2 % wall clock at af59023e34 (1 thread), its channel path 7 compose compares through `CompositeChannelColorDivideSrcToDstIn` (base 5); pivot `DifferenceCompositeOp` to `DivideDstCompositeOp`, `CompositeChannelColorDisplaceToDivideDst` moved to `composite-channel-copy-black-to-divide-dst-private.h`, the leaf cut into `CompositeChannelColorDivideSrc` and `CompositeChannelColorDstAtopToDstIn`: 3 compares, body unchanged, every leaf inlined, the same `ldp` set as af59023e34; DarkenIntensity and Difference +1 compare (their new guard); headers 10.0; timing pending | mandate (2026-10-24) |
+| 2026-12-11 | AMEND | B | Step 1, *Method-table form*: the bundled functions may be the `static` handlers of a method table typed by function-pointer typedefs of a non-installed private header that no installed header or public or private signature names; one commit changes every typedef, every handler of those slots in every table, every call through a slot and every direct call of a handler (block form), public callers keeping their signatures; the group's typedef may be one moved verbatim from another private header or a public type with the group's names and types; a slot whose group holds a method value bundles it with the coordinates; per-call values travel in the struct under the 2026-12-11 ruling; unreached handlers checked by reading, `--calls` and the C and C++ builds | `stream-read-handlers-private.h` (campaign B, M155 lane b): `CacheMethods`' five coordinate slots (`CacheRegion`, `OffsetInfo`, `VirtualPixelRegion`, `VirtualPixelOffset`), the stream handlers, `cache-methods.c`'s cache handlers and public callers; 9.68 to 10.0, `cache-methods.c` 9.68 kept (9.09 with the method as a separate parameter: `GetAuthenticPixels`/`GetVirtualPixels` twins) | mandate (2026-12-04) |
