@@ -12,9 +12,14 @@ explicit value).
 
 The script models what each function does with the controlling variable `e` (bound once as
 `const ENUMTYPE e = ...;` or a parameter): a body is a run of guards
-`if (e <= L) { F(args); return; }`, then either a call `F(args);` or one `switch (e)` whose
-groups are runs of labels and the body after them; a group whose body is only
-`{ F(args); break; }` passes on to F, any other group is a leaf: its body text. For every
+`if (e <= L) { ...; return; }`, `if (e == L) { ...; return; }` or `if (e > L) { ...; return; }`,
+then either a call `F(args);`, one `switch (e)` whose groups are runs of labels and the body
+after them, or the leaf's own statements (a switch-less leaf, Recipe ES step 9); a guard body or
+group body that is only `F(args);` (and its `return;` or `break;`) passes on to F, any other is
+a leaf. A leaf is compared as its statements with the final `break;` or `return;` dropped,
+`break;` read as `return;` (no group holds a loop or a nested `switch`), every `const` local
+replaced by its initialiser (so `(*pixel)=Dc;` under `Dc = tile->Dc` equals
+`(*pixel)=tile->Dc;`), and the declarations of the other locals it names. For every
 value of `e` it follows ENTRY to the leaf that runs, on both sides, and prints OK when the
 leaf bodies are the same token stream for every value, where the values are every
 enumerator, one below the lowest and one above the highest, and the extremes of a 32-bit
@@ -23,8 +28,8 @@ negative enumerator may be `unsigned int`, C11 6.7.2.2p4). Between two adjacent 
 the guards and labels cannot tell values apart, so these values cover every 32-bit value.
 It also requires every call in the chain to pass the caller's parameters by name, in order.
 
-It checks the routing, not the bindings: each function's locals and their initialisers are
-checked by the build (`-Wunused`, `-Wuninitialized`), `refactor_guard.py` and the oracle.
+It checks the routing and the bindings a leaf reads; unused locals are left to the build
+(`-Wunused`), and the rest to `refactor_guard.py` and the oracle.
 """
 import re
 import subprocess
@@ -89,6 +94,90 @@ def block(toks, i):
             if depth == 0: return i + 1
         i += 1
 
+KEYWORDS = {"if", "else", "return", "break", "switch", "case", "default", "for", "while", "do",
+            "goto", "continue", "sizeof"}
+
+
+def statement_end(t, i):
+    """index after the statement starting at t[i] (a declaration, an expression statement or
+    a braced block)."""
+    if t[i] == "{": return block(t, i)
+    depth = 0
+    while True:
+        if t[i] in "([{": depth += 1
+        elif t[i] in ")]}": depth -= 1
+        elif t[i] == ";" and depth == 0: return i + 1
+        i += 1
+
+
+def is_declaration(t, i):
+    if t[i] == "const": return True
+    return (re.match(r"^[A-Za-z_]\w*$", t[i]) is not None and t[i] not in KEYWORDS
+            and i + 1 < len(t) and (re.match(r"^[A-Za-z_]\w*$", t[i + 1]) is not None or t[i + 1] == "*")
+            and t[i + 1] not in KEYWORDS)
+
+
+def declarations(t, i, env):
+    """read the declarations from t[i] into env {name: (const, type, init)}; skip
+    magick_unreferenced(p); return the index of the first other statement."""
+    while i < len(t):
+        if t[i] == "magick_unreferenced":
+            i = statement_end(t, i); continue
+        if not is_declaration(t, i): return i
+        k = statement_end(t, i)
+        toks = t[i:k - 1]
+        parts = []; depth = 0; cur = []
+        for x in toks:
+            if x in "([{": depth += 1
+            elif x in ")]}": depth -= 1
+            if x == "," and depth == 0: parts.append(cur); cur = []
+            else: cur.append(x)
+        parts.append(cur)
+        first = parts[0]
+        eq = first.index("=") if "=" in first else len(first)
+        nm = eq - 1
+        base = first[:first.index("*")] if "*" in first[:nm] else first[:nm]
+        for part in [first[len(base):]] + parts[1:]:
+            eq = part.index("=") if "=" in part else len(part)
+            prefix = part[:eq - 1]
+            decl = tuple(base) + tuple(prefix)
+            if "*" in prefix:
+                const = "const" in prefix[len(prefix) - prefix[::-1].index("*"):]
+            else:
+                const = "const" in base
+            env[part[eq - 1]] = (const, decl, tuple(part[eq + 1:]))
+        i = k
+    return i
+
+
+def leaf_form(stmts, env):
+    """the comparable form of a leaf: statements and the bindings they read."""
+    env = dict(env)
+    s = list(stmts)
+    i = declarations(s, 0, env)
+    s = s[i:]
+    if s[-2:] in (["break", ";"], ["return", ";"]): s = s[:-2]
+    if "break" in s and set(s) & {"for", "while", "do", "switch"}:
+        raise SystemExit("range_split_check: break inside a loop or switch of a leaf")
+    s = ["return" if x == "break" else x for x in s]
+
+    def subst(toks, seen):
+        out = []
+        for k, x in enumerate(toks):
+            prev = toks[k - 1] if k else ""
+            if x in env and env[x][0] and prev not in (".", "->") and x not in seen:
+                out += subst(list(env[x][2]), seen | {x})
+            else:
+                out.append(x)
+        return out
+    s = subst(s, frozenset())
+    names = sorted(n for n in set(s) if n in env and not env[n][0])
+    tail = []
+    for n in names:
+        tail += ["|", n] + list(env[n][1]) + ["="] + subst(list(env[n][2]), frozenset())
+    return tuple(s + tail)
+
+
 class Model:
     def __init__(self, funcs, var, vals):
         self.funcs, self.var, self.vals = funcs, var, vals
@@ -101,40 +190,41 @@ class Model:
         if args != self.funcs[caller][0]:
             raise SystemExit("range_split_check: %s calls %s with %s" % (caller, toks[0], args))
         return toks[0]
-    def run(self, name, v, cmp, depth=0):
+    def run(self, name, v, key, depth=0):
         if depth > 50: raise SystemExit("range_split_check: call depth")
         params, t = self.funcs[name]
-        i = 0
-        # skip declarations up to the first statement we model
-        while i < len(t) and not (t[i] in ("if", "switch") and t[i + 1] == "(" and t[i + 2] == self.var) \
-                and self.call_of(t[i:t.index(";", i) + 1], name) is None:
-            i = t.index(";", i) + 1
+        env = {}
+        i = declarations(t, 0, env)
         while i < len(t):
-            if t[i] == "if":
-                # if ( e <= L ) { F ( args ) ; return ; }
-                if t[i + 1:i + 4] != ["(", self.var, "<="] or t[i + 5] != ")" or t[i + 6] != "{":
+            if t[i] == "if" and t[i + 1:i + 3] == ["(", self.var] and t[i + 3] in ("<=", "==", ">"):
+                # if ( e OP L ) { ... return ; }
+                if t[i + 5] != ")" or t[i + 6] != "{":
                     raise SystemExit("range_split_check: %s: unexpected if" % name)
-                lim = self.vals[t[i + 4]]
+                op, lim = t[i + 3], self.vals[t[i + 4]]
                 j = block(t, i + 6)
                 inner = t[i + 7:j - 1]
                 if inner[-2:] != ["return", ";"]:
                     raise SystemExit("range_split_check: %s: guard without return" % name)
-                f = self.call_of(inner[:-2], name)
-                if f is None: raise SystemExit("range_split_check: %s: guard body" % name)
-                if cmp(v, lim): return self.run(f, v, cmp, depth + 1)
+                taken = {"<=": key(v) <= lim, "==": key(v) == lim, ">": key(v) > lim}[op]
+                if taken:
+                    f = self.call_of(inner[:-2], name)
+                    if f is not None: return self.run(f, v, key, depth + 1)
+                    return leaf_form(inner, env)
                 i = j
-            elif t[i] == "switch":
+            elif t[i] == "switch" and t[i + 1:i + 4] == ["(", self.var, ")"]:
                 j = block(t, i + 4)
                 if j != len(t): raise SystemExit("range_split_check: %s: statements after switch" % name)
-                return self.switch(name, t[i + 5:j - 1], v, cmp, depth)
+                return self.switch(name, t[i + 5:j - 1], v, key, depth, env)
             else:
-                k = t.index(";", i) + 1
+                k = statement_end(t, i)
                 f = self.call_of(t[i:k], name)
-                if f is None or k != len(t):
-                    raise SystemExit("range_split_check: %s: unexpected statement %s" % (name, " ".join(t[i:k])))
-                return self.run(f, v, cmp, depth + 1)
+                if f is not None:
+                    if k != len(t):
+                        raise SystemExit("range_split_check: %s: statements after %s" % (name, f))
+                    return self.run(f, v, key, depth + 1)
+                return leaf_form(t[i:], env)
         return ("nothing",)
-    def switch(self, name, t, v, cmp, depth):
+    def switch(self, name, t, v, key, depth, env):
         groups = []; i = 0
         while i < len(t):
             labels = []
@@ -149,7 +239,7 @@ class Model:
         hit = None
         for labels, body in groups:
             for l in labels:
-                if l != "default" and self.vals[l] == v: hit = body
+                if l != "default" and self.vals[l] == key(v): hit = body
         if hit is None:
             for labels, body in groups:
                 if "default" in labels: hit = body
@@ -157,8 +247,8 @@ class Model:
         b = hit[1:-1] if hit and hit[0] == "{" and block(hit, 0) == len(hit) else hit
         if b[-2:] == ["break", ";"]:
             f = self.call_of(b[:-2], name)
-            if f is not None: return self.run(f, v, cmp, depth + 1)
-        return tuple(hit)
+            if f is not None: return self.run(f, v, key, depth + 1)
+        return leaf_form(b, env)
 
 def main():
     args = sys.argv[1:]; rev = "HEAD"
@@ -171,19 +261,22 @@ def main():
         funcs = {}
         for f in files: funcs.update(functions(read(f, r)))
         if entry not in funcs: raise SystemExit("range_split_check: no %s" % entry)
-        t = funcs[entry][1]
-        var = None
-        for i in range(len(t) - 2):
-            if t[i] == "switch" and t[i + 1] == "(": var = t[i + 2]; break
-            if t[i] == "if" and t[i + 1] == "(": var = t[i + 2]; break
+        var = None; f = entry; seen = set()
+        while var is None and f in funcs and f not in seen:
+            # the first `if (` or `switch (` of the entry, or of the function it calls
+            seen.add(f); t = funcs[f][1]; nxt = None
+            for i in range(len(t) - 2):
+                if t[i] in ("switch", "if") and t[i + 1] == "(": var = t[i + 2]; break
+                if nxt is None and t[i] in funcs and t[i + 1] == "(": nxt = t[i]
+            f = nxt
         sides.append(Model(funcs, var, vals))
     lo, hi = min(vals.values()), max(vals.values())
     signed = list(range(lo - 1, hi + 2)) + [-2**31, 2**31 - 1]
     unsigned = list(range(lo, hi + 2)) + [2**31, 2**32 - 1]
     bad = 0; n = 0
-    for name, values, cmp in (("signed", signed, lambda v, l: v <= l), ("unsigned", unsigned, lambda v, l: (v % 2**32) <= l)):
+    for name, values, key in (("signed", signed, lambda v: v), ("unsigned", unsigned, lambda v: v % 2**32)):
         for v in values:
-            a = sides[0].run(entry, v, cmp); b = sides[1].run(entry, v, cmp); n += 1
+            a = sides[0].run(entry, v, key); b = sides[1].run(entry, v, key); n += 1
             if a != b:
                 bad += 1
                 print("DIFFERENT %s %d: %s | %s" % (name, v, " ".join(a)[:80], " ".join(b)[:80]))
