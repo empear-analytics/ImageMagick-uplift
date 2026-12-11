@@ -399,9 +399,12 @@ const char *accelerateKernels =
   )
 
 #include "MagickCore/accelerate-kernels-contraststretch-private.h"
+#include "MagickCore/accelerate-kernels-contraststretchapply-private.h"
 #include "MagickCore/accelerate-kernels-despeckle-private.h"
+#include "MagickCore/accelerate-kernels-despecklepass2-private.h"
 #include "MagickCore/accelerate-kernels-equalize-private.h"
 #include "MagickCore/accelerate-kernels-function-private.h"
+#include "MagickCore/accelerate-kernels-functioncompute-private.h"
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -441,10 +444,12 @@ const char *accelerateKernels =
   )
 
 #include "MagickCore/accelerate-kernels-localcontrast-private.h"
+#include "MagickCore/accelerate-kernels-localcontrastcolumn-private.h"
 #include "MagickCore/accelerate-kernels-modulate-private.h"
 #include "MagickCore/accelerate-kernels-motionblur-private.h"
 #include "MagickCore/accelerate-kernels-resizefilter-private.h"
 #include "MagickCore/accelerate-kernels-resizeweight-private.h"
+#include "MagickCore/accelerate-kernels-resizefilterweight-private.h"
 
   ;
   const char *accelerateKernels2 =
@@ -472,6 +477,7 @@ const char *accelerateKernels =
 
 #include "MagickCore/accelerate-kernels-rotationalblur-private.h"
 #include "MagickCore/accelerate-kernels-unsharpmask-private.h"
+#include "MagickCore/accelerate-kernels-unsharpmaskapply-private.h"
 #include "MagickCore/accelerate-kernels-wavelet-private.h"
 
   ;

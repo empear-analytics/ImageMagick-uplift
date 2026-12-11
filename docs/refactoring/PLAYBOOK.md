@@ -3755,6 +3755,19 @@ which pass the block's *written* variables by pointer and leave its inputs as pa
    members its own text reads (each filled with the others, from the variable of its
    name), the block reads them as `name->member`, and each inner call passes `name`
    where it passed `&name`.
+   One block alone (2026-12-07; mandate (2026-11-19), please confirm): the loop-body
+   form holds when the block is the only statement of the loop body this recipe moves
+   (`CompositePixelOver`'s channel `switch` in `composite-pixel-over-private.h`), in a
+   function with no OpenMP region of its own: the local is declared among the
+   function's declarations and filled once before the loop, when nothing in the loop
+   writes a member's variable (`tools/sibling_fill_check.py` prints `OK`). In a
+   `static inline` per-pixel callee the place of the fill steers the compiler's
+   inlining, so time both: filled in the loop body, `CompositePixelOverChannel` stayed
+   out of line in the OpenMP -O2 build (+7.5 % sRGBA to +9.7 % CMYK inclusive Ir in
+   `DrawPolygonPrimitive`); filled before the loop, it is inlined. A step whose region
+   Ir still rises over the 0.01 % cap on a reaching case is disclosed with base and
+   candidate Ir per case in its message for the owner to decide (ruling of 2026-12-04);
+   the cap itself is unchanged.
    The statements of one function body are siblings in the same sense (2026-11-10): a
    later block that holds an earlier sibling's call and runs to the end of the
    function (Recipe E step 7's value form, each moved in its own commit) may take that
@@ -26452,6 +26465,23 @@ leading-run nor the trailing-run form can take them. Step 4's proof is the trail
 form's: every including source's preprocessed C unit and object identical with the headers
 as at `HEAD` and as in the working tree, `__LINE__`/`__FILE__` pinned; every object of an
 OpenMP -O2 tree identical to the parent's, debug sections stripped. Step 1's bar holds.
+Middle-run form for *Code Duplication* and *Primitive Obsession* (mandate (2026-11-19),
+added 2026-12-03 for `compare-similarity-metric-private.h`, please confirm): the middle-run
+form also takes the file-level findings *Code Duplication* and *Primitive Obsession*, as the
+upstream shared mid-file form takes them, when a stub probe of the whole chain leaves the
+carved header and every new header at 10.0. The run may then be a single function, one twin
+of a duplicated set, and the chain moves the twins one per commit, each into a new header of
+its own; the twins are not merged, the copies stay copies in separate files, and each commit
+says so and names the set. The run may also be the header's first item, directly after its
+`extern "C"` opener and the blank line after it. This is wider than the reading of the
+OpenCL mid-file form below, which moves a *Code Duplication* copy only with the whole family
+that its caller alone uses, not one copy picked out of its family: here each commit picks one
+twin out, and the twins' one caller (the dispatcher that selects among them) stays in the
+carved header. Use it when the twins differ in formula, so that no recipe of the catalogue
+merges them (Recipes MT and SC take twins that differ in a constant), and carving each twin
+together with its measure's other functions leaves *Overall Code Complexity* in the carved
+header. Step 4's proof and step 1's bar are the middle-run form's; each new header's bar is
+the carved header's score before the chain's first step.
 *Several includers* (amendment, 2026-12-07, owner: "we amend rules when broken, we don't
 revert"; campaign B, M152 lane c): the middle-run form also applies to a Recipe S product
 header that several `.c` files include (`fx-execute-private.h`, named by `fx.c` and
@@ -31052,6 +31082,104 @@ Code (Claude Opus 5.5) under the mandate of 2026-11-19.
 
 ---
 
+## Recipe UC - Unbrace a Case Body That Declares Nothing
+
+**Use when:** CodeScene reports *Large Method* on a function a line or two over the C
+limit (70 lines of code) whose `switch` writes a group's body as a braced block (`case
+k:`, then `{`, the statements, `break;`, `}`), where the braces declare nothing and so
+mean nothing to the compiler: `colorspace-hsb-hsi-to-rgb-private.h`'s `ConvertHSBToRGB`,
+70 lines after Recipe DL, a per-pixel converter that `Contrast` and
+`ConvertHSBThroughJzazbzToRGB` call and `ModulateHSB` hands to `ModulateHueSpace`, whose six
+groups are braced while its sibling `ConvertHWBToRGB` writes the same groups without braces.
+
+**Not covered by:** Recipe BF, which removes comment rows only, never a token. Recipe DL
+and Recipe DD, which delete labels, not lines of a group. Recipe E and its relatives,
+which move statements into a function: on a per-pixel converter whose findings include
+*Excess Number of Function Arguments*, a new function adds a call boundary (the split of
+the same `switch` by Recipe SD measured +0.657 % Ir in `TransformsRGBImage`, round 39
+probe, quoted). Recipe E step 4 drops the braces of a case only around the call it leaves,
+when the declarations they scoped moved with the block. None
+shortens a group without changing what the compiler sees.
+
+**How:**
+
+1. Find a group of a `switch` written as its labels (`case` or `default:`), then a line
+   holding `{` alone, the group's statements, and a line holding `}` alone. Inside the
+   braces: no declaration (no type, `typedef`, `struct`, `enum` or `static` local), no
+   label, no `#` line, no comment that names the block; the last statement is `break;`.
+   The group is outside every OpenMP region, or the braces are not a pragma's structured
+   block.
+2. Delete the `{` line and the `}` line, nothing else: the labels and the statements keep
+   their lines byte for byte (the statements already stand two columns in from the
+   labels, the indentation `ConvertHWBToRGB`'s groups have). One group per commit, the
+   one the probe names; the other groups keep their braces.
+3. Score the file with `tools/ch.py --review`: the step is kept only when *Large Method*
+   leaves the function (or rule 2's chain ends in a rise) and no finding arrives.
+4. Objects: as Recipe NT step 5. For a `.c` file, `sh tools/obj_identical.sh <file>` must
+   print `IDENTICAL`; for a header, every object of an OpenMP `-O2` tree whose
+   dependencies name the header and `HDRS=1 sh tools/obj_identical.sh` in the oracle's
+   build on every file that includes it must be identical. An object that differs
+   reverts the step.
+5. `tools/refactor_guard.py --combined` and `--calls`: `OK`, nothing removed or added.
+   The oracle `--function` on the function and on every function that calls it (the case
+   map names them); `ci_linux_warnings.sh` on the changed `.c` file or the files that
+   call the header's function.
+
+**Before:**
+
+```c
+    case 1:
+    {
+      *red=(double) QuantumRange*q;
+      *green=(double) QuantumRange*brightness;
+      *blue=(double) QuantumRange*p;
+      break;
+    }
+```
+
+**After:**
+
+```c
+    case 1:
+      *red=(double) QuantumRange*q;
+      *green=(double) QuantumRange*brightness;
+      *blue=(double) QuantumRange*p;
+      break;
+```
+
+**Careful:**
+
+- Why the behaviour is the same. A compound statement that declares nothing opens a scope
+  no name uses; control reaches the group's first statement through its label in both
+  forms, runs the same statements in order, and `break;` leaves the `switch` in both. C
+  gives the braces no other meaning, and step 4 checks that the compiler agrees.
+- A declaration inside the braces is refused: without them its scope would run to the end
+  of the `switch`, and a later label could jump past its initialisation; under C89 rules
+  (`-Wdeclaration-after-statement`) it may not follow a statement either.
+- A group that falls into the next one (no `break;` at its end) is refused, so that
+  `-Wimplicit-fallthrough` and a reader see the same group boundaries as before.
+- The step only removes lines; it is worth a commit only where those lines take the
+  function under the *Large Method* limit (step 3). Do not unbrace every group of a file
+  for style.
+
+**Evidence level:** oracle on the function and its callers (step 5), with step 4's objects
+identical; guard, with steps 4 and 5's guard, when no case reaches them.
+
+**Provenance:** 2026-12-03, from `colorspace-hsb-hsi-to-rgb-private.h`'s `ConvertHSBToRGB`
+(campaign A, W57 round 40, lane a): after Recipe DL (`case 0:` before `default:`) the
+header scores 9.31 with *Large Method* (70 lines) on the function and *Excess Number of
+Function Arguments* on it and `ConvertHSIToRGB`; the arguments are held (both converters
+are entries of `ModulateHueSpace`'s and the generic-RGB tables), and SD's split costs Ir.
+A probe of this step on `case 1:`: the function at 68 lines, the header 9.31 to 9.68
+(tools/ch.py, cs-mcp 1.5.24), *Large Method* gone; 213 of the 215 objects of a gcc `-O2
+-fopenmp` HDRI Q16 configuration whose dependencies name the header identical (the other
+two, `coders/jbig.c` and `coders/png.c`, do not compile there on either side), and
+`HDRS=1 obj_identical.sh` `IDENTICAL` for every file of the oracle's build that compiles
+(`animate-window.c` with `WIDE=1`). Added by Claude Code (Claude Opus 5.5) under the mandate
+of 2026-11-19.
+
+---
+
 ## Recipe SX - Share a Selecting Body with Its Fixed-Arm Twins Through the Selector as a Parameter
 
 **Use when:** CodeScene reports *Code Duplication* among functions of one file where one
@@ -33941,6 +34069,9 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-07 | AMEND | OH | *Branch opener*: in the mid-file form on any `.c` file, the run may follow the `#if` or `#else` directive of a compiled branch whose leading items it is; the `.c` file names the new header on the run's first line inside the branch, the header adding no conditional | `distribute-cache.c`'s server registry handlers and SipHash helpers lead the `#else` of `#if !defined(MAGICKCORE_HAVE_DISTRIBUTE_CACHE)`; *Lines of Code in a Single File* (1,313) needs both out; probe 6.95 to 7.38 and 8.05, headers 8.28 and 9.68 (campaign B, M151 lane a) | mandate (2026-12-04) |
 | 2026-12-07 | AMEND | EX | *Loop-tail form* (step 5): for a block that ends the loop's body, a `continue;` shares the fall-through enumerator, one written plain local may go by pointer without a targets struct, a block whose every path exits gets no unreachable closing `return`, and another loop's tail that is the same token sequence in every `#if` arm may reuse the helper | `distribute-cache.c`'s `dpc_receive` and `dpc_receive_deadline`, whose loop tails (`if (count > 0) offset+=...; else if (count == 0) return(0); else { errno tests: continue; return(-2); return(-1); }`) are both functions' bumps and most of their cyclomatic complexity (13 and 15) and write only `offset`; the deadline copy has its `return(-1);` inside each arm. Probe of the chain: 8.05 to 8.81, both functions leave *Bumpy Road Ahead* and *Complex Method* (campaign B, M151 lane a) | mandate (2026-12-04) |
 | 2026-12-07 | NEW | DX | Drop a Break-Only Default That Ends Its Switch: a non-enumeration `switch` whose last group is `default: break;`, reached only by falling through, loses that line and the fall-through marker above it; guard, object identical | `distribute-cache-siphash-private.h`'s `AddSIPTailBytes` (cc 9, the header's one finding): probe 9.68 to 10.0 (campaign B, M151 lane a) | mandate (2026-10-24) |
+| 2026-12-03 | NEW | UC | Unbrace a Case Body That Declares Nothing: a `switch` group written as its labels, `{`, statements ending in `break;`, `}`, with no declaration, label or `#` line inside the braces, loses the `{` and `}` lines, nothing else; one group per commit, kept only when *Large Method* leaves the function; proof every including object of an OpenMP `-O2` tree and every includer in the oracle's build identical (`obj_identical.sh` for a `.c` file) | `colorspace-hsb-hsi-to-rgb-private.h`'s `ConvertHSBToRGB` (campaign A, W57 round 40, lane a): 70 lines after Recipe DL, *Large Method*; its arguments are held and SD's split cost +0.657 % Ir; probe of `case 1:` unbraced: 68 lines, 9.31 to 9.68, 213 OpenMP objects and every oracle-build includer identical | mandate (2026-11-19) |
+| 2026-12-03 | AMEND | OH | Middle-run form, *Code Duplication* and *Primitive Obsession*: the form also takes these file-level findings when a stub probe of the chain leaves the carved header and every new header at 10.0, as the upstream shared mid-file form does; a run may be one twin of a duplicated set (one twin per header, not merged) or the header's first item after its `extern "C"` opener; wider than the OpenCL mid-file reading (whole family only) | `compare-similarity-metric-private.h` (campaign A, W57 round 40, lane d): 8.28 with *Overall Code Complexity*, *Code Duplication* (the five formula-different accumulators `AccumulateFUZZPixel`, `AccumulateMAEPixel`, `AccumulateMSEPixel`, `AccumulatePAPixel` and `AccumulatePDCPixel`, called only by `AccumulateMetricPixel`) and *Primitive Obsession*; carving the five one by one probes 8.54, 8.54, 8.54, 9.68, 10.0, every new header 10.0 | mandate (2026-11-19) |
+| 2026-12-07 | AMEND | N | Step 8, *one block alone*: the loop-body form's fill before the loop also serves a loop body from which only one block moves, in a function with no OpenMP region; in a `static inline` per-pixel callee both fill placements are timed, and a step whose region Ir still rises over the 0.01 % cap is disclosed with its per-case Ir in the message for the owner to decide (ruling of 2026-12-04; the cap is unchanged) | `composite-pixel-over-private.h`'s `CompositePixelOver` (campaign A, W57 lane d): the channel `switch` as `CompositePixelOverChannel`, probe 9.38 to 9.68; with the fill in the loop body the helper stayed out of line (+7.5 % sRGBA to +9.7 % CMYK `DrawPolygonPrimitive` Ir), with the fill before the loop the RGB, gray and meta-channel cases are unchanged and CMYK rises +0.18 % | mandate (2026-11-19) |
 | 2026-12-07 | AMEND | OH | *Several includers* (middle-run form): a Recipe S product header that several `.c` files include may give up a middle run, which may also hold object-like `#define`s no later item `#undef`s; the proof (preprocessed unit and `HDRS=1` object identical) runs on every includer | `fx-execute-private.h` (fx.c and fx-execute.c): `SetPtrShortExp` to `GetFxTruncValue`, between `struct _FxInfo` and `ExecuteRPN`, with `FxMaxFunctionDepth`, `WHICH_ATTR_CHAN`, `WHICH_NON_ATTR_CHAN` and `MaxLen`; probe 5.01 to 5.62, the new header 9.38 (campaign B, M152 lane c) | mandate (2026-12-04) |
 | 2026-12-07 | AMEND | B | *Maker callers*: a `static inline` header function may take its group by value through a `static inline NameOf` maker below the typedef when step 5's local in any form would lower a caller's file (Large Method, Code Duplication between twin callers); the call passes `NameOf(...)` with the old expressions in order; proof `HDRS=1 obj_identical.sh` identical or code generation only | `composite-pixel-blend-area-private.h`'s `CompositePixelInfoAreaBlend` (6 arguments): the block form gave `enhance-tone.c` 10.0 -> 9.57 (`HaldClutRow` Large Method) and `shear.c` 10.0 -> 9.38 (Code Duplication); with the maker both stay 10.0, `shear.o` identical, `enhance-tone.o` one commutative `fmul` with swapped operands (campaign B, M152 lane c) | mandate (2026-12-04) |
 | 2026-12-09 | AMEND | B | *Maker callers*, no `const` members: a type a maker returns has no top-level `const` member, since MSVC compiles the headers as C++ inside `extern "C"` and warns C4190 (an error under `/WX`) for a returned struct with one; proof `HDRS=1 obj_identical.sh` IDENTICAL on every includer | `composite-pixel-over-private.h`'s `CompositePixelOverPair` and `CompositePixelInfoPair` (`alpha`, `beta`), which broke main's Windows x64, x86 and arm64 builds after PR #148 (campaign B, M153) | mandate (2026-12-04) |

@@ -90,10 +90,14 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/accelerate-kernels-private.h \
   MagickCore/accelerate-kernels-blur-private.h \
   MagickCore/accelerate-kernels-contraststretch-private.h \
+  MagickCore/accelerate-kernels-contraststretchapply-private.h \
   MagickCore/accelerate-kernels-despeckle-private.h \
+  MagickCore/accelerate-kernels-despecklepass2-private.h \
   MagickCore/accelerate-kernels-equalize-private.h \
   MagickCore/accelerate-kernels-function-private.h \
+  MagickCore/accelerate-kernels-functioncompute-private.h \
   MagickCore/accelerate-kernels-localcontrast-private.h \
+  MagickCore/accelerate-kernels-localcontrastcolumn-private.h \
   MagickCore/accelerate-kernels-modulate-private.h \
   MagickCore/accelerate-kernels-motionblur-private.h \
   MagickCore/accelerate-kernels-noise-private.h \
@@ -101,10 +105,12 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/accelerate-kernels-quantum-private.h \
   MagickCore/accelerate-kernels-resizefilter-private.h \
   MagickCore/accelerate-kernels-resizeweight-private.h \
+  MagickCore/accelerate-kernels-resizefilterweight-private.h \
   MagickCore/accelerate-kernels-resizehorizontal-private.h \
   MagickCore/accelerate-kernels-resizevertical-private.h \
   MagickCore/accelerate-kernels-rotationalblur-private.h \
   MagickCore/accelerate-kernels-unsharpmask-private.h \
+  MagickCore/accelerate-kernels-unsharpmaskapply-private.h \
   MagickCore/accelerate-kernels-wavelet-private.h \
   MagickCore/accelerate-blur-private.h \
   MagickCore/accelerate-histogram-private.h \
@@ -1138,10 +1144,14 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/accelerate-kernels-private.h \
   MagickCore/accelerate-kernels-blur-private.h \
   MagickCore/accelerate-kernels-contraststretch-private.h \
+  MagickCore/accelerate-kernels-contraststretchapply-private.h \
   MagickCore/accelerate-kernels-despeckle-private.h \
+  MagickCore/accelerate-kernels-despecklepass2-private.h \
   MagickCore/accelerate-kernels-equalize-private.h \
   MagickCore/accelerate-kernels-function-private.h \
+  MagickCore/accelerate-kernels-functioncompute-private.h \
   MagickCore/accelerate-kernels-localcontrast-private.h \
+  MagickCore/accelerate-kernels-localcontrastcolumn-private.h \
   MagickCore/accelerate-kernels-modulate-private.h \
   MagickCore/accelerate-kernels-motionblur-private.h \
   MagickCore/accelerate-kernels-noise-private.h \
@@ -1149,10 +1159,12 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/accelerate-kernels-quantum-private.h \
   MagickCore/accelerate-kernels-resizefilter-private.h \
   MagickCore/accelerate-kernels-resizeweight-private.h \
+  MagickCore/accelerate-kernels-resizefilterweight-private.h \
   MagickCore/accelerate-kernels-resizehorizontal-private.h \
   MagickCore/accelerate-kernels-resizevertical-private.h \
   MagickCore/accelerate-kernels-rotationalblur-private.h \
   MagickCore/accelerate-kernels-unsharpmask-private.h \
+  MagickCore/accelerate-kernels-unsharpmaskapply-private.h \
   MagickCore/accelerate-kernels-wavelet-private.h \
   MagickCore/accelerate-blur-private.h \
   MagickCore/accelerate-histogram-private.h \
