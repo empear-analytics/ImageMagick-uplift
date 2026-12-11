@@ -40,9 +40,22 @@ static inline void ConvertRGBToAdobe98(const double red,const double green,
   }
 }
 
-static inline void ConvertXYZToDisplayP3(const double X,const double Y,
-  const double Z,double *red,double *green,double *blue)
+typedef struct _XYZToDisplayP3Target
 {
+  double
+    *red,
+    *green,
+    *blue;
+} XYZToDisplayP3Target;
+
+static inline void ConvertXYZToDisplayP3(const double X,const double Y,
+  const double Z,const XYZToDisplayP3Target *target)
+{
+  double
+    *const red = target->red,
+    *const green = target->green,
+    *const blue = target->blue;
+
   double
     b,
     g,
@@ -64,8 +77,11 @@ static inline void ConvertRGBToDisplayP3(const double red,const double green,
     Y,
     Z;
 
+  const XYZToDisplayP3Target
+    target = { r, g, b };
+
   ConvertRGBToXYZ(red,green,blue,&X,&Y,&Z);
-  ConvertXYZToDisplayP3(X,Y,Z,r,g,b);
+  ConvertXYZToDisplayP3(X,Y,Z,&target);
 }
 
 static inline void ConvertRGBToHSV(const double red,const double green,

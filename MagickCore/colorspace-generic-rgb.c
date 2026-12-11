@@ -342,16 +342,19 @@ static void ConvertHSBThroughJzazbzToRGB(const GenericToRGBInput *input)
     *const G = input->G,
     *const B = input->B;
 
+  const XYZToRGBTarget
+    rgb_target = { R, G, B };
+
   switch (colorspace)
   {
     case HSBColorspace:
     {
-      ConvertHSBToRGB(X,Y,Z,R,G,B);
+      ConvertHSBToRGB(X,Y,Z,&rgb_target);
       break;
     }
     case HSIColorspace:
     {
-      ConvertHSIToRGB(X,Y,Z,R,G,B);
+      ConvertHSIToRGB(X,Y,Z,&rgb_target);
       break;
     }
     case HSLColorspace:
@@ -385,22 +388,29 @@ static void ConvertHSBThroughJzazbzToRGB(const GenericToRGBInput *input)
   }
 }
 
-MagickPrivate void ConvertGenericToRGB(const ColorspaceType colorspace,
-  const double X,const double Y,const double Z,const double white_luminance,
-  const IlluminantType illuminant,double *R,double *G,double *B)
+MagickPrivate void ConvertGenericToRGB(const GenericToRGBContext *context,
+  const double X,const double Y,const double Z)
 {
-  GenericToRGBInput
-    input;
+  const ColorspaceType
+    colorspace = context->colorspace;
 
-  input.colorspace=colorspace;
-  input.X=X;
-  input.Y=Y;
-  input.Z=Z;
-  input.white_luminance=white_luminance;
-  input.illuminant=illuminant;
-  input.R=R;
-  input.G=G;
-  input.B=B;
+  const double
+    white_luminance = context->white_luminance;
+
+  const IlluminantType
+    illuminant = context->illuminant;
+
+  double
+    *const R = context->R,
+    *const G = context->G,
+    *const B = context->B;
+
+  const GenericToRGBInput
+    input = { colorspace, X, Y, Z, white_luminance, illuminant, R, G, B };
+
+  const XYZToRGBTarget
+    rgb_target = { R, G, B };
+
   switch (colorspace)
   {
     case Adobe98Colorspace:
@@ -445,13 +455,11 @@ MagickPrivate void ConvertGenericToRGB(const ColorspaceType colorspace,
       break;
     }
     case HCLColorspace:
-    {
-      ConvertHCLToRGB(X,Y,Z,R,G,B);
+      ConvertHCLToRGB(X,Y,Z,&rgb_target);
       break;
-    }
     case HCLpColorspace:
     {
-      ConvertHCLpToRGB(X,Y,Z,R,G,B);
+      ConvertHCLpToRGB(X,Y,Z,&rgb_target);
       break;
     }
     default:

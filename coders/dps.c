@@ -151,6 +151,9 @@ static Image *ReadDPSImage(const ImageInfo *image_info,ExceptionInfo *exception)
   XVisualInfo
     *visual_info;
 
+  XWindowInfoSource
+    source;
+
   /*
     Open X server connection.
   */
@@ -200,12 +203,15 @@ static Image *ReadDPSImage(const ImageInfo *image_info,ExceptionInfo *exception)
       visual_info=XBestVisualInfo(display,map_info,&resource_info);
       map_info->colormap=(Colormap) NULL;
     }
+  source.visual_info=visual_info;
+  source.map_info=map_info;
+  source.pixel=(XPixelInfo *) NULL;
+  source.font_info=(XFontStruct *) NULL;
   if ((map_info == (XStandardColormap *) NULL) ||
       (visual_info == (XVisualInfo *) NULL))
     {
       image=DestroyImage(image);
-      XFreeResources(display,visual_info,map_info,(XPixelInfo *) NULL,
-        (XFontStruct *) NULL,&resource_info,(XWindowInfo *) NULL);
+      XFreeResources(display,&source,&resource_info,(XWindowInfo *) NULL);
       return((Image *) NULL);
     }
   /*
@@ -222,8 +228,7 @@ static Image *ReadDPSImage(const ImageInfo *image_info,ExceptionInfo *exception)
   if ((status == dps_status_failure) || (status == dps_status_no_extension))
     {
       image=DestroyImage(image);
-      XFreeResources(display,visual_info,map_info,(XPixelInfo *) NULL,
-        (XFontStruct *) NULL,&resource_info,(XWindowInfo *) NULL);
+      XFreeResources(display,&source,&resource_info,(XWindowInfo *) NULL);
       return((Image *) NULL);
     }
   /*
@@ -236,8 +241,7 @@ static Image *ReadDPSImage(const ImageInfo *image_info,ExceptionInfo *exception)
   if (status != dps_status_success)
     {
       image=DestroyImage(image);
-      XFreeResources(display,visual_info,map_info,(XPixelInfo *) NULL,
-        (XFontStruct *) NULL,&resource_info,(XWindowInfo *) NULL);
+      XFreeResources(display,&source,&resource_info,(XWindowInfo *) NULL);
       return((Image *) NULL);
     }
   /*
@@ -249,8 +253,7 @@ static Image *ReadDPSImage(const ImageInfo *image_info,ExceptionInfo *exception)
   if (dps_image == (XImage *) NULL)
     {
       image=DestroyImage(image);
-      XFreeResources(display,visual_info,map_info,(XPixelInfo *) NULL,
-        (XFontStruct *) NULL,&resource_info,(XWindowInfo *) NULL);
+      XFreeResources(display,&source,&resource_info,(XWindowInfo *) NULL);
       return((Image *) NULL);
     }
   /*
@@ -262,8 +265,7 @@ static Image *ReadDPSImage(const ImageInfo *image_info,ExceptionInfo *exception)
     {
       image=DestroyImage(image);
       XDestroyImage(dps_image);
-      XFreeResources(display,visual_info,map_info,(XPixelInfo *) NULL,
-        (XFontStruct *) NULL,&resource_info,(XWindowInfo *) NULL);
+      XFreeResources(display,&source,&resource_info,(XWindowInfo *) NULL);
       return((Image *) NULL);
     }
   if ((visual_info->klass != DirectColor) && (visual_info->klass != TrueColor))
@@ -320,8 +322,7 @@ static Image *ReadDPSImage(const ImageInfo *image_info,ExceptionInfo *exception)
       (void) CloseBlob(image);
       colors=(XColor *) RelinquishMagickMemory(colors);
       XDestroyImage(dps_image);
-      XFreeResources(display,visual_info,map_info,(XPixelInfo *) NULL,
-        (XFontStruct *) NULL,&resource_info,(XWindowInfo *) NULL);
+      XFreeResources(display,&source,&resource_info,(XWindowInfo *) NULL);
       return(GetFirstImageInList(image));
     }
   status=SetImageExtent(image,image->columns,image->rows,exception);
@@ -329,8 +330,7 @@ static Image *ReadDPSImage(const ImageInfo *image_info,ExceptionInfo *exception)
     {
       colors=(XColor *) RelinquishMagickMemory(colors);
       XDestroyImage(dps_image);
-      XFreeResources(display,visual_info,map_info,(XPixelInfo *) NULL,
-        (XFontStruct *) NULL,&resource_info,(XWindowInfo *) NULL);
+      XFreeResources(display,&source,&resource_info,(XWindowInfo *) NULL);
       return(DestroyImageList(image));
     }
   switch (image->storage_class)
@@ -437,8 +437,7 @@ static Image *ReadDPSImage(const ImageInfo *image_info,ExceptionInfo *exception)
           image=DestroyImage(image);
           colors=(XColor *) RelinquishMagickMemory(colors);
           XDestroyImage(dps_image);
-          XFreeResources(display,visual_info,map_info,(XPixelInfo *) NULL,
-            (XFontStruct *) NULL,&resource_info,(XWindowInfo *) NULL);
+          XFreeResources(display,&source,&resource_info,(XWindowInfo *) NULL);
           return((Image *) NULL);
         }
       for (i=0; i < (ssize_t) image->colors; i++)
@@ -521,8 +520,7 @@ static Image *ReadDPSImage(const ImageInfo *image_info,ExceptionInfo *exception)
   /*
     Relinquish resources.
   */
-  XFreeResources(display,visual_info,map_info,(XPixelInfo *) NULL,
-    (XFontStruct *) NULL,&resource_info,(XWindowInfo *) NULL);
+  XFreeResources(display,&source,&resource_info,(XWindowInfo *) NULL);
   if (CloseBlob(image) == MagickFalse)
     status=MagickFalse;
   if (status == MagickFalse)

@@ -289,6 +289,14 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/composite-channel-blend-private.h \
   MagickCore/composite-channel-mix-private.h \
   MagickCore/composite-channel-groups-private.h \
+  MagickCore/composite-channel-undefined-to-colorize-private.h \
+  MagickCore/composite-channel-copy-black-to-divide-dst-private.h \
+  MagickCore/composite-channel-divide-src-to-hard-mix-private.h \
+  MagickCore/composite-channel-hue-to-luminize-private.h \
+  MagickCore/composite-channel-mathematics-to-multiply-private.h \
+  MagickCore/composite-channel-no-to-saturate-private.h \
+  MagickCore/composite-channel-screen-to-threshold-private.h \
+  MagickCore/composite-channel-vivid-light-to-divide-private.h \
   MagickCore/composite-channel-private.h \
   MagickCore/composite-image-blend-private.h \
   MagickCore/composite-image-over-private.h \
@@ -470,6 +478,15 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/fx-private.h \
   MagickCore/fx-execute-private.h \
   MagickCore/fx-execute-helpers-private.h \
+  MagickCore/fx-execute-function-isnan-to-trunc-private.h \
+  MagickCore/fx-execute-function-channel-to-int-private.h \
+  MagickCore/fx-execute-function-abs-to-ceil-private.h \
+  MagickCore/fx-execute-operator-arithmetic-private.h \
+  MagickCore/fx-execute-control-private.h \
+  MagickCore/fx-execute-symbol-private.h \
+  MagickCore/fx-execute-attribute-private.h \
+  MagickCore/fx-execute-function-private.h \
+  MagickCore/fx-execute-operator-private.h \
   MagickCore/fx-translate-rpn-private.h \
   MagickCore/fx-translate-attributes-private.h \
   MagickCore/fx-translate-qualifiers-private.h \
@@ -1274,6 +1291,14 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/composite-channel-blend-private.h \
   MagickCore/composite-channel-mix-private.h \
   MagickCore/composite-channel-groups-private.h \
+  MagickCore/composite-channel-undefined-to-colorize-private.h \
+  MagickCore/composite-channel-copy-black-to-divide-dst-private.h \
+  MagickCore/composite-channel-divide-src-to-hard-mix-private.h \
+  MagickCore/composite-channel-hue-to-luminize-private.h \
+  MagickCore/composite-channel-mathematics-to-multiply-private.h \
+  MagickCore/composite-channel-no-to-saturate-private.h \
+  MagickCore/composite-channel-screen-to-threshold-private.h \
+  MagickCore/composite-channel-vivid-light-to-divide-private.h \
   MagickCore/composite-channel-private.h \
   MagickCore/composite-image-blend-private.h \
   MagickCore/composite-image-over-private.h \
@@ -1384,6 +1409,15 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/fx-private.h \
   MagickCore/fx-execute-private.h \
   MagickCore/fx-execute-helpers-private.h \
+  MagickCore/fx-execute-function-isnan-to-trunc-private.h \
+  MagickCore/fx-execute-function-channel-to-int-private.h \
+  MagickCore/fx-execute-function-abs-to-ceil-private.h \
+  MagickCore/fx-execute-operator-arithmetic-private.h \
+  MagickCore/fx-execute-control-private.h \
+  MagickCore/fx-execute-symbol-private.h \
+  MagickCore/fx-execute-attribute-private.h \
+  MagickCore/fx-execute-function-private.h \
+  MagickCore/fx-execute-operator-private.h \
   MagickCore/fx-translate-rpn-private.h \
   MagickCore/fx-translate-attributes-private.h \
   MagickCore/fx-translate-qualifiers-private.h \

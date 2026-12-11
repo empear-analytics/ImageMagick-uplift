@@ -2915,6 +2915,25 @@ merges code, not parameters.
    by hand before and after. A `static` function that the bundled one calls with exactly
    the bound locals of its step 3 may then take the same `const Name *` under step 8's
    *Existing input struct* form, the bindings standing for Recipe N's.
+   *Per-call values stay parameters* (amendment, 2026-12-09, M154 lane g, for
+   `colorspace-generic-rgb.c`'s `ConvertGenericToRGB`). When the bundled function runs per
+   pixel or per channel of a pixel, the group is the parameters whose arguments are the
+   same at every call of a caller (this recipe's *Use when*: values that travel
+   together), not the values each call computes. Those stay parameters after the struct,
+   in their old order, so that at most four parameters remain. A step that bundled them
+   may be redone in this form, fix-forward, in one commit: they leave the struct and
+   return as parameters, each call passes the old call's argument tokens for them, and the
+   struct keeps the other members in declaration order under a name of the function's
+   family. When the defining file's own helpers take the old struct (step 8's *Existing
+   input struct* form), its typedef returns to that file, and the bundled function's
+   body declares a `const` local of it initialised from its step 3 bindings and the
+   returned parameters, member by member in declaration order. Why: a struct passed by
+   pointer lives in memory (and one over 16 bytes passed by value does too, on arm64 and
+   x86-64), so each member a caller computes per pixel is stored and loaded back by the
+   callee on the pixel's data path, where a parameter travels in a register. With `X`, `Y` and `Z` in the struct
+   (`2acb08f0d`), `-colorspace HCL -colorspace sRGB` on a 4000x4000 image ran 4.3 to
+   5.5 % slower at one thread; with them as parameters, gcc -O2 keeps the old caller
+   loop's instruction count and the callee's path for HCL, HCLp, HSB and HSI.
    *Test-program caller* (mandate (2026-11-19), added 2026-11-28 for
    `colorspace-cie-to-rgb-private.h`'s `ConvertLuvToRGB`, please confirm). A changed call in
    a file under `tests/` that only a test program compiles (`tests/validate.c`: no oracle
@@ -2951,6 +2970,52 @@ merges code, not parameters.
    with an address or keeps it outside the table: `git grep -w <Function>` lists only the
    definition, the direct calls, the entry and `methods.h`'s renaming. (c) Every direct
    call changes by steps 4 to 7 in the same commit (a test-program caller as above).
+   *Direct call in the table's file* (amendment, 2026-12-09, M154 lane a). A direct call
+   that stands in the table's own file may instead name the adapter, its arguments
+   unchanged token for token, when a struct local there changes the compiler's inlining:
+   with the function's direct call and the adapter's call both in one file, clang keeps
+   the function out of line and calls it per pixel (`enhance-color.c`'s `Contrast` and
+   `ModulateHSB`, `ConvertHSBToRGB`). The adapter then stands directly above the first
+   function that names it (the caller, when it comes before the table), and takes the
+   part the function had there: one direct call and the table's mention. (d) holds as
+   written for that file, the adapter counting as the function's old out-of-line copy.
+   *Inlining in the timing build* (amendment, 2026-12-10, M154 lane h). When the gcc
+   timing build (`gcc-16 -O2 -fopenmp`, the changed callers compiled to assembly at the
+   timing tree's own flags) shows a per-pixel path calling the bundled function or its
+   adapter out of line where it inlined the old function (a new `bl` per pixel, or a
+   tail branch to the adapter), the bundled function is declared `static
+   magick_attribute((__always_inline__)) inline` in its header (a GCC and Clang
+   attribute; the macro is empty for other compilers), its parameter list re-wrapped and
+   nothing else changed, as Recipe TI step 6 does; the adapter and the callers stay as
+   they are. With the struct, gcc sizes the body above its inline limit (the pointers
+   now arrive through `target`, not as addresses of the caller's locals), so it keeps
+   one copy and calls it; forced, the struct folds into the caller's locals again. Proof:
+   each changed caller's gcc assembly, function by function with constant-pool labels
+   resolved, the same as the tree with the bundling step reverted (`git diff <step>
+   <step>^ | patch -p1` on an exported tip) up to `__LINE__`, register allocation and
+   block order, no call added or gone; every other includer that calls the function
+   code generation only; the oracle build's `HDRS=1 obj_identical.sh` on every includer
+   that calls it. Forcing the adapter or the caller as well is not needed and can push
+   the caller out of line instead (`Contrast`, measured).
+   *Adapter forced too; out of line since an earlier step* (amendment, 2026-12-10, M154
+   round 2, lane k). The same holds when the step that put the function out of line was
+   not the bundling but an earlier one that grew its body: Recipe Z's extraction of
+   `ConvertHCLpToRGBUpperSector` (43c25ba66) made gcc tail-branch from `ModulateColor`
+   to `ConvertHCLpToRGB`, and the bundling (d46de73916) kept it there as `.isra.0`. The
+   reference tree is then the one before that earlier step (the round's base). When the
+   header function, forced alone, only moves the tail branch to the adapter (whose
+   out-of-line copy now holds the whole body, above gcc's limit for the table's call),
+   the adapter is declared `static magick_attribute((__always_inline__)) inline` as
+   well, its parameter list re-wrapped and nothing else changed; the callers stay as
+   they are. Forcing the adapter alone is not enough either: it inlines the adapter and
+   calls the header function (`bl _ConvertHCLpToRGB` per pixel). Proof as above against
+   the reference tree: the caller's gcc opcode multiset and stack-slot accesses equal,
+   the differences register allocation, block order and commutative operand order; every
+   other function of the file the same as before the step but the adapter's out-of-line
+   copy, which takes the place of the header function's and is called by nothing on the
+   hot path; every other caller of the header function, compared path by path (the
+   instruction and taken-branch counts of each path through the case), as at the
+   reference.
    (d) Objects: in an OpenMP `-O2` tree (`tools/omp_compare.sh build`), every object whose
    dependency files name the header is identical after `objcopy --strip-debug`, except the
    table's file and the files with a changed call. Those, compiled at the tree's flags with
@@ -2978,7 +3043,11 @@ merges code, not parameters.
    written `(&v)`, for a pointer parameter whose argument was `&v` (a progress counter
    the callee increments): the address does not change while the function runs, so
    writes to `v` between the fill and a call (by an earlier call, through it) do not
-   count against step 5.
+   count against step 5. A cast of a literal, `(XPixelInfo *) NULL`, counts as a literal
+   and not as a cast (amendment, 2026-12-09, `coders/dps.c`'s `ReadDPSImage`, nine calls
+   of `XFreeResources` sharing one struct): it is a constant expression with no operand a
+   statement could write, so a struct that takes it once holds the value each later call
+   would have passed.
 5. Declare the local among the declarations at the top of the block that holds its
    calls (the loop body, for a struct per iteration), never after a statement: the
    macOS CI job compiles with `-Wdeclaration-after-statement -Werror`. Nothing may
@@ -2989,7 +3058,10 @@ merges code, not parameters.
    `const Name name = { a, b };`, and a call this step changes may be joined onto one
    line when it then fits in 80 columns, when the usual two-line declaration and the
    wrapped call would lengthen a caller that CodeScene reports as a *Large Method*
-   enough to lower its file (a header step whose including file would otherwise drop:
+   enough to lower its file, or would make the caller one (amendment, 2026-12-09,
+   `composite-channel-hue-to-luminize-private.h`'s `CompositeChannelColorHueToIntensity`,
+   67 lines: 71 with the two-line block form and 70 with its declaration wrapped, both
+   *Large Method* and 10.0 -> 9.6, 69 and 10.0 with one line) (a header step whose including file would otherwise drop:
    `8943c3b92`, `createKernelInfo`, where `accelerate-unsharp.c` went 8.46 -> 8.44 with
    two lines and 8.42 with the block form, and stays 8.46 in one; precedent for the
    declaration: `compare-similarity-image.c`'s `const SimilarityRow row = {...}`). Only
@@ -3010,6 +3082,26 @@ merges code, not parameters.
    loop, as Recipe OC step 6 and Recipe LB step 4 fill theirs, when nothing from the
    fill to the loop's end writes an identifier or a member that an initialiser reads
    (row pointers advanced along the row are not members). Every other step holds.
+   *Addressed locals of the body* (amendment, 2026-12-10, M154 lane j, for
+   `colorspace-transform-image.c`'s `GenericPixelsTosRGB`, the per-pixel call of
+   `ConvertGenericToRGB`). When a member is the address `(&v)` of a local that the loop
+   body declares, `v`'s declaration may move, type and name unchanged and still without
+   an initialiser, from the body's declarations to the function's own, so that the struct
+   can be filled before the loop: allowed when no statement of an iteration reads `v`
+   before that iteration writes it (here the call writes all three through the members on
+   every path of the callee, its last `default:` included). Each iteration then reads the
+   value it wrote, as before; the function has no OpenMP region of its own, so the local
+   stays private to the thread that calls it. The struct may then be the `const`
+   declaration with its initialiser that stands last among the function's declarations,
+   directly before the loop, member accesses included (`image->colorspace`): no statement
+   stands between the fill and the loop, which is the block form's argument, and nothing
+   in the loop writes a member it reads. Why: for a function of step 1's
+   *Per-call values stay parameters* form called per pixel, a struct filled in the loop
+   body is stored on every pixel and reloaded by the callee (gcc-16 -O2, `8294b0d86`: five
+   stores per pixel in `TransformsRGBImage`, and `-set colorspace HSL -colorspace sRGB`
+   on a 4000x4000 image ran 5.4 % slower than before the bundle at one thread); filled
+   once per row, the pixel loop drops to 30 instructions from the 37 it had with the old
+   nine arguments, and the callee reads members written long before.
    Block form (2026-11-17): a struct whose initialiser has member accesses, casts, or a
    dereference `*p` of a pointer local whose target the caller's own statements wrote
    (`*tempImageBuffer`, filled by an earlier call), may instead be declared `const`
@@ -3022,6 +3114,16 @@ merges code, not parameters.
    call. The block form also takes an initialiser of plain identifiers (the caller's own
    locals and parameters), as Recipe BP step 4 writes it (2026-11-19,
    `HistogramKernelLaunch`, `3aec3f0b4`).
+   *Enclosing block* (amendment, 2026-12-09, `xwindow-text.c`'s
+   `XInitializeRenderResources`, two calls of `XFreeResources` with dereferences
+   `(*visual_info)`): the block form's `const` declaration may instead be the last
+   declaration of a compound statement the call already stands in (the body of an `if`),
+   followed by a blank line, when the call is that block's first statement and a compound
+   statement of its own would lower the caller's file (there 10.0 -> 9.6, *Large Method*;
+   10.0 this way). Nothing runs between the fill and the call, which is what the block
+   form's own braces ensure, as the *Library type* form (b) below reads for a member
+   through a pointer-to-`const` parameter; the local's scope runs on to the end of that
+   block, where no later statement names it (`-Wshadow` and the build check the name).
    *Element reads and reading calls* (mandate (2026-12-04), added for `cache-private.h`'s
    `QueueAuthenticPixelCacheNexus`, `GetAuthenticPixelCacheNexus` and
    `GetVirtualPixelCacheNexus` under the owner's ruling (1) of that day, please confirm).
@@ -3032,7 +3134,12 @@ merges code, not parameters.
    pointer local, `(size_t) (*length)`; (c) a call to a function that writes nothing (no
    store through a pointer, no file-scope state, no output; it may read and `assert`),
    checked by reading its body, `GetImageThreadNexus(image)` or
-   `GetPixelCacheVirtualMethod(image)`. In the old form each of these was evaluated among
+   `GetPixelCacheVirtualMethod(image)`. An argument that is step 4's arithmetic with
+   such a call as an operand and literals or identifiers as the others,
+   `QuantumScale*GetPixelRed(image,q)`, is copied whole in the same way (amendment,
+   2026-12-09, `colorspace-transform-image.c`'s `GenericPixelsTosRGB`, the per-pixel
+   call of `ConvertGenericToRGB`): the arithmetic adds no effect to the read, so the
+   member holds the value the argument had. In the old form each of these was evaluated among
    the arguments of the one call, in an order the compiler chooses, and directly before
    it; in the block form it is evaluated directly before the same call with nothing
    between, and the call's remaining arguments are identifiers, literals and the struct's
@@ -5185,6 +5292,24 @@ through a jump or a `return`.
    addresses as the initialiser (`const Targets targets = { &a, &b, &c, &d, &e };`)
    and calls `Helper(&name,&targets);`, so step 6's arguments are the two structs.
    Nothing else in the text changes.
+   *Address members, per-element form* (2026-12-09). When the variables the block
+   reads or writes already have their addresses taken by the caller for another
+   helper (`ExecuteRPN`'s `const PopTargets targets = { &regA, &regB, &regC, &regD,
+   &regE };`, which `PopArguments` writes through), they live in memory either way: the
+   input struct may carry their addresses as pointer members (`fxFltType *regA`, the
+   variable's name, its type with one `*` more), filled with `&v`; the new function binds
+   `T *const v = in->v;` and the block's text writes `(*v)` at every use, reads included,
+   as step 4 says. The existing struct is not passed: that would add the new function as
+   a second reader of the other helper's argument, and gcc then stops splitting it into
+   registers for the other helper's out-of-line copy (stores of the five addresses per
+   iteration, measured). A written variable whose address the caller takes nowhere else
+   (the loop counter `i` that a `goto` opcode sets) still goes as its own pointer
+   parameter, never a member. When the block is the body of a per-pixel or per-element
+   loop (an interpreter's opcode `switch`), the new function is declared `static
+   magick_attribute((__always_inline__)) inline` when the object of the timing build
+   (`gcc-16 -O2 -fopenmp` assembly) shows it out of line, as Recipe TI step 6 does, and
+   the fill stands directly before the call in each iteration: inlined, it costs no
+   store.
 8. Existing input structs (2026-11-30). When every variable the block only reads is a
    `const` local that the caller binds once, at the top of its body, from a member of
    one of the caller's own `const T *` parameters (at most two such parameters, the
@@ -33293,6 +33418,435 @@ before, cs-mcp 1.5.16). Added by Claude Code (Claude Opus 5.5) under the mandate
 
 ---
 
+## Recipe ES - Split a Selection over an Enumeration by Value Ranges
+
+**Use when:** CodeScene reports *Complex Method* or *Large Method* on a function whose body
+is one `switch` over a variable of an enumeration type, with far more labels than one
+function may hold (cc 9 or more counts one per label), on a per-pixel path where a Recipe
+SD chain is too deep: `composite-channel-private.h`'s `CompositeChannelColor` (cc 141,
+652 lines, 73 labels in 58 groups, five SD links behind its `default:`), called once per
+channel of every composited pixel.
+
+**Not covered by:** Recipe SD, which moves groups behind the `default:` into a chain: a
+value whose group sits in the last link passes every link's `switch` first, so the work
+per call grows with the chain (campaign A stopped `CompositeChannelColor`'s chain at five
+links, +2.85 % Ir for the deepest operator), and about twenty links would be needed here.
+Recipe KF, which replaces the `switch` by a table of function pointers: an out-of-line
+indirect call per use. Recipes KL and KC, which replace groups sharing a tail by a lookup.
+Recipe ER, which rewrites a predicate's equality chain, not a selection. Recipes CK, E and
+RC, which move a case's body and leave every label, and the cc with it, in the caller.
+
+**How:**
+
+1. The *selection* is a `switch (e)` that is the whole body of a `static void` function
+   `F` after its declarations, where `e` is a `const` local bound once from `F`'s
+   parameters (or a parameter) of an enumeration type `T` whose enumerators carry no
+   explicit value (each is the one before plus one, C11 6.7.2.2p3), and nothing writes
+   `e`. Every group meets Recipe SD step 1 (ends in `break;` of this `switch`, no
+   `return`, `continue` or `goto`, no fall-through). When the `default:` group is the call
+   of a Recipe SD chain, the selection is `F`'s groups and the chain's together, each label
+   in exactly one function, and its *default* is the innermost link's `default:` body.
+2. Order `T`'s enumerators by value and cut them into *ranges*, runs of consecutive values,
+   so that each *leaf* (step 3) stays under the thresholds: cc 8 or less (one per label,
+   `default` included, and per decision of the bodies), under 70 lines. Then group the
+   leaves into *range functions* of at most five leaves, one new header each, and, when
+   there are more than three range functions, split them into a lower and an upper half
+   at a pivot enumerator `P` (step 5); the leaves of each half are cut within the half.
+   A half may hold up to six range functions, so `P` need not halve them, and step 8 may
+   move it after the last carve. Probe the whole end state with `tools/ch.py` before the first step: every new header
+   holds at most six functions (*Overall Code Complexity* and *Overall Function Size* come
+   with the seventh) and no two leaves of one header may be clones.
+3. A *leaf* over the range `lo..hi` is a new `static void` function with `F`'s parameters
+   (types, names, order), declaring the locals its groups read or write with `F`'s
+   initialiser text (Recipe SD step 6), whose body is `switch (e)` holding, in the
+   selection's order, every group with a label in `lo..hi`, with only those labels (a group
+   whose labels fall in two ranges is copied into both, its body unchanged), and, last,
+   the group `default:` with the selection's default body. Every leaf has it: a `switch`
+   over an enumeration with no `default:` that leaves enumerators unnamed draws
+   `-Wswitch`, an error in CI's gcc job; in a range whose every value has a label it is
+   never reached. A parameter no statement of the leaf names is written
+   `magick_unused(p)` in the signature and named in `magick_unreferenced(p);` after the
+   declarations (the gcc job builds with `-Wextra`).
+4. A *range function* over leaves (or range functions) `G1..Gn`, in ascending order, binds
+   `e` as `F` did and is `n-1` guards `if (e <= Hi) { Gi(params); return; }`, `Hi` the last
+   enumerator of `Gi`'s range, followed by the call `Gn(params);`. Calls pass `F`'s
+   parameters by name, in order.
+5. First step, the halves: `F`'s `switch` becomes two functions placed directly above
+   `F` in its file, the lower half's `switch` (labels up to the pivot `P`, the default
+   body as step 3 says) and the upper half's (labels above `P`, the original `default:`
+   group, the chain call, unchanged), each declaring its locals as step 3 says; `F`'s body
+   becomes `e`'s binding, the guard for `P` and the call of the upper half.
+6. Each later step carves the lowest range still held by a half's `switch`: its leaves and
+   its range function go into one new non-installed header; the half gains the guard for
+   the range directly before its `switch`, and its `switch` loses the range's labels (a
+   group left with none leaves, and so do locals no group reads). When the range was the
+   half's last, the `switch` is replaced by the call of the range function. Labels of an SD
+   chain that fall in the carved range leave their link with their groups; a link left with
+   its `default:` alone leaves, and the call that reached it calls the next link. Groups,
+   bodies and labels are otherwise unchanged; one range per commit. A link that leaves
+   takes its definition and the one call that reached it out of the files, so
+   `refactor_guard.py --calls --combined` reports it `gone` (was called 2x) and blocks:
+   that is this step's expected fingerprint when the link's name is not reused by a leaf,
+   and the commit names each such link and the leaves that took its groups;
+   `range_split_check.py` is the proof that every value still runs the same body.
+7. Proof: `tools/range_split_check.py F T <header of T> <files>` (the files that hold `F`,
+   its halves, the range functions, the leaves and the chain) prints `OK`; `refactor_guard.py
+   --combined` over those files; the builds, `ci_warnings.sh`, `cxx_warnings.sh` and
+   `ci_gcc_mimic.sh` (also `-D NDEBUG`) on every includer; the oracle (`--function F`).
+8. Registration: each new header is included by `F`'s includers directly before the next
+   header of the chain of includes (after the one holding the types, before `F`'s own), in
+   the order of its range, and registered in `MagickCore/Makefile.am` and `Makefile.in`
+   (both lists, and the `am__` line). For a per-pixel `F`, read the OpenMP `-O2` object diff
+   and give the dispatch's path length per value before and after (step 7's script models
+   the routing; a skeleton of the same functions with the bodies replaced by calls of an
+   external `sink(n)`, compiled with the OpenMP build's compiler, gives the instructions from
+   entry to the body); when any value's path grows, the commit carries `Timing: pending`.
+   Read also the hot paths of the real object, where every leaf is inlined into one
+   function and shares its registers and spill slots, against the reference build: no leaf
+   left out of line (a `bl` to it), and no `ldp` that reloads two stack slots written by two
+   separate stores (a value spilled before a call and a result spilled after it, reloaded
+   together after the next call), where the reference has none: on Apple cores a load fed
+   by two stores is not forwarded and waits until both commit. When one appears, move the
+   pivot in a step of its own: the guards of the range functions between the old and the
+   new `P` move, unchanged and in order, from one half's range function to the other, each
+   half named after its new range (`refactor_guard.py --calls --combined --renamed
+   OLD=NEW` for the two halves, `range_split_check.py` OK); take a pivot whose object has
+   neither. *Declaration form* (when the `ldp` reloads two values a call wrote through
+   pointer arguments into locals of one leaf, `ConvertRGBToGeneric`'s `hue`, `chroma`,
+   `luma`): the step of its own moves one of those locals to the head of the leaf's
+   declaration list, its initialiser text unchanged and nothing else changing, so that no
+   two locals reloaded together after the call are declared next to each other; gcc-16
+   gives a leaf's locals their stack slots in declaration order, and each value then comes
+   back with an `ldr` fed by the one store that wrote it. Read the object of every operator
+   whose leaf changed (no `ldp` over two stores left, no other operator's path changed).
+   *Re-carve at the pivot* (when an operator's path in the real object runs more compares
+   of `e` than the reference's, its label one of several in a leaf behind the guards):
+   the pivot move may take `P` to an enumerator inside a range, in one step of its own. The
+   leaves of that range up to `P` move, unchanged and in order, to the end of the header
+   before it, whose range function gains the guard of its former last leaf and ends in the
+   call of the last moved one; a leaf may be cut in two at a label, each part a leaf of
+   step 3 (its groups in the selection's order, the default group, the locals its groups
+   read); each header whose range changed is renamed after it (`git mv`), with its range
+   function and the halves (`--renamed` for each, and for the part of a cut leaf that keeps
+   the last label, the other part reported as new); every header still holds at most five
+   leaves and its range function, and the includers' `#include` lines and both Makefile
+   lists follow the renames. Read the object of every operator of the changed leaves.
+
+**Before:**
+
+```c
+static void CompositeChannelColor(const CompositeRowInputs *row,
+  const CompositePixelInputs *authentic,const CompositeChannelInputs *tile,
+  MagickRealType *pixel)
+{
+  ...
+  switch (compose)
+  {
+    case AlphaCompositeOp:
+    {
+      (*pixel)=(double) QuantumRange*Sa;
+      break;
+    }
+    ... /* 57 more groups */
+    default:
+    {
+      CompositeChannelColorSaturate(row,authentic,tile,pixel);
+      break;
+    }
+  }
+}
+```
+
+**After:**
+
+```c
+/* composite-channel-undefined-to-colorize-private.h, one of eight range headers */
+static void CompositeChannelColorUndefinedToBumpmap(
+  const CompositeRowInputs *row,const CompositePixelInputs *authentic,
+  const CompositeChannelInputs *tile,MagickRealType *pixel)
+{
+  ...
+  switch (compose)
+  {
+    case AlphaCompositeOp:
+    {
+      (*pixel)=(double) QuantumRange*Sa;
+      break;
+    }
+    ... /* Atop, Blend, Blur, Bumpmap */
+    default:
+    {
+      (*pixel)=Sc;
+      break;
+    }
+  }
+}
+...
+static void CompositeChannelRangeUndefinedToColorize(
+  const CompositeRowInputs *row,const CompositePixelInputs *authentic,
+  const CompositeChannelInputs *tile,MagickRealType *pixel)
+{
+  const CompositeOperator
+    compose = row->compose;
+
+  if (compose <= BumpmapCompositeOp)
+    {
+      CompositeChannelColorUndefinedToBumpmap(row,authentic,tile,pixel);
+      return;
+    }
+  ...
+  CompositeChannelColorColorize(row,authentic,tile,pixel);
+}
+
+/* composite-channel-private.h */
+static void CompositeChannelColor(const CompositeRowInputs *row,
+  const CompositePixelInputs *authentic,const CompositeChannelInputs *tile,
+  MagickRealType *pixel)
+{
+  const CompositeOperator
+    compose = row->compose;
+
+  if (compose <= LuminizeCompositeOp)
+    {
+      CompositeChannelRangeUndefinedToLuminize(row,authentic,tile,pixel);
+      return;
+    }
+  CompositeChannelRangeMathematicsToDivide(row,authentic,tile,pixel);
+}
+```
+
+**Careful:**
+
+- Why the behaviour is the same. Before, a value `v` of `e` runs the group whose label is
+  `v`, or the default. After, the guards send `v` to the one range that holds it (each
+  `<=` compares `e` with a constant under the usual arithmetic conversions of `T`'s
+  compatible integer type, the conversion the `switch` applies to its labels, C11
+  6.8.4.2p5), and there the same group text runs under the same label, or the default body.
+  A value outside the enumeration goes to the lowest range when `T` is signed (negative)
+  and to the highest when it is unsigned (wrapped); both carry the default. The script of
+  step 7 follows every enumerator, one value beyond each end and the 32-bit extremes under
+  both readings, on both sides, and requires the same body text: between two adjacent
+  constants no guard or label tells values apart, so that covers every value.
+- The default of a range that holds no chain label. The chain's links match none of the
+  range's values, so for them the chain runs no group and ends in its innermost `default:`
+  body; the leaf's `default:` is that body, written as it stands there
+  (`CompositeChannelColor`: `(*pixel)=Sc;`). A range that holds chain labels takes the
+  chain's groups for them (step 6), so the chain is never called from two places.
+- The order of the enumeration. As Recipe ER says, the recipe relies on the order of `T`'s
+  declaration: for an installed header (`composite.h`) that order is ABI; a private
+  enumeration whose order is not commented as fixed is refused.
+- Every function the steps add is `static` and called once, so gcc and clang inline the
+  whole tree back into the caller; what changes per call is the dispatch, a few
+  predictable compares in place of the compiler's own decision tree over the labels.
+  Group bodies are unchanged. A group copied into two leaves compiles twice.
+- What step 8's skeleton cannot see. With the bodies replaced by `sink(n)` calls it counts
+  the dispatch alone; in the real function the tree is inlined into one OpenMP region, so a
+  carve also changes the register allocation and the spill slots of groups it never
+  touched, and the growth can push a leaf over gcc's inlining limits (with the pivot after
+  `HardMixCompositeOp` or `MultiplyCompositeOp`, gcc-16 kept `CompositeChannelColorColorize`
+  out of line and stored the channel inputs to memory for every operator). The end state
+  of `CompositeChannelColor` gained on the skeleton and on most operators' wall clock
+  (`-compose Multiply` -14 %), the old `switch`'s scratch locals no longer zeroed per
+  channel, but `-compose Interpolate` lost 10 %: after its second `cos` the first term and
+  a spilled loop value came back in one `ldp` over two stores.
+- Why step 8's declaration form keeps the behaviour. The locals keep their type and
+  initialiser; a declaration with a constant initialiser has no side effect, so its place
+  in the list changes only the frame layout. It departs from the alphabetical order of
+  ImageMagick's declaration lists on purpose, and the commit says why. The layout is
+  gcc's choice, not a guarantee: the evidence is the object of the timing build, and a
+  later change to the leaf is read again for the same `ldp`.
+- Each step's halves and range functions are the end state's: the stub probe of step 2
+  fixes the ranges before the first commit, so no carve moves a guard again; only step 8's
+  pivot move does, after the last carve. The
+  first step, which only halves the `switch`, can lower `F`'s file (two complex functions
+  where one stood): it is a chain step under the 2026-11-16 ruling, committed with
+  `--no-verify` and disclosed, after the end state's probe.
+
+**Evidence level:** oracle (`--function F`, and the whole catalogue before the branch is
+pushed), with `tools/range_split_check.py` printing `OK` and `refactor_guard.py --combined`
+over the files; `Timing: pending` when step 8's path length grows for any value.
+
+**Provenance:** 2026-12-09, from `composite-channel-private.h`'s `CompositeChannelColor`
+(campaign B, M154 lane c), held by campaign A at 6.75 under the per-pixel Ir rule after
+five Recipe SD links. The end state's stub probe: `composite-channel-private.h` 6.75 to
+10.0 and eight new range headers at 10.0 (35 leaves, cs-mcp 1.5.16); the skeleton's
+dispatch, from entry to body, 18.7 instructions on average over the 83 operators (29 at
+most) before and 17.0 (25 at most) after, gcc-16 `-O2`. Amended the same day (M154 lane
+c, after the first step): every leaf carries the `default:` group and unused parameters
+take `magick_unused`, both found by `ci_gcc_mimic.sh` on the first carve. Amended
+2026-12-10 (M154 lane i): the pivot may move after the last carve when the real object
+shows an inlining loss or an `ldp` over two stores (`LuminizeCompositeOp` to
+`DifferenceCompositeOp`, which took the straddling reload off `-compose Interpolate`'s
+path). Amended 2026-12-10 (M154 lane l): step 8's declaration form, for an `ldp` over
+the stores a call made through pointers into a leaf's locals (`-compose Modulate`'s
+`ldp d0, d28` of `hue` and `luma` after `ConvertRGBToGeneric`, new with the split).
+Added by Claude Code (Claude Opus 5.5) under the mandate of 2026-10-24.
+
+---
+
+## Recipe PE - Peel a Leading Enumerator Range out of a Switch Behind a Bound Test
+
+**Use when:** CodeScene reports *Complex Method* or *Large Method* on a function whose
+body ends in a `switch` with one group per enumerator of a chain of enumerations, in
+value order, run once per element of a per-pixel loop: an interpreter's opcode `switch`
+(`fx-execute-private.h`'s `ExecuteRpnElement`, 153 labels over `OperatorE`,
+`FunctionE`, `ImgAttrE`, `SymbolE` and `ControlE`, each enumeration starting at the
+last one's end plus one). The cut must keep the dispatch as short as it was.
+
+**Not covered by:** Recipe SD, which moves the `default` group and its neighbours behind
+the caller's `default:`: a moved value then passes the kept labels' dispatch first and
+the new `switch`'s after it, which on a 150-label opcode `switch` adds a whole compare
+tree per element for every moved opcode; Recipe SW and TL, the returning and
+fall-through forms of the same chain; Recipes KF, KX and KD, tables of function
+pointers, which need groups that are calls and add an indirect call per element; Recipe
+ER, a range test for an equality chain that is not a `switch`; Recipe RC, one case at a
+time, which leaves every label in the caller.
+
+**How:**
+
+1. The function's last statement is `switch (e)`, with `e` an expression of type `int`
+   that reads no variable the function writes and calls nothing; each group is its
+   labels and a body that ends in `break;` and leaves only by that `break;`. Read the
+   enumerations: the labels, in source order, are the enumerators of the chain in
+   value order, each naming the value one above the last (an enumeration starting at
+   `last+1`, as `fAbs = oNull+1` does), with the same `#if` lines around a label as
+   around its enumerator, so that every value from the first label to the last is
+   named by exactly one label. A `default:` group, if any, is the last group.
+2. Choose the run: the groups from the first of the `switch` up to, not including, the
+   group of label `B`, an enumerator, which the step's test names as itself (in C an
+   enumeration constant has type `int`, so `e < B` compares two `int`s; no cast).
+3. Cut the run, in its order, into a new `static magick_attribute((__always_inline__))
+   inline void` function directly above the caller. It takes the caller's parameters
+   that the run reads (same names, types, order); its body is the caller's binding
+   lines that the run reads (Recipe SD step 6, Recipe Z step 8), verbatim, then the
+   `switch (e)` line, the run and the closing brace. When the run starts at the first
+   label of the chain (no earlier step of this recipe stands in the caller), the new
+   `switch` ends with a copy of the caller's `default:` group, which must be one call
+   and `break;` (extract it first with Recipe E): values below the first label reached
+   it before and reach the new function now. A later run gets no `default:`.
+   *Nested form* (2026-12-09): the caller may itself be a function that an earlier
+   step of this recipe, or Recipe Z moving the last run whole, created, called only
+   behind tests that return for every value below its first label (a family function
+   such as `ExecuteRpnControl`, reached when `pel->operator_index` is at least `rGoto`).
+   Its run then counts as a later run: no `default:` is copied, also on the first step
+   inside that function, since no value below the run's first label reaches it. The
+   check of step 5 reads the tests on the whole path from the outermost function.
+4. In the caller, directly before the `switch`, write `if (e < B)`, a compound statement
+   holding the call with the caller's arguments of those parameters, and `return;`,
+   then a blank line. Delete the caller's binding lines that nothing left reads.
+5. Check by reading: every label is in exactly one `switch`; the caller's earlier tests
+   of this recipe return for every value below the run's first label, so a run without
+   `default:` sees only values it names; the caller keeps its `default:` group for the
+   values above the last label.
+6. Inlining: the timing build's object (`gcc-16 -O2 -fopenmp` assembly) shows no
+   out-of-line copy of the new function and no new call in the loop.
+7. Run `refactor_guard.py --calls` (`+2` for the new function, `+1` for each `default:`
+   call copied), the CI and C++ warning checks and the oracle on the caller's cases.
+   Read the object diff of the loop: the dispatch is a compare tree (gcc on arm64 Darwin
+   emits no jump tables), and the test adds one compare and branch for the values above
+   `B` while the run's values search a smaller tree; the step adds a `Timing: pending`
+   line unless the object shows no more instructions on every path.
+
+**Before:**
+
+```c
+static magick_attribute((__always_inline__)) inline void ExecuteRpnElement (
+  const RpnElementInputs * in, int * i)
+{
+  ...
+      switch (pel->operator_index) {
+        case oAddEq:
+          (*regA) = (pfxrt->UserSymVals[pel->element_index] += (*regA));
+          break;
+        ...
+        case oNull: {
+          (*regA) = GetElementValue (pel, channel);
+          break;
+        }
+        case fAbs:
+          (*regA) = fabs ((double) (*regA));
+          break;
+        ...
+        default:
+          ThrowRpnNotImplemented (pfx, pel);
+          break;
+    }
+}
+```
+
+**After:**
+
+```c
+static magick_attribute((__always_inline__)) inline void ExecuteRpnOperator (
+  const RpnElementInputs * in)
+{
+  ...
+      switch (pel->operator_index) {
+        case oAddEq:
+          (*regA) = (pfxrt->UserSymVals[pel->element_index] += (*regA));
+          break;
+        ...
+        case oNull: {
+          (*regA) = GetElementValue (pel, channel);
+          break;
+        }
+        default:
+          ThrowRpnNotImplemented (pfx, pel);
+          break;
+    }
+}
+
+static magick_attribute((__always_inline__)) inline void ExecuteRpnElement (
+  const RpnElementInputs * in, int * i)
+{
+  ...
+  if (pel->operator_index < fAbs)
+    {
+      ExecuteRpnOperator (in);
+      return;
+    }
+
+      switch (pel->operator_index) {
+        case fAbs:
+          (*regA) = fabs ((double) (*regA));
+          break;
+        ...
+        default:
+          ThrowRpnNotImplemented (pfx, pel);
+          break;
+    }
+}
+```
+
+**Careful:**
+
+- Why the behaviour is the same. A value below `B` ran the group of its label, or the
+  `default` group when below the first label; it now runs the same group text in the
+  new `switch`, or the copied `default` group. A value at or above `B` runs the caller's
+  `switch` as before. `e` is read twice, with nothing written between.
+- A run without `default:` relies on the earlier tests; were a label missing inside the
+  run's range (an enumerator under an `#if` the labels do not mirror), its value would
+  run nothing where it threw before. Step 1's reading of the `#if` lines excludes it.
+- `e < B` with `e` an `int` and `B` an enumerator: an `int` comparison in C, and in C++
+  (MSVC compiles the headers as C++) the enumerator promotes to `int`. Comparing with a
+  cast macro of the enumeration type (`FirstFunc`, `((FunctionE) (oNull+1))`) would be
+  an `unsigned` comparison under gcc and draw `-Wsign-compare`.
+- Speed: in the timing build gcc lowers each `switch` to a balanced compare tree, so the
+  test is one more level at the top, and a value inside the run searches a tree of the
+  run's labels only. With jump tables (other targets) the test adds a compare per element.
+
+**Evidence level:** oracle, with `refactor_guard.py --calls`, the object reading of step
+7 and steps 1 and 5 checked by reading.
+
+**Provenance:** 2026-12-09, from `fx-execute-private.h`'s `ExecuteRPN` (campaign B, M154
+lane d), the `-fx` interpreter's opcode `switch` (cc 210, 654 lines; a performance-bound
+plateau since 2026-11-17, reopened by the owner's 2026-12-07 rulings on code-generation
+differences and wall-clock timing). A stub probe of the five-family split scored the
+rest of the header 9.63 and each family, in a header of its own, 7.91 to 9.63. Added by
+Claude Code (Claude Opus 5.5) under the mandate of 2026-10-24.
+
+---
+
 ## Catalogue changes
 
 | Date | Type | Recipe | Change | Evidence | Decided by |
@@ -34075,3 +34629,20 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-07 | AMEND | OH | *Several includers* (middle-run form): a Recipe S product header that several `.c` files include may give up a middle run, which may also hold object-like `#define`s no later item `#undef`s; the proof (preprocessed unit and `HDRS=1` object identical) runs on every includer | `fx-execute-private.h` (fx.c and fx-execute.c): `SetPtrShortExp` to `GetFxTruncValue`, between `struct _FxInfo` and `ExecuteRPN`, with `FxMaxFunctionDepth`, `WHICH_ATTR_CHAN`, `WHICH_NON_ATTR_CHAN` and `MaxLen`; probe 5.01 to 5.62, the new header 9.38 (campaign B, M152 lane c) | mandate (2026-12-04) |
 | 2026-12-07 | AMEND | B | *Maker callers*: a `static inline` header function may take its group by value through a `static inline NameOf` maker below the typedef when step 5's local in any form would lower a caller's file (Large Method, Code Duplication between twin callers); the call passes `NameOf(...)` with the old expressions in order; proof `HDRS=1 obj_identical.sh` identical or code generation only | `composite-pixel-blend-area-private.h`'s `CompositePixelInfoAreaBlend` (6 arguments): the block form gave `enhance-tone.c` 10.0 -> 9.57 (`HaldClutRow` Large Method) and `shear.c` 10.0 -> 9.38 (Code Duplication); with the maker both stay 10.0, `shear.o` identical, `enhance-tone.o` one commutative `fmul` with swapped operands (campaign B, M152 lane c) | mandate (2026-12-04) |
 | 2026-12-09 | AMEND | B | *Maker callers*, no `const` members: a type a maker returns has no top-level `const` member, since MSVC compiles the headers as C++ inside `extern "C"` and warns C4190 (an error under `/WX`) for a returned struct with one; proof `HDRS=1 obj_identical.sh` IDENTICAL on every includer | `composite-pixel-over-private.h`'s `CompositePixelOverPair` and `CompositePixelInfoPair` (`alpha`, `beta`), which broke main's Windows x64, x86 and arm64 builds after PR #148 (campaign B, M153) | mandate (2026-12-04) |
+| 2026-12-09 | AMEND | B | Literal casts and the enclosing block: a cast of a literal (`(XPixelInfo *) NULL`) counts as a literal in step 4, so one struct filled once may serve several calls; and the block form's `const` declaration may be the last declaration of the compound statement the call already stands in, the call its first statement, when braces of its own would lower the caller's file | `XFreeResources` (`xwindow-free.c`, 7 arguments, the owner's ruling of 2026-12-09): `coders/dps.c`'s nine calls in `ReadDPSImage` (block form 7.45 -> 7.3, one shared struct 7.46) and `xwindow-text.c`'s two in `XInitializeRenderResources` (own braces 10.0 -> 9.6 *Large Method*, enclosing block 10.0) (campaign B, M154 lane e) | mandate (2026-12-04) |
+| 2026-12-09 | AMEND | B | *Function-pointer table adapter*, direct call in the table's file: such a call may name the adapter with its arguments unchanged instead of filling a struct, when the struct form changes the compiler's inlining (clang kept the function out of line and called it per pixel); the adapter stands above the first function naming it; proof (d) as written, the adapter standing for the old out-of-line copy | `colorspace-hsb-hsi-to-rgb-private.h`'s `ConvertHSBToRGB`: with `Contrast` filling a struct, clang -O2 kept `ConvertHSBToRGB` out of line in `enhance-color.o` and `ModulateColor` called it (+1 `bl`); with `Contrast` calling `ConvertHSBToRGBEntry`, every function of `enhance-color.o` keeps its instructions (campaign B, M154 lane a) | mandate (2026-12-04) |
+| 2026-12-09 | NEW | ES | Split a Selection over an Enumeration by Value Ranges: a `switch` over an enumeration-typed `const` variable (with the Recipe SD chain behind its `default:`, if any) becomes a tree of range tests `if (e <= Hi) { G(...); return; }` over leaf selections of consecutive enumerator values, each leaf under the cc and length thresholds, five leaves and their range function per new header, a group whose labels fall in two ranges copied into both; first step halves the `switch` in place, each later step carves the lowest range of a half; proof `tools/range_split_check.py` (every enumerator, both ends and the 32-bit extremes routed to the same body text) and the oracle | `composite-channel-private.h`'s `CompositeChannelColor` (cc 141, held at 6.75 by campaign A under the Ir rule): end-state probe 6.75 to 10.0, seven range headers at 10.0; skeleton dispatch 18.7 to 17.1 instructions on average (campaign B, M154 lane c) | mandate (2026-10-24) |
+| 2026-12-09 | AMEND | ES | Every leaf carries the selection's `default:` group (a leaf `switch` over an enumeration without one draws `-Wswitch`, an error in CI's gcc job); a parameter a leaf never names is written `magick_unused(p)` and named in `magick_unreferenced(p);` (`-Wextra`); the leaves are cut within each half; `range_split_check.py` reads `magick_unused(p)` as `p` | `ci_gcc_mimic.sh` on the first carve of `CompositeChannelColor` (M154 lane c): `-Wswitch` on a one-label leaf, `-Wunused-parameter` on `CompositeChannelColorPlusToReplace`; end-state probe still 10.0 for every header, 35 leaves | mandate (2026-10-24) |
+| 2026-12-09 | AMEND | ES | Step 6, *links that leave*: a step that empties Recipe SD links removes each one's definition and its one call, which `refactor_guard.py --calls --combined` reports as `gone` (2x) and blocks; that is the step's expected fingerprint, named in the commit with the leaves that took the links' groups, the routing proved by `range_split_check.py` | the last carve of `CompositeChannelColor` (M154 lane c): `CompositeChannelColorSoftBurnToStamp`, `CompositeChannelColorStereoToThreshold` and `CompositeChannelColorVividLightToXor` gone, their groups in the leaves of `composite-channel-vivid-light-to-divide-private.h`; range_split_check OK, oracle 0 diverged; the two earlier link removals (Saturate, Screen) were masked by leaves of the same names | mandate (2026-10-24) |
+| 2026-12-09 | AMEND | Z | Step 7, *address members, per-element form*: variables whose addresses the caller already takes for another helper's targets struct may travel as pointer members of the input struct (`T *v`, filled `&v`, bound `T *const v = in->v;`, used `(*v)`), the existing struct not passed on; a written variable whose address is taken nowhere else stays its own pointer parameter; a block that is a per-element loop body is declared `magick_attribute((__always_inline__))` when the timing build shows it out of line | `fx-execute-private.h`'s `ExecuteRPN` (campaign B, M154 lane d): the opcode `switch` reads `regB` to `regE` and writes `regA` and `i`, whose five register addresses `PopTargets` holds for `PopArguments`; gcc-16 put the moved `switch` out of line until forced, and passing `&targets` made it store the five addresses per element | mandate (2026-10-24) |
+| 2026-12-09 | NEW | PE | Peel a Leading Enumerator Range out of a Switch Behind a Bound Test: the leading run of a `switch` whose labels are a chain of enumerations in value order moves into an always-inline function behind `if (e < B) { Helper(...); return; }`; the first run takes a copy of the one-call `default:` group, later runs none | `fx-execute-private.h`'s `ExecuteRpnElement` (campaign B, M154 lane d): 153 opcode labels; gcc-16 on arm64 lowers the `switch` to a compare tree, so a bound test keeps the dispatch depth; probe of the five-family split 9.63 for the rest, 7.91 to 9.63 for the family headers | mandate (2026-10-24) |
+| 2026-12-09 | AMEND | PE | Step 3, *nested form*: the caller may be a family function that an earlier PE step (or Z moving the last run) created and that runs only behind tests returning for every value below its first label; its leading run takes no copy of the `default:` group, also on the first step inside it | `fx-execute-control-private.h`'s `ExecuteRpnControl` and the other family headers of `fx-execute-private.h` (campaign B, M154 lane d): probes of the family splits score each family header 10.0 | mandate (2026-10-24) |
+| 2026-12-09 | AMEND | B | Step 5, one-line form: also allowed when the two-line layout would make a caller a *Large Method* that was not one, not only lengthen one already reported; the declaration may then exceed 80 columns, the call keeping that limit | `ConvertGenericToRGB`'s call in `composite-channel-hue-to-luminize-private.h`'s `CompositeChannelColorHueToIntensity` (campaign B, M154 lane f, the owner's ruling of 2026-12-09): 67 lines, 71 with the two-line block form, 70 with the declaration wrapped, both *Large Method* (10.0 -> 9.6); 69 and 10.0 with one line | mandate (2026-12-04) |
+| 2026-12-09 | AMEND | B | Block form, *Element reads and reading calls*: an argument that is arithmetic on such a call and literals or identifiers (`QuantumScale*GetPixelRed(image,q)`) is copied whole into the initialiser | `ConvertGenericToRGB`'s per-pixel call in `colorspace-transform-image.c`'s `GenericPixelsTosRGB` (campaign B, M154 lane f): `GetPixelRed`, `GetPixelGreen` and `GetPixelBlue` only read the pixel and the channel map | mandate (2026-12-04) |
+| 2026-12-09 | AMEND | B | Step 1, MagickPrivate form, *Per-call values stay parameters*: for a function that runs per pixel, the group is the arguments that are the same at every call of a caller; the values each call computes stay parameters (at most four in all), and a step that bundled them may be redone in this form, fix-forward, its typedef returning to the defining file when that file's helpers take it | `ConvertGenericToRGB` (campaign B, M154 lane g): `2acb08f0d` put `X`, `Y` and `Z` into the struct, and `-colorspace HCL -colorspace sRGB` ran 4.3 to 5.5 % slower (store and reload of each member on the data path); with the three as parameters gcc -O2 emits the old instruction counts on the hot paths | mandate (2026-12-04) |
+| 2026-12-10 | AMEND | B | *Function-pointer table adapter*, inlining in the timing build: when gcc-16 -O2 -fopenmp calls the bundled function or its adapter out of line on a per-pixel path that inlined the old function, the header function is declared `static magick_attribute((__always_inline__)) inline`, nothing else changing (Recipe TI step 6's form); proof: the changed callers' gcc assembly equal to the step-reverted tree's up to `__LINE__`, registers and block order, other callers code generation only, oracle `HDRS=1` objects | `colorspace-hsb-hsi-to-rgb-private.h`'s `ConvertHSBToRGB` after 9fecab775: `ContrastImage._omp_fn.0` called `ConvertHSBToRGB.isra.0` per pixel and `ModulateColor` tail-branched to `ConvertHSBToRGBEntry` (`-contrast` +2.3 to 4.2 %, HSB `-modulate` +1.8 to 2.7 % at one thread); forced, both inline it again, `ModulateColor` identical to the reverted tree's and `ContrastImage._omp_fn.0` too (campaign B, M154 lane h) | mandate (2026-12-04) |
+| 2026-12-10 | AMEND | B | *Function-pointer table adapter*, *Adapter forced too; out of line since an earlier step*: the inlining amendment also applies when an earlier step on the header function (Recipe Z) put it out of line, against the tree before that step; when forcing the header function alone only moves gcc's tail branch to the adapter, the adapter is declared `static magick_attribute((__always_inline__)) inline` too, nothing else changing; proof: the caller's opcode multiset and stack slots equal to the reference's, other callers path by path | `enhance-color.c`'s `ModulateColor` on the HCLp path after 43c25ba66 (`colorspace-hcl-to-rgb-private.h`'s Z step): `b _ConvertHCLpToRGB.isra.0` per pixel (HCLp `-modulate` +4.2 % at one thread); the header forced alone gave `b _ConvertHCLpToRGBEntry`, the adapter alone `bl _ConvertHCLpToRGB`; both forced, 1047 instructions with 120336ae0's opcode multiset (campaign B, M154 round 2, lane k) | mandate (2026-12-04) |
+| 2026-12-10 | AMEND | ES | Step 8, *the real object*: besides the skeleton's dispatch, read the hot paths of the inlined OpenMP object against the reference: no leaf left out of line and no `ldp` reloading two stack slots written by separate stores (not forwarded on Apple cores); when one appears, a step of its own moves the pivot after the last carve (the guards between old and new `P` move unchanged from one half's range function to the other, the halves renamed; `--renamed` guard and `range_split_check.py`); a half may hold up to six range functions | `CompositeChannelColor` (campaign B, M154 lane i): `-compose Interpolate` +10 % wall clock after the split (`ldp d29, d31, [x29, 192]` after the second `cos`, absent at the base); pivot `LuminizeCompositeOp` to `DifferenceCompositeOp` removes it, every leaf inlined; pivots after `HardMixCompositeOp` and `MultiplyCompositeOp` left `CompositeChannelColorColorize` out of line | mandate (2026-10-24) |
+| 2026-12-10 | AMEND | B | Step 5, *Form for a call in a loop*, *Addressed locals of the body*: a local of the loop body whose address fills a member may be declared among the function's own declarations instead (type and name unchanged, no initialiser), when no iteration reads it before writing it; the struct may then be the `const` declaration standing last before the loop, member accesses included | `ConvertGenericToRGB`'s per-pixel call in `colorspace-transform-image.c`'s `GenericPixelsTosRGB` (campaign B, M154 lane j): filled in the loop body, the context was stored on every pixel and `-set colorspace HSL -colorspace sRGB` ran 5.4 % slower (one thread) than before `2acb08f0d`; filled once per row, gcc-16 -O2 emits 30 instructions per pixel against 37 | mandate (2026-12-04) |
+| 2026-12-10 | AMEND | ES | Step 8, *declaration form*: when the straddling `ldp` reloads two values a call wrote through pointer arguments into locals of one leaf, a step of its own may move one of those locals to the head of the leaf's declaration list (initialiser unchanged, nothing else changing) so that no two locals reloaded together are declared next to each other; gcc-16 lays a leaf's locals out in declaration order; the objects of the changed operators are read again | `CompositeChannelColorModulate` (campaign B, M154 lane l): at 12da2597e `-compose Modulate` reloads `hue` and `luma` after `ConvertRGBToGeneric` with one `ldp d0, d28, [x29, 488]` (absent at 120336ae0), +2.3 to 2.7 % wall clock; with `hue` declared first the two values come back with one `ldr` each and no other operator's path changes; the same `ldp` in the Hue, Saturate, Luminize and Colorize leaves | mandate (2026-10-24) |
+| 2026-12-10 | AMEND | ES | Step 8, *re-carve at the pivot*: when an operator's path in the real object runs more compares of `e` than the reference's, its label one of several in a leaf behind the guards, the pivot move may take `P` inside a range, in a step of its own: the range's leaves up to `P` move unchanged to the end of the header before it (its range function gains the guard of its former last leaf), a leaf may be cut in two at a label (each part a step 3 leaf with the default group), each header whose range changed is renamed after it (`git mv`) with its range function and the halves (`--renamed`), at most five leaves per header; includes and Makefile lists follow | `CompositeChannelColor` (campaign B, M154 lane m2): `-compose DivideSrc` +3.2 % wall clock at af59023e34 (1 thread), its channel path 7 compose compares through `CompositeChannelColorDivideSrcToDstIn` (base 5); pivot `DifferenceCompositeOp` to `DivideDstCompositeOp`, `CompositeChannelColorDisplaceToDivideDst` moved to `composite-channel-copy-black-to-divide-dst-private.h`, the leaf cut into `CompositeChannelColorDivideSrc` and `CompositeChannelColorDstAtopToDstIn`: 3 compares, body unchanged, every leaf inlined, the same `ldp` set as af59023e34; DarkenIntensity and Difference +1 compare (their new guard); headers 10.0; timing pending | mandate (2026-10-24) |

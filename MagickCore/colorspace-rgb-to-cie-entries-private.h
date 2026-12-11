@@ -40,9 +40,22 @@ static inline void ConvertRGBToProPhoto(const double red,const double green,
   }
 }
 
-static inline void ConvertXYZToLMS(const double x,const double y,
-  const double z,double *L,double *M,double *S)
+typedef struct _XYZToLMSTarget
 {
+  double
+    *L,
+    *M,
+    *S;
+} XYZToLMSTarget;
+
+static inline void ConvertXYZToLMS(const double x,const double y,
+  const double z,const XYZToLMSTarget *target)
+{
+  double
+    *const L = target->L,
+    *const M = target->M,
+    *const S = target->S;
+
   *L=0.7328*x+0.4296*y-0.1624*z;
   *M=(-0.7036*x+1.6975*y+0.0061*z);
   *S=0.0030*x+0.0136*y+0.9834*z;
@@ -56,8 +69,11 @@ static inline void ConvertRGBToLMS(const double red,const double green,
     Y,
     Z;
 
+  const XYZToLMSTarget
+    target = { L, M, S };
+
   ConvertRGBToXYZ(red,green,blue,&X,&Y,&Z);
-  ConvertXYZToLMS(X,Y,Z,L,M,S);
+  ConvertXYZToLMS(X,Y,Z,&target);
 }
 
 static inline void ConvertRGBToLuv(const double red,const double green,
@@ -69,8 +85,11 @@ static inline void ConvertRGBToLuv(const double red,const double green,
     Y,
     Z;
 
+  const XYZToLuvTarget
+    target = { illuminant, L, u, v };
+
   ConvertRGBToXYZ(red,green,blue,&X,&Y,&Z);
-  ConvertXYZToLuv(X,Y,Z,illuminant,L,u,v);
+  ConvertXYZToLuv(X,Y,Z,&target);
 }
 
 static inline void ConvertRGBToxyY(const double red,const double green,
