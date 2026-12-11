@@ -558,9 +558,12 @@ static MagickBooleanType ValidateRGBToYUV()
     V,
     Y;
 
+  const RGBToGenericTarget
+    target = { (&Y), (&U), (&V) };
+
   (void) FormatLocaleFile(stdout,"  RGBToYUV");
   ConvertRGBToYUV(0.545877*(double) QuantumRange,0.966567*(double)
-    QuantumRange,0.463759*(double) QuantumRange,&Y,&U,&V);
+    QuantumRange,0.463759*(double) QuantumRange,&target);
   if ((fabs(Y-0.783460) >= ReferenceEpsilon) ||
       (fabs(U-(-0.157383)) >= ReferenceEpsilon) ||
       (fabs(V-(-0.208443)) >= ReferenceEpsilon))
