@@ -30,15 +30,14 @@ extern "C" {
 #endif
 
 static const Quantum
-  *GetVirtualPixelStream(const Image *,const VirtualPixelMethod,const ssize_t,
-    const ssize_t,const size_t,const size_t,ExceptionInfo *);
+  *GetVirtualPixelStream(const Image *,const VirtualPixelRegion *,
+    ExceptionInfo *);
 
 static MagickBooleanType
   SyncAuthenticPixelsStream(Image *,ExceptionInfo *);
 
 static Quantum
-  *QueueAuthenticPixelsStream(Image *,const ssize_t,const ssize_t,const size_t,
-    const size_t,ExceptionInfo *);
+  *QueueAuthenticPixelsStream(Image *,const CacheRegion *,ExceptionInfo *);
 
 #if defined(__cplusplus) || defined(c_plusplus)
 }
