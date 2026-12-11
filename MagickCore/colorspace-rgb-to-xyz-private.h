@@ -24,8 +24,13 @@ extern "C" {
 #endif
 
 static inline void ConvertRGBToHSI(const double red,const double green,
-  const double blue,double *hue,double *saturation,double *intensity)
+  const double blue,const RGBToGenericTarget *target)
 {
+  double
+    *const hue = target->X,
+    *const saturation = target->Y,
+    *const intensity = target->Z;
+
   double
     alpha,
     beta;

@@ -24,14 +24,22 @@ extern "C" {
 #endif
 
 static inline void ConvertRGBToAdobe98(const double red,const double green,
-  const double blue,double *r,double *g,double *b)
+  const double blue,const RGBToGenericTarget *target)
 {
+  double
+    *const r = target->X,
+    *const g = target->Y,
+    *const b = target->Z;
+
   double
     X,
     Y,
     Z;
 
-  ConvertRGBToXYZ(red,green,blue,&X,&Y,&Z);
+  const RGBToGenericTarget
+    xyz_target = { (&X), (&Y), (&Z) };
+
+  ConvertRGBToXYZ(red,green,blue,&xyz_target);
   {
     const XYZToAdobe98Input
       xyz = { X, Y, Z };
@@ -70,23 +78,36 @@ static inline void ConvertXYZToDisplayP3(const double X,const double Y,
 }
 
 static inline void ConvertRGBToDisplayP3(const double red,const double green,
-  const double blue,double *r,double *g,double *b)
+  const double blue,const RGBToGenericTarget *output)
 {
+  double
+    *const r = output->X,
+    *const g = output->Y,
+    *const b = output->Z;
+
   double
     X,
     Y,
     Z;
 
+  const RGBToGenericTarget
+    xyz_target = { (&X), (&Y), (&Z) };
+
   const XYZToDisplayP3Target
     target = { r, g, b };
 
-  ConvertRGBToXYZ(red,green,blue,&X,&Y,&Z);
+  ConvertRGBToXYZ(red,green,blue,&xyz_target);
   ConvertXYZToDisplayP3(X,Y,Z,&target);
 }
 
 static inline void ConvertRGBToHSV(const double red,const double green,
-  const double blue,double *hue,double *saturation,double *value)
+  const double blue,const RGBToGenericTarget *target)
 {
+  double
+    *const hue = target->X,
+    *const saturation = target->Y,
+    *const value = target->Z;
+
   double
     c,
     max,
@@ -126,8 +147,13 @@ static inline void ConvertRGBToHSV(const double red,const double green,
 }
 
 static inline void ConvertRGBToHWB(const double red,const double green,
-  const double blue,double *hue,double *whiteness,double *blackness)
+  const double blue,const RGBToGenericTarget *target)
 {
+  double
+    *const hue = target->X,
+    *const whiteness = target->Y,
+    *const blackness = target->Z;
+
   double
     f,
     p,

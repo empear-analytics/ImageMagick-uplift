@@ -104,13 +104,23 @@ static inline void ConvertXYZToLCHuv(const double X,const double Y,
 }
 
 static inline void ConvertRGBToLCHuv(const double red,const double green,
-  const double blue,const IlluminantType illuminant,double *luma,double *chroma,
-  double *hue)
+  const double blue,const RGBToIlluminantTarget *output)
 {
+  const IlluminantType
+    illuminant = output->illuminant;
+
+  double
+    *const luma = output->X,
+    *const chroma = output->Y,
+    *const hue = output->Z;
+
   double
     X,
     Y,
     Z;
+
+  const RGBToGenericTarget
+    xyz_target = { (&X), (&Y), (&Z) };
 
   const XYZToLCHuvTarget
     target = { illuminant, luma, chroma, hue };
@@ -121,7 +131,7 @@ static inline void ConvertRGBToLCHuv(const double red,const double green,
   assert(luma != (double *) NULL);
   assert(chroma != (double *) NULL);
   assert(hue != (double *) NULL);
-  ConvertRGBToXYZ(red,green,blue,&X,&Y,&Z);
+  ConvertRGBToXYZ(red,green,blue,&xyz_target);
   ConvertXYZToLCHuv(X,Y,Z,&target);
 }
 

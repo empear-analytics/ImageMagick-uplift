@@ -224,34 +224,31 @@ typedef struct _RGBToGenericMethod
     colorspace;
 
   void
-    (*convert)(const double,const double,const double,double *,double *,
-      double *);
+    (*convert)(const double,const double,const double,
+      const RGBToGenericTarget *);
 
   void
     (*convert_illuminant)(const double,const double,const double,
-      const IlluminantType,double *,double *,double *);
+      const RGBToIlluminantTarget *);
 } RGBToGenericMethod;
 
-static inline void ConvertRGBToCMYEntry(const double red,const double green,
-  const double blue,double *cyan,double *magenta,double *yellow)
+static inline void ConvertRGBToHSLEntry(const double red,const double green,
+  const double blue,const RGBToGenericTarget *target)
 {
-  const CMYTarget
-    target = { cyan, magenta, yellow };
-
-  ConvertRGBToCMY(red,green,blue,&target);
+  ConvertRGBToHSL(red,green,blue,target->X,target->Y,target->Z);
 }
 
 static const RGBToGenericMethod
   RGBToGenericMethods[] =
   {
     { Adobe98Colorspace, ConvertRGBToAdobe98, NULL },
-    { CMYColorspace, ConvertRGBToCMYEntry, NULL },
+    { CMYColorspace, ConvertRGBToCMY, NULL },
     { DisplayP3Colorspace, ConvertRGBToDisplayP3, NULL },
     { HCLColorspace, ConvertRGBToHCL, NULL },
     { HCLpColorspace, ConvertRGBToHCLp, NULL },
     { HSBColorspace, ConvertRGBToHSB, NULL },
     { HSIColorspace, ConvertRGBToHSI, NULL },
-    { HSLColorspace, ConvertRGBToHSL, NULL },
+    { HSLColorspace, ConvertRGBToHSLEntry, NULL },
     { HSVColorspace, ConvertRGBToHSV, NULL },
     { HWBColorspace, ConvertRGBToHWB, NULL },
     { LabColorspace, NULL, ConvertRGBToLab },
@@ -320,6 +317,12 @@ MagickPrivate void ConvertRGBToGeneric(const ColorspaceType colorspace,
     }
     default:
     {
+      const RGBToGenericTarget
+        target = { X, Y, Z };
+
+      const RGBToIlluminantTarget
+        illuminant_target = { illuminant, X, Y, Z };
+
       method=GetRGBToGenericMethod(colorspace);
       if (method == (const RGBToGenericMethod *) NULL)
         {
@@ -329,9 +332,9 @@ MagickPrivate void ConvertRGBToGeneric(const ColorspaceType colorspace,
           break;
         }
       if (method->convert != NULL)
-        method->convert(R,G,B,X,Y,Z);
+        method->convert(R,G,B,&target);
       else
-        method->convert_illuminant(R,G,B,illuminant,X,Y,Z);
+        method->convert_illuminant(R,G,B,&illuminant_target);
       break;
     }
   }

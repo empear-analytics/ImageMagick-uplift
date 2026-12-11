@@ -118,9 +118,12 @@ static MagickBooleanType ValidateRGBToHSI()
     i,
     s;
 
+  const RGBToGenericTarget
+    target = { (&h), (&s), (&i) };
+
   (void) FormatLocaleFile(stdout,"  RGBToHSI");
   ConvertRGBToHSI(0.545877*(double) QuantumRange,0.966567*(double)
-    QuantumRange,0.463759*(double) QuantumRange,&h,&s,&i);
+    QuantumRange,0.463759*(double) QuantumRange,&target);
   if ((fabs(h-111.244374/360.0) >= ReferenceEpsilon) ||
       (fabs(s-0.295985) >= ReferenceEpsilon) ||
       (fabs(i-0.658734) >= ReferenceEpsilon))
@@ -168,8 +171,11 @@ static MagickBooleanType ValidateHSVToRGB()
     g,
     b;
 
+  const XYZToRGBTarget
+    target = { (&r), (&g), (&b) };
+
   (void) FormatLocaleFile(stdout,"  HSVToRGB");
-  ConvertHSVToRGB(110.200859/360.0,0.520200,0.966567,&r,&g,&b);
+  ConvertHSVToRGB(110.200859/360.0,0.520200,0.966567,&target);
   if ((fabs((double) r-0.545877*(double) QuantumRange) >= ReferenceEpsilon) ||
       (fabs((double) g-0.966567*(double) QuantumRange) >= ReferenceEpsilon) ||
       (fabs((double) b-0.463759*(double) QuantumRange) >= ReferenceEpsilon))
@@ -184,9 +190,12 @@ static MagickBooleanType ValidateRGBToHSV()
     s,
     v;
 
+  const RGBToGenericTarget
+    target = { (&h), (&s), (&v) };
+
   (void) FormatLocaleFile(stdout,"  RGBToHSV");
   ConvertRGBToHSV(0.545877*(double) QuantumRange,0.966567*(double)
-    QuantumRange,0.463759*(double) QuantumRange,&h,&s,&v);
+    QuantumRange,0.463759*(double) QuantumRange,&target);
   if ((fabs(h-110.200859/360.0) >= ReferenceEpsilon) ||
       (fabs(s-0.520200) >= ReferenceEpsilon) ||
       (fabs(v-0.966567) >= ReferenceEpsilon))
@@ -201,9 +210,12 @@ static MagickBooleanType ValidateRGBToJPEGYCbCr()
     Cr,
     Y;
 
+  const RGBToGenericTarget
+    target = { (&Y), (&Cb), (&Cr) };
+
   (void) FormatLocaleFile(stdout,"  RGBToJPEGYCbCr");
   ConvertRGBToYCbCr(0.545877*(double) QuantumRange,0.966567*(double)
-    QuantumRange,0.463759*(double) QuantumRange,&Y,&Cb,&Cr);
+    QuantumRange,0.463759*(double) QuantumRange,&target);
   if ((fabs(Y-0.783460) >= ReferenceEpsilon) ||
       (fabs(Cb-0.319581) >= ReferenceEpsilon) ||
       (fabs(Cr-0.330539) >= ReferenceEpsilon))
@@ -257,9 +269,12 @@ static MagickBooleanType ValidateRGBToLab()
     b,
     L;
 
+  const RGBToIlluminantTarget
+    target = { D65Illuminant, (&L), (&a), (&b) };
+
   (void) FormatLocaleFile(stdout,"  RGBToLab");
   ConvertRGBToLab(0.545877*(double) QuantumRange,0.966567*(double)
-    QuantumRange,0.463759*(double) QuantumRange,D65Illuminant,&L,&a,&b);
+    QuantumRange,0.463759*(double) QuantumRange,&target);
   if ((fabs(L-(88.456154/100.0)) >= ReferenceEpsilon) ||
       (fabs(a-(-54.671483/255.0+0.5)) >= ReferenceEpsilon) ||
       (fabs((double) b-(51.662818/255.0+0.5)) >= ReferenceEpsilon))
@@ -294,9 +309,12 @@ static MagickBooleanType ValidateRGBToLch()
     h,
     L;
 
+  const RGBToIlluminantTarget
+    target = { D65Illuminant, (&L), (&c), (&h) };
+
   (void) FormatLocaleFile(stdout,"  RGBToLch");
   ConvertRGBToLCHab(0.545877*(double) QuantumRange,0.966567*(double)
-    QuantumRange,0.463759*(double) QuantumRange,D65Illuminant,&L,&c,&h);
+    QuantumRange,0.463759*(double) QuantumRange,&target);
   if ((fabs(L-88.456154/100.0) >= ReferenceEpsilon) ||
       (fabs(c-(75.219797/255.0+0.5)) >= ReferenceEpsilon) ||
       (fabs(h-(136.620717/255.0+0.5)) >= ReferenceEpsilon))
@@ -311,9 +329,12 @@ static MagickBooleanType ValidateRGBToLMS()
     M,
     S;
 
+  const RGBToGenericTarget
+    target = { (&L), (&M), (&S) };
+
   (void) FormatLocaleFile(stdout,"  RGBToLMS");
   ConvertRGBToLMS(0.545877*(double) QuantumRange,0.966567*(double)
-    QuantumRange,0.463759*(double) QuantumRange,&L,&M,&S);
+    QuantumRange,0.463759*(double) QuantumRange,&target);
   if ((fabs(L-0.611749) >= ReferenceEpsilon) ||
       (fabs(M-0.910088) >= ReferenceEpsilon) ||
       (fabs(S-0.294880) >= ReferenceEpsilon))
@@ -347,9 +368,12 @@ static MagickBooleanType ValidateRGBToLuv()
     u,
     v;
 
+  const RGBToIlluminantTarget
+    target = { D65Illuminant, (&l), (&u), (&v) };
+
   (void) FormatLocaleFile(stdout,"  RGBToLuv");
   ConvertRGBToLuv(0.545877*(double) QuantumRange,0.966567*(double)
-    QuantumRange,0.463759*(double) QuantumRange,D65Illuminant,&l,&u,&v);
+    QuantumRange,0.463759*(double) QuantumRange,&target);
   if ((fabs(l-88.456154/262.0) >= ReferenceEpsilon) ||
       (fabs(u-(-51.330414+134.0)/354.0) >= ReferenceEpsilon) ||
       (fabs(v-(76.405526+140.0)/262.0) >= ReferenceEpsilon))
@@ -387,9 +411,12 @@ static MagickBooleanType ValidateRGBToXYZ()
     y,
     z;
 
+  const RGBToGenericTarget
+    target = { (&x), (&y), (&z) };
+
   (void) FormatLocaleFile(stdout,"  RGBToXYZ");
   ConvertRGBToXYZ(0.545877*(double) QuantumRange,0.966567*(double)
-    QuantumRange,0.463759*(double) QuantumRange,&x,&y,&z);
+    QuantumRange,0.463759*(double) QuantumRange,&target);
   if ((fabs(x-0.470646) >= ReferenceEpsilon) ||
       (fabs(y-0.730178) >= ReferenceEpsilon) ||
       (fabs(z-0.288324) >= ReferenceEpsilon))
@@ -442,9 +469,12 @@ static MagickBooleanType ValidateRGBToYDbDr()
     Dr,
     Y;
 
+  const RGBToGenericTarget
+    target = { (&Y), (&Db), (&Dr) };
+
   (void) FormatLocaleFile(stdout,"  RGBToYDbDr");
   ConvertRGBToYDbDr(0.545877*(double) QuantumRange,0.966567*(double)
-    QuantumRange,0.463759*(double) QuantumRange,&Y,&Db,&Dr);
+    QuantumRange,0.463759*(double) QuantumRange,&target);
   if ((fabs(Y-0.783460) >= ReferenceEpsilon) ||
       (fabs(Db-(-0.480932)) >= ReferenceEpsilon) ||
       (fabs(Dr-0.451670) >= ReferenceEpsilon))
@@ -459,9 +489,12 @@ static MagickBooleanType ValidateRGBToYIQ()
     q,
     y;
 
+  const RGBToGenericTarget
+    target = { (&y), (&i), (&q) };
+
   (void) FormatLocaleFile(stdout,"  RGBToYIQ");
   ConvertRGBToYIQ(0.545877*(double) QuantumRange,0.966567*(double)
-    QuantumRange,0.463759*(double) QuantumRange,&y,&i,&q);
+    QuantumRange,0.463759*(double) QuantumRange,&target);
   if ((fabs(y-0.783460) >= ReferenceEpsilon) ||
       (fabs(i-(-0.089078)) >= ReferenceEpsilon) ||
       (fabs(q-(-0.245399)) >= ReferenceEpsilon))
@@ -495,9 +528,12 @@ static MagickBooleanType ValidateRGBToYPbPr()
     Pr,
     y;
 
+  const RGBToGenericTarget
+    target = { (&y), (&Pb), (&Pr) };
+
   (void) FormatLocaleFile(stdout,"  RGBToYPbPr");
   ConvertRGBToYPbPr(0.545877*(double) QuantumRange,0.966567*(double)
-    QuantumRange,0.463759*(double) QuantumRange,&y,&Pb,&Pr);
+    QuantumRange,0.463759*(double) QuantumRange,&target);
   if ((fabs(y-0.783460) >= ReferenceEpsilon) ||
       (fabs(Pb-(-0.180419)) >= ReferenceEpsilon) ||
       (fabs(Pr-(-0.169461)) >= ReferenceEpsilon))
@@ -531,9 +567,12 @@ static MagickBooleanType ValidateRGBToYUV()
     V,
     Y;
 
+  const RGBToGenericTarget
+    target = { (&Y), (&U), (&V) };
+
   (void) FormatLocaleFile(stdout,"  RGBToYUV");
   ConvertRGBToYUV(0.545877*(double) QuantumRange,0.966567*(double)
-    QuantumRange,0.463759*(double) QuantumRange,&Y,&U,&V);
+    QuantumRange,0.463759*(double) QuantumRange,&target);
   if ((fabs(Y-0.783460) >= ReferenceEpsilon) ||
       (fabs(U-(-0.157383)) >= ReferenceEpsilon) ||
       (fabs(V-(-0.208443)) >= ReferenceEpsilon))
