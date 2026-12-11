@@ -876,16 +876,22 @@ static inline void ModulateHWB(const ModulateInfo *modulate_info,
 }
 
 typedef void
-  (*ModulateLCHMethod)(const double,const double,const double,
-    const IlluminantType,double *,double *,double *);
+  (*ModulateLCHFromRGBMethod)(const double,const double,const double,
+    const RGBToIlluminantTarget *);
+
+typedef void
+  (*ModulateLCHToRGBMethod)(const double,const double,const double,
+    const LabRGBTarget *);
 
 typedef struct _ModulateLCHConversion
 {
   const ModulateInfo
     *modulate_info;
 
-  ModulateLCHMethod
-    convert_from_rgb,
+  ModulateLCHFromRGBMethod
+    convert_from_rgb;
+
+  ModulateLCHToRGBMethod
     convert_to_rgb;
 } ModulateLCHConversion;
 
@@ -895,8 +901,10 @@ static inline void ModulateLCHSpace(const ModulateLCHConversion *conversion,
   const ModulateInfo
     *modulate_info = conversion->modulate_info;
 
-  const ModulateLCHMethod
-    convert_from_rgb = conversion->convert_from_rgb,
+  const ModulateLCHFromRGBMethod
+    convert_from_rgb = conversion->convert_from_rgb;
+
+  const ModulateLCHToRGBMethod
     convert_to_rgb = conversion->convert_to_rgb;
 
   const double
@@ -912,50 +920,50 @@ static inline void ModulateLCHSpace(const ModulateLCHConversion *conversion,
     luma,
     chroma;
 
+  const RGBToIlluminantTarget
+    lch = { illuminant, (&luma), (&chroma), (&hue) };
+
+  const LabRGBTarget
+    rgb = { illuminant, red, green, blue };
+
   /*
     Increase or decrease color luma, chroma, or hue.
   */
-  convert_from_rgb(*red,*green,*blue,illuminant,&luma,&chroma,&hue);
+  convert_from_rgb(*red,*green,*blue,&lch);
   luma*=0.01*percent_luma;
   chroma*=0.01*percent_chroma;
   hue+=fmod((percent_hue-100.0),200.0)/200.0;
-  convert_to_rgb(luma,chroma,hue,illuminant,red,green,blue);
+  convert_to_rgb(luma,chroma,hue,&rgb);
 }
 
-static inline void ConvertLCHabToRGBEntry(const double luma,
-  const double chroma,const double hue,const IlluminantType illuminant,
-  double *red,double *green,double *blue)
+static inline void ConvertRGBToLCHabEntry(const double red,const double green,
+  const double blue,const RGBToIlluminantTarget *target)
 {
-  const LabRGBTarget
-    target = { illuminant, red, green, blue };
-
-  ConvertLCHabToRGB(luma,chroma,hue,&target);
+  ConvertRGBToLCHab(red,green,blue,target->illuminant,target->X,target->Y,
+    target->Z);
 }
 
 static inline void ModulateLCHab(const ModulateInfo *modulate_info,
   double *red,double *green,double *blue)
 {
   const ModulateLCHConversion
-    conversion = { modulate_info,ConvertRGBToLCHab,ConvertLCHabToRGBEntry };
+    conversion = { modulate_info,ConvertRGBToLCHabEntry,ConvertLCHabToRGB };
 
   ModulateLCHSpace(&conversion,red,green,blue);
 }
 
-static inline void ConvertLCHuvToRGBEntry(const double luma,
-  const double chroma,const double hue,const IlluminantType illuminant,
-  double *red,double *green,double *blue)
+static inline void ConvertRGBToLCHuvEntry(const double red,const double green,
+  const double blue,const RGBToIlluminantTarget *target)
 {
-  const LabRGBTarget
-    target = { illuminant, red, green, blue };
-
-  ConvertLCHuvToRGB(luma,chroma,hue,&target);
+  ConvertRGBToLCHuv(red,green,blue,target->illuminant,target->X,target->Y,
+    target->Z);
 }
 
 static inline void ModulateLCHuv(const ModulateInfo *modulate_info,
   double *red,double *green,double *blue)
 {
   const ModulateLCHConversion
-    conversion = { modulate_info,ConvertRGBToLCHuv,ConvertLCHuvToRGBEntry };
+    conversion = { modulate_info,ConvertRGBToLCHuvEntry,ConvertLCHuvToRGB };
 
   ModulateLCHSpace(&conversion,red,green,blue);
 }
