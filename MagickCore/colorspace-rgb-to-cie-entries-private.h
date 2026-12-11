@@ -93,9 +93,16 @@ static inline void ConvertRGBToLMS(const double red,const double green,
 }
 
 static inline void ConvertRGBToLuv(const double red,const double green,
-  const double blue,const IlluminantType illuminant,double *L,double *u,
-  double *v)
+  const double blue,const RGBToIlluminantTarget *output)
 {
+  const IlluminantType
+    illuminant = output->illuminant;
+
+  double
+    *const L = output->X,
+    *const u = output->Y,
+    *const v = output->Z;
+
   double
     X,
     Y,

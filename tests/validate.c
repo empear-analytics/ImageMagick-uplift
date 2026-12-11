@@ -350,9 +350,12 @@ static MagickBooleanType ValidateRGBToLuv()
     u,
     v;
 
+  const RGBToIlluminantTarget
+    target = { D65Illuminant, (&l), (&u), (&v) };
+
   (void) FormatLocaleFile(stdout,"  RGBToLuv");
   ConvertRGBToLuv(0.545877*(double) QuantumRange,0.966567*(double)
-    QuantumRange,0.463759*(double) QuantumRange,D65Illuminant,&l,&u,&v);
+    QuantumRange,0.463759*(double) QuantumRange,&target);
   if ((fabs(l-88.456154/262.0) >= ReferenceEpsilon) ||
       (fabs(u-(-51.330414+134.0)/354.0) >= ReferenceEpsilon) ||
       (fabs(v-(76.405526+140.0)/262.0) >= ReferenceEpsilon))
