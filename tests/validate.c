@@ -118,9 +118,12 @@ static MagickBooleanType ValidateRGBToHSI()
     i,
     s;
 
+  const RGBToGenericTarget
+    target = { (&h), (&s), (&i) };
+
   (void) FormatLocaleFile(stdout,"  RGBToHSI");
   ConvertRGBToHSI(0.545877*(double) QuantumRange,0.966567*(double)
-    QuantumRange,0.463759*(double) QuantumRange,&h,&s,&i);
+    QuantumRange,0.463759*(double) QuantumRange,&target);
   if ((fabs(h-111.244374/360.0) >= ReferenceEpsilon) ||
       (fabs(s-0.295985) >= ReferenceEpsilon) ||
       (fabs(i-0.658734) >= ReferenceEpsilon))
