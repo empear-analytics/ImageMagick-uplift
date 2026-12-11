@@ -300,9 +300,12 @@ static MagickBooleanType ValidateRGBToLch()
     h,
     L;
 
+  const RGBToIlluminantTarget
+    target = { D65Illuminant, (&L), (&c), (&h) };
+
   (void) FormatLocaleFile(stdout,"  RGBToLch");
   ConvertRGBToLCHab(0.545877*(double) QuantumRange,0.966567*(double)
-    QuantumRange,0.463759*(double) QuantumRange,D65Illuminant,&L,&c,&h);
+    QuantumRange,0.463759*(double) QuantumRange,&target);
   if ((fabs(L-88.456154/100.0) >= ReferenceEpsilon) ||
       (fabs(c-(75.219797/255.0+0.5)) >= ReferenceEpsilon) ||
       (fabs(h-(136.620717/255.0+0.5)) >= ReferenceEpsilon))

@@ -66,9 +66,16 @@ static inline void ConvertXYZToLCHab(const LabXYZInput *xyz,double *luma,
 }
 
 static inline void ConvertRGBToLCHab(const double red,const double green,
-  const double blue,const IlluminantType illuminant,double *luma,double *chroma,
-  double *hue)
+  const double blue,const RGBToIlluminantTarget *target)
 {
+  const IlluminantType
+    illuminant = target->illuminant;
+
+  double
+    *const luma = target->X,
+    *const chroma = target->Y,
+    *const hue = target->Z;
+
   double
     X,
     Y,

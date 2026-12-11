@@ -924,18 +924,11 @@ static inline void ModulateLCHSpace(const ModulateLCHConversion *conversion,
   convert_to_rgb(luma,chroma,hue,&rgb);
 }
 
-static inline void ConvertRGBToLCHabEntry(const double red,const double green,
-  const double blue,const RGBToIlluminantTarget *target)
-{
-  ConvertRGBToLCHab(red,green,blue,target->illuminant,target->X,target->Y,
-    target->Z);
-}
-
 static inline void ModulateLCHab(const ModulateInfo *modulate_info,
   double *red,double *green,double *blue)
 {
   const ModulateLCHConversion
-    conversion = { modulate_info,ConvertRGBToLCHabEntry,ConvertLCHabToRGB };
+    conversion = { modulate_info,ConvertRGBToLCHab,ConvertLCHabToRGB };
 
   ModulateLCHSpace(&conversion,red,green,blue);
 }
