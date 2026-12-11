@@ -252,7 +252,7 @@ static inline void ConvertRGBToCMYEntry(const double red,const double green,
 static const RGBToGenericMethod
   RGBToGenericMethods[] =
   {
-    { Adobe98Colorspace, ConvertRGBToAdobe98, NULL, NULL, NULL },
+    { Adobe98Colorspace, NULL, NULL, ConvertRGBToAdobe98, NULL },
     { CMYColorspace, ConvertRGBToCMYEntry, NULL, NULL, NULL },
     { DisplayP3Colorspace, ConvertRGBToDisplayP3, NULL, NULL, NULL },
     { HCLColorspace, NULL, NULL, ConvertRGBToHCL, NULL },

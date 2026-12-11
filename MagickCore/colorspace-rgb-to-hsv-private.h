@@ -24,8 +24,13 @@ extern "C" {
 #endif
 
 static inline void ConvertRGBToAdobe98(const double red,const double green,
-  const double blue,double *r,double *g,double *b)
+  const double blue,const RGBToGenericTarget *target)
 {
+  double
+    *const r = target->X,
+    *const g = target->Y,
+    *const b = target->Z;
+
   double
     X,
     Y,
