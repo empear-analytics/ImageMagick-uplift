@@ -246,8 +246,8 @@ static inline void ConvertRGBToHSBEntry(const double red,const double green,
   ConvertRGBToHSB(red,green,blue,&target);
 }
 
-static inline void Contrast(const int sign,double *red,double *green,
-  double *blue)
+static magick_attribute((__always_inline__)) inline void Contrast(
+  const int sign,double *red,double *green,double *blue)
 {
   double
     brightness = 0.0,
