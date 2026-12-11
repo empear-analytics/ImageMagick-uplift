@@ -100,8 +100,9 @@ static inline void ConvertRGBToDisplayP3(const double red,const double green,
   ConvertXYZToDisplayP3(X,Y,Z,&target);
 }
 
-static inline void ConvertRGBToHSV(const double red,const double green,
-  const double blue,const RGBToGenericTarget *target)
+static magick_attribute((__always_inline__)) inline void ConvertRGBToHSV(
+  const double red,const double green,const double blue,
+  const RGBToGenericTarget *target)
 {
   double
     *const hue = target->X,
