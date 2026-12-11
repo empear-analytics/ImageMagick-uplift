@@ -24,8 +24,13 @@ extern "C" {
 #endif
 
 static inline void ConvertHSVToRGB(const double hue,const double saturation,
-  const double value,double *red,double *green,double *blue)
+  const double value,const XYZToRGBTarget *target)
 {
+  double
+    *const red = target->red,
+    *const green = target->green,
+    *const blue = target->blue;
+
   double
     c,
     h,

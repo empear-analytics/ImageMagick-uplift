@@ -364,7 +364,7 @@ static void ConvertHSBThroughJzazbzToRGB(const GenericToRGBInput *input)
     }
     case HSVColorspace:
     {
-      ConvertHSVToRGB(X,Y,Z,R,G,B);
+      ConvertHSVToRGB(X,Y,Z,&rgb_target);
       break;
     }
     case HWBColorspace:
