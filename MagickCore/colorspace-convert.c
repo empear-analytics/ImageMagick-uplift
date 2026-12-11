@@ -256,7 +256,7 @@ static const RGBToGenericMethod
     { CMYColorspace, ConvertRGBToCMYEntry, NULL, NULL, NULL },
     { DisplayP3Colorspace, ConvertRGBToDisplayP3, NULL, NULL, NULL },
     { HCLColorspace, NULL, NULL, ConvertRGBToHCL, NULL },
-    { HCLpColorspace, ConvertRGBToHCLp, NULL, NULL, NULL },
+    { HCLpColorspace, NULL, NULL, ConvertRGBToHCLp, NULL },
     { HSBColorspace, ConvertRGBToHSB, NULL, NULL, NULL },
     { HSIColorspace, ConvertRGBToHSI, NULL, NULL, NULL },
     { HSLColorspace, ConvertRGBToHSL, NULL, NULL, NULL },

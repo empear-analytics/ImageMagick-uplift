@@ -62,8 +62,13 @@ static inline void ConvertRGBToHCL(const double red,const double green,
 }
 
 static inline void ConvertRGBToHCLp(const double red,const double green,
-  const double blue,double *hue,double *chroma,double *luma)
+  const double blue,const RGBToGenericTarget *target)
 {
+  double
+    *const hue = target->X,
+    *const chroma = target->Y,
+    *const luma = target->Z;
+
   double
     c,
     h,

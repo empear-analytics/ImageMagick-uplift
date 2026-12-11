@@ -757,17 +757,11 @@ static inline void ModulateHCL(const ModulateInfo *modulate_info,
   ModulateHueSpace(&conversion,red,green,blue);
 }
 
-static inline void ConvertRGBToHCLpEntry(const double red,const double green,
-  const double blue,const RGBToGenericTarget *target)
-{
-  ConvertRGBToHCLp(red,green,blue,target->X,target->Y,target->Z);
-}
-
 static inline void ModulateHCLp(const ModulateInfo *modulate_info,
   double *red,double *green,double *blue)
 {
   const ModulateConversion
-    conversion = { modulate_info,ConvertRGBToHCLpEntry,ConvertHCLpToRGB };
+    conversion = { modulate_info,ConvertRGBToHCLp,ConvertHCLpToRGB };
 
   ModulateHueSpace(&conversion,red,green,blue);
 }
