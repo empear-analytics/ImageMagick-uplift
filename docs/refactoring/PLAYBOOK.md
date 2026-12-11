@@ -33531,6 +33531,50 @@ RC, which move a case's body and leave every label, and the cc with it, in the c
    the last label, the other part reported as new); every header still holds at most five
    leaves and its range function, and the includers' `#include` lines and both Makefile
    lists follow the renames. Read the object of every operator of the changed leaves.
+   *Re-carve as a pivot tree* (when the reference compiled the selection to a balanced
+   compare tree, no jump table, and the linear guards of the range functions leave operators
+   more compares of `e` deep than the reference, or slower on the wall clock with the same
+   count): in one step of its own, the halves, the range functions and the leaves give way to
+   a tree of 3-way *nodes* that mirrors the compiler's lowering of the original `switch`. Its
+   pivots are the first levels of the reference object's compare tree (walk the object),
+   with each slow operator added as a pivot of its own; the pivot list is probed (the end
+   state compiled, its per-value compares walked) before the step. A node over the values
+   `lo..hi` with pivot `P` binds `e` and is exactly `if (e == P) { pivot; return; }`, then
+   `if (e > P) { upper; return; }`, then the call of its lower subtree; no test is written
+   with `<`; a node with no value below `P` in its range is `if (e > P) { upper; return; }`
+   and the pivot. The values between two pivots (a *gap*) run through an ascending step 4
+   chain, a *span*, over their pieces. Each leaf is cut at the pivot and gap boundaries into
+   *pieces*, a leaf's range reaching to its highest label (a value with no label runs the
+   default in any leaf); a piece keeps the leaf's head, less the locals it no longer reads,
+   in their order, and the bodies of its groups byte for byte. A piece of one value, other
+   than the lowest and the highest enumerator's, loses the `switch` shell: the group's
+   statements one level out, its final `break;` dropped and any other `break;` written
+   `return;` (no group may hold a loop or a nested `switch`), `e`'s binding gone, a
+   parameter no statement names written `magick_unused(p)` with `magick_unreferenced(p);`
+   after the group's own declarations, which stay first (C89); a value with no label runs
+   the selection's default body (`(*pixel)=Sc;`). The lowest and the highest pieces keep
+   `switch (e)` and the default group, so that values outside the enumeration still run the
+   default. A pivot body that is one assignment of a constant or of a local bound to a
+   parameter's member stands in the node, the local replaced by its initialiser
+   (`(*pixel)=tile->Dc;`), so that a header holds no run of look-alike one-line leaves.
+   Every function has one caller; the old leaves and range functions leave. *Placement*:
+   a header holds at most six functions and at most four look-alikes (every node and span
+   counts as a look-alike of every other; pieces cut from one leaf count when they share
+   most of their tokens). cs-mcp 1.5.16 reports *Code Duplication* for any clone pair in a
+   file of seven functions or more, and in a file of six or fewer only from five clone
+   members up. The functions go in post-order (each piece before the span or node that
+   calls it, every subtree before its node) into consecutive headers under those limits,
+   each named after the enumerators of the pieces it holds; `F`'s header keeps `F`, which
+   calls the root node, the root and its pivot's piece. The includers include the headers in
+   that order, and both Makefile lists follow. Proof: `range_split_check.py` (it follows
+   the `==` and `>` guards, switch-less pieces and pivot bodies in a node, comparing each
+   leaf with its `const` locals replaced by their initialisers) prints `OK`;
+   `refactor_guard.py --combined` removes no literal (it reports `"C"` once per new
+   header and an initialiser copied into several pieces as added); `--calls --combined`
+   reports every old leaf and range function `gone`, the expected fingerprint, named in the
+   commit; `nm` on the timing object lists no function of the tree (all inlined); the walk
+   of the object gives each operator's compares against the reference, and the commit names
+   every operator deeper than the reference.
 
 **Before:**
 
@@ -33680,6 +33724,12 @@ shows an inlining loss or an `ldp` over two stores (`LuminizeCompositeOp` to
 path). Amended 2026-12-10 (M154 lane l): step 8's declaration form, for an `ldp` over
 the stores a call made through pointers into a leaf's locals (`-compose Modulate`'s
 `ldp d0, d28` of `hue` and `luma` after `ConvertRGBToGeneric`, new with the split).
+Amended 2026-12-11 (M154 lane n1): step 8's pivot tree; probe spec t5s, the base
+tree's five levels plus CopyRed, SoftLight, Src and Threshold and the slow operators
+(Dst, SrcOut, Mathematics, LinearBurn, MinusDst, Exclusion, ModulusAdd, Reflect +0.4 to
++6.7 % wall clock after m2) as pivots: 36 nodes, 4 spans, 72 pieces, 5 pivot bodies in
+their nodes; the swept operators' compares sum to 369 against the base's 406 (m2: 424),
+none deeper than the base but MinusSrc and SrcAtop (+1 each).
 Added by Claude Code (Claude Opus 5.5) under the mandate of 2026-10-24.
 
 ---
@@ -34646,3 +34696,4 @@ Type is `NEW`, `AMEND` or `WORDING`. *Decided by* is `owner`, `mandate (<date>)`
 | 2026-12-10 | AMEND | B | Step 5, *Form for a call in a loop*, *Addressed locals of the body*: a local of the loop body whose address fills a member may be declared among the function's own declarations instead (type and name unchanged, no initialiser), when no iteration reads it before writing it; the struct may then be the `const` declaration standing last before the loop, member accesses included | `ConvertGenericToRGB`'s per-pixel call in `colorspace-transform-image.c`'s `GenericPixelsTosRGB` (campaign B, M154 lane j): filled in the loop body, the context was stored on every pixel and `-set colorspace HSL -colorspace sRGB` ran 5.4 % slower (one thread) than before `2acb08f0d`; filled once per row, gcc-16 -O2 emits 30 instructions per pixel against 37 | mandate (2026-12-04) |
 | 2026-12-10 | AMEND | ES | Step 8, *declaration form*: when the straddling `ldp` reloads two values a call wrote through pointer arguments into locals of one leaf, a step of its own may move one of those locals to the head of the leaf's declaration list (initialiser unchanged, nothing else changing) so that no two locals reloaded together are declared next to each other; gcc-16 lays a leaf's locals out in declaration order; the objects of the changed operators are read again | `CompositeChannelColorModulate` (campaign B, M154 lane l): at 12da2597e `-compose Modulate` reloads `hue` and `luma` after `ConvertRGBToGeneric` with one `ldp d0, d28, [x29, 488]` (absent at 120336ae0), +2.3 to 2.7 % wall clock; with `hue` declared first the two values come back with one `ldr` each and no other operator's path changes; the same `ldp` in the Hue, Saturate, Luminize and Colorize leaves | mandate (2026-10-24) |
 | 2026-12-10 | AMEND | ES | Step 8, *re-carve at the pivot*: when an operator's path in the real object runs more compares of `e` than the reference's, its label one of several in a leaf behind the guards, the pivot move may take `P` inside a range, in a step of its own: the range's leaves up to `P` move unchanged to the end of the header before it (its range function gains the guard of its former last leaf), a leaf may be cut in two at a label (each part a step 3 leaf with the default group), each header whose range changed is renamed after it (`git mv`) with its range function and the halves (`--renamed`), at most five leaves per header; includes and Makefile lists follow | `CompositeChannelColor` (campaign B, M154 lane m2): `-compose DivideSrc` +3.2 % wall clock at af59023e34 (1 thread), its channel path 7 compose compares through `CompositeChannelColorDivideSrcToDstIn` (base 5); pivot `DifferenceCompositeOp` to `DivideDstCompositeOp`, `CompositeChannelColorDisplaceToDivideDst` moved to `composite-channel-copy-black-to-divide-dst-private.h`, the leaf cut into `CompositeChannelColorDivideSrc` and `CompositeChannelColorDstAtopToDstIn`: 3 compares, body unchanged, every leaf inlined, the same `ldp` set as af59023e34; DarkenIntensity and Difference +1 compare (their new guard); headers 10.0; timing pending | mandate (2026-10-24) |
+| 2026-12-11 | AMEND | ES | Step 8, *re-carve as a pivot tree*: when the reference compiled the selection to a balanced compare tree and the range functions' linear guards leave operators deeper or slower, one step replaces the halves, range functions and leaves by 3-way nodes `if (e == P) {...; return;} if (e > P) {...; return;}` then the lower subtree (never `<`), pivots from the reference object's tree plus each slow operator, ascending chains (spans) in the gaps; leaves cut at the boundaries into pieces with their heads and group bodies byte for byte, a one-value piece without the `switch` shell (`break;` as `return;`), the lowest and highest pieces with the default; trivial pivot bodies in the node; one caller each; at most six functions and four look-alikes per header (cs-mcp 1.5.16 reports *Code Duplication* for any clone pair from seven functions, from five clone members at six or fewer), post-order packing; proof `range_split_check.py` (now reading `==`/`>` guards and switch-less leaves), `refactor_guard.py --combined`, `--calls` gone list, `nm`, the object walk | `CompositeChannelColor` (campaign B, M154 lane n1): after m2, -compose Dst +6.7 %, SrcOut +5.2 %, Mathematics +4.0 %, LinearBurn +3.0 %, MinusDst +2.2 %, Exclusion +2.0 %, ModulusAdd +1.0 % (1 thread), Reflect +0.4 % (4 threads); probe t5s: 36 nodes, 4 spans, 72 pieces (5 pivot bodies in nodes), compares Dst 3, Exclusion 4, LinearBurn 3, Mathematics 2, MinusDst 5, ModulusAdd 3, SrcOut 3, Reflect 6 (base 3, 4, 4, 3, 6, 4, 3, 7), sum 369 against 406, MinusSrc and SrcAtop +1; 21 headers and `composite-channel-private.h` at 10.0; timing pending | mandate (2026-10-24) |
